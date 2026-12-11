@@ -128,6 +128,10 @@ jobs:
         run: just check-frontend
 
       # The sample add-on as a package; the image job mounts it for its smoke test.
+      # Packaging compiles the add-on's translations with gettext.
+      - name: Install gettext
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends gettext
+
       - name: Add-on package
         run: just check-addons
 
