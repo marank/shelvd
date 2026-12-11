@@ -1,5 +1,6 @@
 import { createRouter, createWebHistory, type RouteRecordRaw, type Router } from 'vue-router'
 import { collect } from '@/addons'
+import { loadAddons } from '@/addons/loader'
 import { useAuthStore } from '@/stores/auth'
 
 declare module 'vue-router' {
@@ -31,6 +32,16 @@ export function installGuard(router: Router): void {
     }
     if (to.meta.admin && !auth.isAdmin) return { name: 'forbidden' }
     return true
+  })
+}
+
+/** Packaged add-ons are loaded once somebody is signed in – at the start (main.ts) or with
+ * the first page after signing in. Their routes are new then, so the page is looked up
+ * again: an add-on's own page may be the one that was asked for. */
+export function installAddonLoader(router: Router, load = loadAddons): void {
+  router.beforeEach(async (to) => {
+    if (!useAuthStore().user) return true
+    return (await load(router)) ? to.fullPath : true
   })
 }
 
@@ -74,6 +85,7 @@ const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
   routes: appRoutes(),
 })
+installAddonLoader(router)
 installGuard(router)
 installChunkReload(router)
 

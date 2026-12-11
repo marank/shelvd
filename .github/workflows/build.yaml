@@ -127,6 +127,17 @@ jobs:
       - name: Checks, tests, build
         run: just check-frontend
 
+      # The sample add-on as a package; the image job mounts it for its smoke test.
+      - name: Add-on package
+        run: just check-addons
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: addon-packages
+          path: addon-packages/
+          if-no-files-found: error
+          retention-days: 1
+
   # --- Workflows: `just check-workflows` (actionlint syntax, zizmor security audit) ----------
   workflows:
     runs-on: ubuntu-latest
@@ -286,6 +297,12 @@ jobs:
           cache-from: type=gha,scope=${{ matrix.platform }}
           cache-to: type=gha,mode=max,scope=${{ matrix.platform }}
 
+      # The sample add-on's package from the frontend job, mounted like on a server.
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: addon-packages
+          path: ${{ runner.temp }}/addon-packages
+
       # Start the image against a throwaway PostgreSQL, hardened like compose.yml. Once it is
       # healthy and has run long enough for a crashing program to give up, docker/smoke-test
       # probes it from inside. TRUSTED_PROXIES=127.0.0.1 lets the probes act like a TLS
@@ -294,6 +311,7 @@ jobs:
         env:
           IMAGE: smoke-test:local
           RUN_ID: ${{ github.run_id }}
+          ADDONS: ${{ runner.temp }}/addon-packages
         run: |
           NAME="smoke-$RUN_ID"
           docker network create "$NAME"
@@ -302,7 +320,7 @@ jobs:
             -e POSTGRES_DB=ci -e POSTGRES_USER=ci -e POSTGRES_PASSWORD=ci \
             "$POSTGRES_IMAGE"
           docker run -d --name "$NAME" --network "$NAME" \
-            --read-only --tmpfs /tmp -v "$NAME-data:/data" \
+            --read-only --tmpfs /tmp -v "$NAME-data:/data" -v "$ADDONS:/addons:ro" \
             --security-opt no-new-privileges:true --cap-drop ALL \
             -e SECRET_KEY=ci-smoke-test-not-secret-but-long-enough-for-the-check-0123456789 \
             -e APP_URLS=https://app.example.com -e TRUSTED_PROXIES=127.0.0.1 \
@@ -324,7 +342,7 @@ jobs:
           fi
 
           sleep 20
-          docker exec "$NAME" sh /usr/local/bin/smoke-test
+          docker exec -e SMOKE_LOGIN=1 "$NAME" sh /usr/local/bin/smoke-test
           # Not grep -q: it stops reading early, and docker logs would fail on SIGPIPE.
           docker logs "$NAME" 2>&1 | grep -F "Created admin user 'admin'" >/dev/null
 

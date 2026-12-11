@@ -45,6 +45,36 @@ then be entered by hand.
 run with a report; it takes over only what is missing or plainly wrong, never pictures
 (see [data-sources.md](data-sources.md)).
 
+## Add-ons
+
+An add-on is an optional feature from a repository of its own. On a server it is a
+**package**: one file `<name>.addon` in `./addons` next to `compose.yml`, which the app
+container mounts read-only at `/addons`. The image stays the published one.
+
+```
+compose.yml
+.env
+addons/
+  <name>.addon
+```
+
+- **Install or update:** put the file into `./addons/` (replace the old one), then
+  `docker compose restart app`. Its migrations run at start, like shelvd's.
+- **Remove:** delete the file and restart. Its tables stay in the database.
+- The file is a zip archive (manifest, backend part, built frontend). shelvd unpacks it into
+  the container's `/tmp` at every start; nothing is written next to it.
+- **Which ones run:** admins see every package under **Integrations**. A package that doesn't
+  fit this shelvd version – written for other versions, its frontend built for another
+  add-on kit, or a damaged file – is left out and named there with the reason; the container's log has the
+  same as a warning at start. shelvd runs without it until the package is replaced.
+- After `docker compose pull`, look there once: an update can leave a package out.
+- `ADDONS_ENABLED=false` starts shelvd without any add-on, e.g. when one stops it from
+  starting.
+
+An add-on's code runs with every right shelvd has. Install only packages you trust, and only
+as the person who runs the server: nothing can be installed from the app. Packages are built
+from an add-on's source with `just addon-package` ([development.md](development.md#add-ons)).
+
 ## Backups
 
 The `backup` service writes a `pg_dump` into the `backups` volume every night (`BACKUP_TIME`,
@@ -71,3 +101,4 @@ Dumps on the same host don't protect against losing the host – copy them away 
 
 shelvd links its source on the login page, on public pages and in the user menu (AGPL § 13).
 Running a modified version? Point `SOURCE_URL` in `frontend/src/lib/source.ts` at your code.
+Add-ons you run are part of what your users use: the AGPL asks you to offer their source too.

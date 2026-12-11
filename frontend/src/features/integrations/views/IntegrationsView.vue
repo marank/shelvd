@@ -19,6 +19,7 @@ import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useProviders } from '@/features/library/composables/useReference'
 import { useAuthStore } from '@/stores/auth'
+import AddonPackages from '../components/AddonPackages.vue'
 import { useIntegrations } from '../composables/useIntegrations'
 
 /** Every external service: what it's for, whether it's on, who to credit. Admins also
@@ -155,6 +156,8 @@ const label = 'font-mono text-[11px] uppercase tracking-wider text-muted-foregro
         </template>
       </article>
     </section>
+
+    <AddonPackages v-if="staff" />
 
     <section class="grid gap-2 rounded-lg border bg-card p-4">
       <h2 class="flex items-center gap-2 font-medium">

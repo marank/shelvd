@@ -26,3 +26,8 @@ backend/addons/*
 !backend/addons/__init__.py
 frontend/src/addons/*
 !frontend/src/addons/index.ts
+!frontend/src/addons/loader.ts
+# Work folder of the add-on package build (frontend/addon-kit/vite.config.ts)
+frontend/.addon-build/
+# Add-on packages built here (just addon-package, just check-addons)
+addon-packages/

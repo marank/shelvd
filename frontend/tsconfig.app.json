@@ -10,7 +10,9 @@
 
     // Path mapping for cleaner imports.
     "paths": {
-      "@/*": ["./src/*"]
+      "@/*": ["./src/*"],
+      // What add-ons import shelvd through (src/addons/index.ts).
+      "@shelvd/addon-kit": ["./src/addon-kit/index.ts"]
     },
 
     // `vue-tsc --build` produces a .tsbuildinfo file for incremental type-checking.

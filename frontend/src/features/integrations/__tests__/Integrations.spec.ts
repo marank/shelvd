@@ -381,3 +381,55 @@ describe('facts and covers', () => {
     )
   })
 })
+
+describe('add-on packages on the integrations page', () => {
+  const addon = (name: string, over: Record<string, unknown> = {}) => ({
+    name,
+    version: '1.2.0',
+    kit: 1,
+    requires: '>=0.1',
+    loaded: true,
+    problem: '',
+    entry: `/api/addons/${name}/web/index.js`,
+    styles: null,
+    ...over,
+  })
+
+  it('are listed for admins, with the reason for those left out', async () => {
+    mockApi({
+      ...layoutRoutes(makeLibrary()),
+      'GET /api/lookup/providers': providers(),
+      'GET /api/integrations': [],
+      'GET /api/addons': [
+        addon('fine'),
+        addon('old', { loaded: false, problem: 'version', requires: '<0.1', entry: null }),
+        addon('other-kit', { kit: 99 }),
+      ],
+    })
+    await renderApp('/integrations', { user: staff })
+    await vi.waitFor(() =>
+      expect(document.querySelector('[data-testid="addon-fine"]')).not.toBeNull(),
+    )
+    expect(q('[data-testid="addon-fine"]').textContent).toContain('1.2.0')
+    expect(q('[data-testid="addon-fine"]').textContent).toContain('Active')
+    expect(q('[data-testid="addon-old"]').textContent).toContain('Left out')
+    expect(q('[data-testid="addon-old"]').textContent).toContain('(<0.1)')
+    expect(q('[data-testid="addon-other-kit"]').textContent).toContain('add-on kit')
+  })
+
+  it('are no topic without any, or for others', async () => {
+    const calls = mockApi({
+      ...layoutRoutes(makeLibrary()),
+      'GET /api/lookup/providers': providers(),
+      'GET /api/integrations': [],
+      'GET /api/addons': [],
+    })
+    await renderApp('/integrations', { user: staff })
+    await settle()
+    expect(document.querySelector('[data-testid="addon-packages"]')).toBeNull()
+    calls.length = 0
+    await renderApp('/integrations', { user: plainUser })
+    await settle()
+    expect(calls.some((call) => call.path === '/api/addons')).toBe(false)
+  })
+})

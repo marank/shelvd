@@ -133,6 +133,19 @@
         "igdb": "Title, description (English), dates per platform, companies, genres, cover",
         "wikipedia": "Title, description and first release in your language"
       }
+    },
+    "addons": {
+      "title": "Add-ons",
+      "active": "Active",
+      "leftOut": "Left out",
+      "reasons": {
+        "manifest": "Its addon.toml is missing or not valid.",
+        "version": "Written for other shelvd versions ({requires}). Replace the package with one for this version.",
+        "builtin": "This image already contains an add-on of that name.",
+        "kit": "Built for another version of shelvd's add-on kit. Replace the package with one built for this version.",
+        "archive": "The file is no zip archive, or not one that is safe to unpack. Build the package again.",
+        "duplicate": "There is more than one package of that name. Keep one."
+      }
     }
   }
 }

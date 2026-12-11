@@ -133,6 +133,19 @@
         "igdb": "Titel, Beschreibung (englisch), Termine je Plattform, Firmen, Genres, Cover",
         "wikipedia": "Titel, Beschreibung und Erstveröffentlichung in deiner Sprache"
       }
+    },
+    "addons": {
+      "title": "Add-ons",
+      "active": "Aktiv",
+      "leftOut": "Ausgelassen",
+      "reasons": {
+        "manifest": "Die addon.toml fehlt oder ist ungültig.",
+        "version": "Für andere shelvd-Versionen geschrieben ({requires}). Ersetze das Paket durch eines für diese Version.",
+        "builtin": "Dieses Image enthält bereits ein Add-on mit diesem Namen.",
+        "kit": "Für eine andere Version von shelvds Add-on-Kit gebaut. Ersetze das Paket durch eines, das für diese Version gebaut ist.",
+        "archive": "Die Datei ist kein Zip-Archiv oder lässt sich nicht sicher entpacken. Baue das Paket neu.",
+        "duplicate": "Es gibt mehr als ein Paket mit diesem Namen. Behalte eines."
+      }
     }
   }
 }

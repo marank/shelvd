@@ -10,6 +10,7 @@ from apps.catalog.api.review import router as review_router
 from apps.catalog.api.terms import router as terms_router
 from apps.collection.api import routers as collection_routers
 from apps.collection.api.item_lookup import router as item_lookup_router
+from apps.core.api.addons import router as addons_router
 from apps.core.api.health import router as health_router
 from apps.providers.api.descriptions import router as descriptions_router
 from apps.providers.api.facts import router as facts_router
@@ -29,6 +30,7 @@ api = NinjaAPI(
     urls_namespace="api",
 )
 api.add_router("/health", health_router)
+api.add_router("/addons", addons_router)
 api.add_router("/auth", auth_router)
 api.add_router("/catalog", catalog_router)
 api.add_router("/catalog", review_router)

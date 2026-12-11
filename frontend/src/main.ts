@@ -4,6 +4,7 @@ import { VueQueryPlugin, QueryClient } from '@tanstack/vue-query'
 import { createPinia } from 'pinia'
 import { createApp } from 'vue'
 
+import { loadAddons } from './addons/loader'
 import { ensureCsrf } from './api/csrf'
 import { setApiLanguage, setUnauthorizedHandler } from './api/client'
 import App from './App.vue'
@@ -35,5 +36,7 @@ setUnauthorizedHandler(() => {
 
 await Promise.all([loadLocale(i18n.global.locale.value), ensureCsrf()])
 await auth.fetchMe().catch(() => null)
+// Before the first page: the sidebar and the pages read the add-ons when they are set up.
+if (auth.user) await loadAddons(router)
 app.use(router)
 app.mount('#app')

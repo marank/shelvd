@@ -48,6 +48,36 @@ e.g. `APP_URLS=http://localhost:8080,https://192.168.1.20:8080`; open
   `backend/locale/de/LC_MESSAGES/django.po`, `just compile-messages`. Frontend texts live in
   `frontend/src/**/locales/{de,en}.json`.
 
+## Add-ons
+
+Optional features live in repositories of their own and plug into shelvd only at its seams
+(`backend/addons/__init__.py`, `frontend/src/addons/index.ts`); their frontend uses shelvd
+through `@shelvd/addon-kit` (`frontend/src/addon-kit/index.ts`) and nothing else. The design
+is in [concept-addons.md](concept-addons.md), a complete small one in
+[`examples/addon-hello`](../examples/addon-hello):
+
+```
+<add-on>/
+  addon.toml            name, version, kit, shelvd
+  backend/<name>/       a Django app `addons.<name>` (apps.py, models, migrations, api …)
+  frontend/<name>/      index.ts default-exporting an `Addon`, locales/{de,en}.json
+```
+
+- **Work on one:** copy `backend/<name>/` to `backend/addons/<name>/` and `frontend/<name>/`
+  to `frontend/src/addons/<name>/` (both git-ignored); it then runs with hot reload like the
+  rest, and shelvd's checks run over it.
+- **Package one for a server:** `just addon-package <add-on folder> [<output folder>]` writes
+  `<output>/<name>.addon` (default `addon-packages/`), the one file a server gets
+  ([operations.md](operations.md#add-ons)). Build it with the shelvd version the server runs.
+- **Try a package natively:** `ADDONS_DIR=<output folder>` in `.env`, with the add-on not
+  copied in.
+- **The kit** is a public interface: adding to `src/addon-kit/index.ts` is fine; removing or
+  changing an export, a shared module or a name in `VUE_EXPORTS` raises `KIT_VERSION`
+  (`src/addon-kit/shared.ts`) and leaves older packages out until they are rebuilt.
+
+`just check-addons` (part of `just check`) packages the sample add-on and loads it like a
+server would.
+
 ## Checks
 
 `just check` runs everything CI runs and must pass before a push; `just check-changed` runs only
@@ -55,7 +85,7 @@ what the changed files can break (before a commit). Backend: ruff, mypy (strict)
 deptry, import-linter, licenses, migrations, Django checks, translations, OpenAPI drift, pytest
 with coverage ≥ 90 %. Frontend: prettier, oxlint, ESLint, knip, vue-tsc, Vitest with coverage,
 jscpd (copied code, frontend and backend), API types drift, build, bundle budgets, licenses.
-Workflows: actionlint and zizmor. Claude Code gets lint feedback after every edit
+Add-ons: the sample add-on as a package. Workflows: actionlint and zizmor. Claude Code gets lint feedback after every edit
 (`.claude/settings.json` → `scripts/lint_file.py`).
 
 **Bundle budgets** (`pnpm size` after `pnpm build-only`, limits in `frontend/package.json` under
@@ -66,8 +96,8 @@ Over budget: shrink it, load it later, or raise the budget on purpose.
 ## CI, releases and GitHub setup
 
 `.github/workflows/build.yaml` runs the `just` recipes, scans the repository and the image
-with Trivy, builds the image natively for amd64 and arm64, smoke-tests it hardened
-(`docker/smoke-test`) and pushes it to `ghcr.io/marank/shelvd`; main is rebuilt weekly, and
+with Trivy, builds the image natively for amd64 and arm64, smoke-tests it hardened with the
+sample add-on's package mounted (`docker/smoke-test`) and pushes it to `ghcr.io/marank/shelvd`; main is rebuilt weekly, and
 the weekly run also warns before Python, Debian, Node.js, PostgreSQL or Django lose support
 (`just check-eol`). Dependabot proposes updates weekly. Releases come from release-please
 (`.github/workflows/release.yaml`): pull request titles are Conventional Commits, the release

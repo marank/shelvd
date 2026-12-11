@@ -1,0 +1,5 @@
+# What shelvd reads before it loads the package (backend/config/addon_packages.py).
+name = "hello"       # the folder's name, the Django app `addons.hello` and its app label
+version = "1.0.0"
+kit = 1              # KIT_VERSION the frontend is built against (frontend/src/addon-kit/shared.ts)
+shelvd = ">=0.1"     # shelvd versions the backend part was written for

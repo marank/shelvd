@@ -21,6 +21,23 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/api/addons': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** List Addons */
+    get: operations['apps_core_api_addons_list_addons']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/api/auth/csrf': {
     parameters: {
       query?: never
@@ -2093,6 +2110,25 @@ export interface components {
     HealthOut: {
       /** Status */
       status: string
+    }
+    /** AddonOut */
+    AddonOut: {
+      /** Name */
+      name: string
+      /** Version */
+      version: string
+      /** Kit */
+      kit: number | null
+      /** Requires */
+      requires: string
+      /** Loaded */
+      loaded: boolean
+      /** Problem */
+      problem: string
+      /** Entry */
+      entry: string | null
+      /** Styles */
+      styles: string | null
     }
     /** UserOut */
     UserOut: {
@@ -4214,6 +4250,26 @@ export interface operations {
         }
         content: {
           'application/json': components['schemas']['HealthOut']
+        }
+      }
+    }
+  }
+  apps_core_api_addons_list_addons: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['AddonOut'][]
         }
       }
     }

@@ -51,7 +51,8 @@ rest. It runs on your own server with Docker, in English and German.
   HowLongToBeat, scores from OpenCritic, more covers from TheGamesDB and ScreenScraper (see
   [docs/data-sources.md](docs/data-sources.md)). All are off until an admin turns them on.
 - **Add-ons:** optional features can live in repositories of their own and plug in without
-  changing shelvd.
+  changing shelvd: one file each next to `compose.yml`, with the published image
+  ([docs/operations.md](docs/operations.md#add-ons)).
 
 ### Operations and security
 

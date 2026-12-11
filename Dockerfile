@@ -24,7 +24,8 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     UV_LINK_MODE=copy \
     UV_PROJECT_ENVIRONMENT=/opt/venv \
     PATH="/opt/venv/bin:$PATH" \
-    DATA_DIR=/data
+    DATA_DIR=/data \
+    ADDONS_DIR=/addons
 
 # Debian's security updates come in with every build, not only with a new base image digest.
 RUN apt-get update \
@@ -38,7 +39,7 @@ RUN apt-get update \
  && pip uninstall -y --root-user-action=ignore pip \
  && groupadd --system --gid 10001 app \
  && useradd --system --uid 10001 --gid app --home-dir /app --no-create-home app \
- && mkdir -p /data && chown app:app /data
+ && mkdir -p /data /addons && chown app:app /data
 
 WORKDIR /app
 COPY backend/pyproject.toml backend/uv.lock ./
@@ -55,9 +56,11 @@ COPY --from=frontend /frontend/dist /srv/spa
 COPY docker/nginx.conf docker/django_proxy.conf docker/security_headers.conf /etc/nginx/
 COPY docker/app.conf.template /etc/nginx/app.conf.template
 COPY docker/supervisord.conf /etc/supervisord.conf
-COPY docker/start-nginx docker/exit-on-fatal docker/healthcheck docker/smoke-test /usr/local/bin/
+COPY docker/start-nginx docker/exit-on-fatal docker/healthcheck docker/smoke-test docker/smoke-addon /usr/local/bin/
 
 # Everything above is owned by root and read-only for "app"; only /data and /tmp are written.
+# /addons is where a server mounts add-on packages, read-only (docs/operations.md); they
+# are unpacked into /tmp.
 USER app
 EXPOSE 8080
 VOLUME ["/data"]

@@ -4,7 +4,9 @@
 #   local:  docker compose exec -T app sh /usr/local/bin/smoke-test
 # nginx serves the SPA, static files and the API, /admin is closed (ADMIN_ENABLED unset),
 # every supervisord program (gunicorn, scheduler, nginx) runs, nothing runs as root, the
-# root filesystem is read-only and /data is writable. Stops at the first failure.
+# root filesystem is read-only and /data is writable. Add-on packages mounted at /addons
+# (CI mounts the sample) are loaded, and their frontend files reach nobody without a
+# session. Stops at the first failure.
 set -eu
 cd /app
 
@@ -17,6 +19,21 @@ probe /some/client/route 200
 probe /django-static/admin/css/base.css 200
 probe /admin/ 404
 probe /api/auth/me 401
+
+for package in /addons/*.addon /addons/*/addon.toml; do
+  [ -f "$package" ] || continue
+  case "$package" in
+    *.addon) name=$(basename "$package" .addon) ;;
+    *)       name=$(basename "$(dirname "$package")") ;;
+  esac
+  probe "/api/addons/$name/web/index.js" 401
+  probe "/_addons/unpacked/$name/web/index.js" 404
+  probe "/_addons/mounted/$name/web/index.js" 404
+  # With SMOKE_LOGIN=1 (CI): sign in as the first admin and load the files like the app does.
+  if [ "${SMOKE_LOGIN:-}" = 1 ]; then
+    python /usr/local/bin/smoke-addon "$name" || fail "add-on $name does not reach a signed-in user"
+  fi
+done
 
 status=$(supervisorctl -c /etc/supervisord.conf status || true)
 echo "$status"

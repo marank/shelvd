@@ -16,6 +16,9 @@
     "paths": {
       "@/*": [
         "./src/*"
+      ],
+      "@shelvd/addon-kit": [
+        "./src/addon-kit/index.ts"
       ]
     }
   }

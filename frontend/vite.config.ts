@@ -23,6 +23,18 @@ export default defineConfig({
   resolve: {
     alias: {
       '@': fileURLToPath(new URL('./src', import.meta.url)),
+      // What add-ons import shelvd through; a packaged add-on gets it from the running app
+      // instead (addon-kit/vite.config.ts).
+      '@shelvd/addon-kit': fileURLToPath(new URL('./src/addon-kit/index.ts', import.meta.url)),
+    },
+  },
+  build: {
+    rolldownOptions: {
+      // The kit only passes things on. Told so, the bundler gives an add-on that is copied
+      // into src/addons just what it imports, instead of the whole kit at the first start.
+      treeshake: {
+        moduleSideEffects: [{ test: /\/src\/addon-kit\/index\.ts$/, sideEffects: false }],
+      },
     },
   },
   server: {

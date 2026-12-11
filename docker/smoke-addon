@@ -1,0 +1,80 @@
+"""Smoke test of an add-on package, run inside the container by docker/smoke-test:
+
+  smoke-addon <name>
+
+Signs in as the first admin (ADMIN_USERNAME / ADMIN_PASSWORD), finds the package in
+/api/addons and loads its entry module and stylesheet the way the app does: through Django,
+which checks the session, and nginx, which sends the file (X-Accel-Redirect). Requests are
+sent like docker/healthcheck sends them: for the first APP_URLS host, marked as its scheme.
+"""
+
+import json
+import os
+import sys
+import urllib.error
+import urllib.request
+from urllib.parse import urlsplit
+
+FIRST_URL = (os.environ.get("APP_URLS") or "http://localhost").split(",")[0].strip()
+PARTS = urlsplit(FIRST_URL)
+ORIGIN = f"{PARTS.scheme or 'http'}://{PARTS.netloc or 'localhost'}"
+cookies = {}
+
+
+def call(path, payload=None):
+    """(status, content type, body); keeps the cookies the server sets."""
+    headers = {
+        "Host": PARTS.netloc or "localhost",
+        "X-Forwarded-Proto": PARTS.scheme or "http",
+        "Origin": ORIGIN,
+        "Referer": ORIGIN + "/",
+        "Cookie": "; ".join(f"{name}={value}" for name, value in cookies.items()),
+    }
+    data = None
+    if payload is not None:
+        data = json.dumps(payload).encode()
+        headers["Content-Type"] = "application/json"
+        headers["X-CSRFToken"] = cookies.get("csrftoken", "")
+    request = urllib.request.Request("http://127.0.0.1:8080" + path, data=data, headers=headers)
+    try:
+        response = urllib.request.urlopen(request, timeout=10)
+    except urllib.error.HTTPError as error:
+        response = error
+    for header in response.headers.get_all("Set-Cookie") or []:
+        name, _, value = header.split(";", 1)[0].partition("=")
+        cookies[name.strip()] = value.strip()
+    return response.status, response.headers.get("Content-Type", ""), response.read()
+
+
+def expect(condition, message):
+    if not condition:
+        print(f"smoke-addon: {message}")
+        sys.exit(1)
+
+
+def main():
+    name = sys.argv[1]
+    status, _, _ = call("/api/auth/csrf")
+    expect(status == 204, f"/api/auth/csrf answered {status}")
+    login = {"username": os.environ["ADMIN_USERNAME"], "password": os.environ["ADMIN_PASSWORD"]}
+    status, _, body = call("/api/auth/login", login)
+    expect(status == 200, f"sign-in answered {status}: {body[:200]!r}")
+
+    status, _, body = call("/api/addons")
+    expect(status == 200, f"/api/addons answered {status}")
+    package = next((row for row in json.loads(body) if row["name"] == name), None)
+    expect(package is not None, f"{name} is not listed")
+    expect(package["loaded"], f"{name} is left out: {package['problem']}")
+
+    for path, kind in ((package["entry"], "text/javascript"), (package["styles"], "text/css")):
+        if not path:
+            continue
+        status, content_type, body = call(path)
+        expect(status == 200, f"{path} answered {status}")
+        expect(content_type.startswith(kind), f"{path} is {content_type!r}, not {kind}")
+        expect(len(body) > 0, f"{path} is empty")
+        print(f"{path}: {status} {content_type} ({len(body)} bytes)")
+
+
+if __name__ == "__main__":
+    main()

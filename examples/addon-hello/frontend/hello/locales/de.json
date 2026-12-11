@@ -1,0 +1,9 @@
+{
+  "hello": {
+    "nav": "Hallo",
+    "title": "Hallo",
+    "subtitle": "Das Beispiel-Add-on: Hinterlasse eine Zeile.",
+    "label": "Deine Zeile",
+    "say": "Hallo sagen"
+  }
+}

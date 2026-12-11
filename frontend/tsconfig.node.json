@@ -6,7 +6,10 @@
     "vitest.config.*",
     "cypress.config.*",
     "playwright.config.*",
-    "eslint.config.*"
+    "eslint.config.*",
+    // The add-on package build and what it shares with the app.
+    "addon-kit/*.ts",
+    "src/addon-kit/shared.ts"
   ],
   "compilerOptions": {
     // Most tools use transpilation instead of Node.js's native type-stripping.

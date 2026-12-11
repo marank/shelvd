@@ -62,6 +62,9 @@
           "section": "Styles",
           "hidden": true
         }
+      ],
+      "extra-files": [
+        "backend/config/version.py"
       ]
     }
   }

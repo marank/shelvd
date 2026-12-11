@@ -10,13 +10,18 @@ For the full list of settings and their values, see
 https://docs.djangoproject.com/en/6.1/ref/settings/
 """
 
+import hashlib
+import tempfile
 from pathlib import Path
 
 import django_stubs_ext
 from django.utils.csp import CSP
 
+from .addon_packages import Package, discover
+from .addon_packages import apps as package_apps
 from .addons import installed as installed_addons
 from .env import env_bool, env_int, env_list, env_str, load_dotenv, parse_app_urls, secret_key
+from .version import VERSION
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -116,11 +121,34 @@ INSTALLED_APPS = [
     "apps.tracking",
     "apps.providers",
 ]
-# Add-ons (backend/addons/<name>/, see addons/__init__.py). Off: the app as published,
-# e.g. to export the public OpenAPI schema.
+# Add-ons: built in (backend/addons/<name>/, see addons/__init__.py) or mounted as packages
+# in ADDONS_DIR (config/addon_packages.py). Off: the app as published, e.g. to export the
+# public OpenAPI schema.
 ADDONS_ENABLED = env_bool("ADDONS_ENABLED", True)
+ADDONS_DIR = env_str("ADDONS_DIR", "")
+# Where `<name>.addon` files are unpacked: /tmp in the container (docker/app.conf.template
+# serves from there), the system's temp folder natively.
+ADDONS_CACHE = Path(tempfile.gettempdir()) / "shelvd-addons"
+ADDON_PACKAGES: list[Package] = []
 if ADDONS_ENABLED:
-    INSTALLED_APPS += installed_addons(BASE_DIR / "addons")
+    _builtin = installed_addons(BASE_DIR / "addons")
+    ADDON_PACKAGES = discover(
+        Path(ADDONS_DIR) if ADDONS_DIR else None,
+        VERSION,
+        builtin={name.removeprefix("addons.") for name in _builtin},
+        # A folder per ADDONS_DIR: two checkouts or a test run don't clear each other's.
+        cache=ADDONS_CACHE
+        / hashlib.sha256(str(Path(ADDONS_DIR).resolve()).encode()).hexdigest()[:12],
+    )
+    INSTALLED_APPS += _builtin + package_apps(ADDON_PACKAGES)
+# The packages' frontend files: nginx sends them from these internal locations – one for
+# unpacked `.addon` files, one for folders in ADDONS_DIR – after Django has checked the
+# session (X-Accel-Redirect). Natively there is no nginx: Django sends them.
+ADDONS_INTERNAL_URLS: dict[str, Path] = (
+    {}
+    if DEBUG or not ADDONS_DIR
+    else {"/_addons/unpacked/": ADDONS_CACHE, "/_addons/mounted/": Path(ADDONS_DIR)}
+)
 
 AUTH_USER_MODEL = "accounts.User"
 # Usernames are compared case-insensitively ("Alice" signs in as "alice").

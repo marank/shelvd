@@ -76,7 +76,7 @@ compile-messages:
 # --- Checks (= CI) --------------------------------------------------------------------
 
 # Everything CI checks; must pass before a push
-check: check-backend check-deploy check-frontend check-workflows
+check: check-backend check-deploy check-frontend check-addons check-workflows
 
 # Before a commit: only what the changed files can break (see scripts/check_changed.py)
 check-changed:
@@ -117,6 +117,12 @@ check-frontend:
     pnpm size
     pnpm check:licenses
 
+# The sample add-on (examples/addon-hello) built as a package and loaded like on a server:
+# package build, discovery, migration, API, translations and frontend files
+[working-directory: 'backend']
+check-addons $ADDONS_DIR="../addon-packages": (addon-package "examples/addon-hello" "addon-packages")
+    uv run pytest -q -n 0 apps/core/tests/test_sample_addon.py
+
 # Python, Debian, Node.js, PostgreSQL, Django: fails 180 days before their support ends.
 # Not in `check`: it needs the network and its result changes with the date (weekly in CI).
 [working-directory: 'backend']
@@ -127,6 +133,13 @@ check-eol:
 check-workflows:
     uvx --from actionlint-py==1.7.12.25 actionlint
     uvx zizmor@1.33.1 .github/
+
+# --- Add-ons -------------------------------------------------------------------------
+
+# Build an add-on's package for a server: <src>/addon.toml, backend/<name>/, frontend/<name>/
+# -> the file <out>/<name>.addon (docs/operations.md). Paths: relative to this folder or absolute.
+addon-package src out="addon-packages":
+    uv run --no-project --python ">=3.11" scripts/package_addon.py "{{src}}" "{{out}}"
 
 # --- Docker ----------------------------------------------------------------------------
 

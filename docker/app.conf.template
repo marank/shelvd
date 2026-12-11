@@ -46,6 +46,22 @@ ${ADMIN_LOCATION}
         include /etc/nginx/security_headers.conf;
     }
 
+    # Frontend files of add-on packages. Never reachable directly: /api/addons/<name>/web/…
+    # checks the session in Django, which then hands the file over to one of these
+    # locations (X-Accel-Redirect) with its type and cache time. `<name>.addon` files are
+    # unpacked into /tmp at start (backend/config/addon_packages.py); a folder in /addons
+    # is a package somebody unpacked themselves.
+    location /_addons/unpacked/ {
+        internal;
+        alias /tmp/shelvd-addons/;
+        include /etc/nginx/security_headers.conf;
+    }
+    location /_addons/mounted/ {
+        internal;
+        alias /addons/;
+        include /etc/nginx/security_headers.conf;
+    }
+
     # Vite's hashed build output
     location /assets/ {
         expires 1y;

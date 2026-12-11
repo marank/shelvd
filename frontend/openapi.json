@@ -28,6 +28,37 @@
         ]
       }
     },
+    "/api/addons": {
+      "get": {
+        "operationId": "apps_core_api_addons_list_addons",
+        "summary": "List Addons",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/AddonOut"
+                  },
+                  "title": "Response",
+                  "type": "array"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "addons"
+        ],
+        "security": [
+          {
+            "SessionAuth": []
+          }
+        ]
+      }
+    },
     "/api/auth/csrf": {
       "get": {
         "operationId": "apps_accounts_api_auth_csrf",
@@ -11510,6 +11541,75 @@
           "status"
         ],
         "title": "HealthOut",
+        "type": "object"
+      },
+      "AddonOut": {
+        "properties": {
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "string"
+          },
+          "kit": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Kit"
+          },
+          "requires": {
+            "title": "Requires",
+            "type": "string"
+          },
+          "loaded": {
+            "title": "Loaded",
+            "type": "boolean"
+          },
+          "problem": {
+            "title": "Problem",
+            "type": "string"
+          },
+          "entry": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Entry"
+          },
+          "styles": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Styles"
+          }
+        },
+        "required": [
+          "name",
+          "version",
+          "kit",
+          "requires",
+          "loaded",
+          "problem",
+          "entry",
+          "styles"
+        ],
+        "title": "AddonOut",
         "type": "object"
       },
       "UserOut": {

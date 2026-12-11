@@ -1,0 +1,16 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: shelvd addon hello\n"
+"Language: de\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+#: api.py:35
+msgid "Say something, in at most 200 characters."
+msgstr "Schreib etwas, höchstens 200 Zeichen."
+
+#: apps.py:10
+msgid "Hello"
+msgstr "Hallo"

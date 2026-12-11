@@ -49,6 +49,19 @@ export const i18n = createI18n({
 })
 
 const loaded = new Set<Locale>()
+/** Texts that came later than the app's own: packaged add-ons' (addons/loader.ts). */
+const extras: Partial<Record<Locale, Messages>>[] = []
+
+function mergeExtra(locale: Locale, extra: Partial<Record<Locale, Messages>>): void {
+  const messages = extra[locale]
+  if (messages) i18n.global.mergeLocaleMessage(locale, messages as Record<string, string>)
+}
+
+/** Adds texts by language to the loaded languages, and to the others once they load. */
+export function addMessages(extra: Partial<Record<Locale, Messages>>): void {
+  extras.push(extra)
+  for (const locale of loaded) mergeExtra(locale, extra)
+}
 
 /** Loads a language's messages once; call before showing it. */
 export async function loadLocale(locale: Locale): Promise<void> {
@@ -56,6 +69,7 @@ export async function loadLocale(locale: Locale): Promise<void> {
   const { default: messages } = await loaders[locale]()
   // Nested JSON objects; vue-i18n's message types can't express "any depth" from JSON.
   i18n.global.setLocaleMessage(locale, messages as Record<string, string>)
+  for (const extra of extras) mergeExtra(locale, extra)
   loaded.add(locale)
 }
 

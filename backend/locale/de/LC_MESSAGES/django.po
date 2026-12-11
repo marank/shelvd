@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-23 23:27+0100\n"
+"POT-Creation-Date: 2026-12-12 00:25+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -440,6 +440,10 @@ msgstr "Diese Ausleihe ist bereits abgeschlossen."
 #: apps/collection/services/locations.py:21
 msgid "A location cannot be placed inside itself."
 msgstr "Ein Ort kann nicht in sich selbst liegen."
+
+#: apps/core/api/addons.py:44
+msgid "Add-on file not found."
+msgstr "Datei des Add-ons nicht gefunden."
 
 #: apps/core/services/images.py:31 apps/core/services/images.py:101
 msgid "The image is too large."

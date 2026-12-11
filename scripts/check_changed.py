@@ -7,7 +7,7 @@ The checks for what is about to be committed — fast enough to run before every
 Looks at the files changed against the last commit (staged, unstaged and new) and runs only
 what they can break: lint, formatting and complexity on the changed files, the type checks of
 the part they belong to, the tests of the touched apps or the tests related to the changed
-frontend files, and the schema, migrations, docs or workflow checks when those files changed.
+frontend files, and the schema, migrations, add-on or workflow checks when those files changed.
 `just check` still runs everything and must pass before a push; CI runs it anyway.
 
 Only the standard library, so it runs before the backend's environment exists.
@@ -22,6 +22,10 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 PY = (".py",)
 WEB = (".ts", ".tsx", ".vue", ".js", ".mjs")
+# What add-on packages are built and loaded with: a change there runs `just check-addons`.
+ADDON_PARTS = ("examples/", "scripts/package_addon.py", "frontend/addon-kit/", "frontend/src/addon-kit/",
+               "frontend/src/addons/", "backend/addons/", "backend/config/addon", "backend/apps/core/api/addons.py",
+               "backend/apps/core/selectors/addons.py", "backend/apps/core/tests/test_sample_addon.py")
 ALL_TESTS = ("backend/config/", "backend/apps/core/", "backend/conftest.py", "backend/pyproject.toml")
 
 
@@ -84,8 +88,8 @@ def main() -> int:
         print("Nothing changed since the last commit.")
         return 0
     plan = [("backend", s) for s in backend_steps(files)] + [("frontend", s) for s in frontend_steps(files)]
-    if inside(files, "docs/"):
-        plan.append((".", ("just", "check-docs")))
+    if any(f.startswith(ADDON_PARTS) for f in files):
+        plan.append((".", ("just", "check-addons")))
     if inside(files, ".github/workflows/"):
         plan.append((".", ("just", "check-workflows")))
     failed = [" ".join(step) for cwd, step in plan if not run(cwd, *step)]

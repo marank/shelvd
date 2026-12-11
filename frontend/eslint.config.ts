@@ -35,13 +35,20 @@ const impure = {
     'src/lib and src/utils stay pure: no components, features, stores, router or API calls (types from @/api/types are fine).',
 }
 
+// Add-ons use shelvd through the kit only: a packaged add-on has nothing else of the app.
+const beyondKit = {
+  group: ['@/*'],
+  message:
+    'Add-ons import shelvd through @shelvd/addon-kit only (src/addon-kit/index.ts); add what is missing there.',
+}
+
 export default defineConfigWithVueTs(
   {
     name: 'app/files-to-lint',
     files: ['**/*.{vue,ts,mts,tsx}'],
   },
 
-  globalIgnores(['**/dist/**', '**/dist-ssr/**', '**/coverage/**']),
+  globalIgnores(['**/dist/**', '**/dist-ssr/**', '**/coverage/**', '.addon-build/**']),
 
   ...pluginVue.configs['flat/strongly-recommended'],
   ...pluginVueA11y.configs['flat/recommended'],
@@ -141,6 +148,13 @@ export default defineConfigWithVueTs(
       'src/features/*/composables/**',
     ],
     rules: { 'no-restricted-imports': ['error', { patterns: [pages] }] },
+  },
+  {
+    // Their tests run inside a checkout and may use the app's test helpers and pages.
+    name: 'project/addons',
+    files: ['src/addons/*/**'],
+    ignores: ['src/addons/*/__tests__/**'],
+    rules: { 'no-restricted-imports': ['error', { patterns: [pages, beyondKit] }] },
   },
   {
     name: 'project/lib',
