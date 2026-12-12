@@ -2,38 +2,63 @@
 
 from __future__ import annotations
 
+from collections.abc import Iterable, Sequence
+
 from django.db.models import Q, QuerySet
 
 from apps.providers.services import gtin
 
 from ..models import Item, Library
-from .conditions import Condition, satisfies
+from .conditions import FACT_FIELDS, Condition, satisfies
 from .grouping import matches
 from .sorting import parse_sort, sort_items
 
+RELATED = (
+    "release__work",
+    "release__platform",
+    "release__publisher",
+    "location__parent__parent__parent",
+    "owner",
+)
+
+# What an item carries besides its own row and RELATED, and the fields that read it. A
+# list is filtered and sorted over the whole library, so that pass loads only what the
+# request's fields read; everything is loaded for the page that is sent (`complete`).
+# A field missing here still works – it reads its relation per item, slowly.
+RELATIONS: dict[str, frozenset[str]] = {
+    "release__work__genres": frozenset({"game.genres"}),
+    "release__work__developers": frozenset({"game.developers"}),
+    "release__developers": frozenset({"release.developers"}),
+    "release__work__series": frozenset({"game.series"}),
+    "release__work__franchises": frozenset({"game.franchises"}),
+    "release__work__facts": frozenset(FACT_FIELDS),
+    "release__barcodes": frozenset({"release.barcodes"}),
+    "loans__borrower": frozenset({"loan.to", "loan.overdue", "loan.since", "loan.due"}),
+    "tags": frozenset({"copy.tags"}),
+}
+
 
 def base_queryset(library: Library) -> QuerySet[Item]:
+    """Items with everything an `ItemOut` shows."""
     return (
-        Item.objects.filter(library=library)
-        .select_related(
-            "release__work",
-            "release__platform",
-            "release__publisher",
-            "location__parent__parent__parent",
-            "owner",
-        )
-        .prefetch_related(
-            "release__work__genres",
-            "release__work__developers",
-            "release__developers",
-            "release__work__series",
-            "release__work__franchises",
-            "release__work__facts",
-            "release__barcodes",
-            "loans__borrower",
-            "tags",
-        )
+        Item.objects.filter(library=library).select_related(*RELATED).prefetch_related(*RELATIONS)
     )
+
+
+def _reading(library: Library, fields: Iterable[str]) -> QuerySet[Item]:
+    """Items with only the relations `fields` read."""
+    wanted = set(fields)
+    relations = [name for name, readers in RELATIONS.items() if readers & wanted]
+    return (
+        Item.objects.filter(library=library).select_related(*RELATED).prefetch_related(*relations)
+    )
+
+
+def complete(library: Library, items: Sequence[Item]) -> list[Item]:
+    """The same items in the same order, loaded with everything (`base_queryset`): for the
+    page of a list found with `list_items(reads=…)`. One that was deleted meanwhile drops out."""
+    loaded = {item.pk: item for item in base_queryset(library).filter(pk__in={i.pk for i in items})}
+    return [loaded[item.pk] for item in items if item.pk in loaded]
 
 
 def search_q(query: str) -> Q:
@@ -83,8 +108,17 @@ def list_items(
     sortable: set[str] | None = None,
     conditions: list[Condition] | None = None,
     any_of: bool = False,
+    reads: Iterable[str] | None = None,
 ) -> list[Item]:
-    queryset = base_queryset(library)
+    """The library's items that match, sorted. With `reads` – the fields the caller reads
+    from the result beyond filters, conditions and sort – the items carry only what those
+    fields need: build a tree from them, or send a page of them through `complete`."""
+    levels = parse_sort(sort, sortable)
+    if reads is None:
+        queryset = base_queryset(library)
+    else:
+        fields = {*reads, *(filters or {}), *(c.field for c in conditions or [])}
+        queryset = _reading(library, fields | {key for key, _desc in levels})
     if query.strip():
         ids = Item.objects.filter(library=library).filter(search_q(query)).values("pk")
         queryset = queryset.filter(pk__in=ids)
@@ -93,4 +127,4 @@ def list_items(
         for item in queryset
         if matches(item, filters or {}) and satisfies(item, conditions or [], any_of)
     ]
-    return sort_items(items, parse_sort(sort, sortable))
+    return sort_items(items, levels)

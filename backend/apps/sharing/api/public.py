@@ -11,7 +11,7 @@ from apps.collection.models import Item, Library
 from apps.collection.schemas import PublicItemOut, TreeOut
 from apps.collection.selectors.filters import check_fields, parse_filters
 from apps.collection.selectors.grouping import Node, build_tree
-from apps.collection.selectors.items import list_items
+from apps.collection.selectors.items import complete, list_items
 from apps.core.api.errors import ErrorOut
 from apps.core.api.pagination import Page
 
@@ -75,8 +75,8 @@ def public_tree(
 ) -> TreeOut:
     library = _library(token)
     allowed = {k: v for k, v in parse_filters(filters or []).items() if k in PUBLIC_FIELDS}
-    found = list_items(library, filters=allowed)
     fields = _public_fields(group_by or [])
+    found = list_items(library, filters=allowed, reads=fields)
     nodes = build_tree(found, fields)
     # Values are private: the public tree reports none.
     return TreeOut(
@@ -98,9 +98,9 @@ def public_items(
 ) -> Page[Item]:
     library = _library(token)
     allowed = {k: v for k, v in parse_filters(filters or []).items() if k in PUBLIC_FIELDS}
-    found = list_items(library, filters=allowed, sort=sort, sortable=PUBLIC_SORTS)
+    found = list_items(library, filters=allowed, sort=sort, sortable=PUBLIC_SORTS, reads=())
     limit = max(1, min(limit, 500))
-    return Page(count=len(found), items=found[offset : offset + limit])
+    return Page(count=len(found), items=complete(library, found[offset : offset + limit]))
 
 
 @router.get("lists/{token}", response={200: PublicListOut, **ERRORS})

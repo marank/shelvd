@@ -16,7 +16,7 @@ from ..schemas import GroupNodeOut, ItemIn, ItemOut, ItemPageOut, ItemPatch, Tre
 from ..selectors.conditions import Condition, parse_conditions
 from ..selectors.filters import check_fields, parse_filters
 from ..selectors.grouping import Node, Section, build_tree, split_sections
-from ..selectors.items import base_queryset, list_items
+from ..selectors.items import base_queryset, complete, list_items
 from ..services import items as service
 from ..services.access import get_library
 from ..services.visibility import Visibility, allowed, allowed_sort, redact, visibility
@@ -65,6 +65,7 @@ def items(
         conditions=_conditions(where, seen),
         any_of=match == "any",
         sort=allowed_sort(sort, seen),
+        reads=[section],
     )
     if work is not None:
         found = [item for item in found if item.release.work_id == work]
@@ -72,7 +73,7 @@ def items(
     if section and allowed([section], seen):
         found, sections = split_sections(found, check_fields([section])[0])
     limit = max(1, min(limit, 500))
-    page = found[offset : offset + limit]
+    page = complete(library, found[offset : offset + limit])
     redact(page, seen)
     return {"count": len(found), "items": page, "sections": sections}
 
@@ -107,6 +108,7 @@ def tree(
         filters=_filters(filters, seen),
         conditions=_conditions(where, seen),
         any_of=match == "any",
+        reads=group_by or [],
     )
     nodes = build_tree(found, check_fields(allowed(group_by or [], seen)))
     redact(found, seen)
