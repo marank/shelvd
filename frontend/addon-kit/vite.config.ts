@@ -23,7 +23,13 @@ import { defineConfig, parseAst, type Plugin } from 'vite'
 
 import { REGISTRY, SHARED_EXPORTS, SHARED_MODULES } from '../src/addon-kit/shared.ts'
 import { useShared } from './externals.ts'
-import { overridesApp, withThemeVariables } from './styles.ts'
+import {
+  markElements,
+  scopeAttribute,
+  scopeSelector,
+  withThemeVariables,
+  type SelectorPart,
+} from './styles.ts'
 
 function required(name: string): string {
   const value = process.env[name]
@@ -57,16 +63,16 @@ writeFileSync(
     '',
   ].join('\n'),
 )
-// Only the add-on's own utility classes, with the theme of the app's stylesheet (which is
-// referenced, not repeated): no reset, no fonts. They go into the `components` layer, below
-// the app's utilities: an add-on's stylesheet loads after the app's and repeats classes the
-// app has, and in the same layer its `.hidden` would beat the app's `md:flex`.
+// Only the add-on's own utility classes, in the layers and with the theme of the app's
+// stylesheet (which is referenced, not repeated): no reset, no fonts. Every rule is tied
+// to the add-on's own elements (styles.ts), so it can't restyle the app.
+const scope = scopeAttribute(basename(source))
 writeFileSync(
   join(work, 'entry.css'),
   [
     '@layer theme, base, components, utilities;',
     "@reference '../../src/assets/main.css';",
-    "@import 'tailwindcss/utilities.css' layer(components) source(none);",
+    "@import 'tailwindcss/utilities.css' layer(utilities) source(none);",
     "@source './src';",
     '',
   ].join('\n'),
@@ -107,8 +113,8 @@ function sharedModules(): Plugin {
       const styles = join(out, 'style.css')
       if (existsSync(styles)) {
         const css = readFileSync(styles, 'utf8')
-        if (overridesApp(css))
-          throw new Error('The add-on stylesheet has rules in the utilities layer or in none.')
+        if (css.includes('@layer utilities{') && !css.includes(`[${scope}]`))
+          throw new Error('The add-on stylesheet is not scoped to its elements.')
         writeFileSync(styles, withThemeVariables(css, defaultTheme, appStyles))
       }
     },
@@ -121,7 +127,20 @@ function sharedModules(): Plugin {
 export default defineConfig({
   root: frontend,
   publicDir: false,
-  plugins: [kitOnly(), vue(), tailwindcss(), sharedModules()],
+  plugins: [
+    kitOnly(),
+    vue({ template: { compilerOptions: { nodeTransforms: [markElements(scope)] } } }),
+    tailwindcss(),
+    sharedModules(),
+  ],
+  css: {
+    transformer: 'lightningcss',
+    lightningcss: {
+      visitor: {
+        Selector: (selector) => scopeSelector(selector as SelectorPart[], scope) as never,
+      },
+    },
+  },
   // A library build keeps this for the consumer's bundler; here the browser is the consumer.
   define: { 'process.env.NODE_ENV': JSON.stringify('production') },
   build: {

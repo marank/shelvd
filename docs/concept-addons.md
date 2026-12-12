@@ -149,13 +149,18 @@ which the CSP forbids.
 
 The package's `style.css` holds only the add-on's own Tailwind classes, built against the
 app's stylesheet (`@reference`) so it repeats neither reset nor fonts, plus the default
-theme variables it uses and the app may not have (`frontend/addon-kit/styles.ts`). Its
-classes sit in the `components` layer, below the app's utilities: the stylesheet loads after
-the app's and repeats classes the app has, and in the same layer its `.hidden` would beat
-the app's `md:flex` on the app's own pages. So an add-on can never restyle shelvd; the
-price is that where a class of the add-on and one of the app set the same property on one
-element, the app's wins – also a variant (`md:w-40`) the app's stylesheet doesn't have
-against a plain class (`w-20`) it has. The build fails on a stylesheet with rules elsewhere.
+theme variables it uses and the app may not have (`frontend/addon-kit/styles.ts`).
+
+The stylesheet loads after the app's and repeats classes the app has; unscoped, its
+`.hidden` would beat the app's `md:flex` on the app's own pages. So the build ties every
+rule to the add-on's own elements: Vue's template compiler gives each element and component
+of the add-on's templates an attribute (`data-sa-<name>`; on a component it falls through
+to the root element, like `class`), and each selector asks for it – `.hidden` becomes
+`.hidden:where([data-sa-<name>])`, with unchanged specificity. An add-on can't restyle
+shelvd or another add-on, and on its own elements its classes order among themselves as
+Tailwind means them to. One limit: a class an add-on hands to a kit component as a prop
+other than `class`, which the component puts on an inner element, is styled only if the
+app's stylesheet has that class.
 
 ### Source mode stays
 

@@ -3,7 +3,13 @@ import { describe, expect, it } from 'vitest'
 import { shared } from '@/addon-kit/registry'
 import { REGISTRY, SHARED_EXPORTS, SHARED_MODULES, VUE_EXPORTS } from '@/addon-kit/shared'
 import { useShared } from '../../addon-kit/externals'
-import { overridesApp, withThemeVariables } from '../../addon-kit/styles'
+import {
+  markElements,
+  scopeAttribute,
+  scopeSelector,
+  withThemeVariables,
+  type SelectorPart,
+} from '../../addon-kit/styles'
 
 const rewrite = (code: string) =>
   useShared(code, SHARED_MODULES, REGISTRY, parseAst, SHARED_EXPORTS)
@@ -82,15 +88,53 @@ describe("a packaged add-on's stylesheet", () => {
     expect(withThemeVariables(css, theme, app)).toBe(css)
   })
 
-  it('must stay below the utilities of the app', () => {
-    expect(overridesApp('@layer components{.hidden{display:none}}')).toBe(false)
-    expect(overridesApp('/*! x */@layer theme,base,components;@layer theme{:root{--a:1}}')).toBe(
-      false,
-    )
-    expect(overridesApp('@property --x{syntax:"*";inherits:false}')).toBe(false)
-    expect(overridesApp('@layer components{.a{b:c}}@layer utilities{.hidden{display:none}}')).toBe(
-      true,
-    )
-    expect(overridesApp('@layer components{.a{b:c}}.hidden{display:none}')).toBe(true)
+  const cls = (name: string) => ({ type: 'class', name })
+  const scoped = {
+    type: 'pseudo-class',
+    kind: 'where',
+    selectors: [[{ type: 'attribute', name: 'data-sa-demo' }]],
+  }
+
+  it('is tied to the elements of the add-on', () => {
+    expect(scopeAttribute('my_addon')).toBe('data-sa-my-addon')
+    expect(scopeSelector([cls('hidden')], 'data-sa-demo')).toEqual([cls('hidden'), scoped])
+    const last = { type: 'pseudo-class', kind: 'last-child' }
+    expect(scopeSelector([cls('last:border-b-0'), last], 'data-sa-demo')).toEqual([
+      cls('last:border-b-0'),
+      scoped,
+      last,
+    ])
+    // Utilities that style children name their class inside :where().
+    const child = { type: 'combinator', value: 'child' }
+    const where = (inner: SelectorPart[]) => ({
+      type: 'pseudo-class',
+      kind: 'where',
+      selectors: [inner],
+    })
+    expect(scopeSelector([where([cls('space-y-4'), child, last])], 'data-sa-demo')).toEqual([
+      where([cls('space-y-4'), scoped, child, last]),
+    ])
+    // Nothing to scope, and never twice.
+    const root = [{ type: 'pseudo-class', kind: 'root' }]
+    expect(scopeSelector(root, 'data-sa-demo')).toEqual(root)
+    const done = [cls('hidden'), scoped]
+    expect(scopeSelector(done, 'data-sa-demo')).toBe(done)
+  })
+
+  it("marks the elements and components of the add-on's templates", () => {
+    const mark = markElements('data-sa-demo')
+    const node = (tag: string, tagType: number, type = 1) => ({ type, tag, tagType, props: [] })
+    const [div, button, slot, template, teleport, text] = [
+      node('div', 0),
+      node('Button', 1),
+      node('slot', 2),
+      node('template', 3),
+      node('Teleport', 1),
+      node('', 0, 2),
+    ]
+    for (const each of [div, button, slot, template, teleport, text]) mark(each)
+    expect(div.props).toMatchObject([{ type: 6, name: 'data-sa-demo' }])
+    expect(button.props).toHaveLength(1)
+    expect([slot, template, teleport, text].map((each) => each.props.length)).toEqual([0, 0, 0, 0])
   })
 })

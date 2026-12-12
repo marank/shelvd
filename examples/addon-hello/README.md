@@ -43,6 +43,8 @@ writes `addon-packages/hello.addon`. On the server, put that file into `./addons
 
 - Its frontend imports shelvd through `@shelvd/addon-kit` only, and its own files with
   relative paths; ESLint and the package build refuse anything else under `@/`.
+- Tailwind classes go on elements and components in the add-on's own templates (`class`):
+  the package's stylesheet applies only there, so it can't restyle shelvd.
 - `index.ts` stays small: pages and bigger components behind dynamic imports.
 - The backend may import `apps.*`, but brings no Python dependencies of its own: the
   container installs nothing. `shelvd` in `addon.toml` names the versions it was written for.
