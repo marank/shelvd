@@ -1,6 +1,7 @@
 from .integrations import (
     CoverCandidateOut,
     CoverIn,
+    CoverSearchOut,
     FactCandidateOut,
     IntegrationFieldOut,
     IntegrationOut,
@@ -27,6 +28,7 @@ __all__ = [
     "CandidateOut",
     "CoverCandidateOut",
     "CoverIn",
+    "CoverSearchOut",
     "FactCandidateOut",
     "ImportIn",
     "IntegrationFieldOut",

@@ -1,16 +1,17 @@
 <script setup lang="ts">
-import { ArrowLeft, Search } from '@lucide/vue'
-import { computed, reactive, ref } from 'vue'
+import { ArrowLeft, CircleAlert, RotateCw, Search } from '@lucide/vue'
+import { computed, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import { toast } from 'vue-sonner'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Skeleton } from '@/components/ui/skeleton'
+import { Spinner } from '@/components/ui/spinner'
 import { useItemById, useItemMutations, useRelease } from '@/features/items/composables/useItem'
 import { useProviders } from '@/features/library/composables/useReference'
 import { backTarget } from '@/features/works/composables/form'
-import { coverPreview, useApplyCover, useCoverCandidates } from '../composables/useFacts'
+import { coverPreview, useApplyCover, useCoverSearch } from '../composables/useFacts'
 
 /** Covers from the covers sources for one release; clicking one stores it locally – as the
  * release's cover (catalog), or with `?item=…` only as that copy's own cover. */
@@ -22,16 +23,49 @@ const release = useRelease(releaseId)
 const providers = useProviders()
 const sourceLabel = (name: string) =>
   providers.data.value?.find((p) => p.name === name)?.label ?? name
-const hasSources = computed(() =>
-  (providers.data.value ?? []).some((p) => p.kind === 'covers' && p.enabled),
+const sources = computed(() =>
+  (providers.data.value ?? []).filter((p) => p.kind === 'covers' && p.enabled).map((p) => p.name),
 )
+const hasSources = computed(() => sources.value.length > 0)
+// The field starts with the game's title, so a search is changed rather than typed anew.
+// Left as it is, the server also tries the title's shorter forms (without the edition).
+const title = computed(() => release.data.value?.title ?? '')
 const typed = ref('')
 const query = ref('')
-const candidates = useCoverCandidates(releaseId, query)
+watch(
+  title,
+  (now, before) => {
+    if (typed.value === (before ?? '')) typed.value = now
+  },
+  { immediate: true },
+)
 
 function search() {
-  query.value = typed.value.trim()
+  const wanted = typed.value.trim()
+  query.value = wanted === title.value ? '' : wanted
 }
+// Every source answers on its own: what it found shows as soon as it is there, and each
+// says whether it is still searching, found nothing or failed.
+const answers = useCoverSearch(releaseId, sources, query)
+const states = computed(() =>
+  sources.value.map((name, i) => {
+    const answer = answers.value[i]
+    // The source's own message (answered, but failed), else the request's.
+    const failed = answer?.error
+    const own = answer?.data?.error ?? ''
+    const error = own === '' ? (failed?.message ?? '') : own
+    return {
+      name,
+      searching: !answer || answer.isFetching,
+      error,
+      count: answer?.data?.candidates.length ?? 0,
+      retry: () => void answer?.refetch(),
+    }
+  }),
+)
+const candidates = computed(() => answers.value.flatMap((a) => a.data?.candidates ?? []))
+const searching = computed(() => states.value.some((s) => s.searching))
+
 /** Pixel size per candidate: measured from the loaded preview (the original image), until
  * then what the source says (only some sources tell). */
 const measured = reactive<Record<string, string>>({})
@@ -51,6 +85,13 @@ const { libraryId } = useItemById(itemId)
 const { coverFrom } = useItemMutations(libraryId)
 const pending = computed(() => apply.isPending.value || coverFrom.isPending.value)
 
+/** Back to where the search was opened from – as a step back in the history, so that
+ * page's own "back" doesn't lead here again. Opened directly: to `?back=`. */
+function leave() {
+  if (window.history.state?.back) router.back()
+  else void router.replace(back.value)
+}
+
 async function take(token: string) {
   try {
     if (itemId.value) {
@@ -59,7 +100,7 @@ async function take(token: string) {
       await apply.mutateAsync({ releaseId: releaseId.value, token })
     }
     toast.success(t('integrations.covers.taken'))
-    await router.push(back.value)
+    leave()
   } catch (e) {
     toast.error((e as Error).message)
   }
@@ -68,12 +109,14 @@ async function take(token: string) {
 
 <template>
   <div class="grid gap-4 p-4 md:px-6">
-    <RouterLink
-      :to="back"
+    <button
+      type="button"
       class="inline-flex w-fit items-center gap-1 text-xs text-muted-foreground hover:text-foreground"
+      data-testid="cover-back"
+      @click="leave"
     >
       <ArrowLeft class="size-3.5" /> {{ t('actions.back') }}
-    </RouterLink>
+    </button>
     <header>
       <h1 class="text-lg font-semibold tracking-tight">{{ t('integrations.covers.title') }}</h1>
       <p class="text-sm text-muted-foreground">
@@ -89,15 +132,50 @@ async function take(token: string) {
       <label class="relative flex flex-1 items-center">
         <Search class="pointer-events-none absolute left-2.5 size-4 text-muted-foreground" />
         <span class="sr-only">{{ t('integrations.facts.search') }}</span>
-        <Input
-          v-model="typed"
-          class="pl-8"
-          :placeholder="release.data.value?.title"
-          data-testid="cover-query"
-        />
+        <Input v-model="typed" class="pl-8" :placeholder="title" data-testid="cover-query" />
       </label>
       <Button type="submit" variant="outline">{{ t('integrations.facts.search') }}</Button>
     </form>
+
+    <ul
+      v-if="hasSources"
+      class="flex flex-wrap gap-x-4 gap-y-1 text-xs"
+      :aria-label="t('integrations.covers.sources')"
+      data-testid="cover-sources"
+    >
+      <li
+        v-for="state in states"
+        :key="state.name"
+        class="flex min-w-0 items-center gap-1.5"
+        :data-testid="`cover-source-${state.name}`"
+      >
+        <span class="font-medium">{{ sourceLabel(state.name) }}</span>
+        <template v-if="state.searching">
+          <Spinner class="size-3" />
+          <span class="text-muted-foreground">{{ t('integrations.covers.searching') }}</span>
+        </template>
+        <template v-else-if="state.error">
+          <CircleAlert class="size-3.5 shrink-0 text-destructive" />
+          <span class="text-destructive">{{ state.error }}</span>
+          <button
+            type="button"
+            class="rounded-sm text-muted-foreground hover:text-foreground"
+            :title="t('actions.retry')"
+            :aria-label="t('actions.retry')"
+            @click="state.retry"
+          >
+            <RotateCw class="size-3.5" />
+          </button>
+        </template>
+        <span v-else class="tabular font-mono text-muted-foreground">
+          {{
+            state.count
+              ? t('integrations.covers.found', { n: state.count }, state.count)
+              : t('integrations.covers.nothing')
+          }}
+        </span>
+      </li>
+    </ul>
 
     <p
       v-if="providers.data.value && !hasSources"
@@ -106,14 +184,14 @@ async function take(token: string) {
     >
       {{ t('integrations.covers.noSources') }}
     </p>
-    <div v-else-if="candidates.isPending.value" class="flex flex-wrap gap-3">
+    <div v-else-if="!candidates.length && searching" class="flex flex-wrap gap-3">
       <Skeleton v-for="i in 6" :key="i" class="h-52 w-36 rounded-md" />
     </div>
-    <p v-else-if="!candidates.data.value?.length" class="text-sm text-muted-foreground">
+    <p v-else-if="!candidates.length" class="text-sm text-muted-foreground">
       {{ t('integrations.covers.none') }}
     </p>
     <ul v-else class="flex flex-wrap items-start gap-3" data-testid="cover-candidates">
-      <li v-for="c in candidates.data.value" :key="c.token">
+      <li v-for="c in candidates" :key="c.token">
         <button
           type="button"
           class="group grid w-36 gap-1 rounded-md p-1 text-left hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none"

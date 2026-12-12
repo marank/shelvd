@@ -8,7 +8,9 @@ from uuid import UUID
 
 from django.http import HttpRequest, HttpResponse
 from django.shortcuts import get_object_or_404
+from django.utils.translation import gettext as _
 from ninja import Router, Status
+from ninja.errors import HttpError
 
 from apps.accounts.api.auth import current_user
 from apps.accounts.selectors import require_admin
@@ -17,8 +19,9 @@ from apps.catalog.schemas import FactOut, ReleaseOut
 from apps.collection.services.access import require_contributor
 from apps.core.api.errors import ErrorOut
 
-from ..schemas import CoverCandidateOut, CoverIn, FactCandidateOut, PinIn
+from ..schemas import CoverCandidateOut, CoverIn, CoverSearchOut, FactCandidateOut, PinIn
 from ..services import covers, facts
+from ..sources.registry import cover_sources
 
 router = Router(tags=["facts"])
 ERRORS = {400: ErrorOut, 404: ErrorOut, 502: ErrorOut}
@@ -75,27 +78,35 @@ def unpin_fact(request: HttpRequest, work_id: UUID, source: str) -> Status[None]
 
 @router.get(
     "releases/{release_id}/cover-candidates",
-    response={200: list[CoverCandidateOut], **ERRORS},
+    response={200: CoverSearchOut, **ERRORS},
 )
 def cover_candidates(
-    request: HttpRequest, release_id: UUID, q: str = ""
-) -> list[CoverCandidateOut]:
-    """`q` searches for something else than the game's title. For a release's cover
-    (admins) or a copy's own cover (editors)."""
+    request: HttpRequest, release_id: UUID, source: str, q: str = ""
+) -> CoverSearchOut:
+    """The covers one source has; `q` searches for something else than the game's title.
+    For a release's cover (admins) or a copy's own cover (editors)."""
     require_contributor(current_user(request))
     release = get_object_or_404(Release.objects.select_related("work", "platform"), pk=release_id)
-    return [
-        CoverCandidateOut(
-            source=c.record.source,
-            title=c.record.title,
-            region=c.record.region,
-            platform=c.record.platform,
-            width=c.record.width,
-            height=c.record.height,
-            token=c.token,
-        )
-        for c in covers.candidates(release, q)
-    ]
+    asked = next((s for s in cover_sources() if s.name == source), None)
+    if asked is None:
+        raise HttpError(404, _("This cover source isn't set up."))
+    found = covers.search(release, asked, q)
+    return CoverSearchOut(
+        source=found.source,
+        error=found.error,
+        candidates=[
+            CoverCandidateOut(
+                source=c.record.source,
+                title=c.record.title,
+                region=c.record.region,
+                platform=c.record.platform,
+                width=c.record.width,
+                height=c.record.height,
+                token=c.token,
+            )
+            for c in found.candidates
+        ],
+    )
 
 
 @router.get("cover-preview", response={200: None, **ERRORS})

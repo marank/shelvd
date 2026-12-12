@@ -58,7 +58,7 @@ def test_plain_users_cannot_change_the_catalog(
         # Not an editor anywhere: may not add games either.
         ("post", "/catalog/releases", {"title": "X", "platform_id": str(switch.pk)}),
         ("post", f"/catalog/releases/{r}/barcodes", {"code": "4006381333931"}),
-        ("get", f"/catalog/releases/{r}/cover-candidates", None),
+        ("get", f"/catalog/releases/{r}/cover-candidates?source=thegamesdb", None),
         ("post", "/lookup/import", {"provider": "igdb", "external_id": "1",
                                     "platform_id": str(switch.pk), "region": "pal"}),
     ]  # fmt: skip

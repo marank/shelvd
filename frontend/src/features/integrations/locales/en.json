@@ -97,9 +97,13 @@
       "descriptionCopy": "Covers from TheGamesDB and ScreenScraper. The one you choose is only for this copy; the catalog stays as it is.",
       "take": "Use this cover",
       "taken": "Cover taken over",
-      "none": "No covers found. Try another search above, e.g. without the edition.",
+      "none": "No covers found. Change the search above, e.g. without the edition.",
       "noSources": "No cover source set up. An admin can switch on TheGamesDB or ScreenScraper under “Integrations”.",
-      "search": "Find a cover …"
+      "search": "Find a cover …",
+      "searching": "searching …",
+      "found": "{n} cover | {n} covers",
+      "nothing": "nothing found",
+      "sources": "Sources"
     },
     "metadata": {
       "title": "Match game data",

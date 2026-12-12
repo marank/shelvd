@@ -30,8 +30,8 @@ from .integrations import decrypt, encrypt, record_error, record_ok
 logger = logging.getLogger(__name__)
 IMAGE_TYPES = {"image/jpeg": "jpg", "image/png": "png", "image/webp": "webp"}
 PER_SOURCE = 24
-# A whole search stays below gunicorn's 30 s timeout: after this no further source or
-# title form is asked. A request started just before still gets its own read timeout
+# One source's search stays below gunicorn's 30 s timeout: after this no further title
+# form is asked. A request started just before still gets its own read timeout
 # (ScreenScraper: 20 s), so this plus that must stay under 30 s.
 DEADLINE = 8.0
 # Someone is waiting for the scanned game to be added.
@@ -70,32 +70,35 @@ def search_titles(title: str) -> list[str]:
     return list(dict.fromkeys(t.strip() for t in tries if len(t.strip()) >= 2))
 
 
-def candidates(release: Release, query: str = "") -> list[Candidate]:
-    """Covers from every covers source; `query` replaces the title, else the title and
-    then its shorter forms are tried (per source, until one finds something)."""
+@dataclass(frozen=True)
+class Found:
+    """What one source answered: its covers, or why there are none."""
+
+    source: str
+    candidates: list[Candidate]
+    error: str = ""
+
+
+def search(release: Release, source: CoverSource, query: str = "") -> Found:
+    """Covers of one source; `query` replaces the title, else the title and then its
+    shorter forms are tried until one finds something. The page asks every source in a
+    request of its own: a slow or failing one holds up nobody else, and says so."""
     titles = [query.strip()] if query.strip() else search_titles(release.work.title)
-    found: list[Candidate] = []
+    records: list[CoverRecord] = []
     ends = monotonic() + DEADLINE
-    for source in cover_sources():
-        if monotonic() >= ends:
-            break
-        records: list[CoverRecord] = []
-        try:
-            for title in titles:
-                if monotonic() >= ends:
-                    break
-                records = source.covers(title, release.platform.slug)[:PER_SOURCE]
-                if records:
-                    break
-            record_ok(source.name)
-        except ProviderError as exc:
-            record_error(source.name, str(exc))
-            continue
-        found += [
-            Candidate(r, encrypt(json.dumps({"source": source.name, "url": r.url})))
-            for r in records
-        ]
-    return found
+    try:
+        for title in titles:
+            records = source.covers(title, release.platform.slug)[:PER_SOURCE]
+            if records or monotonic() >= ends:
+                break
+    except ProviderError as exc:
+        record_error(source.name, str(exc))
+        return Found(source.name, [], str(exc))
+    record_ok(source.name)
+    return Found(
+        source.name,
+        [Candidate(r, encrypt(json.dumps({"source": source.name, "url": r.url}))) for r in records],
+    )
 
 
 def _title_key(title: str) -> str:

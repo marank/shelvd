@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-12 01:47+0100\n"
+"POT-Creation-Date: 2026-12-12 02:02+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -466,6 +466,10 @@ msgstr "Dieses SVG enthält Skripte oder Links und kann nicht verwendet werden."
 msgid "Only SVG, JPEG, PNG and WebP images are supported."
 msgstr "Nur SVG-, JPEG-, PNG- und WebP-Bilder werden unterstützt."
 
+#: apps/providers/api/facts.py:92
+msgid "This cover source isn't set up."
+msgstr "Diese Cover-Quelle ist nicht eingerichtet."
+
 #: apps/providers/api/integrations.py:23
 msgid "Only admins can change integrations."
 msgstr "Nur Admins können Integrationen ändern."
@@ -511,11 +515,11 @@ msgstr "Integration"
 msgid "integrations"
 msgstr "Integrationen"
 
-#: apps/providers/services/covers.py:169
+#: apps/providers/services/covers.py:172
 msgid "Unknown cover."
 msgstr "Unbekanntes Cover."
 
-#: apps/providers/services/covers.py:182 apps/providers/services/covers.py:185
+#: apps/providers/services/covers.py:185 apps/providers/services/covers.py:188
 msgid "The cover couldn't be loaded."
 msgstr "Das Cover konnte nicht geladen werden."
 

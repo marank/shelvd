@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/vue-query'
+import { useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/vue-query'
 import { computed, toValue, watch, type MaybeRefOrGetter } from 'vue'
 import { useProviders } from '@/features/library/composables/useReference'
 import { api } from '@/api/client'
@@ -84,19 +84,31 @@ export function useUnpinFact() {
   })
 }
 
-/** Covers for a release; an empty query searches its title (and shorter forms of it). */
-export function useCoverCandidates(
+/** Covers for a release, every source asked on its own: a slow one holds up nobody, and
+ * each says what it found or why not. An empty query searches the release's title (and
+ * shorter forms of it). */
+export function useCoverSearch(
   releaseId: MaybeRefOrGetter<string>,
+  sources: MaybeRefOrGetter<string[]>,
   query: MaybeRefOrGetter<string> = '',
 ) {
-  return useQuery({
-    queryKey: computed(() => ['covers', toValue(releaseId), toValue(query)]),
-    queryFn: () =>
-      unwrap(
-        api.GET('/api/catalog/releases/{release_id}/cover-candidates', {
-          params: { path: { release_id: toValue(releaseId) }, query: { q: toValue(query) } },
-        }),
-      ),
+  return useQueries({
+    queries: computed(() =>
+      toValue(sources).map((source) => ({
+        queryKey: ['covers', toValue(releaseId), source, toValue(query)],
+        queryFn: () =>
+          unwrap(
+            api.GET('/api/catalog/releases/{release_id}/cover-candidates', {
+              params: {
+                path: { release_id: toValue(releaseId) },
+                query: { source, q: toValue(query) },
+              },
+            }),
+          ),
+        retry: false,
+        staleTime: 5 * 60 * 1000,
+      })),
+    ),
   })
 }
 

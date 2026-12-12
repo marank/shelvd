@@ -378,8 +378,16 @@ def test_cover_sources(cover_sources: None) -> None:
 
 
 def test_cover_flow(cover_sources: None, mario: Release, api: Any) -> None:
-    listed = api.get(f"/catalog/releases/{mario.pk}/cover-candidates").json()
-    assert [c["source"] for c in listed] == ["thegamesdb", "thegamesdb", "screenscraper"]
+    path = f"/catalog/releases/{mario.pk}/cover-candidates"
+    answers = [api.get(path, {"source": s}).json() for s in ("thegamesdb", "screenscraper")]
+    assert [(a["source"], a["error"], len(a["candidates"])) for a in answers] == [
+        ("thegamesdb", "", 2),
+        ("screenscraper", "", 1),
+    ]
+    listed = [c for a in answers for c in a["candidates"]]
+    # A source that isn't set up, or none at all.
+    assert api.get(path, {"source": "nowhere"}).status_code == 404
+    assert api.get(path).status_code == 422
     # Credentials never leave the server.
     assert "secret" not in json.dumps(listed)
     token = listed[0]["token"]
@@ -520,8 +528,11 @@ def test_import_splits_covers(db: None, switch: Platform, monkeypatch: pytest.Mo
 def test_cover_sources_failing(db: None, mario: Release, monkeypatch: pytest.MonkeyPatch) -> None:
     save("thegamesdb", enabled=True, secrets={"api_key": "k"})
     monkeypatch.setattr("httpx.get", router({}))
-    assert covers.candidates(mario) == []
-    assert "TheGamesDB" in config("thegamesdb").row.last_error  # type: ignore[union-attr]
+    # The page shows which source failed and why; the integrations page keeps it too.
+    failed = covers.search(mario, TheGamesDBSource())
+    assert failed.candidates == []
+    assert "TheGamesDB" in failed.error
+    assert config("thegamesdb").row.last_error == failed.error  # type: ignore[union-attr]
     with pytest.raises(ProviderError):
         TheGamesDBSource().test()
     monkeypatch.setattr(
@@ -605,7 +616,8 @@ def test_cover_for_one_copy(
     Image.new("RGB", (4, 6), "red").save(buffer, "PNG")
     real_png = buffer.getvalue()
     item = Item.objects.create(library=library, release=mario)
-    token = api.get(f"/catalog/releases/{mario.pk}/cover-candidates").json()[0]["token"]
+    found = api.get(f"/catalog/releases/{mario.pk}/cover-candidates", {"source": "thegamesdb"})
+    token = found.json()["candidates"][0]["token"]
     path = f"/libraries/{library.pk}/items/{item.pk}/cover-from"
     # Not a valid image → refused.
     assert api.post(path, {"token": token}).status_code == 400
@@ -660,46 +672,41 @@ def test_cover_search_falls_back_and_takes_a_query(
 
     monkeypatch.setattr("httpx.get", router({"https://api.thegamesdb.net": answer}))
     path = f"/catalog/releases/{mario.pk}/cover-candidates"
-    assert len(api.get(path).json()) == 2
+    assert len(api.get(path, {"source": "thegamesdb"}).json()["candidates"]) == 2
     assert asked == ["Super Mario Odyssey: Special Edition", "Super Mario Odyssey"]
     asked.clear()
-    assert api.get(path, {"q": "Something else"}).json() == []
+    nothing = api.get(path, {"source": "thegamesdb", "q": "Something else"}).json()
+    assert nothing == {"source": "thegamesdb", "candidates": [], "error": ""}
     assert asked == ["Something else"]
 
 
 def test_cover_search_stops_at_the_deadline(
     mario: Release, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """Slow sources don't add up past gunicorn's timeout: after the deadline no further
-    title form or source is asked, and what was found so far is returned."""
+    """A slow source doesn't run past gunicorn's timeout: after the deadline no further
+    title form is asked."""
     from apps.providers.sources.base import CoverRecord
 
     mario.work.title = "Super Mario Odyssey: Special Edition"
     clock = [0.0]
-    asked: list[tuple[str, str]] = []
+    asked: list[str] = []
 
     class Slow:
-        hosts = ("example.invalid",)
+        name = "thegamesdb"
+        hosts: tuple[str, ...] = ("example.invalid",)
+        automatic = True
 
-        def __init__(self, name: str, found: bool) -> None:
-            self.name, self.found = name, found
+        def enabled(self) -> bool:
+            return True
+
+        def test(self) -> str:
+            return ""
 
         def covers(self, title: str, platform_slug: str = "") -> list[CoverRecord]:
-            asked.append((self.name, title))
+            asked.append(title)
             clock[0] += covers.DEADLINE + 1
-            return [CoverRecord(self.name, "https://example.invalid/c.jpg", title)] * self.found
+            return []
 
     monkeypatch.setattr(covers, "monotonic", lambda: clock[0])
-    monkeypatch.setattr(
-        covers, "cover_sources", lambda: [Slow("thegamesdb", False), Slow("screenscraper", True)]
-    )
-    assert covers.candidates(mario) == []
-    assert asked == [("thegamesdb", "Super Mario Odyssey: Special Edition")]
-
-    asked.clear()
-    monkeypatch.setattr(
-        covers, "cover_sources", lambda: [Slow("thegamesdb", True), Slow("screenscraper", True)]
-    )
-    found = covers.candidates(mario)
-    assert [c.record.source for c in found] == ["thegamesdb"]
-    assert asked == [("thegamesdb", "Super Mario Odyssey: Special Edition")]
+    assert covers.search(mario, Slow()).candidates == []
+    assert asked == ["Super Mario Odyssey: Special Edition"]

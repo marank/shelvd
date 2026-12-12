@@ -4357,6 +4357,15 @@
           },
           {
             "in": "query",
+            "name": "source",
+            "schema": {
+              "title": "Source",
+              "type": "string"
+            },
+            "required": true
+          },
+          {
+            "in": "query",
             "name": "q",
             "schema": {
               "default": "",
@@ -4372,11 +4381,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "items": {
-                    "$ref": "#/components/schemas/CoverCandidateOut"
-                  },
-                  "title": "Response",
-                  "type": "array"
+                  "$ref": "#/components/schemas/CoverSearchOut"
                 }
               }
             }
@@ -4412,7 +4417,7 @@
             }
           }
         },
-        "description": "`q` searches for something else than the game's title. For a release's cover\n(admins) or a copy's own cover (editors).",
+        "description": "The covers one source has; `q` searches for something else than the game's title.\nFor a release's cover (admins) or a copy's own cover (editors).",
         "tags": [
           "facts"
         ],
@@ -14365,6 +14370,33 @@
           "token"
         ],
         "title": "CoverCandidateOut",
+        "type": "object"
+      },
+      "CoverSearchOut": {
+        "description": "One source's answer: `error` says why it has none (its message, as on the\nintegrations page).",
+        "properties": {
+          "source": {
+            "title": "Source",
+            "type": "string"
+          },
+          "candidates": {
+            "items": {
+              "$ref": "#/components/schemas/CoverCandidateOut"
+            },
+            "title": "Candidates",
+            "type": "array"
+          },
+          "error": {
+            "title": "Error",
+            "type": "string"
+          }
+        },
+        "required": [
+          "source",
+          "candidates",
+          "error"
+        ],
+        "title": "CoverSearchOut",
         "type": "object"
       },
       "CoverIn": {

@@ -69,6 +69,15 @@ class CoverCandidateOut(Schema):
     token: str
 
 
+class CoverSearchOut(Schema):
+    """One source's answer: `error` says why it has none (its message, as on the
+    integrations page)."""
+
+    source: str
+    candidates: list[CoverCandidateOut]
+    error: str
+
+
 class CoverIn(Schema):
     token: str
 

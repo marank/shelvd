@@ -950,8 +950,8 @@ export interface paths {
     }
     /**
      * Cover Candidates
-     * @description `q` searches for something else than the game's title. For a release's cover
-     *     (admins) or a copy's own cover (editors).
+     * @description The covers one source has; `q` searches for something else than the game's title.
+     *     For a release's cover (admins) or a copy's own cover (editors).
      */
     get: operations['apps_providers_api_facts_cover_candidates']
     put?: never
@@ -3111,6 +3111,19 @@ export interface components {
       height: number | null
       /** Token */
       token: string
+    }
+    /**
+     * CoverSearchOut
+     * @description One source's answer: `error` says why it has none (its message, as on the
+     *     integrations page).
+     */
+    CoverSearchOut: {
+      /** Source */
+      source: string
+      /** Candidates */
+      candidates: components['schemas']['CoverCandidateOut'][]
+      /** Error */
+      error: string
     }
     /** CoverIn */
     CoverIn: {
@@ -7170,7 +7183,8 @@ export interface operations {
   }
   apps_providers_api_facts_cover_candidates: {
     parameters: {
-      query?: {
+      query: {
+        source: string
         q?: string
       }
       header?: never
@@ -7187,7 +7201,7 @@ export interface operations {
           [name: string]: unknown
         }
         content: {
-          'application/json': components['schemas']['CoverCandidateOut'][]
+          'application/json': components['schemas']['CoverSearchOut']
         }
       }
       /** @description Bad Request */

@@ -304,12 +304,19 @@ describe('facts and covers', () => {
     await vi.waitFor(() => expect(pageText()).toContain('HowLongToBeat changed its site'))
   })
 
+  const found = (source: string, candidates: unknown[] = [], error = '') => ({
+    source,
+    candidates,
+    error,
+  })
+
   it('finds and takes a cover', async () => {
     const calls = mockApi(
       routes({
-        'GET /api/catalog/releases/:id/cover-candidates': [
-          { source: 'thegamesdb', title: 'Mario Kart 8 Deluxe', region: 'pal', platform: 'switch', width: 600, height: 980, token: 'tok/1' },
-        ],
+        'GET /api/catalog/releases/:id/cover-candidates': ({ query }: { query: URLSearchParams }) =>
+          found(query.get('source')!, query.get('source') === 'thegamesdb' ? [
+            { source: 'thegamesdb', title: 'Mario Kart 8 Deluxe', region: 'pal', platform: 'switch', width: 600, height: 980, token: 'tok/1' },
+          ] : []),
         'POST /api/catalog/releases/:id/cover-from': release,
       }),
     ) // prettier-ignore
@@ -341,13 +348,32 @@ describe('facts and covers', () => {
   })
 
   it('searches covers for another title', async () => {
-    const calls = mockApi(routes({ 'GET /api/catalog/releases/:id/cover-candidates': [] }))
+    const calls = mockApi(
+      routes({
+        'GET /api/lookup/providers': providers(['thegamesdb', 'screenscraper']),
+        'GET /api/catalog/releases/:id/cover-candidates': ({ query }: { query: URLSearchParams }) =>
+          query.get('source') === 'screenscraper'
+            ? found('screenscraper', [], 'ScreenScraper request failed (HTTP 430).')
+            : found('thegamesdb'),
+      }),
+    ) // prettier-ignore
     await renderApp('/releases/rel-1/covers')
     await vi.waitFor(() => expect(pageText()).toContain('without the edition'))
+    // Each source says what became of its search.
+    expect(q('[data-testid="cover-source-thegamesdb"]').textContent).toContain('nothing found')
+    expect(q('[data-testid="cover-source-screenscraper"]').textContent).toContain('(HTTP 430)')
+    // The field holds the game's title; searched as it is, the server shortens it itself.
+    const field = q('[data-testid="cover-query"]') as HTMLInputElement
+    expect(field.value).toBe(release.title)
+    expect(
+      calls.filter((c) => c.path.endsWith('cover-candidates')).map((c) => c.query.get('q')),
+    ).toEqual(['', ''])
     await input('[data-testid="cover-query"]', 'As Dusk Falls')
     q('[data-testid="cover-search"]').dispatchEvent(new Event('submit'))
     await vi.waitFor(() =>
-      expect(calls.some((c) => c.query.get('q') === 'As Dusk Falls')).toBe(true),
+      expect(
+        calls.filter((c) => c.query.get('q') === 'As Dusk Falls').map((c) => c.query.get('source')),
+      ).toEqual(['thegamesdb', 'screenscraper']),
     )
   })
 
@@ -356,9 +382,10 @@ describe('facts and covers', () => {
     const copy = makeItem({ id: 'item-1', library_id: 'lib-1' })
     const calls = mockApi(
       routes({
-        'GET /api/catalog/releases/:id/cover-candidates': [
-          { source: 'thegamesdb', title: 'Mario Kart 8 Deluxe', region: 'pal', platform: 'switch', width: 600, height: 980, token: 'tok/1' },
-        ],
+        'GET /api/catalog/releases/:id/cover-candidates': ({ query }: { query: URLSearchParams }) =>
+          found(query.get('source')!, query.get('source') === 'thegamesdb' ? [
+            { source: 'thegamesdb', title: 'Mario Kart 8 Deluxe', region: 'pal', platform: 'switch', width: 600, height: 980, token: 'tok/1' },
+          ] : []),
         'GET /api/items/:id': copy,
         'GET /api/libraries/:id/items/:id': copy,
         'POST /api/libraries/:id/items/:id/cover-from': copy,

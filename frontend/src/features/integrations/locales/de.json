@@ -97,9 +97,13 @@
       "descriptionCopy": "Cover aus TheGamesDB und ScreenScraper. Das gewählte gilt nur für dieses Exemplar, der Katalog bleibt unverändert.",
       "take": "Dieses Cover nehmen",
       "taken": "Cover übernommen",
-      "none": "Keine Cover gefunden. Versuch es oben mit einem anderen Suchbegriff, z. B. ohne Edition.",
+      "none": "Keine Cover gefunden. Ändere oben den Suchbegriff, z. B. ohne Edition.",
       "noSources": "Keine Cover-Quelle eingerichtet. Ein Admin kann TheGamesDB oder ScreenScraper unter „Integrationen“ einschalten.",
-      "search": "Cover suchen …"
+      "search": "Cover suchen …",
+      "searching": "sucht …",
+      "found": "{n} Cover",
+      "nothing": "nichts gefunden",
+      "sources": "Quellen"
     },
     "metadata": {
       "title": "Spieldaten abgleichen",
