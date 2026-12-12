@@ -84,3 +84,16 @@ def test_register_requires_csrf(settings: Any, db: None) -> None:
     )
     assert response.status_code == 403
     assert str(User.objects.filter(username="eve").count()) == "0"
+
+
+def test_register_takes_a_common_password(anon_api: Any, settings: Any) -> None:
+    """Long enough is enough: there is no list of common passwords to pass."""
+    settings.REGISTRATION_ENABLED = True
+    for password, status in (
+        ("password123", 201),
+        ("12345678", 400),
+        ("short", 400),
+        ("someone5x", 400),
+    ):
+        payload = {"username": f"someone{len(password)}", "password": password}
+        assert anon_api.post("/auth/register", payload).status_code == status

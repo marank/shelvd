@@ -26,7 +26,8 @@ The app container runs read-only, without capabilities, as an unprivileged user;
 Behind a TLS proxy: `APP_URLS=https://…` and `TRUSTED_PROXIES` set to the proxy's address.
 Redirects from http and HSTS are the proxy's job; shelvd sets neither.
 
-Change a password:
+Passwords need eight characters, must not be only digits and not resemble the user name;
+there is no list of common passwords to pass. Change a password:
 
 ```bash
 docker compose exec app python manage.py set_password admin
