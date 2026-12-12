@@ -12,7 +12,7 @@ from ninja.utils import check_csrf
 from apps.core.api.errors import ErrorOut
 
 from ..models import User
-from ..schemas import LoginIn, RegisterIn, UserOut
+from ..schemas import AuthOptionsOut, LoginIn, RegisterIn, UserOut
 from ..services import RegistrationError, register_user
 
 router = Router(tags=["auth"])
@@ -36,6 +36,12 @@ def _require_csrf(request: HttpRequest) -> None:
 def csrf(request: HttpRequest) -> Status[None]:
     get_token(request)  # sets the csrftoken cookie on the response
     return Status(204, None)
+
+
+@router.get("options", auth=None, response=AuthOptionsOut)
+def options(request: HttpRequest) -> dict[str, bool]:
+    """Public: whether people may register themselves (REGISTRATION_ENABLED)."""
+    return {"registration": settings.REGISTRATION_ENABLED}
 
 
 @router.post("login", auth=None, response={200: UserOut, 400: ErrorOut, 403: ErrorOut})

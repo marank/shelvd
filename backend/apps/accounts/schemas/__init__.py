@@ -1,3 +1,3 @@
-from .auth import LoginIn, RegisterIn, UserOut
+from .auth import AuthOptionsOut, LoginIn, RegisterIn, UserOut
 
-__all__ = ["LoginIn", "RegisterIn", "UserOut"]
+__all__ = ["AuthOptionsOut", "LoginIn", "RegisterIn", "UserOut"]

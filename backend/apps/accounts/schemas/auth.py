@@ -28,3 +28,9 @@ class RegisterIn(Schema):
     username: str
     email: str = ""
     password: str
+
+
+class AuthOptionsOut(Schema):
+    """What the sign-in page needs to know before anybody is signed in."""
+
+    registration: bool

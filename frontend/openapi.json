@@ -74,6 +74,29 @@
         ]
       }
     },
+    "/api/auth/options": {
+      "get": {
+        "operationId": "apps_accounts_api_auth_options",
+        "summary": "Options",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthOptionsOut"
+                }
+              }
+            }
+          }
+        },
+        "description": "Public: whether people may register themselves (REGISTRATION_ENABLED).",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
     "/api/auth/login": {
       "post": {
         "operationId": "apps_accounts_api_auth_login_view",
@@ -11610,6 +11633,20 @@
           "styles"
         ],
         "title": "AddonOut",
+        "type": "object"
+      },
+      "AuthOptionsOut": {
+        "description": "What the sign-in page needs to know before anybody is signed in.",
+        "properties": {
+          "registration": {
+            "title": "Registration",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "registration"
+        ],
+        "title": "AuthOptionsOut",
         "type": "object"
       },
       "UserOut": {

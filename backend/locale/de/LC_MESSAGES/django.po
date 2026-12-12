@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-12 00:25+0100\n"
+"POT-Creation-Date: 2026-12-12 01:47+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -25,11 +25,11 @@ msgstr "Bitte melde dich an."
 msgid "CSRF verification failed."
 msgstr "CSRF-Prüfung fehlgeschlagen."
 
-#: apps/accounts/api/auth.py:46
+#: apps/accounts/api/auth.py:52
 msgid "Invalid username or password."
 msgstr "Benutzername oder Passwort ist falsch."
 
-#: apps/accounts/api/auth.py:55
+#: apps/accounts/api/auth.py:61
 msgid "Registration is disabled."
 msgstr "Die Registrierung ist deaktiviert."
 

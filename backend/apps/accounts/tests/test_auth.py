@@ -97,3 +97,9 @@ def test_register_takes_a_common_password(anon_api: Any, settings: Any) -> None:
     ):
         payload = {"username": f"someone{len(password)}", "password": password}
         assert anon_api.post("/auth/register", payload).status_code == status
+
+
+def test_options_tell_whether_registration_is_open(anon_api: Any, settings: Any) -> None:
+    assert anon_api.get("/auth/options").json() == {"registration": False}
+    settings.REGISTRATION_ENABLED = True
+    assert anon_api.get("/auth/options").json() == {"registration": True}

@@ -31,8 +31,26 @@ describe('login', () => {
     expect(calls.filter((c) => c.path === '/api/auth/login')).toHaveLength(2)
   })
 
+  it('offers registering only where the server allows it', async () => {
+    mockApi({ 'GET /api/auth/options': { registration: false } })
+    const closed = await renderApp('/login', { user: null })
+    await settle()
+    expect(document.querySelector('[data-testid="register-link"]')).toBeNull()
+    // The register page of such a server leads to signing in.
+    await closed.router.push('/register')
+    await vi.waitFor(() => expect(closed.router.currentRoute.value.name).toBe('login'))
+    closed.wrapper.unmount()
+
+    mockApi({ 'GET /api/auth/options': { registration: true } })
+    await renderApp('/login', { user: null })
+    await vi.waitFor(() =>
+      expect(document.querySelector('[data-testid="register-link"]')).not.toBeNull(),
+    )
+  })
+
   it('registers a new account', async () => {
     mockApi({
+      'GET /api/auth/options': { registration: true },
       'POST /api/auth/register': { status: 201, body: testUser },
       'GET /api/libraries': [],
     })

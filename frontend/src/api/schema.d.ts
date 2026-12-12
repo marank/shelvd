@@ -55,6 +55,26 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/api/auth/options': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * Options
+     * @description Public: whether people may register themselves (REGISTRATION_ENABLED).
+     */
+    get: operations['apps_accounts_api_auth_options']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/api/auth/login': {
     parameters: {
       query?: never
@@ -2129,6 +2149,14 @@ export interface components {
       entry: string | null
       /** Styles */
       styles: string | null
+    }
+    /**
+     * AuthOptionsOut
+     * @description What the sign-in page needs to know before anybody is signed in.
+     */
+    AuthOptionsOut: {
+      /** Registration */
+      registration: boolean
     }
     /** UserOut */
     UserOut: {
@@ -4289,6 +4317,26 @@ export interface operations {
           [name: string]: unknown
         }
         content?: never
+      }
+    }
+  }
+  apps_accounts_api_auth_options: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['AuthOptionsOut']
+        }
       }
     }
   }

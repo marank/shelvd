@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { ref, watchEffect } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import { Alert, AlertDescription } from '@/components/ui/alert'
@@ -10,6 +10,7 @@ import { Label } from '@/components/ui/label'
 import { Spinner } from '@/components/ui/spinner'
 import { useAuthStore } from '@/stores/auth'
 import SourceLink from '@/components/app/SourceLink.vue'
+import { useAuthOptions } from '../composables/useAuthOptions'
 
 const props = defineProps<{ mode?: 'login' | 'register' }>()
 
@@ -17,6 +18,13 @@ const { t } = useI18n()
 const auth = useAuthStore()
 const route = useRoute()
 const router = useRouter()
+// Registering is offered only where the server allows it (REGISTRATION_ENABLED); the
+// register page of a server that doesn't leads to signing in.
+const options = useAuthOptions()
+watchEffect(() => {
+  if (props.mode === 'register' && options.data.value?.registration === false)
+    void router.replace({ name: 'login', query: route.query })
+})
 
 const username = ref('')
 const password = ref('')
@@ -90,8 +98,9 @@ async function submit() {
             {{ t('auth.haveAccount') }}
           </RouterLink>
           <RouterLink
-            v-else
+            v-else-if="options.data.value?.registration"
             :to="{ name: 'register' }"
+            data-testid="register-link"
             class="underline underline-offset-4 hover:text-foreground"
           >
             {{ t('auth.noAccount') }}
