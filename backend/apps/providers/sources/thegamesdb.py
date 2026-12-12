@@ -17,6 +17,7 @@ PLATFORMS = {
     1: "pc", 14: "xbox", 15: "xbox-360", 4920: "xbox-one", 4981: "xbox-series", 7: "nes",
     4: "game-boy", 6: "snes", 3: "n64", 41: "game-boy-color", 5: "game-boy-advance",
     2: "gamecube", 8: "nds", 9: "wii", 4912: "3ds", 38: "wii-u", 4971: "switch",
+    5021: "switch-2",
     35: "master-system", 36: "mega-drive", 20: "game-gear", 17: "saturn", 16: "dreamcast",
     10: "ps1", 11: "ps2", 13: "psp", 12: "ps3", 39: "ps-vita", 4919: "ps4", 4980: "ps5",
 }  # fmt: skip

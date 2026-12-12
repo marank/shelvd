@@ -710,3 +710,10 @@ def test_cover_search_stops_at_the_deadline(
     monkeypatch.setattr(covers, "monotonic", lambda: clock[0])
     assert covers.search(mario, Slow()).candidates == []
     assert asked == ["Super Mario Odyssey: Special Edition"]
+
+
+def test_thegamesdb_knows_the_switch_2(db: None, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Without its platform a cover is listed unlabelled, and never picked for a release."""
+    tgdb_routes(monkeypatch, tgdb_games((1, "Mario Kart World", 5021, 6, "600x900")))
+    found = TheGamesDBSource().covers("Mario Kart World", "switch-2")
+    assert [(c.platform, c.region) for c in found] == [("switch-2", "pal")]
