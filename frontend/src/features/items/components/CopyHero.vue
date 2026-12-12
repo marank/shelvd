@@ -10,7 +10,6 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { DropdownMenuItem, DropdownMenuSeparator } from '@/components/ui/dropdown-menu'
 import type { Item } from '@/api/types'
-import { useProviders } from '@/features/library/composables/useReference'
 import AddToListMenu from '@/features/lists/components/AddToListMenu.vue'
 import { useAddonFigures } from '@/addons'
 import ActiveLoan from './ActiveLoan.vue'
@@ -28,10 +27,6 @@ const props = defineProps<{
 const emit = defineEmits<{ remove: [] }>()
 const { t, n, d } = useI18n()
 const { giveBack } = useItemMutations(() => props.libraryId)
-const providers = useProviders()
-const coverSources = computed(() =>
-  (providers.data.value ?? []).some((p) => p.kind === 'covers' && p.enabled),
-)
 // Add-ons' figures (e.g. play time) belong to the game and platform, not the copy.
 const addonFigures = useAddonFigures(() => ({
   workId: props.item.release.work_id,
@@ -135,7 +130,7 @@ async function returnLoan(loanId: string) {
         >
           <RotateCcw class="size-4" /> {{ t('items.giveBack') }}
         </DropdownMenuItem>
-        <DropdownMenuItem v-if="coverSources" as-child>
+        <DropdownMenuItem as-child>
           <RouterLink
             data-testid="find-cover"
             :to="{

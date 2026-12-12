@@ -6,6 +6,7 @@ the items API."""
 
 from uuid import UUID
 
+from django.conf import settings
 from django.http import HttpRequest, HttpResponse
 from django.shortcuts import get_object_or_404
 from django.utils.translation import gettext as _
@@ -16,10 +17,18 @@ from apps.accounts.api.auth import current_user
 from apps.accounts.selectors import require_admin
 from apps.catalog.models import Release, Work
 from apps.catalog.schemas import FactOut, ReleaseOut
+from apps.catalog.services.releases import set_cover_from_url
 from apps.collection.services.access import require_contributor
 from apps.core.api.errors import ErrorOut
 
-from ..schemas import CoverCandidateOut, CoverIn, CoverSearchOut, FactCandidateOut, PinIn
+from ..schemas import (
+    CoverCandidateOut,
+    CoverIn,
+    CoverSearchOut,
+    CoverUrlIn,
+    FactCandidateOut,
+    PinIn,
+)
 from ..services import covers, facts
 from ..sources.registry import cover_sources
 
@@ -123,3 +132,11 @@ def cover_from(request: HttpRequest, release_id: UUID, payload: CoverIn) -> Rele
     require_admin(current_user(request))
     release = get_object_or_404(Release, pk=release_id)
     return covers.apply(release, payload.token)
+
+
+@router.post("releases/{release_id}/cover-url", response={200: ReleaseOut, **ERRORS})
+def cover_url(request: HttpRequest, release_id: UUID, payload: CoverUrlIn) -> Release:
+    """The picture at a pasted address as the release's cover."""
+    require_admin(current_user(request))
+    release = get_object_or_404(Release, pk=release_id)
+    return set_cover_from_url(release, payload.url, settings.COVER_MAX_MB, payload.trim)

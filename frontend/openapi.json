@@ -4566,6 +4566,85 @@
         ]
       }
     },
+    "/api/catalog/releases/{release_id}/cover-url": {
+      "post": {
+        "operationId": "apps_providers_api_facts_cover_url",
+        "summary": "Cover Url",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "release_id",
+            "schema": {
+              "format": "uuid",
+              "title": "Release Id",
+              "type": "string"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReleaseOut"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Bad Gateway",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        },
+        "description": "The picture at a pasted address as the release's cover.",
+        "tags": [
+          "facts"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CoverUrlIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "security": [
+          {
+            "SessionAuth": []
+          }
+        ]
+      }
+    },
     "/api/catalog/works/{work_id}/metadata/{source}/candidates": {
       "get": {
         "operationId": "apps_providers_api_metadata_metadata_candidates",
@@ -8239,6 +8318,105 @@
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/CoverIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "security": [
+          {
+            "SessionAuth": []
+          }
+        ]
+      }
+    },
+    "/api/libraries/{library_id}/items/{item_id}/cover-url": {
+      "post": {
+        "operationId": "apps_collection_api_items_item_cover_url",
+        "summary": "Item Cover Url",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "library_id",
+            "schema": {
+              "format": "uuid",
+              "title": "Library Id",
+              "type": "string"
+            },
+            "required": true
+          },
+          {
+            "in": "path",
+            "name": "item_id",
+            "schema": {
+              "format": "uuid",
+              "title": "Item Id",
+              "type": "string"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ItemOut"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Bad Gateway",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        },
+        "description": "Own cover for this copy: the picture at a pasted address.",
+        "tags": [
+          "items"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CoverUrlIn"
               }
             }
           },
@@ -14410,6 +14588,25 @@
           "token"
         ],
         "title": "CoverIn",
+        "type": "object"
+      },
+      "CoverUrlIn": {
+        "description": "A picture's address (https) to take as a cover; `trim` cuts the plain border around\nwhat it shows.",
+        "properties": {
+          "url": {
+            "title": "Url",
+            "type": "string"
+          },
+          "trim": {
+            "default": true,
+            "title": "Trim",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "url"
+        ],
+        "title": "CoverUrlIn",
         "type": "object"
       },
       "MetadataCandidateOut": {

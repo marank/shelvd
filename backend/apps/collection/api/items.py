@@ -9,7 +9,7 @@ from ninja import File, P, Query, QueryEx, Router, Status, UploadedFile
 
 from apps.accounts.api.auth import current_user
 from apps.core.api.errors import ErrorOut
-from apps.providers.schemas import CoverIn
+from apps.providers.schemas import CoverIn, CoverUrlIn
 
 from ..models import Item
 from ..schemas import GroupNodeOut, ItemIn, ItemOut, ItemPageOut, ItemPatch, TreeOut
@@ -171,6 +171,19 @@ def item_cover_from(
     library = get_library(current_user(request), library_id, need="editor")
     item = get_object_or_404(Item, pk=item_id, library=library)
     service.set_item_cover_from(item, payload.token, settings.COVER_MAX_MB)
+    return base_queryset(library).get(pk=item.pk)
+
+
+@router.post(
+    "{library_id}/items/{item_id}/cover-url", response={200: ItemOut, 502: ErrorOut, **ERRORS}
+)
+def item_cover_url(
+    request: HttpRequest, library_id: UUID, item_id: UUID, payload: CoverUrlIn
+) -> Item:
+    """Own cover for this copy: the picture at a pasted address."""
+    library = get_library(current_user(request), library_id, need="editor")
+    item = get_object_or_404(Item, pk=item_id, library=library)
+    service.set_item_cover_from_url(item, payload.url, settings.COVER_MAX_MB, payload.trim)
     return base_queryset(library).get(pk=item.pk)
 
 

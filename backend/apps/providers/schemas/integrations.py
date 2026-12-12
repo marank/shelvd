@@ -82,6 +82,14 @@ class CoverIn(Schema):
     token: str
 
 
+class CoverUrlIn(Schema):
+    """A picture's address (https) to take as a cover; `trim` cuts the plain border around
+    what it shows."""
+
+    url: str
+    trim: bool = True
+
+
 class MetadataCandidateOut(Schema):
     external_id: str
     title: str

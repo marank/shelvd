@@ -129,6 +129,22 @@ export function useApplyCover() {
   })
 }
 
+/** The picture at a pasted address (a shop's photo of the box) as the release's cover;
+ * `trim` cuts the plain border around the box. */
+export function useCoverFromUrl() {
+  const invalidate = useInvalidateCatalog()
+  return useMutation({
+    mutationFn: ({ releaseId, url, trim }: { releaseId: string; url: string; trim: boolean }) =>
+      unwrap(
+        api.POST('/api/catalog/releases/{release_id}/cover-url', {
+          params: { path: { release_id: releaseId } },
+          body: { url, trim },
+        }),
+      ),
+    onSuccess: invalidate,
+  })
+}
+
 /** Games of a metadata source (IGDB) that may be this one; an empty query searches the title. */
 export function useMetadataCandidates(
   workId: MaybeRefOrGetter<string>,

@@ -85,6 +85,11 @@ answers the next scan of that code without asking anyone.
   The release gets box art from TheGamesDB of exactly that title and platform, its own region first;
   without one it shows the work's cover. ScreenScraper is too slow and quota-bound for that and stays
   in the manual search.
+- **Cover from an address**: on the same page a picture's address can be pasted (a shop's photo of
+  the box, where no source has a scan). The server loads it (`core/services/remote.py`: https only,
+  public hosts only, connecting to the address it checked, a few checked redirects, size limit) and
+  cuts the plain or see-through border away (`core/services/images.trim_border`), so only the box
+  is left. No shop is searched or scraped.
 
 ## Adding a source
 

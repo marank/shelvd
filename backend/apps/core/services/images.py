@@ -14,7 +14,7 @@ from django.core.files.uploadedfile import UploadedFile
 from django.db.models.fields.files import FieldFile, ImageFieldFile
 from django.utils.translation import gettext as _
 from ninja.errors import HttpError
-from PIL import Image, ImageDraw, UnidentifiedImageError
+from PIL import Image, ImageChops, ImageDraw, UnidentifiedImageError
 
 
 def replace_file(field: FieldFile, name: str, content: bytes) -> None:
@@ -336,6 +336,55 @@ def clear_background(data: bytes, dark: bool = False) -> bytes:
         return data
     out = BytesIO()
     image.save(out, "PNG", optimize=True)
+    return out.getvalue()
+
+
+# How far a pixel may differ from the border's colour and still be border (JPEG noise,
+# a soft shadow's outer edge).
+BORDER_TOLERANCE = 28
+
+
+def _content_box(image: Image.Image) -> tuple[int, int, int, int] | None:
+    """The box of what a picture shows inside a plain border: inside what is see-through,
+    else inside the colour all four corners share. None: no such border."""
+    width, height = image.size
+    alpha = image.getchannel("A")
+    if cast(tuple[int, int], alpha.getextrema())[0] < 16:
+        return alpha.point(lambda a: 255 if a > 32 else 0).getbbox()
+    corners = [(0, 0), (width - 1, 0), (0, height - 1), (width - 1, height - 1)]
+    colours = [cast(tuple[int, int, int, int], image.getpixel(c))[:3] for c in corners]
+    if max(max(c) - min(c) for c in zip(*colours, strict=True)) >= 12:
+        return None
+    rgb = image.convert("RGB")
+    differs = ImageChops.difference(rgb, Image.new("RGB", rgb.size, colours[0])).convert("L")
+    return differs.point(lambda d: 255 if d > BORDER_TOLERANCE else 0).getbbox()
+
+
+def trim_border(data: bytes) -> bytes:
+    """A picture without the plain border around what it shows – see-through, white or any
+    one colour: a shop's product photo becomes just the box. In the format it came in (a
+    JPEG stays one). Pictures without such a border, with next to nothing inside it, and
+    anything that isn't a picture stay as they are."""
+    try:
+        with Image.open(BytesIO(data)) as source:
+            image_format = source.format or ""
+            image = source.convert("RGBA")
+    except UnidentifiedImageError, OSError, Image.DecompressionBombError:
+        return data
+    box = _content_box(image)
+    if box is None or box == (0, 0, *image.size):
+        return data
+    left, top, right, bottom = box
+    if (right - left) * (bottom - top) < image.width * image.height / 20:
+        return data
+    cut = image.crop(box)
+    out = BytesIO()
+    if image_format == "JPEG":
+        cut.convert("RGB").save(out, "JPEG", quality=92)
+    elif image_format == "WEBP":
+        cut.save(out, "WEBP", quality=92)
+    else:
+        cut.save(out, "PNG", optimize=True)
     return out.getvalue()
 
 

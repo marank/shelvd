@@ -400,6 +400,46 @@ describe('facts and covers', () => {
     expect(call.body).toEqual({ token: 'tok/1' })
   })
 
+  it('takes the picture at a pasted address, for the release or one copy', async () => {
+    const copy = makeItem({ id: 'item-1', library_id: 'lib-1' })
+    const calls = mockApi(
+      routes({
+        'GET /api/lookup/providers': providers(),
+        'GET /api/items/:id': copy,
+        'GET /api/libraries/:id/items/:id': copy,
+        'POST /api/catalog/releases/:id/cover-url': release,
+        'POST /api/libraries/:id/items/:id/cover-url': copy,
+      }),
+    )
+    // Works without any covers source.
+    const { router } = await renderApp('/releases/rel-1/covers?back=/works/work-1')
+    await vi.waitFor(() =>
+      expect(document.querySelector('[data-testid="cover-address"]')).not.toBeNull(),
+    )
+    await input('[data-testid="cover-address"]', ' https://shop.example/box.png ')
+    q('[data-testid="cover-link"]').dispatchEvent(new Event('submit'))
+    await vi.waitFor(() => expect(router.currentRoute.value.path).toBe('/works/work-1'))
+    const forRelease = calls.find((c) => c.method === 'POST' && c.path.endsWith('cover-url'))!
+    expect(forRelease.path).toBe('/api/catalog/releases/rel-1/cover-url')
+    expect(forRelease.body).toEqual({ url: 'https://shop.example/box.png', trim: true })
+
+    await router.push('/releases/rel-1/covers?back=/works/work-1&item=item-1')
+    await vi.waitFor(() => expect(pageText()).toContain('only for this copy'))
+    await input('[data-testid="cover-address"]', 'https://shop.example/box.png')
+    q('[data-testid="cover-trim"]').click()
+    await settle()
+    q('[data-testid="cover-link"]').dispatchEvent(new Event('submit'))
+    await vi.waitFor(() =>
+      expect(calls.some((c) => c.path === '/api/libraries/lib-1/items/item-1/cover-url')).toBe(
+        true,
+      ),
+    )
+    expect(calls.find((c) => c.path.endsWith('items/item-1/cover-url'))!.body).toEqual({
+      url: 'https://shop.example/box.png',
+      trim: false,
+    })
+  })
+
   it('explains when no cover source is set up', async () => {
     mockApi(routes({ 'GET /api/lookup/providers': providers() }))
     await renderApp('/releases/rel-1/covers')

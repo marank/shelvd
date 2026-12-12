@@ -7,6 +7,7 @@ from ninja.errors import HttpError
 
 from apps.catalog.models import DatePrecision, Release
 from apps.catalog.models.dates import period
+from apps.core.services import remote
 from apps.core.services.files import delete_files_on_commit
 from apps.core.services.images import store_image
 from apps.providers.services import covers
@@ -71,6 +72,11 @@ def set_item_cover_from(item: Item, token: str, max_mb: int) -> Item:
     extension = covers.IMAGE_TYPES[content_type]
     upload = SimpleUploadedFile(f"cover.{extension}", content, content_type=content_type)
     return set_item_cover(item, upload, max_mb)
+
+
+def set_item_cover_from_url(item: Item, url: str, max_mb: int, trim: bool = True) -> Item:
+    """Own cover for this copy from an address somebody pasted (a shop's photo of the box)."""
+    return set_item_cover(item, remote.cover_from(url, max_mb, trim), max_mb)
 
 
 def reset_overrides(item: Item) -> Item:

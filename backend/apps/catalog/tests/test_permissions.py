@@ -49,6 +49,7 @@ def test_plain_users_cannot_change_the_catalog(
         ("get", f"/catalog/works/{w}/facts/hltb/candidates", None),
         ("post", f"/catalog/works/{w}/facts/refresh?force=true", None),
         ("post", f"/catalog/releases/{r}/cover-from", {"token": "x"}),
+        ("post", f"/catalog/releases/{r}/cover-url", {"url": "https://shop.example/c.png"}),
         ("get", f"/catalog/works/{w}/metadata/igdb/candidates", None),
         ("post", f"/catalog/works/{w}/metadata/igdb", {"external_id": "1", "changes": []}),
         ("get", f"/catalog/companies/{company.pk}/description/wikipedia/candidates", None),

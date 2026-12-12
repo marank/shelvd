@@ -717,3 +717,39 @@ def test_thegamesdb_knows_the_switch_2(db: None, monkeypatch: pytest.MonkeyPatch
     tgdb_routes(monkeypatch, tgdb_games((1, "Mario Kart World", 5021, 6, "600x900")))
     found = TheGamesDBSource().covers("Mario Kart World", "switch-2")
     assert [(c.platform, c.region) for c in found] == [("switch-2", "pal")]
+
+
+def test_cover_from_a_pasted_address(
+    db: None, mario: Release, library: Library, api: Any, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A shop's photo of the box, cut to the box: as the release's cover (admins) or as
+    one copy's own."""
+    from apps.core.services import remote
+
+    photo = Image.new("RGBA", (300, 200), (0, 0, 0, 0))
+    photo.paste((200, 20, 20, 255), (100, 10, 220, 190))
+    buffer = io.BytesIO()
+    photo.save(buffer, "PNG")
+    asked: list[str] = []
+
+    def fetch(url: str, max_bytes: int) -> bytes:
+        asked.append(url)
+        return buffer.getvalue()
+
+    monkeypatch.setattr(remote, "fetch", fetch)
+    address = "https://shop.example/cover.png"
+    body = api.post(f"/catalog/releases/{mario.pk}/cover-url", {"url": address}).json()
+    assert body["cover_source"] == "link"
+    mario.refresh_from_db()
+    assert (mario.cover_width, mario.cover_height) == (120, 180)
+
+    item = Item.objects.create(library=library, release=mario)
+    path = f"/libraries/{library.pk}/items/{item.pk}/cover-url"
+    copy = api.post(path, {"url": address, "trim": False}).json()
+    assert copy["has_cover_override"] is True
+    item.refresh_from_db()
+    assert (item.cover_override_width, item.cover_override_height) == (300, 200)
+    assert asked == [address, address]
+    # What the address serves isn't a picture.
+    monkeypatch.setattr(remote, "fetch", lambda url, max_bytes: b"<html>")
+    assert api.post(path, {"url": address}).status_code == 400

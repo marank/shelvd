@@ -78,12 +78,10 @@ const { addCopy, giveBack } = useCopyActions(libraryId)
 const providers = useProviders()
 const enabled = (kind: string) =>
   (providers.data.value ?? []).filter((p) => p.kind === kind && p.enabled)
-const coverSources = computed(() => enabled('covers').length > 0)
 const metadataSource = computed(() => enabled('metadata')[0])
-/** Looking for a cover: for your copy (editors), for the release (admins). */
-const findCover = computed(
-  () => coverSources.value && ((!!item.value && editable.value) || auth.isAdmin),
-)
+/** Looking for a cover – in the covers sources or by a picture's address: for your copy
+ * (editors), for the release (admins). */
+const findCover = computed(() => (!!item.value && editable.value) || auth.isAdmin)
 // Play times and scores are shown from the cache; opening the game refreshes stale ones.
 const factSources = useFactsOnOpen(workId)
 

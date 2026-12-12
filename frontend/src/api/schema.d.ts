@@ -996,6 +996,26 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/api/catalog/releases/{release_id}/cover-url': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Cover Url
+     * @description The picture at a pasted address as the release's cover.
+     */
+    post: operations['apps_providers_api_facts_cover_url']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/api/catalog/works/{work_id}/metadata/{source}/candidates': {
     parameters: {
       query?: never
@@ -1599,6 +1619,26 @@ export interface paths {
      * @description Own cover for this copy, taken from a covers source (a cover-candidates token).
      */
     post: operations['apps_collection_api_items_item_cover_from']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/libraries/{library_id}/items/{item_id}/cover-url': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Item Cover Url
+     * @description Own cover for this copy: the picture at a pasted address.
+     */
+    post: operations['apps_collection_api_items_item_cover_url']
     delete?: never
     options?: never
     head?: never
@@ -3129,6 +3169,20 @@ export interface components {
     CoverIn: {
       /** Token */
       token: string
+    }
+    /**
+     * CoverUrlIn
+     * @description A picture's address (https) to take as a cover; `trim` cuts the plain border around
+     *     what it shows.
+     */
+    CoverUrlIn: {
+      /** Url */
+      url: string
+      /**
+       * Trim
+       * @default true
+       */
+      trim?: boolean
     }
     /** MetadataCandidateOut */
     MetadataCandidateOut: {
@@ -7333,6 +7387,59 @@ export interface operations {
       }
     }
   }
+  apps_providers_api_facts_cover_url: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        release_id: string
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['CoverUrlIn']
+      }
+    }
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ReleaseOut']
+        }
+      }
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorOut']
+        }
+      }
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorOut']
+        }
+      }
+      /** @description Bad Gateway */
+      502: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorOut']
+        }
+      }
+    }
+  }
   apps_providers_api_metadata_metadata_candidates: {
     parameters: {
       query?: {
@@ -9621,6 +9728,69 @@ export interface operations {
     requestBody: {
       content: {
         'application/json': components['schemas']['CoverIn']
+      }
+    }
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ItemOut']
+        }
+      }
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorOut']
+        }
+      }
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorOut']
+        }
+      }
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorOut']
+        }
+      }
+      /** @description Bad Gateway */
+      502: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorOut']
+        }
+      }
+    }
+  }
+  apps_collection_api_items_item_cover_url: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        library_id: string
+        item_id: string
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['CoverUrlIn']
       }
     }
     responses: {

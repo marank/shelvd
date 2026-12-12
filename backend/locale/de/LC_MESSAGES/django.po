@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-12 02:02+0100\n"
+"POT-Creation-Date: 2026-12-12 13:13+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -201,7 +201,7 @@ msgstr "Gib eine Konsolengeneration von 1 bis 20 an."
 msgid "Enter a year with four digits."
 msgstr "Gib ein Jahr mit vier Stellen an."
 
-#: apps/catalog/services/platforms.py:56 apps/catalog/services/releases.py:35
+#: apps/catalog/services/platforms.py:56 apps/catalog/services/releases.py:36
 msgid "Unknown platform."
 msgstr "Unbekannte Plattform."
 
@@ -213,19 +213,19 @@ msgstr "Eine Plattform mit diesem Namen gibt es schon."
 msgid "This platform is still in use and can't be deleted."
 msgstr "Diese Plattform wird noch verwendet und kann nicht gelöscht werden."
 
-#: apps/catalog/services/releases.py:43 apps/catalog/services/releases.py:107
+#: apps/catalog/services/releases.py:44 apps/catalog/services/releases.py:108
 msgid "A title is required."
 msgstr "Ein Titel ist erforderlich."
 
-#: apps/catalog/services/releases.py:47
+#: apps/catalog/services/releases.py:48
 msgid "Unknown work."
 msgstr "Unbekanntes Werk."
 
-#: apps/catalog/services/releases.py:128 apps/providers/api/lookup.py:78
+#: apps/catalog/services/releases.py:129 apps/providers/api/lookup.py:78
 msgid "This is not a valid barcode."
 msgstr "Das ist kein gültiger Barcode."
 
-#: apps/catalog/services/releases.py:132
+#: apps/catalog/services/releases.py:133
 msgid "This barcode already belongs to another release."
 msgstr "Dieser Barcode gehört bereits zu einer anderen Veröffentlichung."
 
@@ -391,17 +391,17 @@ msgstr "Das darfst du in dieser Bibliothek nicht."
 msgid "Only editors of a library can add games."
 msgstr "Nur wer eine Bibliothek bearbeitet, kann Spiele hinzufügen."
 
-#: apps/collection/services/items.py:24 apps/sharing/services/lists.py:20
+#: apps/collection/services/items.py:25 apps/sharing/services/lists.py:20
 #: apps/tracking/services/tracking.py:55
 msgid "Unknown release."
 msgstr "Unbekannte Veröffentlichung."
 
-#: apps/collection/services/items.py:28
+#: apps/collection/services/items.py:29
 #: apps/collection/services/locations.py:17
 msgid "Unknown location."
 msgstr "Unbekannter Ort."
 
-#: apps/collection/services/items.py:31 apps/collection/services/loans.py:20
+#: apps/collection/services/items.py:32 apps/collection/services/loans.py:20
 msgid "Unknown person."
 msgstr "Unbekannte Person."
 
@@ -446,6 +446,7 @@ msgid "Add-on file not found."
 msgstr "Datei des Add-ons nicht gefunden."
 
 #: apps/core/services/images.py:31 apps/core/services/images.py:101
+#: apps/core/services/remote.py:85
 msgid "The image is too large."
 msgstr "Das Bild ist zu groß."
 
@@ -454,7 +455,7 @@ msgstr "Das Bild ist zu groß."
 msgid "This file is not an image."
 msgstr "Diese Datei ist kein Bild."
 
-#: apps/core/services/images.py:39
+#: apps/core/services/images.py:39 apps/core/services/remote.py:120
 msgid "Only JPEG, PNG and WebP images are supported."
 msgstr "Nur JPEG-, PNG- und WebP-Bilder werden unterstützt."
 
@@ -466,7 +467,29 @@ msgstr "Dieses SVG enthält Skripte oder Links und kann nicht verwendet werden."
 msgid "Only SVG, JPEG, PNG and WebP images are supported."
 msgstr "Nur SVG-, JPEG-, PNG- und WebP-Bilder werden unterstützt."
 
-#: apps/providers/api/facts.py:92
+#: apps/core/services/remote.py:49
+msgid "Enter the address of a picture, starting with https://."
+msgstr "Gib die Adresse eines Bildes ein, beginnend mit https://."
+
+#: apps/core/services/remote.py:58
+msgid "This address can't be reached."
+msgstr "Diese Adresse ist nicht erreichbar."
+
+#: apps/core/services/remote.py:61
+msgid "This address isn't allowed."
+msgstr "Diese Adresse ist nicht erlaubt."
+
+#: apps/core/services/remote.py:98 apps/core/services/remote.py:107
+#: apps/providers/services/descriptions.py:305
+msgid "The picture couldn't be loaded."
+msgstr "Das Bild konnte nicht geladen werden."
+
+#: apps/core/services/remote.py:104
+#, python-format
+msgid "The picture couldn't be loaded (HTTP %(status)s)."
+msgstr "Das Bild konnte nicht geladen werden (HTTP %(status)s)."
+
+#: apps/providers/api/facts.py:101
 msgid "This cover source isn't set up."
 msgstr "Diese Cover-Quelle ist nicht eingerichtet."
 
@@ -538,10 +561,6 @@ msgstr "Die Quelle hat keinen Text zu diesem Eintrag."
 msgid "Unknown picture."
 msgstr "Unbekanntes Bild."
 
-#: apps/providers/services/descriptions.py:305
-msgid "The picture couldn't be loaded."
-msgstr "Das Bild konnte nicht geladen werden."
-
 #: apps/providers/services/facts.py:205
 msgid "The source doesn't know this entry."
 msgstr "Die Quelle kennt diesen Eintrag nicht."
@@ -564,7 +583,7 @@ msgstr "%(n)d Treffer für „%(query)s“"
 
 #: apps/providers/sources/igdb.py:260
 #: apps/providers/sources/screenscraper.py:132
-#: apps/providers/sources/thegamesdb.py:90
+#: apps/providers/sources/thegamesdb.py:91
 #: apps/providers/sources/wikipedia.py:308
 msgid "OK"
 msgstr "OK"
@@ -624,7 +643,7 @@ msgstr ""
 msgid "OK – %(used)s/%(limit)s requests today"
 msgstr "OK – heute %(used)s von %(limit)s Abfragen"
 
-#: apps/providers/sources/thegamesdb.py:91
+#: apps/providers/sources/thegamesdb.py:92
 #, python-format
 msgid "OK – %(n)s requests left this month"
 msgstr "OK – noch %(n)s Abfragen in diesem Monat"

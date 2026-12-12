@@ -93,17 +93,26 @@
     },
     "covers": {
       "title": "Cover suchen",
-      "description": "Cover aus TheGamesDB und ScreenScraper für diese Ausgabe. Das gewählte wird lokal gespeichert und gilt für alle Exemplare dieser Ausgabe.",
-      "descriptionCopy": "Cover aus TheGamesDB und ScreenScraper. Das gewählte gilt nur für dieses Exemplar, der Katalog bleibt unverändert.",
+      "description": "Cover für diese Ausgabe: aus TheGamesDB und ScreenScraper oder von einer Bildadresse. Das gewählte wird lokal gespeichert und gilt für alle Exemplare dieser Ausgabe.",
+      "descriptionCopy": "Cover aus TheGamesDB und ScreenScraper oder von einer Bildadresse. Das gewählte gilt nur für dieses Exemplar, der Katalog bleibt unverändert.",
       "take": "Dieses Cover nehmen",
       "taken": "Cover übernommen",
       "none": "Keine Cover gefunden. Ändere oben den Suchbegriff, z. B. ohne Edition.",
-      "noSources": "Keine Cover-Quelle eingerichtet. Ein Admin kann TheGamesDB oder ScreenScraper unter „Integrationen“ einschalten.",
+      "noSources": "Keine Cover-Quelle eingerichtet. Ein Admin kann TheGamesDB oder ScreenScraper unter „Integrationen“ einschalten – ein Bild per Adresse geht auch ohne.",
       "search": "Cover suchen …",
       "searching": "sucht …",
       "found": "{n} Cover",
       "nothing": "nichts gefunden",
-      "sources": "Quellen"
+      "sources": "Quellen",
+      "link": {
+        "title": "Bild von einer Adresse",
+        "hint": "Zum Beispiel das Foto der Hülle aus einem Shop: dort mit Rechtsklick „Bildadresse kopieren“ und hier einfügen.",
+        "label": "Bildadresse",
+        "placeholder": "https://…",
+        "trim": "Rand abschneiden",
+        "trimHint": "Schneidet den einfarbigen oder durchsichtigen Rand ab, sodass nur die Hülle bleibt.",
+        "take": "Übernehmen"
+      }
     },
     "metadata": {
       "title": "Spieldaten abgleichen",

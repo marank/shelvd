@@ -5,13 +5,19 @@ import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import { toast } from 'vue-sonner'
 import { Button } from '@/components/ui/button'
+import { Checkbox } from '@/components/ui/checkbox'
 import { Input } from '@/components/ui/input'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Spinner } from '@/components/ui/spinner'
 import { useItemById, useItemMutations, useRelease } from '@/features/items/composables/useItem'
 import { useProviders } from '@/features/library/composables/useReference'
 import { backTarget } from '@/features/works/composables/form'
-import { coverPreview, useApplyCover, useCoverSearch } from '../composables/useFacts'
+import {
+  coverPreview,
+  useApplyCover,
+  useCoverFromUrl,
+  useCoverSearch,
+} from '../composables/useFacts'
 
 /** Covers from the covers sources for one release; clicking one stores it locally – as the
  * release's cover (catalog), or with `?item=…` only as that copy's own cover. */
@@ -82,8 +88,36 @@ const back = computed(() => backTarget(route.query.back))
 const itemId = computed(() => (typeof route.query.item === 'string' ? route.query.item : ''))
 // For a copy: its library comes with it.
 const { libraryId } = useItemById(itemId)
-const { coverFrom } = useItemMutations(libraryId)
-const pending = computed(() => apply.isPending.value || coverFrom.isPending.value)
+const { coverFrom, coverFromUrl } = useItemMutations(libraryId)
+const applyUrl = useCoverFromUrl()
+const pending = computed(
+  () =>
+    apply.isPending.value ||
+    coverFrom.isPending.value ||
+    applyUrl.isPending.value ||
+    coverFromUrl.isPending.value,
+)
+// A picture from anywhere (a shop's photo of the box), by its address; the server loads
+// it and cuts the plain border away.
+const address = ref('')
+const trim = ref(true)
+const loading = computed(() => applyUrl.isPending.value || coverFromUrl.isPending.value)
+
+async function takeAddress() {
+  const url = address.value.trim()
+  if (!url) return
+  try {
+    if (itemId.value) {
+      await coverFromUrl.mutateAsync({ id: itemId.value, url, trim: trim.value })
+    } else {
+      await applyUrl.mutateAsync({ releaseId: releaseId.value, url, trim: trim.value })
+    }
+    toast.success(t('integrations.covers.taken'))
+    leave()
+  } catch (e) {
+    toast.error((e as Error).message)
+  }
+}
 
 /** Back to where the search was opened from – as a step back in the history, so that
  * page's own "back" doesn't lead here again. Opened directly: to `?back=`. */
@@ -223,5 +257,40 @@ async function take(token: string) {
         </button>
       </li>
     </ul>
+
+    <form class="grid gap-2 border-t pt-4" data-testid="cover-link" @submit.prevent="takeAddress">
+      <div>
+        <h2 class="text-sm font-semibold">{{ t('integrations.covers.link.title') }}</h2>
+        <p class="text-sm text-muted-foreground">{{ t('integrations.covers.link.hint') }}</p>
+      </div>
+      <div class="flex gap-2">
+        <label class="flex-1">
+          <span class="sr-only">{{ t('integrations.covers.link.label') }}</span>
+          <Input
+            v-model="address"
+            type="url"
+            inputmode="url"
+            autocomplete="off"
+            :placeholder="t('integrations.covers.link.placeholder')"
+            data-testid="cover-address"
+          />
+        </label>
+        <Button type="submit" variant="outline" :disabled="pending || !address.trim()">
+          <Spinner v-if="loading" />
+          {{ t('integrations.covers.link.take') }}
+        </Button>
+      </div>
+      <label
+        class="flex w-fit items-center gap-2 text-sm"
+        :title="t('integrations.covers.link.trimHint')"
+      >
+        <Checkbox
+          :model-value="trim"
+          data-testid="cover-trim"
+          @update:model-value="trim = $event === true"
+        />
+        {{ t('integrations.covers.link.trim') }}
+      </label>
+    </form>
   </div>
 </template>

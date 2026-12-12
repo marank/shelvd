@@ -10,6 +10,7 @@ from django.utils.translation import gettext as _
 from ninja.errors import HttpError
 
 from apps.accounts.models import User
+from apps.core.services import remote
 from apps.core.services.images import store_image
 from apps.providers.services import gtin
 
@@ -151,8 +152,15 @@ def remove_work_cover(work: Work) -> Work:
     return work
 
 
-def set_cover(release: Release, upload: UploadedFile[bytes], max_mb: int) -> Release:
+def set_cover(
+    release: Release, upload: UploadedFile[bytes], max_mb: int, source: str = "upload"
+) -> Release:
     store_image(release.cover, upload, max_mb)
-    release.cover_source = "upload"
+    release.cover_source = source
     release.save(update_fields=[*COVER_FIELDS, "cover_source", "updated_at"])
     return release
+
+
+def set_cover_from_url(release: Release, url: str, max_mb: int, trim: bool = True) -> Release:
+    """The picture at an address somebody pasted (a shop's photo of the box) as the cover."""
+    return set_cover(release, remote.cover_from(url, max_mb, trim), max_mb, source="link")

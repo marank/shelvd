@@ -156,6 +156,17 @@ export function useItemMutations(libraryId: Id) {
       ),
     onSuccess: invalidate,
   })
+  /** Own cover for this copy: the picture at a pasted address, cut to the box (`trim`). */
+  const coverFromUrl = useMutation({
+    mutationFn: ({ id, url, trim }: { id: string; url: string; trim: boolean }) =>
+      unwrap(
+        api.POST('/api/libraries/{library_id}/items/{item_id}/cover-url', {
+          ...path(id),
+          body: { url, trim },
+        }),
+      ),
+    onSuccess: invalidate,
+  })
   const create = useMutation({
     mutationFn: (releaseId: string) =>
       unwrap(
@@ -172,7 +183,18 @@ export function useItemMutations(libraryId: Id) {
       ),
     onSuccess: invalidate,
   })
-  return { update, remove, lend, giveBack, uploadCover, removeCover, reset, coverFrom, create }
+  return {
+    update,
+    remove,
+    lend,
+    giveBack,
+    uploadCover,
+    removeCover,
+    reset,
+    coverFrom,
+    coverFromUrl,
+    create,
+  }
 }
 
 export function useReleaseMutations(libraryId: Id) {
