@@ -9,8 +9,12 @@ export interface ScannerOptions {
   /** The <video> element the camera stream is shown in (and frames are read from). */
   video: Ref<HTMLVideoElement | null>
   onDetect: (code: string) => void
-  /** Ignore the same code again within this many milliseconds. */
+  /** A reported code is ignored while it stays in view, and until it was gone this long. */
   repeatMs?: number
+  /** Report a code only once it was read this often within `confirmMs`: a blurry frame
+   * often yields a wrong code whose check digit still fits. */
+  confirmations?: number
+  confirmMs?: number
   /** Pause between detection attempts. */
   intervalMs?: number
   createDetector?: () => Promise<Detector>
@@ -30,7 +34,14 @@ function errorOf(error: unknown): ScannerError {
 
 /** Camera stream + detection loop. The camera stops on stop() and on unmount. */
 export function useBarcodeScanner(options: ScannerOptions) {
-  const { video, onDetect, repeatMs = 2500, intervalMs = 150 } = options
+  const {
+    video,
+    onDetect,
+    repeatMs = 2500,
+    intervalMs = 150,
+    confirmations = 3,
+    confirmMs = 2000,
+  } = options
   const createDetector = options.createDetector ?? defaultDetector
   const state = ref<ScannerState>('idle')
   const error = ref<ScannerError | null>(null)
@@ -38,7 +49,10 @@ export function useBarcodeScanner(options: ScannerOptions) {
   let detector: Detector | null = null
   let timer: ReturnType<typeof setTimeout> | undefined
   let session = 0
-  let last = { code: '', at: 0 }
+  /** Recent reads of codes not reported yet. */
+  const hits = new Map<string, number[]>()
+  /** Reported codes → when they were last read. */
+  const reported = new Map<string, number>()
 
   function fail(reason: ScannerError) {
     stop()
@@ -46,10 +60,24 @@ export function useBarcodeScanner(options: ScannerOptions) {
     error.value = reason
   }
 
-  function emitOnce(code: string) {
+  function read(code: string) {
     const now = Date.now()
-    if (code === last.code && now - last.at < repeatMs) return
-    last = { code, at: now }
+    const seen = reported.get(code)
+    if (seen !== undefined && now - seen < repeatMs) {
+      reported.set(code, now)
+      return
+    }
+    for (const [other, times] of hits) {
+      if (now - times[times.length - 1]! >= confirmMs) hits.delete(other)
+    }
+    const recent = (hits.get(code) ?? []).filter((at) => now - at < confirmMs)
+    recent.push(now)
+    if (recent.length < confirmations) {
+      hits.set(code, recent)
+      return
+    }
+    hits.delete(code)
+    reported.set(code, now)
     onDetect(code)
   }
 
@@ -61,7 +89,7 @@ export function useBarcodeScanner(options: ScannerOptions) {
         const found = await detector.detect(element)
         if (current !== session) return
         const code = found.find((b) => b.rawValue)?.rawValue
-        if (code) emitOnce(code)
+        if (code) read(code)
       } catch {
         // A frame that can't be read (e.g. while resizing): try the next one.
       }
@@ -72,6 +100,7 @@ export function useBarcodeScanner(options: ScannerOptions) {
   async function start(): Promise<void> {
     stop()
     const current = ++session
+    hits.clear()
     error.value = null
     if (!window.isSecureContext) return fail('insecure')
     // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- missing in old browsers and some embedded views despite the DOM types

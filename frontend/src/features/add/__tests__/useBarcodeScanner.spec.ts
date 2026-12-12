@@ -109,6 +109,7 @@ describe('useBarcodeScanner', () => {
     }
     const { api, onDetect, video, wrapper } = setup({
       createDetector: () => Promise.resolve(detector),
+      confirmations: 1,
     })
     await api().start()
     expect(api().state.value).toBe('scanning')
@@ -120,6 +121,45 @@ describe('useBarcodeScanner', () => {
     expect(track.stop).toHaveBeenCalled()
     expect(api().state.value).toBe('idle')
     expect(api().stream.value).toBeNull()
+  })
+
+  it('reports only codes read several times, once while they stay in view', async () => {
+    const { stream } = fakeStream()
+    stubMedia(() => Promise.resolve(stream))
+    // A blurry box: the right code between misreads whose check digits still fit.
+    const right = '0659048991193'
+    const codes = [right, '0649048901193', right, '8630638997193', right, '0649048901193']
+    codes.push(right, '8630638997193', right, right)
+    const detect = vi.fn<Detector['detect']>(() => {
+      const next = codes.shift()
+      return Promise.resolve(next ? [{ rawValue: next }] : [])
+    })
+    const { api, onDetect } = setup({ createDetector: () => Promise.resolve({ detect }) })
+    await api().start()
+    await vi.waitFor(() => expect(codes).toHaveLength(0))
+    await new Promise((r) => setTimeout(r, 20))
+    expect(onDetect.mock.calls).toEqual([[right]])
+    api().stop()
+  })
+
+  it('forgets reads older than the confirmation window', async () => {
+    const { stream } = fakeStream()
+    stubMedia(() => Promise.resolve(stream))
+    const codes = ['111', '222', ...Array<string>(12).fill(''), '111', '222', '111']
+    const detect = vi.fn<Detector['detect']>(() => {
+      const next = codes.shift()
+      return Promise.resolve(next ? [{ rawValue: next }] : [])
+    })
+    const { api, onDetect } = setup({
+      createDetector: () => Promise.resolve({ detect }),
+      confirmations: 2,
+      confirmMs: 50,
+    })
+    await api().start()
+    await vi.waitFor(() => expect(codes).toHaveLength(0))
+    await new Promise((r) => setTimeout(r, 20))
+    expect(onDetect.mock.calls).toEqual([['111']])
+    api().stop()
   })
 
   it('emits the same code again after the repeat window', async () => {
