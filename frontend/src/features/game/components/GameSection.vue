@@ -1,6 +1,8 @@
 <script setup lang="ts">
 // One section of the game page: a heading that folds it in and out (remembered), with a
-// count, badges and actions beside it; the content below.
+// count, badges and actions beside it; the content below. Where the heading and the
+// actions don't fit one line (phones), the actions go below it: the title is never
+// squeezed and nothing in the heading wraps.
 import { ChevronRight } from '@lucide/vue'
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible'
 
@@ -12,7 +14,7 @@ const open = defineModel<boolean>('open', { required: true })
   <Collapsible v-model:open="open" as="section" :data-testid="testid">
     <div class="flex min-h-8 flex-wrap items-center gap-x-3 gap-y-2 border-b pb-2">
       <CollapsibleTrigger
-        class="group flex min-w-0 flex-1 items-center gap-1.5 text-left text-sm font-semibold"
+        class="group flex min-w-0 flex-auto items-center gap-1.5 text-left text-sm font-semibold whitespace-nowrap"
         :data-testid="`${testid}-toggle`"
       >
         <ChevronRight
@@ -21,13 +23,15 @@ const open = defineModel<boolean>('open', { required: true })
         <span class="truncate">{{ title }}</span>
         <span
           v-if="count !== undefined"
-          class="tabular font-mono font-normal text-muted-foreground"
+          class="tabular shrink-0 font-mono font-normal text-muted-foreground"
         >
           · {{ count }}
         </span>
-        <slot name="badges" />
+        <span v-if="$slots.badges" class="flex min-w-0 items-center gap-1.5 overflow-hidden">
+          <slot name="badges" />
+        </span>
       </CollapsibleTrigger>
-      <div v-if="$slots.actions && open" class="flex flex-wrap items-center gap-2">
+      <div v-if="$slots.actions && open" class="ml-auto flex flex-wrap items-center gap-2">
         <slot name="actions" />
       </div>
     </div>
