@@ -114,7 +114,7 @@ const figures = computed(() => [
   >
     <template #visual>
       <div
-        class="w-64 max-w-full shrink-0 space-y-4 self-center @lg:self-start @3xl:w-72"
+        class="w-64 max-w-full shrink-0 space-y-4 self-center @lg:sticky @lg:top-4 @lg:self-start @3xl:w-72"
         data-testid="cover-column"
       >
         <Skeleton v-if="coverPending" class="aspect-[5/7] w-full" data-testid="cover-pending" />
