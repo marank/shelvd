@@ -149,7 +149,13 @@ which the CSP forbids.
 
 The package's `style.css` holds only the add-on's own Tailwind classes, built against the
 app's stylesheet (`@reference`) so it repeats neither reset nor fonts, plus the default
-theme variables it uses and the app may not have (`frontend/addon-kit/styles.ts`).
+theme variables it uses and the app may not have (`frontend/addon-kit/styles.ts`). Its
+classes sit in the `components` layer, below the app's utilities: the stylesheet loads after
+the app's and repeats classes the app has, and in the same layer its `.hidden` would beat
+the app's `md:flex` on the app's own pages. So an add-on can never restyle shelvd; the
+price is that where a class of the add-on and one of the app set the same property on one
+element, the app's wins – also a variant (`md:w-40`) the app's stylesheet doesn't have
+against a plain class (`w-20`) it has. The build fails on a stylesheet with rules elsewhere.
 
 ### Source mode stays
 

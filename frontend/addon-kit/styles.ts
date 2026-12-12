@@ -35,3 +35,22 @@ export function withThemeVariables(css: string, theme: string, app: string): str
   const lines = [...added].sort(([a], [b]) => a.localeCompare(b)).map(([n, v]) => `${n}:${v}`)
   return `${css}\n@layer theme{:root,:host{${lines.join(';')}}}\n`
 }
+
+/**
+ * Whether `css` could change the app's own pages: rules in the `utilities` layer, or in no
+ * layer at all, beat the app's utilities once the add-on's stylesheet loads after the app's.
+ */
+export function overridesApp(css: string): boolean {
+  let depth = 0
+  let rest = css.replace(/\/\*[\s\S]*?\*\//g, '')
+  for (;;) {
+    const next = /[{}]/.exec(rest)
+    if (!next) return false
+    const head = rest.slice(0, next.index).trim()
+    if (next[0] === '{') {
+      if (depth === 0 && (!head.startsWith('@') || /^@layer\s+utilities\b/.test(head))) return true
+      depth += 1
+    } else depth -= 1
+    rest = rest.slice(next.index + 1).replace(/^[^{}]*;/, '')
+  }
+}

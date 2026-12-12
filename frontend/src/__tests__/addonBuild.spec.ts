@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { shared } from '@/addon-kit/registry'
 import { REGISTRY, SHARED_EXPORTS, SHARED_MODULES, VUE_EXPORTS } from '@/addon-kit/shared'
 import { useShared } from '../../addon-kit/externals'
-import { withThemeVariables } from '../../addon-kit/styles'
+import { overridesApp, withThemeVariables } from '../../addon-kit/styles'
 
 const rewrite = (code: string) =>
   useShared(code, SHARED_MODULES, REGISTRY, parseAst, SHARED_EXPORTS)
@@ -80,5 +80,17 @@ describe("a packaged add-on's stylesheet", () => {
   it('stays as it is when nothing is missing', () => {
     const css = '.a{--spacing:1px;margin:var(--spacing);color:var(--primary)}'
     expect(withThemeVariables(css, theme, app)).toBe(css)
+  })
+
+  it('must stay below the utilities of the app', () => {
+    expect(overridesApp('@layer components{.hidden{display:none}}')).toBe(false)
+    expect(overridesApp('/*! x */@layer theme,base,components;@layer theme{:root{--a:1}}')).toBe(
+      false,
+    )
+    expect(overridesApp('@property --x{syntax:"*";inherits:false}')).toBe(false)
+    expect(overridesApp('@layer components{.a{b:c}}@layer utilities{.hidden{display:none}}')).toBe(
+      true,
+    )
+    expect(overridesApp('@layer components{.a{b:c}}.hidden{display:none}')).toBe(true)
   })
 })

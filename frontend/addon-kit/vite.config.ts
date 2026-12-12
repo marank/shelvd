@@ -23,7 +23,7 @@ import { defineConfig, parseAst, type Plugin } from 'vite'
 
 import { REGISTRY, SHARED_EXPORTS, SHARED_MODULES } from '../src/addon-kit/shared.ts'
 import { useShared } from './externals.ts'
-import { withThemeVariables } from './styles.ts'
+import { overridesApp, withThemeVariables } from './styles.ts'
 
 function required(name: string): string {
   const value = process.env[name]
@@ -57,14 +57,16 @@ writeFileSync(
     '',
   ].join('\n'),
 )
-// Only the add-on's own utility classes, in the layers and with the theme of the app's
-// stylesheet (which is referenced, not repeated): no reset, no fonts.
+// Only the add-on's own utility classes, with the theme of the app's stylesheet (which is
+// referenced, not repeated): no reset, no fonts. They go into the `components` layer, below
+// the app's utilities: an add-on's stylesheet loads after the app's and repeats classes the
+// app has, and in the same layer its `.hidden` would beat the app's `md:flex`.
 writeFileSync(
   join(work, 'entry.css'),
   [
     '@layer theme, base, components, utilities;',
     "@reference '../../src/assets/main.css';",
-    "@import 'tailwindcss/utilities.css' layer(utilities) source(none);",
+    "@import 'tailwindcss/utilities.css' layer(components) source(none);",
     "@source './src';",
     '',
   ].join('\n'),
@@ -105,6 +107,8 @@ function sharedModules(): Plugin {
       const styles = join(out, 'style.css')
       if (existsSync(styles)) {
         const css = readFileSync(styles, 'utf8')
+        if (overridesApp(css))
+          throw new Error('The add-on stylesheet has rules in the utilities layer or in none.')
         writeFileSync(styles, withThemeVariables(css, defaultTheme, appStyles))
       }
     },
