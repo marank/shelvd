@@ -106,6 +106,9 @@ export const useUiStore = defineStore('ui', () => {
   /** Folded-in section headings of the item list ("library|field" → group keys). */
   const collapsed = ref(stored('shelvd.collapsed-sections', {}, isListMap))
   watch(collapsed, (v) => persist('shelvd.collapsed-sections', v), { deep: true })
+  /** Whether the explorer shows the folders of a level or only their heading. */
+  const foldersOpen = ref(stored('shelvd.folders-open', true, isBoolean))
+  watch(foldersOpen, (v) => persist('shelvd.folders-open', v))
   /** Sections of the game page opened or closed by hand ("<focus>.<section>" → open);
    * the others follow the page's defaults. */
   const gameSections = ref(stored('shelvd.game-sections', {}, isBooleanMap))
@@ -162,6 +165,7 @@ export const useUiStore = defineStore('ui', () => {
     lastView,
     collapsed,
     gameSections,
+    foldersOpen,
     setTheme,
     openAdd,
     apply,

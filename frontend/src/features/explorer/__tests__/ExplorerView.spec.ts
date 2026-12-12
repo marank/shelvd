@@ -82,6 +82,25 @@ function routes(overrides: Record<string, unknown> = {}) {
 }
 
 describe('explorer', () => {
+  it('folds the folders away and remembers it', async () => {
+    mockApi(routes())
+    await renderApp('/l/lib-1')
+    await vi.waitFor(() =>
+      expect(document.querySelectorAll('[data-testid="folder"]')).toHaveLength(1),
+    )
+    const toggle = document.querySelector('[data-testid="folders-toggle"]') as HTMLElement
+    expect(toggle.getAttribute('aria-expanded')).toBe('true')
+    toggle.click()
+    await settle()
+    expect(document.querySelectorAll('[data-testid="folder"]')).toHaveLength(0)
+    expect(toggle.getAttribute('aria-expanded')).toBe('false')
+    expect(document.querySelectorAll('[data-testid="item-card"]')).toHaveLength(3)
+    expect(localStorage.getItem('shelvd.folders-open')).toBe('false')
+    toggle.click()
+    await settle()
+    expect(document.querySelectorAll('[data-testid="folder"]')).toHaveLength(1)
+  })
+
   it('shows folders, breadcrumbs and items and navigates into groups', async () => {
     const calls = mockApi(routes())
     const { router } = await renderApp('/l/lib-1')
