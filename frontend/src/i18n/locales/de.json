@@ -25,7 +25,9 @@
     "genres": "Genres",
     "series": "Serien",
     "review": "Prüfliste",
-    "franchises": "Franchises"
+    "franchises": "Franchises",
+    "assistantAccess": "KI-Zugriff",
+    "assistant": "Assistent"
   },
   "actions": {
     "add": "Hinzufügen",

@@ -25,7 +25,9 @@
     "genres": "Genres",
     "series": "Series",
     "review": "Review",
-    "franchises": "Franchises"
+    "franchises": "Franchises",
+    "assistantAccess": "AI access",
+    "assistant": "Assistant"
   },
   "actions": {
     "add": "Add",

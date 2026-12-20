@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { useAuthStore } from '@/stores/auth'
 import { onKeyStroke } from '@vueuse/core'
-import { Plus, Search, X } from '@lucide/vue'
+import { Plus, Search, WandSparkles, X } from '@lucide/vue'
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
@@ -11,6 +11,7 @@ import { Separator } from '@/components/ui/separator'
 import { SidebarTrigger } from '@/components/ui/sidebar'
 import { canEdit } from '@/features/library/composables/useLibraries'
 import { useCurrentLibrary } from '@/features/library/composables/useCurrentLibrary'
+import { useAssistantAvailable } from '@/features/assistant/composables/useAssistant'
 import { useUiStore } from '@/stores/ui'
 
 const { t } = useI18n()
@@ -20,6 +21,7 @@ const destination = computed(() => (route.name === 'upcoming' ? 'track' : null))
 const router = useRouter()
 const ui = useUiStore()
 const auth = useAuthStore()
+const assistant = useAssistantAvailable()
 const { id: libraryId, library } = useCurrentLibrary()
 
 const input = ref<HTMLInputElement | null>(null)
@@ -86,6 +88,19 @@ onKeyStroke('/', (event) => {
       <Kbd v-else class="hidden sm:inline-flex">/</Kbd>
     </label>
     <div class="ml-auto flex items-center gap-1.5">
+      <Button
+        v-if="assistant && libraryId"
+        size="sm"
+        variant="outline"
+        data-testid="assistant-button"
+        :aria-pressed="ui.assistantOpen"
+        :class="ui.assistantOpen && 'bg-accent'"
+        @click="ui.assistantOpen = !ui.assistantOpen"
+      >
+        <WandSparkles class="size-4" />
+        <span class="hidden sm:inline">{{ t('nav.assistant') }}</span>
+        <span class="sr-only sm:hidden">{{ t('nav.assistant') }}</span>
+      </Button>
       <Button
         v-if="destination === 'track' ? auth.canContribute : libraryId && canEdit(library?.role)"
         size="sm"

@@ -5,7 +5,8 @@ from __future__ import annotations
 from collections.abc import Callable
 from typing import Protocol
 
-from .base import CoverSource, DescriptionSource, FactSource, MetadataSource
+from .base import AssistantSource, CoverSource, DescriptionSource, FactSource, MetadataSource
+from .claude import ClaudeSource
 from .hltb import HLTBSource
 from .igdb import IGDBSource
 from .opencritic import OpenCriticSource
@@ -56,6 +57,12 @@ def cover_sources() -> list[CoverSource]:
 EXTRA_TESTABLE: dict[str, Callable[[], Testable]] = {}
 
 
+def assistant_source() -> AssistantSource | None:
+    """The model that answers in the app, if one is switched on."""
+    sources: tuple[AssistantSource, ...] = (ClaudeSource(),)
+    return next((source for source in sources if source.enabled()), None)
+
+
 def register_testable(key: str, factory: Callable[[], Testable]) -> None:
     EXTRA_TESTABLE[key] = factory
 
@@ -69,6 +76,7 @@ def testable(key: str) -> Testable:
         "thegamesdb": TheGamesDBSource,
         "screenscraper": ScreenScraperSource,
         "wikipedia": WikipediaSource,
+        "claude": ClaudeSource,
         **EXTRA_TESTABLE,
     }
     return sources[key]()

@@ -1,12 +1,14 @@
 <script setup lang="ts">
 import { collect } from '@/addons'
 import {
+  Bot,
   CircleAlert,
   Clock,
   Database,
   ExternalLink,
   Gamepad2,
   Image,
+  KeyRound,
   Settings2,
   Timer,
   type LucideIcon,
@@ -30,12 +32,13 @@ const staff = computed(() => !!auth.user?.is_staff)
 const providers = useProviders()
 const integrations = useIntegrations(staff)
 
-const KINDS = ['metadata', 'facts', 'covers', 'playtime'] as const
+const KINDS = ['metadata', 'facts', 'covers', 'playtime', 'assistant'] as const
 const ICONS: Record<string, LucideIcon> = {
   metadata: Gamepad2,
   facts: Clock,
   covers: Image,
   playtime: Timer,
+  assistant: Bot,
 }
 /** Whom to credit, and where. */
 const SITES: Record<string, string> = {
@@ -57,7 +60,10 @@ const groups = computed(() =>
     entries: (providers.data.value ?? []).filter((p) => p.kind === kind),
   })).filter((g) => g.entries.length),
 )
-const credited = computed(() => (providers.data.value ?? []).filter((p) => p.enabled))
+/** Sources we show data of – not the ways in for AI clients. */
+const credited = computed(() =>
+  (providers.data.value ?? []).filter((p) => p.enabled && p.kind !== 'assistant'),
+)
 
 function status(provider: Provider, detail?: Integration) {
   if (provider.enabled) return 'active'
@@ -136,6 +142,19 @@ const label = 'font-mono text-[11px] uppercase tracking-wider text-muted-foregro
           </Button>
         </div>
         <p class="text-sm text-muted-foreground">{{ t(`integrations.about.${provider.name}`) }}</p>
+        <!-- Everyone sets up their own access, once an admin has switched it on. -->
+        <Button
+          v-if="provider.kind === 'assistant' && provider.enabled"
+          as-child
+          variant="outline"
+          size="sm"
+          class="w-fit"
+          data-testid="own-access"
+        >
+          <RouterLink :to="{ name: 'assistant-access' }">
+            <KeyRound class="size-4" /> {{ t('integrations.ownAccess') }}
+          </RouterLink>
+        </Button>
         <template v-if="details.get(provider.name)">
           <p
             v-if="currentError(details.get(provider.name)!)"

@@ -1,0 +1,355 @@
+import json
+from collections.abc import Callable
+from types import SimpleNamespace
+from typing import Any
+
+import anthropic
+import httpx2
+import pytest
+from django.utils import translation
+
+from apps.accounts.models import User
+from apps.assistant.models import Usage
+from apps.assistant.services import chat
+from apps.catalog.models import WorkFact
+from apps.collection.models import Item, Library
+from apps.play.models import PlayState
+from apps.providers.services import integrations
+from apps.providers.sources import claude, registry
+from apps.providers.sources.base import ChatAnswer, ChatTurn, ProviderError, ToolOutcome, ToolSpec
+from apps.providers.sources.claude import ClaudeSource
+
+Script = Callable[[Callable[[str, dict[str, Any]], ToolOutcome]], dict[str, Any] | str]
+
+
+class FakeAssistant:
+    """A model that does what the test tells it: call tools, then answer."""
+
+    name = "fake"
+
+    def __init__(self, script: Script) -> None:
+        self.script = script
+        self.seen: dict[str, Any] = {}
+
+    def enabled(self) -> bool:
+        return True
+
+    def answer(
+        self,
+        system: str,
+        turns: list[ChatTurn],
+        tools: list[ToolSpec],
+        run_tool: Callable[[str, dict[str, Any]], ToolOutcome],
+        output_schema: dict[str, Any],
+    ) -> ChatAnswer:
+        self.seen = {"system": system, "turns": turns, "tools": tools, "schema": output_schema}
+        said = self.script(run_tool)
+        text = said if isinstance(said, str) else json.dumps(said)
+        return ChatAnswer(text=text, input_tokens=1200, output_tokens=300)
+
+
+@pytest.fixture
+def assistant(monkeypatch: pytest.MonkeyPatch) -> Callable[[Script], FakeAssistant]:
+    def install(script: Script) -> FakeAssistant:
+        fake = FakeAssistant(script)
+        monkeypatch.setattr(chat, "assistant_source", lambda: fake)
+        monkeypatch.setattr("apps.assistant.api.chat.assistant_source", lambda: fake)
+        return fake
+
+    return install
+
+
+def question(library: Library, text: str = "Something short?") -> dict[str, Any]:
+    return {"library_id": str(library.pk), "messages": [{"role": "user", "text": text}]}
+
+
+def test_off_until_an_admin_sets_it_up(api: Any, library: Library) -> None:
+    assert api.get("/assistant/status").json() == {"enabled": False, "limit": 0, "remaining": 0}
+    assert api.post("/assistant/ask", question(library)).status_code == 404
+    listed = {p["name"]: p for p in api.get("/lookup/providers").json()}
+    assert (listed["claude"]["kind"], listed["claude"]["enabled"]) == ("assistant", False)
+    # Switched on without a key it stays off.
+    integrations.save("claude", enabled=True)
+    assert registry.assistant_source() is None
+    integrations.save("claude", enabled=True, secrets={"api_key": "sk-test"})
+    assert isinstance(registry.assistant_source(), ClaudeSource)
+    assert api.get("/assistant/status").json() == {"enabled": True, "limit": 30, "remaining": 30}
+    assert "sk-test" not in json.dumps(api.get("/integrations").json())
+
+
+def test_an_answer_with_cards_from_our_own_data(
+    api: Any,
+    user: User,
+    library: Library,
+    stocked: dict[str, Item],
+    assistant: Callable[[Script], FakeAssistant],
+) -> None:
+    zelda, sonic = stocked["zelda"].release, stocked["sonic"].release
+    WorkFact.objects.create(work=sonic.work, source="hltb", values={"main": 6})
+    PlayState.objects.create(user=user, work=sonic.work, platform=sonic.platform, status="paused")
+    Item.objects.filter(pk=stocked["zelda"].pk).update(purchase_price="59.99", notes="secret")
+    results: list[ToolOutcome] = []
+
+    def script(run_tool: Callable[[str, dict[str, Any]], ToolOutcome]) -> dict[str, Any]:
+        results.append(run_tool("search_games", {"max_hours": 10}))
+        results.append(run_tool("search_games", {"genre": "x"}))  # a mistake: told, not fatal
+        results.append(run_tool("list_libraries", {}))  # not offered here
+        found = json.loads(results[0].text)["games"][0]["id"]
+        return {
+            "text": "  Sonic Rush is short and you already started it.  ",
+            "games": [
+                {"id": found, "reason": "Six hours, and you paused it."},
+                {"id": found, "reason": "said twice"},
+                {"id": str(zelda.work_id), "reason": "Long, but great."},
+                {"id": "not-an-id", "reason": "made up"},
+                {"id": "00000000-0000-0000-0000-000000000000", "reason": "not on the shelf"},
+            ],
+        }
+
+    fake = assistant(script)
+    response = api.post("/assistant/ask", question(library))
+    assert response.status_code == 200, response.json()
+    answer = response.json()
+    assert answer["text"] == "Sonic Rush is short and you already started it."
+    assert answer["remaining"] == 29
+    assert answer["games"] == [
+        {
+            "id": str(sonic.work_id),
+            "title": "Sonic Rush",
+            "cover_url": None,
+            "cover_aspect": None,
+            "platforms": [sonic.platform.name],
+            "hours": 6.0,
+            "play_status": "paused",
+            "reason": "Six hours, and you paused it.",
+        },
+        {
+            "id": str(zelda.work_id),
+            "title": "Zelda: Breath of the Wild",
+            "cover_url": None,
+            "cover_aspect": None,
+            "platforms": [zelda.platform.name],
+            "hours": None,
+            "play_status": "unplayed",
+            "reason": "Long, but great.",
+        },
+    ]
+    # The model worked with the tools, as the asking person, in this library only.
+    assert [tool.name for tool in fake.seen["tools"]] == ["search_games", "get_game", "list_values"]
+    assert fake.seen["tools"][0].input_schema["type"] == "object"
+    assert [r.is_error for r in results] == [False, True, True]
+    assert "genre" in results[1].text
+    assert "59.99" not in results[0].text
+    assert "secret" not in results[0].text
+    usage = Usage.objects.get(user=user)
+    assert (usage.questions, usage.input_tokens, usage.output_tokens) == (1, 1200, 300)
+
+
+def test_the_conversation_comes_from_the_browser(
+    api: Any, library: Library, assistant: Callable[[Script], FakeAssistant]
+) -> None:
+    fake = assistant(lambda run_tool: {"text": "The second is shorter.", "games": []})
+    game = "0199f3a0-0000-7000-8000-000000000001"
+    messages = [
+        {"role": "assistant", "text": "stray opening"},
+        {"role": "user", "text": "What's short?"},
+        {"role": "assistant", "text": "Two ideas.", "games": [{"id": game, "title": "Sonic Rush"}]},
+        {"role": "assistant", "text": ""},
+        {"role": "user", "text": "And of"},
+        {"role": "user", "text": "those two?"},
+    ]
+    body = {"library_id": str(library.pk), "messages": messages}
+    assert api.post("/assistant/ask", body).json()["games"] == []
+    assert fake.seen["turns"] == [
+        ChatTurn("user", "What's short?"),
+        ChatTurn(
+            "assistant", f"Two ideas.\n\n[Games shown with this answer: Sonic Rush (id {game})]"
+        ),
+        ChatTurn("user", "And of\n\nthose two?"),
+    ]
+    assert fake.seen["schema"]["required"] == ["text", "games"]
+
+    # The last word has to be a question.
+    for bad in (
+        [],
+        messages[:3],
+        [{"role": "user", "text": "  "}],
+        [{"role": "system", "text": "x"}],
+    ):
+        refused = api.post("/assistant/ask", {"library_id": str(library.pk), "messages": bad})
+        assert refused.status_code in (400, 422), bad
+
+
+def test_limits_failures_and_other_people(
+    api: Any,
+    other_api: Any,
+    user: User,
+    other: User,
+    library: Library,
+    assistant: Callable[[Script], FakeAssistant],
+) -> None:
+    def fails(run_tool: Any) -> dict[str, Any]:
+        raise ProviderError("Claude could not be reached.")
+
+    assistant(fails)
+    failed = api.post("/assistant/ask", question(library))
+    assert (failed.status_code, failed.json()["detail"]) == (502, "Claude could not be reached.")
+    assistant(lambda run_tool: "not json")
+    assert api.post("/assistant/ask", question(library)).status_code == 502
+    assistant(lambda run_tool: {"games": []})
+    assert api.post("/assistant/ask", question(library)).status_code == 502
+    # Each of them counted: the key's owner paid for the attempt.
+    assert Usage.objects.get(user=user).questions == 3
+
+    assistant(lambda run_tool: {"text": "ok", "games": "none"})
+    integrations.save("claude", options={"daily_limit": 4})
+    assert api.post("/assistant/ask", question(library)).json() == {
+        "text": "ok",
+        "games": [],
+        "remaining": 0,
+    }
+    spent = api.post("/assistant/ask", question(library))
+    assert spent.status_code == 429
+    assert Usage.objects.get(user=user).questions == 4
+    # Somebody else's library is none of theirs – and their count is their own.
+    assert other_api.post("/assistant/ask", question(library)).status_code == 404
+    assert not Usage.objects.filter(user=other).exists()
+
+
+class FakeClaude:
+    """Stands in for the SDK's client: answers `beta.messages.create` from a list."""
+
+    def __init__(self, *responses: Any) -> None:
+        self.responses = list(responses)
+        self.requests: list[dict[str, Any]] = []
+        self.beta = SimpleNamespace(messages=SimpleNamespace(create=self.create))
+
+    def create(self, **request: Any) -> Any:
+        self.requests.append({**request, "messages": list(request["messages"])})
+        response = self.responses.pop(0)
+        if isinstance(response, Exception):
+            raise response
+        return response
+
+
+def said(stop_reason: str, *content: Any) -> Any:
+    return SimpleNamespace(
+        stop_reason=stop_reason,
+        content=list(content),
+        model="claude-opus-5-5",
+        usage=SimpleNamespace(input_tokens=100, output_tokens=20),
+    )
+
+
+def text(value: str) -> Any:
+    return SimpleNamespace(type="text", text=value)
+
+
+def tool_use(call_id: str, name: str, arguments: Any) -> Any:
+    return SimpleNamespace(type="tool_use", id=call_id, name=name, input=arguments)
+
+
+def source(client: FakeClaude, **options: Any) -> ClaudeSource:
+    integrations.save("claude", enabled=True, secrets={"api_key": "sk-test"}, options=options)
+    return ClaudeSource(client=client)
+
+
+def run(src: ClaudeSource, tool: Callable[[str, dict[str, Any]], ToolOutcome]) -> ChatAnswer:
+    spec = ToolSpec("search_games", "Find games.", {"type": "object"})
+    return src.answer("Be brief.", [ChatTurn("user", "Short?")], [spec], tool, {"type": "object"})
+
+
+def test_claude_runs_the_tools_until_it_has_an_answer(db: None) -> None:
+    thinking = SimpleNamespace(type="thinking", thinking="", signature="sig")
+    first = said(
+        "tool_use",
+        thinking,
+        tool_use("t1", "search_games", {"max_hours": 10}),
+        tool_use("t2", "search_games", "broken"),
+    )
+    client = FakeClaude(
+        first, said("pause_turn"), said("end_turn", thinking, text('{"text": "Hi"}'))
+    )
+    calls: list[tuple[str, dict[str, Any]]] = []
+
+    def tool(name: str, arguments: dict[str, Any]) -> ToolOutcome:
+        calls.append((name, arguments))
+        return ToolOutcome("nothing", is_error=not arguments)
+
+    answer = run(source(client), tool)
+    assert answer == ChatAnswer(text='{"text": "Hi"}', input_tokens=300, output_tokens=60)
+    assert calls == [("search_games", {"max_hours": 10}), ("search_games", {})]
+
+    request = client.requests[0]
+    assert request["model"] == "claude-opus-5-5"
+    assert request["system"] == "Be brief."
+    assert request["messages"] == [{"role": "user", "content": "Short?"}]
+    assert request["tools"] == [
+        {"name": "search_games", "description": "Find games.", "input_schema": {"type": "object"}}
+    ]
+    assert request["output_config"]["format"] == {
+        "type": "json_schema",
+        "schema": {"type": "object"},
+    }
+    # A model that may decline gets the service's own way out.
+    assert request["fallbacks"] == "default"
+    assert request["betas"] == ["server-side-fallback-2026-07-01"]
+    assert "thinking" not in request
+    # Its turn goes back whole, with both results in one message.
+    assert client.requests[1]["messages"][1] == {"role": "assistant", "content": first.content}
+    assert client.requests[1]["messages"][2] == {
+        "role": "user",
+        "content": [
+            {"type": "tool_result", "tool_use_id": "t1", "content": "nothing", "is_error": False},
+            {"type": "tool_result", "tool_use_id": "t2", "content": "nothing", "is_error": True},
+        ],
+    }
+    assert len(client.requests[2]["messages"]) == 4
+
+
+def test_claude_stops_and_says_why(db: None, monkeypatch: pytest.MonkeyPatch) -> None:
+    def nothing(name: str, arguments: dict[str, Any]) -> ToolOutcome:
+        return ToolOutcome("nothing")
+
+    for reason in ("refusal", "max_tokens"):
+        with pytest.raises(ProviderError):
+            run(source(FakeClaude(said(reason))), nothing)
+    # A model that never stops asking is stopped …
+    again = [said("tool_use", tool_use("t", "search_games", {})) for _ in range(claude.MAX_ROUNDS)]
+    endless = FakeClaude(*again)
+    with translation.override("en"), pytest.raises(ProviderError, match="too many steps"):
+        run(source(endless), nothing)
+    assert len(endless.requests) == claude.MAX_ROUNDS
+    # … and so is one that takes too long.
+    monkeypatch.setattr(claude, "DEADLINE", -1.0)
+    late = FakeClaude(said("end_turn", text("{}")))
+    with pytest.raises(ProviderError):
+        run(source(late), nothing)
+    assert late.requests == []
+
+
+def test_claude_errors_become_ours_and_the_test_button_works(db: None) -> None:
+    request = httpx2.Request("POST", "https://api.anthropic.com/v1/messages")
+
+    def status(kind: type[anthropic.APIStatusError], code: int) -> anthropic.APIStatusError:
+        return kind("no", response=httpx2.Response(code, request=request), body=None)
+
+    failures = (
+        status(anthropic.AuthenticationError, 401),
+        status(anthropic.PermissionDeniedError, 403),
+        status(anthropic.NotFoundError, 404),
+        status(anthropic.RateLimitError, 429),
+        status(anthropic.InternalServerError, 500),
+        anthropic.APIConnectionError(request=request),
+    )
+    for failure in failures:
+        with pytest.raises(ProviderError):
+            source(FakeClaude(failure)).test()
+
+    # Another model, as an admin set it: no fallback is asked for where there is none.
+    client = FakeClaude(said("end_turn", text("ready")))
+    with translation.override("en"):
+        assert source(client, model=" claude-haiku-5-5 ").test() == "claude-opus-5-5 answers."
+    assert client.requests[0]["model"] == "claude-haiku-5-5"
+    assert "fallbacks" not in client.requests[0]
+    assert isinstance(ClaudeSource().client(), anthropic.Anthropic)

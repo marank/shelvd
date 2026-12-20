@@ -1,0 +1,137 @@
+import { DOMWrapper } from '@vue/test-utils'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { layoutRoutes, makeLibrary } from '@/test/fixtures'
+import { mockApi, renderApp, settle } from '@/test/utils'
+import { useAssistantChat } from '../composables/useAssistant'
+
+const library = makeLibrary()
+const provider = (name: string, enabled: boolean) => ({
+  name,
+  label: name === 'claude' ? 'Claude' : 'MCP',
+  kind: 'assistant',
+  enabled,
+})
+const game = {
+  id: 'w1',
+  title: 'Sonic Rush',
+  cover_url: null,
+  cover_aspect: null,
+  platforms: ['Nintendo DS'],
+  hours: 6,
+  play_status: 'paused',
+  reason: 'Short, and you already started it.',
+}
+const $ = (testId: string) => new DOMWrapper(document.querySelector(`[data-testid="${testId}"]`))
+const all = (testId: string) => [...document.querySelectorAll(`[data-testid="${testId}"]`)]
+const exists = (testId: string) => all(testId).length > 0
+
+/** Click the wand; the panel is a chunk of its own and takes a moment to arrive. */
+async function open() {
+  await $('assistant-button').trigger('click')
+  await vi.waitFor(() => expect(exists('assistant-panel')).toBe(true))
+  await settle()
+}
+
+function routes(providers: unknown[], extra: Record<string, unknown> = {}) {
+  return mockApi({ ...layoutRoutes(library), 'GET /api/lookup/providers': providers, ...extra })
+}
+
+describe('the assistant', () => {
+  beforeEach(() => {
+    useAssistantChat().reset()
+  })
+
+  it('has no button until a model is set up – the MCP way in is not one', async () => {
+    routes([provider('claude', false), provider('mcp', true)])
+    await renderApp(`/l/${library.id}`)
+    expect(exists('assistant-button')).toBe(false)
+  })
+
+  it('answers a question with cards and keeps the conversation going', async () => {
+    let answers = 0
+    const calls = routes([provider('claude', true)], {
+      'POST /api/assistant/ask': () =>
+        ++answers === 1
+          ? { text: 'Try this one.', games: [game], remaining: 29 }
+          : { text: 'About six hours.', games: [], remaining: 28 },
+    })
+    const { router } = await renderApp(`/l/${library.id}`)
+    // Left of "add a game", and nothing of the panel is loaded before the first click.
+    const buttons = [...document.querySelectorAll('header button[data-testid]')].map((b) =>
+      b.getAttribute('data-testid'),
+    )
+    expect(buttons.indexOf('assistant-button')).toBeLessThan(buttons.indexOf('add-button'))
+    expect(exists('assistant-panel')).toBe(false)
+
+    await open()
+    expect($('assistant-empty').text()).toContain(library.name)
+    expect($('assistant-empty').text()).toContain('Claude')
+    await new DOMWrapper(all('assistant-suggestion')[0]).trigger('click')
+    await settle()
+
+    const asked = () => calls.filter((c) => c.path === '/api/assistant/ask').map((c) => c.body)
+    expect(asked()[0]).toEqual({
+      library_id: library.id,
+      messages: [{ role: 'user', text: 'What should I play next?', games: [] }],
+    })
+    expect($('assistant-answer').text()).toContain('Try this one.')
+    const card = $('assistant-game')
+    expect(card.attributes('href')).toBe('/works/w1')
+    expect(card.text()).toContain('Sonic Rush')
+    expect(card.text()).toContain('Nintendo DS')
+    expect(card.text()).toContain('about 6 h')
+    expect(card.text()).toContain('Paused')
+    expect(card.text()).toContain('Short, and you already started it.')
+    expect($('assistant-remaining').text()).toBe('29 questions left today')
+
+    // A follow-up takes what was said along, the shown games by id and title.
+    await $('assistant-input').setValue('How long is it?')
+    await $('assistant-input').trigger('keydown', { key: 'Enter' })
+    await settle()
+    expect(asked()[1]).toEqual({
+      library_id: library.id,
+      messages: [
+        { role: 'user', text: 'What should I play next?', games: [] },
+        { role: 'assistant', text: 'Try this one.', games: [{ id: 'w1', title: 'Sonic Rush' }] },
+        { role: 'user', text: 'How long is it?', games: [] },
+      ],
+    })
+    expect(all('assistant-answer')).toHaveLength(2)
+
+    // Closing keeps the conversation, a new one clears it.
+    await $('assistant-close').trigger('click')
+    expect($('assistant-panel').isVisible()).toBe(false)
+    await $('assistant-button').trigger('click')
+    expect(all('assistant-question')).toHaveLength(2)
+    await $('assistant-new').trigger('click')
+    expect(exists('assistant-empty')).toBe(true)
+    expect(router.currentRoute.value.path).toBe(`/l/${library.id}`)
+  })
+
+  it('says what went wrong and asks again on request', async () => {
+    let tries = 0
+    const calls = routes([provider('claude', true)], {
+      'POST /api/assistant/ask': () => {
+        if (++tries === 1) return { status: 429, body: { detail: 'Used up for today.' } }
+        return { text: 'Now it works.', games: [], remaining: 0 }
+      },
+    })
+    await renderApp(`/l/${library.id}`)
+    await open()
+    await $('assistant-input').setValue('Anything?')
+    await new DOMWrapper(document.querySelector('[data-testid=assistant-panel] form')).trigger(
+      'submit',
+    )
+    await settle()
+    expect($('assistant-error').text()).toContain('Used up for today.')
+    expect(exists('assistant-answer')).toBe(false)
+
+    await $('assistant-error').find('button').trigger('click')
+    await settle()
+    expect(exists('assistant-error')).toBe(false)
+    expect($('assistant-answer').text()).toContain('Now it works.')
+    expect(all('assistant-question')).toHaveLength(1)
+    expect(calls.filter((c) => c.path === '/api/assistant/ask')).toHaveLength(2)
+    expect($('assistant-remaining').text()).toBe('0 questions left today')
+  })
+})

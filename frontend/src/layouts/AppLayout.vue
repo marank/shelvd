@@ -18,6 +18,15 @@ const AddItemDialog = defineAsyncComponent(
   () => import('@/features/add/components/AddItemDialog.vue'),
 )
 const addLoaded = ref(ui.addOpen)
+// The same goes for the assistant: its panel comes with the first click on the wand.
+const AssistantPanel = defineAsyncComponent(
+  () => import('@/features/assistant/components/AssistantPanel.vue'),
+)
+const assistantLoaded = ref(false)
+watch(
+  () => ui.assistantOpen,
+  (open) => open && (assistantLoaded.value = true),
+)
 watch(
   () => ui.addOpen,
   (open) => open && (addLoaded.value = true),
@@ -47,8 +56,11 @@ watch(
     <!-- Fixed to the viewport: each column scrolls by itself, the page never does. -->
     <SidebarInset class="h-svh min-w-0 overflow-hidden">
       <AppTopbar />
-      <div class="flex min-h-0 flex-1 flex-col overflow-y-auto">
-        <slot />
+      <div class="flex min-h-0 flex-1">
+        <div class="flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto">
+          <slot />
+        </div>
+        <AssistantPanel v-if="assistantLoaded" v-show="ui.assistantOpen" />
       </div>
     </SidebarInset>
     <AddItemDialog v-if="addLoaded" />

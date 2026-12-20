@@ -23,6 +23,12 @@ ${REAL_IP_CONFIG}
         include /etc/nginx/django_proxy.conf;
     }
 
+    # A question to the assistant waits for a model that looks things up in between.
+    location = /api/assistant/ask {
+        proxy_read_timeout 180s;
+        include /etc/nginx/django_proxy.conf;
+    }
+
     # Brute-force brake: per client IP (after TRUSTED_PROXIES evaluation), see nginx.conf.
     location = /api/auth/login {
         limit_req zone=login burst=5 nodelay;

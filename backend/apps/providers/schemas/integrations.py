@@ -20,7 +20,7 @@ class IntegrationFieldOut(Schema):
 class IntegrationOut(Schema):
     key: str
     name: str
-    kind: str  # metadata | facts | covers | playtime
+    kind: str  # metadata | facts | covers | playtime | assistant
     url: str
     unofficial: bool
     refreshes: bool

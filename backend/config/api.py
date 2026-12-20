@@ -5,6 +5,9 @@ from ninja import NinjaAPI
 from ninja.security import django_auth
 
 from apps.accounts.api.auth import router as auth_router
+from apps.assistant.api.chat import router as chat_router
+from apps.assistant.api.mcp import router as mcp_router
+from apps.assistant.api.tokens import router as assistant_router
 from apps.catalog.api.catalog import router as catalog_router
 from apps.catalog.api.review import router as review_router
 from apps.catalog.api.terms import router as terms_router
@@ -49,6 +52,10 @@ api.add_router("/public", public_router)
 # Not "/tracking": content blockers (uBlock, EasyPrivacy …) block such URLs.
 api.add_router("/watchlist", tracking_router)
 api.add_router("/play", play_router)
+api.add_router("/assistant", assistant_router)
+api.add_router("/assistant", chat_router)
+# What outside AI clients talk to: its own token auth, no session (apps.assistant).
+api.add_router("/mcp", mcp_router)
 
 # Add-ons (backend/addons) bring their own routers: AppConfig.api_routers.
 mount(api, apps.get_app_configs())

@@ -84,6 +84,8 @@ export const useUiStore = defineStore('ui', () => {
   const addMode = ref<AddMode>('search')
   /** Where the add dialog puts a game by default; null = by whether it's out yet. */
   const addDestination = ref<AddDestination | null>(null)
+  /** The assistant's panel beside the page (a full screen on phones). */
+  const assistantOpen = ref(false)
   const sidebarWidth = ref(stored('shelvd.sidebar-width', SIDEBAR_DEFAULT, isNumber))
   /** Show a game's details in a third column next to the explorer (desktop). */
   const detailPane = ref(stored('shelvd.detail-pane', false, isBoolean))
@@ -154,6 +156,7 @@ export const useUiStore = defineStore('ui', () => {
     addLibraryId,
     addMode,
     addDestination,
+    assistantOpen,
     sidebarWidth,
     detailPane,
     detailWidth,

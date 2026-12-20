@@ -1,0 +1,55 @@
+{
+  "assistant": {
+    "title": "KI-Zugriff",
+    "subtitle": "Lass einen KI-Assistenten deine Sammlung lesen – über das Model Context Protocol (MCP).",
+    "add": "Neues Token",
+    "closed": "Der Zugriff für KI-Assistenten ist ausgeschaltet. Ein Admin kann ihn unter Integrationen einschalten.",
+    "address": "Adresse",
+    "addressText": "Trag diese Adresse im KI-Client als MCP-Server ein und gib ein Token als „Authorization: Bearer …“ mit.",
+    "tokens": "Deine Token",
+    "emptyTitle": "Noch kein Token",
+    "emptyHint": "Ein Token lässt einen KI-Client deine Sammlung lesen – als du, nie mehr.",
+    "allLibraries": "Alle deine Bibliotheken",
+    "lastUsed": "zuletzt benutzt {time}",
+    "neverUsed": "noch nie benutzt",
+    "remove": "Token „{name}“ löschen",
+    "removeTitle": "Token „{name}“ löschen?",
+    "removeText": "Clients mit diesem Token können deine Sammlung danach nicht mehr lesen.",
+    "removed": "Token „{name}“ gelöscht",
+    "secretTitle": "Dein neues Token",
+    "secretText": "Kopier es jetzt – es wird nicht wieder angezeigt.",
+    "commandText": "Für Claude Code reicht dieser Befehl:",
+    "copy": "Kopieren",
+    "copyFailed": "Kopieren nicht möglich",
+    "whatItReads": "Ein Client liest damit deine Spiele, Plattformen, Spielzeiten, Wertungen und deinen Spielstatus. Preise, Personen, Orte und Notizen gibt shelvd nie heraus, und ändern kann ein Client nichts.",
+    "new": {
+      "title": "Neues Token",
+      "name": "Name",
+      "nameText": "Wofür das Token ist, damit du es später wiedererkennst.",
+      "namePlaceholder": "Claude auf dem Laptop",
+      "nameNeeded": "Gib dem Token einen Namen.",
+      "libraries": "Bibliotheken",
+      "librariesText": "Was das Token lesen darf. Ohne Auswahl: alle Bibliotheken, die du sehen kannst."
+    },
+    "panel": {
+      "title": "Assistent",
+      "about": "Frag etwas zu „{library}“. Ich sehe in der Sammlung nach und schlage vor, was passt.",
+      "privacy": "Deine Frage und die Spieldaten dazu gehen an {provider} – keine Preise, Personen, Orte oder Notizen. Das Gespräch wird nicht gespeichert.",
+      "placeholder": "Worauf hast du Lust?",
+      "send": "Fragen",
+      "close": "Assistent schließen",
+      "new": "Neues Gespräch",
+      "thinking": "Sieht in deiner Sammlung nach …",
+      "failed": "Das hat nicht geklappt.",
+      "retry": "Nochmal versuchen",
+      "remaining": "Noch {n} Frage heute | Noch {n} Fragen heute",
+      "hours": "ca. {n} Std.",
+      "suggestions": {
+        "next": "Was soll ich als Nächstes spielen?",
+        "short": "Etwas Kurzes für ein Wochenende",
+        "paused": "Welches pausierte Spiel sollte ich weiterspielen?",
+        "quests": "Ein Rollenspiel mit vielen Quests, das nicht ewig dauert"
+      }
+    }
+  }
+}

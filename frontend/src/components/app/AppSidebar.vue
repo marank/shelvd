@@ -8,6 +8,7 @@ import {
   Database,
   Gamepad2,
   HandCoins,
+  KeyRound,
   Library as LibraryIcon,
   ListChecks,
   LogOut,
@@ -19,6 +20,7 @@ import {
 import { LICENSE_NAME, SOURCE_URL } from '@/lib/source'
 import { TERM_ICONS, TERM_KINDS, termList } from '@/lib/terms'
 import { computed } from 'vue'
+import { useProviders } from '@/features/library/composables/useReference'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import {
@@ -75,6 +77,11 @@ const manageLinks = computed(() => [
 /** Links that add-ons put into the sidebar and the user menu. */
 const addonNav = collect('nav').flat()
 const addonAccountMenu = collect('accountMenu').flat()
+// Access for AI clients (MCP): offered once an admin has switched it on.
+const providers = useProviders()
+const assistantAccess = computed(() =>
+  (providers.data.value ?? []).some((p) => p.kind === 'assistant' && p.enabled),
+)
 const isActive = (link: AddonLink) =>
   route.name === link.route || (link.activeOn ?? []).includes(String(route.name))
 </script>
@@ -260,6 +267,11 @@ const isActive = (link: AddonLink) =>
               <DropdownMenuItem v-for="link in addonAccountMenu" :key="link.route" as-child>
                 <RouterLink :to="{ name: link.route }" :data-testid="link.testid">
                   <component :is="link.icon" class="size-4" /> {{ t(link.label) }}
+                </RouterLink>
+              </DropdownMenuItem>
+              <DropdownMenuItem v-if="assistantAccess" as-child>
+                <RouterLink :to="{ name: 'assistant-access' }" data-testid="assistant-access">
+                  <KeyRound class="size-4" /> {{ t('nav.assistantAccess') }}
                 </RouterLink>
               </DropdownMenuItem>
               <DropdownMenuItem as-child>

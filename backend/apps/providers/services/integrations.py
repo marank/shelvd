@@ -22,7 +22,7 @@ from ninja.errors import HttpError
 
 from ..models import Integration
 
-Kind = Literal["metadata", "facts", "covers", "playtime"]
+Kind = Literal["metadata", "facts", "covers", "playtime", "assistant"]
 FieldType = Literal["text", "number", "bool"]
 
 
@@ -112,6 +112,28 @@ DEFINITIONS: dict[str, Definition] = {
                 FieldDef("user", required=True),
                 FieldDef("password", secret=True, required=True),
             ),
+        ),
+        # The assistant in the app: questions and what the tools return about the asker's
+        # collection (games, platforms, play status – no money, people, places or notes)
+        # go to the service; the key is the admin's, hence a limit per person and day.
+        Definition(
+            "claude",
+            "Claude",
+            "assistant",
+            "https://platform.claude.com/settings/keys",
+            (
+                FieldDef("api_key", secret=True, required=True),
+                FieldDef("model", default="claude-opus-5-5"),
+                FieldDef("daily_limit", "number", default=30),
+            ),
+        ),
+        # Not a source but a way in: outside AI clients read people's collections with
+        # personal access tokens (apps.assistant). No settings – on or off.
+        Definition(
+            "mcp",
+            "MCP",
+            "assistant",
+            "https://modelcontextprotocol.io",
         ),
     )
 }

@@ -13,7 +13,8 @@
       "metadata": "Spieldaten",
       "facts": "Spielzeit & Wertung",
       "covers": "Cover",
-      "playtime": "Deine Spielzeit"
+      "playtime": "Deine Spielzeit",
+      "assistant": "KI-Assistenten"
     },
     "unofficial": "Inoffiziell",
     "unofficialText": "Keine offizielle Schnittstelle: kann jederzeit ausfallen. Bereits geladene Werte bleiben dann erhalten.",
@@ -31,7 +32,9 @@
       "hltb": "Wie lange ein Spiel dauert: Story, mit Extras, 100 %. Zeigt die Zeiten am Spiel und als Felder zum Sortieren und Filtern.",
       "opencritic": "Wertungen der Fachpresse (Top-Critic-Schnitt, Empfehlungsquote). Über RapidAPI, mit kostenlosem Einstieg.",
       "thegamesdb": "Cover (Vorderseite), auch regionale. Kostenloser API-Schlüssel mit Monatskontingent.",
-      "screenscraper": "Sehr gute regionale Cover, besonders für Handhelds und Retro. Ein Benutzerkonto reicht für den Anfang; Entwickler-Zugangsdaten (bei ScreenScraper anzufragen) sind optional."
+      "screenscraper": "Sehr gute regionale Cover, besonders für Handhelds und Retro. Ein Benutzerkonto reicht für den Anfang; Entwickler-Zugangsdaten (bei ScreenScraper anzufragen) sind optional.",
+      "mcp": "Lässt KI-Assistenten von außen (z. B. Claude) die eigene Sammlung lesen: jede Person legt dafür eigene Zugriffstoken an. Nur lesend – ohne Preise, Personen, Orte und Notizen.",
+      "claude": "Der Assistent in der App: beantwortet Fragen zur eigenen Sammlung („Was soll ich als Nächstes spielen?“). Die Frage und was er dafür nachschlägt – Spiele, Plattformen, Spielzeiten, Wertungen, Spielstatus der fragenden Person – gehen an Anthropic; Preise, Personen, Orte und Notizen nie. Der API-Schlüssel wird nach Verbrauch abgerechnet, deshalb gilt ein Tageslimit pro Person."
     },
     "attribution": {
       "igdb": "Spieldaten von IGDB.com",
@@ -54,7 +57,9 @@
       "max_age_hours": "Gilt als veraltet nach",
       "periodic": "Regelmäßig im Hintergrund aktualisieren",
       "periodic_hours": "Alle",
-      "batch": "Spiele pro Durchlauf"
+      "batch": "Spiele pro Durchlauf",
+      "model": "Modell",
+      "daily_limit": "Fragen pro Person und Tag"
     },
     "edit": {
       "title": "{name} einrichten",
@@ -159,6 +164,7 @@
         "archive": "Die Datei ist kein Zip-Archiv oder lässt sich nicht sicher entpacken. Baue das Paket neu.",
         "duplicate": "Es gibt mehr als ein Paket mit diesem Namen. Behalte eines."
       }
-    }
+    },
+    "ownAccess": "Eigenen Zugriff einrichten"
   }
 }

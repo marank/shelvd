@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-20 14:15+0100\n"
+"POT-Creation-Date: 2026-12-20 08:31-0600\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -40,6 +40,69 @@ msgstr "Nur Admins können den Katalog ändern."
 #: apps/accounts/services/registration.py:26
 msgid "This username is not available."
 msgstr "Dieser Benutzername ist nicht verfügbar."
+
+#: apps/assistant/api/mcp.py:26
+msgid "A valid access token is needed."
+msgstr "Ein gültiges Zugriffstoken ist nötig."
+
+#: apps/assistant/api/mcp.py:48 apps/play/services/states.py:23
+msgid "Not found."
+msgstr "Nicht gefunden."
+
+#: apps/assistant/api/mcp.py:51
+msgid "This origin is not allowed."
+msgstr "Diese Herkunft ist nicht erlaubt."
+
+#: apps/assistant/apps.py:11
+msgid "Assistant"
+msgstr "Assistent"
+
+#: apps/assistant/models/token.py:26
+msgid "access token"
+msgstr "Zugriffstoken"
+
+#: apps/assistant/models/token.py:27
+msgid "access tokens"
+msgstr "Zugriffstoken"
+
+#: apps/assistant/models/usage.py:24 apps/assistant/models/usage.py:25
+msgid "assistant usage"
+msgstr "Assistenten-Nutzung"
+
+#: apps/assistant/services/chat.py:135
+msgid "Ask a question."
+msgstr "Stell eine Frage."
+
+#: apps/assistant/services/chat.py:198
+msgid "The assistant is switched off."
+msgstr "Der Assistent ist ausgeschaltet."
+
+#: apps/assistant/services/chat.py:201
+msgid "You have used up today's questions. Tomorrow there are new ones."
+msgstr "Deine Fragen für heute sind aufgebraucht. Morgen gibt es neue."
+
+#: apps/assistant/services/chat.py:227
+msgid "The assistant's answer could not be read."
+msgstr "Die Antwort des Assistenten war nicht lesbar."
+
+#: apps/assistant/services/mcp.py:185
+#, python-format
+msgid "The endpoint offers %(count)d tool."
+msgid_plural "The endpoint offers %(count)d tools."
+msgstr[0] "Der Endpunkt bietet %(count)d Werkzeug."
+msgstr[1] "Der Endpunkt bietet %(count)d Werkzeuge."
+
+#: apps/assistant/services/tokens.py:40
+msgid "Give the token a name."
+msgstr "Gib dem Token einen Namen."
+
+#: apps/assistant/services/tokens.py:42
+msgid "Too many access tokens: remove one first."
+msgstr "Zu viele Zugriffstoken: Lösch zuerst eines."
+
+#: apps/assistant/services/tokens.py:45 apps/collection/services/access.py:38
+msgid "Library not found."
+msgstr "Bibliothek nicht gefunden."
 
 #: apps/catalog/api/terms.py:56
 msgid "Only companies have these details."
@@ -379,10 +442,6 @@ msgstr "Filter haben die Form feld:wert."
 msgid "Unknown sort order."
 msgstr "Unbekannte Sortierung."
 
-#: apps/collection/services/access.py:38
-msgid "Library not found."
-msgstr "Bibliothek nicht gefunden."
-
 #: apps/collection/services/access.py:41
 msgid "You are not allowed to do this in this library."
 msgstr "Das darfst du in dieser Bibliothek nicht."
@@ -501,10 +560,6 @@ msgstr "Spielstatus"
 msgid "play states"
 msgstr "Spielstatus"
 
-#: apps/play/services/states.py:23
-msgid "Not found."
-msgstr "Nicht gefunden."
-
 #: apps/providers/api/facts.py:101
 msgid "This cover source isn't set up."
 msgstr "Diese Cover-Quelle ist nicht eingerichtet."
@@ -514,7 +569,7 @@ msgid "Only admins can change integrations."
 msgstr "Nur Admins können Integrationen ändern."
 
 #: apps/providers/api/integrations.py:91
-#: apps/providers/services/integrations.py:172
+#: apps/providers/services/integrations.py:194
 msgid "Unknown integration."
 msgstr "Unbekannte Integration."
 
@@ -581,18 +636,56 @@ msgstr "Unbekanntes Bild."
 msgid "The source doesn't know this entry."
 msgstr "Die Quelle kennt diesen Eintrag nicht."
 
-#: apps/providers/services/integrations.py:217
+#: apps/providers/services/integrations.py:239
 #, python-format
 msgid "Unknown setting: %(name)s"
 msgstr "Unbekannte Einstellung: %(name)s"
 
-#: apps/providers/services/integrations.py:246
-#: apps/providers/services/integrations.py:248
+#: apps/providers/services/integrations.py:268
+#: apps/providers/services/integrations.py:270
 #, python-format
 msgid "%(name)s must be a number."
 msgstr "%(name)s muss eine Zahl sein."
 
-#: apps/providers/sources/hltb.py:178 apps/providers/sources/opencritic.py:84
+#: apps/providers/sources/claude.py:67
+msgid "Claude did not accept the API key."
+msgstr "Claude hat den API-Schlüssel nicht angenommen."
+
+#: apps/providers/sources/claude.py:69
+msgid "The API key may not use this model."
+msgstr "Der API-Schlüssel darf dieses Modell nicht benutzen."
+
+#: apps/providers/sources/claude.py:71
+#, python-format
+msgid "Claude does not know the model “%s”."
+msgstr "Claude kennt das Modell „%s“ nicht."
+
+#: apps/providers/sources/claude.py:73
+msgid "Claude is busy or the key's limit is reached."
+msgstr "Claude ist ausgelastet oder das Limit des Schlüssels ist erreicht."
+
+#: apps/providers/sources/claude.py:79
+msgid "Claude could not be reached."
+msgstr "Claude ist nicht erreichbar."
+
+#: apps/providers/sources/claude.py:116
+msgid "Claude declined to answer this."
+msgstr "Claude hat die Antwort darauf abgelehnt."
+
+#: apps/providers/sources/claude.py:118
+msgid "The answer got too long. Ask for less at once."
+msgstr "Die Antwort wurde zu lang. Frag nach weniger auf einmal."
+
+#: apps/providers/sources/claude.py:130
+msgid "That took too many steps. Ask something more specific."
+msgstr "Das brauchte zu viele Schritte. Frag etwas Genaueres."
+
+#: apps/providers/sources/claude.py:138
+#, python-format
+msgid "%(model)s answers."
+msgstr "%(model)s antwortet."
+
+#: apps/providers/sources/hltb.py:166 apps/providers/sources/opencritic.py:84
 #, python-format
 msgid "%(n)d results for “%(query)s”"
 msgstr "%(n)d Treffer für „%(query)s“"

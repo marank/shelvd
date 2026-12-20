@@ -5,9 +5,10 @@ Sources never write to the database; services/ turns records into catalog rows.
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import date
-from typing import Protocol
+from typing import Any, Literal, Protocol
 
 
 class ProviderError(Exception):
@@ -271,3 +272,56 @@ class CoverSource(Protocol):
     def covers(self, title: str, platform_slug: str = "") -> list[CoverRecord]: ...
 
     def test(self) -> str: ...
+
+
+@dataclass(frozen=True)
+class ToolSpec:
+    """A tool a model may call: what it is for and the JSON Schema of its parameters."""
+
+    name: str
+    description: str
+    input_schema: dict[str, Any]
+
+
+@dataclass(frozen=True)
+class ToolOutcome:
+    """What a tool call gave: text for the model, and whether it failed (it may try again)."""
+
+    text: str
+    is_error: bool = False
+
+
+@dataclass(frozen=True)
+class ChatTurn:
+    role: Literal["user", "assistant"]
+    text: str
+
+
+@dataclass(frozen=True)
+class ChatAnswer:
+    text: str  # JSON that fits the schema asked for
+    input_tokens: int = 0
+    output_tokens: int = 0
+
+
+class AssistantSource(Protocol):
+    """A language model that answers a conversation, calling tools on its way.
+
+    The source runs the whole exchange with its service – as many rounds of tool calls as
+    the model wants, within the source's own limits – and returns the final answer as JSON
+    fitting `output_schema`. It gets nothing but what is passed in: the tools are ours
+    (`run_tool`), and whatever they return is what leaves the server.
+    """
+
+    name: str
+
+    def enabled(self) -> bool: ...
+
+    def answer(
+        self,
+        system: str,
+        turns: list[ChatTurn],
+        tools: list[ToolSpec],
+        run_tool: Callable[[str, dict[str, Any]], ToolOutcome],
+        output_schema: dict[str, Any],
+    ) -> ChatAnswer: ...

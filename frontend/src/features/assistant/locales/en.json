@@ -1,0 +1,55 @@
+{
+  "assistant": {
+    "title": "AI access",
+    "subtitle": "Let an AI assistant read your collection – through the Model Context Protocol (MCP).",
+    "add": "New token",
+    "closed": "Access for AI assistants is switched off. An admin can switch it on under Integrations.",
+    "address": "Address",
+    "addressText": "Enter this address as an MCP server in your AI client and send a token as “Authorization: Bearer …”.",
+    "tokens": "Your tokens",
+    "emptyTitle": "No token yet",
+    "emptyHint": "A token lets an AI client read your collection – as you, never more.",
+    "allLibraries": "All your libraries",
+    "lastUsed": "last used {time}",
+    "neverUsed": "never used",
+    "remove": "Delete token “{name}”",
+    "removeTitle": "Delete token “{name}”?",
+    "removeText": "Clients with this token can no longer read your collection.",
+    "removed": "Token “{name}” deleted",
+    "secretTitle": "Your new token",
+    "secretText": "Copy it now – it won't be shown again.",
+    "commandText": "For Claude Code this command is enough:",
+    "copy": "Copy",
+    "copyFailed": "Couldn't copy",
+    "whatItReads": "A client reads your games, platforms, play times, scores and your play status. shelvd never gives out prices, people, places or notes, and a client can't change anything.",
+    "new": {
+      "title": "New token",
+      "name": "Name",
+      "nameText": "What the token is for, so you recognize it later.",
+      "namePlaceholder": "Claude on my laptop",
+      "nameNeeded": "Give the token a name.",
+      "libraries": "Libraries",
+      "librariesText": "What the token may read. Nothing picked: every library you can see."
+    },
+    "panel": {
+      "title": "Assistant",
+      "about": "Ask something about “{library}”. I look in the collection and suggest what fits.",
+      "privacy": "Your question and the game data for it go to {provider} – no prices, people, places or notes. The conversation isn't stored.",
+      "placeholder": "What are you in the mood for?",
+      "send": "Ask",
+      "close": "Close the assistant",
+      "new": "New conversation",
+      "thinking": "Looking through your collection …",
+      "failed": "That didn't work.",
+      "retry": "Try again",
+      "remaining": "{n} question left today | {n} questions left today",
+      "hours": "about {n} h",
+      "suggestions": {
+        "next": "What should I play next?",
+        "short": "Something short for a weekend",
+        "paused": "Which paused game should I pick up again?",
+        "quests": "An RPG with lots of quests that doesn't take forever"
+      }
+    }
+  }
+}

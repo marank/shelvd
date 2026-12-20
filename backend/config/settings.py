@@ -121,6 +121,7 @@ INSTALLED_APPS = [
     "apps.tracking",
     "apps.play",
     "apps.providers",
+    "apps.assistant",
 ]
 # Add-ons: built in (backend/addons/<name>/, see addons/__init__.py) or mounted as packages
 # in ADDONS_DIR (config/addon_packages.py). Off: the app as published, e.g. to export the

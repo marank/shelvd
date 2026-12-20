@@ -50,5 +50,5 @@ class ImportIn(Schema):
 class ProviderOut(Schema):
     name: str
     label: str
-    kind: str  # metadata | facts | covers | playtime
+    kind: str  # metadata | facts | covers | playtime | assistant
     enabled: bool

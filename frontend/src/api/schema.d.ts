@@ -2203,6 +2203,85 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/api/assistant/tokens': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** List Tokens */
+    get: operations['apps_assistant_api_tokens_list_tokens']
+    put?: never
+    /**
+     * Create Token
+     * @description A new token. Its secret is in this answer and nowhere afterwards.
+     */
+    post: operations['apps_assistant_api_tokens_create_token']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/assistant/tokens/{token_id}': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    post?: never
+    /** Delete Token */
+    delete: operations['apps_assistant_api_tokens_delete_token']
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/assistant/status': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * Status
+     * @description Whether there is an assistant to ask, and how many questions are left today.
+     */
+    get: operations['apps_assistant_api_chat_status']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/assistant/ask': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Ask
+     * @description One question about a library, with the conversation so far. Takes as long as the
+     *     model needs to look things up – up to a few minutes.
+     */
+    post: operations['apps_assistant_api_chat_ask']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
 }
 export type webhooks = Record<string, never>
 export interface components {
@@ -4407,6 +4486,125 @@ export interface components {
       completed?: boolean
       /** Finished On */
       finished_on?: string | null
+    }
+    /** TokenOut */
+    TokenOut: {
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string
+      /** Name */
+      name: string
+      /** Hint */
+      hint: string
+      /** Libraries */
+      libraries: components['schemas']['LibraryRef'][]
+      /**
+       * Created At
+       * Format: date-time
+       */
+      created_at: string
+      /** Last Used At */
+      last_used_at: string | null
+    }
+    /** TokensOut */
+    TokensOut: {
+      /** Enabled */
+      enabled: boolean
+      /** Tokens */
+      tokens: components['schemas']['TokenOut'][]
+    }
+    /** TokenCreatedOut */
+    TokenCreatedOut: {
+      token: components['schemas']['TokenOut']
+      /** Secret */
+      secret: string
+    }
+    /** TokenIn */
+    TokenIn: {
+      /** Name */
+      name: string
+      /**
+       * Library Ids
+       * @default []
+       */
+      library_ids?: string[]
+    }
+    /** AssistantStatusOut */
+    AssistantStatusOut: {
+      /** Enabled */
+      enabled: boolean
+      /** Limit */
+      limit: number
+      /** Remaining */
+      remaining: number
+    }
+    /** AskOut */
+    AskOut: {
+      /** Text */
+      text: string
+      /** Games */
+      games: components['schemas']['GameCard'][]
+      /** Remaining */
+      remaining: number
+    }
+    /** GameCard */
+    GameCard: {
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string
+      /** Title */
+      title: string
+      /** Cover Url */
+      cover_url: string | null
+      /** Cover Aspect */
+      cover_aspect: number | null
+      /** Platforms */
+      platforms: string[]
+      /** Hours */
+      hours: number | null
+      /** Play Status */
+      play_status: string
+      /** Reason */
+      reason: string
+    }
+    /** AskIn */
+    AskIn: {
+      /**
+       * Library Id
+       * Format: uuid
+       */
+      library_id: string
+      /** Messages */
+      messages: components['schemas']['MessageIn'][]
+    }
+    /** MessageIn */
+    MessageIn: {
+      /**
+       * Role
+       * @enum {string}
+       */
+      role: 'user' | 'assistant'
+      /** Text */
+      text: string
+      /**
+       * Games
+       * @default []
+       */
+      games?: components['schemas']['ShownGame'][]
+    }
+    /** ShownGame */
+    ShownGame: {
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string
+      /** Title */
+      title: string
     }
   }
   responses: never
@@ -12238,6 +12436,195 @@ export interface operations {
       }
       /** @description Not Found */
       404: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorOut']
+        }
+      }
+    }
+  }
+  apps_assistant_api_tokens_list_tokens: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['TokensOut']
+        }
+      }
+    }
+  }
+  apps_assistant_api_tokens_create_token: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['TokenIn']
+      }
+    }
+    responses: {
+      /** @description Created */
+      201: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['TokenCreatedOut']
+        }
+      }
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorOut']
+        }
+      }
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorOut']
+        }
+      }
+    }
+  }
+  apps_assistant_api_tokens_delete_token: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        token_id: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description No Content */
+      204: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorOut']
+        }
+      }
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorOut']
+        }
+      }
+    }
+  }
+  apps_assistant_api_chat_status: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['AssistantStatusOut']
+        }
+      }
+    }
+  }
+  apps_assistant_api_chat_ask: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['AskIn']
+      }
+    }
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['AskOut']
+        }
+      }
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorOut']
+        }
+      }
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorOut']
+        }
+      }
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorOut']
+        }
+      }
+      /** @description Too Many Requests */
+      429: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorOut']
+        }
+      }
+      /** @description Bad Gateway */
+      502: {
         headers: {
           [name: string]: unknown
         }
