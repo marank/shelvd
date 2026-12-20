@@ -366,10 +366,11 @@ jobs:
           trivy() {
             docker save "$IMAGE" \
               | docker run --rm -i -v trivy-cache:/root/.cache/trivy -v "$RUNNER_TEMP/sarif:/out" \
+                  -v "$PWD/.github/trivy-secret.yaml:/trivy-secret.yaml:ro" \
                   --entrypoint sh "$TRIVY_IMAGE" -c \
                   'cat > /tmp/image.tar &&
                    exec trivy image --no-progress --skip-version-check --ignore-unfixed \
-                     --input /tmp/image.tar "$@"' \
+                     --secret-config /trivy-secret.yaml --input /tmp/image.tar "$@"' \
                   trivy "$@"
           }
           trivy --scanners vuln,secret --format sarif --output "/out/image-$ARCH.sarif"

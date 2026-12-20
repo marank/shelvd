@@ -43,9 +43,10 @@ RUN apt-get update \
 
 WORKDIR /app
 COPY backend/pyproject.toml backend/uv.lock ./
-# uv is mounted for this step only, so the image doesn't carry it.
+# uv is mounted for this step only, so the image doesn't carry it – nor its cache, which
+# would hold every package a second time.
 RUN --mount=from=ghcr.io/astral-sh/uv:0.13.9@sha256:d3b601f0c7b118bc1753febf7c41cc80981df678445e0254284eecf84db79a7d,source=/uv,target=/usr/local/bin/uv \
-    uv sync --frozen --no-dev --no-install-project
+    uv sync --frozen --no-dev --no-install-project --no-cache
 COPY backend/ ./
 # collectstatic needs settings to import; a throwaway key is enough at build time.
 # compilemessages turns the committed .po translations into .mo files.
