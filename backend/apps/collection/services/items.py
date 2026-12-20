@@ -30,7 +30,7 @@ def _resolve_refs(library: Library, data: dict[str, Any]) -> dict[str, Any]:
         )
     if "owner_id" in values:
         values["owner"] = _in_library(Person, values.pop("owner_id"), library, _("Unknown person."))
-    for choice in ("condition", "completeness", "play_status"):
+    for choice in ("condition", "completeness"):
         if choice in values and values[choice] is None:
             values[choice] = ""
     return values

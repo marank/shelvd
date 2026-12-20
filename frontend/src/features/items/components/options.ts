@@ -21,10 +21,10 @@ export const CHOICES = {
   }),
   play_status: allValues<Schemas['PlayStatus']>({
     unplayed: true,
-    playing: true,
+    started: true,
+    paused: true,
     finished: true,
-    completed: true,
-    abandoned: true,
+    dropped: true,
   }),
   region: allValues<Schemas['Region']>({
     pal: true,

@@ -28,7 +28,7 @@ from django.utils.translation import gettext as _
 from ninja.errors import HttpError
 
 from ..models import Item
-from .grouping import FIELDS, NONE_KEY, active_loan
+from .grouping import FIELDS, NONE_KEY, active_loan, played
 
 # Grouping-only fields (first letter, decade) aren't filter fields of their own.
 KEY_FIELDS = {k for k in FIELDS if k not in {"game.letter", "release.decade"}}
@@ -112,9 +112,11 @@ NUMBERS: dict[str, Callable[[Item], Comparable | None]] = {
     **{key: _fact(source, name) for key, (source, name) in FACT_FIELDS.items()},
     "loan.since": lambda i: _loan_date(i, "lent_on"),
     "loan.due": lambda i: _loan_date(i, "due_on"),
+    "play.finished": lambda i: played(i).finished_on,
 }
 DATE_FIELDS = {
     "game.first_release", "release.date", "copy.acquired", "copy.added", "loan.since", "loan.due",
+    "play.finished",
 }  # fmt: skip
 KNOWN = set(TEXT) | set(NUMBERS)
 

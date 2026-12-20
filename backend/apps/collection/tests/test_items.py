@@ -30,14 +30,13 @@ def test_item_crud(
     assert item["release"]["title"] == "Splatoon 3"
     assert item["location"]["path"] == "Office"
     assert item["owner"]["name"] == "Lena"
-    assert item["play_status"] is None
+    assert item["played"]["status"] == "unplayed"
     assert item["active_loan"] is None
 
     updated = api.patch(
         f"{path}/{item['id']}",
-        {"play_status": "playing", "location_id": None, "condition": None, "notes": "Gift"},
+        {"location_id": None, "condition": None, "notes": "Gift"},
     ).json()
-    assert updated["play_status"] == "playing"
     assert updated["location"] is None
     assert updated["condition"] is None
     assert updated["notes"] == "Gift"

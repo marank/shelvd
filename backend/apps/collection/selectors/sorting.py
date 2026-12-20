@@ -15,7 +15,7 @@ from ninja.errors import HttpError
 
 from ..models import Item
 from .conditions import FACT_FIELDS, fact_value
-from .grouping import FIELDS, NONE_KEY, active_loan, sort_title
+from .grouping import FIELDS, NONE_KEY, active_loan, played, sort_title
 
 SortKey = Callable[[Item], object | None]
 
@@ -59,6 +59,7 @@ SORT_KEYS: dict[str, SortKey] = {
     **{key: _fact(source, name) for key, (source, name) in FACT_FIELDS.items()},
     "loan.since": lambda i: (loan := active_loan(i)) and loan.lent_on,
     "loan.due": lambda i: (loan := active_loan(i)) and loan.due_on,
+    "play.finished": lambda i: played(i).finished_on,
 }
 
 

@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-12 13:13+0100\n"
+"POT-Creation-Date: 2026-12-20 14:15+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -297,11 +297,11 @@ msgstr "nichts"
 msgid "only whether a copy is lent"
 msgstr "nur ob ein Exemplar verliehen ist"
 
-#: apps/collection/models/item.py:80
+#: apps/collection/models/item.py:88
 msgid "item"
 msgstr "Exemplar"
 
-#: apps/collection/models/item.py:81
+#: apps/collection/models/item.py:89
 msgid "items"
 msgstr "Exemplare"
 
@@ -361,7 +361,7 @@ msgstr "Tag"
 msgid "tags"
 msgstr "Tags"
 
-#: apps/collection/selectors/conditions.py:134
+#: apps/collection/selectors/conditions.py:136
 msgid "Invalid filter."
 msgstr "Ungültiger Filter."
 
@@ -374,8 +374,8 @@ msgstr "Unbekanntes Feld: %(field)s"
 msgid "Filters look like field:value."
 msgstr "Filter haben die Form feld:wert."
 
-#: apps/collection/selectors/sorting.py:77
-#: apps/collection/selectors/sorting.py:81
+#: apps/collection/selectors/sorting.py:78
+#: apps/collection/selectors/sorting.py:82
 msgid "Unknown sort order."
 msgstr "Unbekannte Sortierung."
 
@@ -489,6 +489,22 @@ msgstr "Das Bild konnte nicht geladen werden."
 msgid "The picture couldn't be loaded (HTTP %(status)s)."
 msgstr "Das Bild konnte nicht geladen werden (HTTP %(status)s)."
 
+#: apps/play/apps.py:10
+msgid "Play"
+msgstr "Spielstatus"
+
+#: apps/play/models/state.py:43
+msgid "play state"
+msgstr "Spielstatus"
+
+#: apps/play/models/state.py:44
+msgid "play states"
+msgstr "Spielstatus"
+
+#: apps/play/services/states.py:23
+msgid "Not found."
+msgstr "Nicht gefunden."
+
 #: apps/providers/api/facts.py:101
 msgid "This cover source isn't set up."
 msgstr "Diese Cover-Quelle ist nicht eingerichtet."
@@ -576,7 +592,7 @@ msgstr "Unbekannte Einstellung: %(name)s"
 msgid "%(name)s must be a number."
 msgstr "%(name)s muss eine Zahl sein."
 
-#: apps/providers/sources/hltb.py:166 apps/providers/sources/opencritic.py:84
+#: apps/providers/sources/hltb.py:178 apps/providers/sources/opencritic.py:84
 #, python-format
 msgid "%(n)d results for “%(query)s”"
 msgstr "%(n)d Treffer für „%(query)s“"

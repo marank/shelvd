@@ -3,9 +3,12 @@
 from __future__ import annotations
 
 from collections.abc import Iterable, Sequence
+from uuid import UUID
 
 from django.db.models import Q, QuerySet
 
+from apps.accounts.models import User
+from apps.play.selectors.states import played
 from apps.providers.services import gtin
 
 from ..models import Item, Library
@@ -54,11 +57,29 @@ def _reading(library: Library, fields: Iterable[str]) -> QuerySet[Item]:
     )
 
 
-def complete(library: Library, items: Sequence[Item]) -> list[Item]:
+def mark_played(user: User, items: Sequence[Item]) -> None:
+    """Say on each copy how far `user` is with its game (`Item.played`, one query for all):
+    what the `play.*` fields and `ItemOut.played` read."""
+    found = played(user, {(item.release.work_id, item.release.platform_id) for item in items})
+    for item in items:
+        item.played = found[item.release.work_id, item.release.platform_id]
+
+
+def get_item(library: Library, user: User, pk: UUID) -> Item:
+    """One copy as an `ItemOut` shows it to `user`."""
+    item = base_queryset(library).get(pk=pk)
+    mark_played(user, [item])
+    return item
+
+
+def complete(library: Library, items: Sequence[Item], user: User | None = None) -> list[Item]:
     """The same items in the same order, loaded with everything (`base_queryset`): for the
     page of a list found with `list_items(reads=…)`. One that was deleted meanwhile drops out."""
     loaded = {item.pk: item for item in base_queryset(library).filter(pk__in={i.pk for i in items})}
-    return [loaded[item.pk] for item in items if item.pk in loaded]
+    page = [loaded[item.pk] for item in items if item.pk in loaded]
+    if user is not None:
+        mark_played(user, page)
+    return page
 
 
 def search_q(query: str) -> Q:
@@ -109,22 +130,26 @@ def list_items(
     conditions: list[Condition] | None = None,
     any_of: bool = False,
     reads: Iterable[str] | None = None,
+    user: User | None = None,
 ) -> list[Item]:
     """The library's items that match, sorted. With `reads` – the fields the caller reads
     from the result beyond filters, conditions and sort – the items carry only what those
-    fields need: build a tree from them, or send a page of them through `complete`."""
+    fields need: build a tree from them, or send a page of them through `complete`. The
+    `play.*` fields are `user`'s own: without one every copy counts as unplayed."""
     levels = parse_sort(sort, sortable)
-    if reads is None:
-        queryset = base_queryset(library)
-    else:
-        fields = {*reads, *(filters or {}), *(c.field for c in conditions or [])}
-        queryset = _reading(library, fields | {key for key, _desc in levels})
+    fields = {*(reads or ()), *(filters or {}), *(c.field for c in conditions or [])}
+    fields |= {key for key, _desc in levels}
+    queryset = base_queryset(library) if reads is None else _reading(library, fields)
     if query.strip():
         ids = Item.objects.filter(library=library).filter(search_q(query)).values("pk")
         queryset = queryset.filter(pk__in=ids)
+    loaded = list(queryset)
+    reads_play = reads is None or any(key.startswith("play.") for key in fields)
+    if user is not None and reads_play:
+        mark_played(user, loaded)
     items = [
         item
-        for item in queryset
+        for item in loaded
         if matches(item, filters or {}) and satisfies(item, conditions or [], any_of)
     ]
     return sort_items(items, levels)

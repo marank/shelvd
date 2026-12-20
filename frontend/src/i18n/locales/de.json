@@ -60,7 +60,6 @@
     "status": "Status",
     "condition": "Zustand",
     "completeness": "Vollständigkeit",
-    "play_status": "Spielstand",
     "acquired_on": "Erworben am",
     "purchase_price": "Kaufpreis",
     "notes": "Notizen",
@@ -111,10 +110,10 @@
     },
     "play_status": {
       "unplayed": "Ungespielt",
-      "playing": "Spiele gerade",
+      "started": "Angefangen",
+      "paused": "Pausiert",
       "finished": "Durchgespielt",
-      "completed": "100 %",
-      "abandoned": "Abgebrochen"
+      "dropped": "Abgebrochen"
     },
     "region": {
       "pal": "PAL / Europa",
@@ -291,7 +290,8 @@
     "copy": "Exemplar",
     "location": "Ort",
     "owner": "Inhaber",
-    "loan": "Verleih"
+    "loan": "Verleih",
+    "play": "Spielstatus"
   },
   "itemFields": {
     "game": {
@@ -339,7 +339,6 @@
       "format": "Format",
       "condition": "Zustand",
       "completeness": "Vollständigkeit",
-      "progress": "Spielstand",
       "value": "Sammlerwert",
       "price": "Kaufpreis",
       "acquired": "Erworben am",
@@ -363,6 +362,11 @@
       "since": "seit",
       "due": "fällig bis",
       "overdue": "überfällig"
+    },
+    "play": {
+      "status": "Status",
+      "anywhere": "auf irgendeiner Plattform",
+      "finished": "durchgespielt am"
     }
   },
   "source": {

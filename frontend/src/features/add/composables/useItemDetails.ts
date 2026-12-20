@@ -8,7 +8,6 @@ export interface ItemDetails {
   status: Choice<'status'>
   condition: Choice<'condition'> | ''
   completeness: Choice<'completeness'> | ''
-  play_status: Choice<'play_status'> | ''
   location_id: string
   owner_id: string
   acquired_on: string
@@ -22,7 +21,6 @@ export function emptyDetails(): ItemDetails {
     status: 'owned',
     condition: '',
     completeness: '',
-    play_status: '',
     location_id: '',
     owner_id: '',
     acquired_on: '',
@@ -43,7 +41,6 @@ export function toItemIn(releaseId: string, d: ItemDetails): ItemIn {
     status: d.status,
     condition: d.condition || null,
     completeness: d.completeness || null,
-    play_status: d.play_status || null,
     location_id: d.location_id || null,
     owner_id: d.owner_id || null,
     acquired_on: d.acquired_on || null,

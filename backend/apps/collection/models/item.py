@@ -1,5 +1,8 @@
+from __future__ import annotations
+
 import secrets
 from functools import cached_property
+from typing import TYPE_CHECKING
 
 from django.db import models
 from django.utils.translation import gettext_lazy as _
@@ -7,8 +10,11 @@ from django.utils.translation import gettext_lazy as _
 from apps.catalog.models import DatePrecision, Region
 from apps.core.models import TimeStampedModel
 
-from .choices import Completeness, Condition, ItemFormat, ItemStatus, PlayStatus
+from .choices import Completeness, Condition, ItemFormat, ItemStatus
 from .shown_release import ShownRelease
+
+if TYPE_CHECKING:
+    from apps.play.selectors.states import Played
 
 
 def item_cover_upload_to(instance: Item, filename: str) -> str:
@@ -30,7 +36,6 @@ class Item(TimeStampedModel):
     status = models.CharField(max_length=12, choices=ItemStatus.choices, default=ItemStatus.OWNED)
     condition = models.CharField(max_length=12, choices=Condition.choices, blank=True)
     completeness = models.CharField(max_length=14, choices=Completeness.choices, blank=True)
-    play_status = models.CharField(max_length=10, choices=PlayStatus.choices, blank=True)
     location = models.ForeignKey(
         "collection.Location",
         on_delete=models.SET_NULL,
@@ -74,6 +79,9 @@ class Item(TimeStampedModel):
 
     # What a viewer may see of the active loan ("all", or ViewerLoans); set per request.
     loan_visibility: str = "all"
+    # How far the person asking is with the game on this copy's platform; set per request
+    # (selectors.items.mark_played), None where nobody is asking (public pages).
+    played: Played | None = None
 
     class Meta:
         ordering = ["release__work__title", "release__platform__name"]

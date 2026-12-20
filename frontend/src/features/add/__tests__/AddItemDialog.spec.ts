@@ -72,7 +72,6 @@ describe('AddItemDialog', () => {
       status: 'owned',
       condition: null,
       completeness: null,
-      play_status: null,
       location_id: null,
       owner_id: null,
       acquired_on: null,
@@ -163,7 +162,6 @@ describe('AddItemDialog', () => {
     type('#item-owner', 'per-1')
     type('#item-condition', 'good')
     type('#item-completeness', 'complete')
-    type('#item-play', 'finished')
     type('#item-format', 'digital')
     type('#item-status', 'sold')
     type('#item-acquired', '2026-10-31')
@@ -179,7 +177,6 @@ describe('AddItemDialog', () => {
       owner_id: 'per-1',
       condition: 'good',
       completeness: 'complete',
-      play_status: 'finished',
       format: 'digital',
       status: 'sold',
       acquired_on: '2026-10-31',

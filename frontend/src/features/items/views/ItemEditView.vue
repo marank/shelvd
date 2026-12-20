@@ -59,7 +59,6 @@ interface CopyForm {
   status: Choice
   condition: Choice
   completeness: Choice
-  play_status: Choice
   location_id: string | null
   owner_id: string | null
   acquired_on: string
@@ -77,7 +76,6 @@ const form = reactive<CopyForm>({
   status: 'owned',
   condition: null,
   completeness: null,
-  play_status: null,
   location_id: null,
   owner_id: null,
   acquired_on: '',
@@ -108,7 +106,6 @@ watch(
       status: value.status,
       condition: value.condition,
       completeness: value.completeness,
-      play_status: value.play_status,
       location_id: value.location?.id ?? null,
       owner_id: value.owner?.id ?? null,
       acquired_on: value.acquired_on ?? '',
@@ -368,15 +365,6 @@ async function resetCover() {
           v-model="form.completeness"
           optional
           :options="options('completeness')"
-        />
-      </div>
-      <div class="grid gap-1.5">
-        <Label for="f-play">{{ t('fields.play_status') }}</Label>
-        <ChoiceSelect
-          id="f-play"
-          v-model="form.play_status"
-          optional
-          :options="options('play_status')"
         />
       </div>
       <div class="grid gap-1.5 sm:col-span-2">

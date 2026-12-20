@@ -44,14 +44,6 @@ class Completeness(models.TextChoices):
     LOOSE = "loose"  # cartridge/disc only
 
 
-class PlayStatus(models.TextChoices):
-    UNPLAYED = "unplayed"
-    PLAYING = "playing"
-    FINISHED = "finished"
-    COMPLETED = "completed"  # 100 %
-    ABANDONED = "abandoned"
-
-
 class LocationKind(models.TextChoices):
     ROOM = "room"
     FURNITURE = "furniture"

@@ -4,13 +4,37 @@
     {
       "name": "backend",
       "runtimeExecutable": "uv",
-      "runtimeArgs": ["run", "--directory", "backend", "python", "manage.py", "runserver", "127.0.0.1:8000"],
+      "runtimeArgs": [
+        "run",
+        "--directory",
+        "backend",
+        "python",
+        "manage.py",
+        "runserver",
+        "127.0.0.1:8000"
+      ],
       "port": 8000
     },
     {
       "name": "frontend",
       "runtimeExecutable": "pnpm",
-      "runtimeArgs": ["--dir", "frontend", "dev"],
+      "runtimeArgs": [
+        "--dir",
+        "frontend",
+        "dev"
+      ],
+      "port": 8080
+    },
+    {
+      "name": "frontend-http",
+      "runtimeExecutable": "env",
+      "runtimeArgs": [
+        "DEV_HTTPS=false",
+        "pnpm",
+        "--dir",
+        "frontend",
+        "dev"
+      ],
       "port": 8080
     }
   ]

@@ -60,7 +60,6 @@
     "status": "Status",
     "condition": "Condition",
     "completeness": "Completeness",
-    "play_status": "Progress",
     "acquired_on": "Acquired on",
     "purchase_price": "Price paid",
     "notes": "Notes",
@@ -111,10 +110,10 @@
     },
     "play_status": {
       "unplayed": "Unplayed",
-      "playing": "Playing",
+      "started": "Started",
+      "paused": "Paused",
       "finished": "Finished",
-      "completed": "100 %",
-      "abandoned": "Abandoned"
+      "dropped": "Dropped"
     },
     "region": {
       "pal": "PAL / Europe",
@@ -291,7 +290,8 @@
     "copy": "Copy",
     "location": "Place",
     "owner": "Owner",
-    "loan": "Loan"
+    "loan": "Loan",
+    "play": "Play status"
   },
   "itemFields": {
     "game": {
@@ -339,7 +339,6 @@
       "format": "Format",
       "condition": "Condition",
       "completeness": "Completeness",
-      "progress": "Progress",
       "value": "Collector's value",
       "price": "Purchase price",
       "acquired": "Acquired on",
@@ -363,6 +362,11 @@
       "since": "since",
       "due": "due",
       "overdue": "overdue"
+    },
+    "play": {
+      "status": "Status",
+      "anywhere": "on any platform",
+      "finished": "finished on"
     }
   },
   "source": {

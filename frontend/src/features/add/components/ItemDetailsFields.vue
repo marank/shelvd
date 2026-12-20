@@ -50,15 +50,6 @@ const people = usePeople(() => props.libraryId)
       />
     </div>
     <div class="grid gap-1.5">
-      <label for="item-play" class="text-sm font-medium">{{ t('fields.play_status') }}</label>
-      <ChoiceNativeSelect
-        id="item-play"
-        v-model="details.play_status"
-        field="play_status"
-        optional
-      />
-    </div>
-    <div class="grid gap-1.5">
       <label for="item-location" class="text-sm font-medium">{{ t('fields.location') }}</label>
       <NativeSelect id="item-location" v-model="details.location_id">
         <option value="">{{ t('common.none') }}</option>

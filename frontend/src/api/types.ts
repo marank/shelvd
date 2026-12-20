@@ -33,6 +33,8 @@ export type Fact = S['FactOut']
 export type Work = S['WorkOut']
 export type WorkPatch = S['WorkPatch']
 export type Tracking = S['TrackingOut']
+export type PlayState = S['PlayStateOut']
+export type PlayStateIn = S['PlayStateIn']
 export type TrackingIn = S['TrackingIn']
 export type TrackingPatch = S['TrackingPatch']
 export type TakeOverIn = S['TakeOverIn']
@@ -72,10 +74,11 @@ export const GROUP_FIELDS = [
   'copy.format',
   'copy.condition',
   'copy.completeness',
-  'copy.progress',
   'copy.tags',
   'copy.added',
   'copy.acquired',
+  'play.status',
+  'play.anywhere',
 ] as const
 export type GroupField = (typeof GROUP_FIELDS)[number]
 

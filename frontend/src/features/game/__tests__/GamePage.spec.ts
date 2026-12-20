@@ -454,3 +454,74 @@ describe('a crossover', () => {
     expect(text('[data-testid="term-list-franchises-more"]')).toContain('Fewer')
   })
 })
+
+describe('your play status', () => {
+  it('lists a line per platform and saves what is picked', async () => {
+    const state = (platform: typeof n64, status: string, manual: boolean) => ({
+      id: `play-${platform.id}`,
+      work_id: 'work-1',
+      platform,
+      status,
+      completed: false,
+      finished_on: null,
+      manual,
+      updated_at: '2026-01-01T00:00:00Z',
+    })
+    let states = [state(n64, 'started', false)]
+    const calls = mockApi(
+      routes('owner', {
+        'GET /api/play': () => states,
+        'PUT /api/play/work-1/:platform': (call: { body: unknown }) => {
+          states = [{ ...state(n64, 'finished', true), ...(call.body as object) }]
+          return states[0]
+        },
+      }),
+    )
+    await renderApp('/items/item-1')
+    await vi.waitFor(() => expect(all('[data-testid="play-state"]')).toHaveLength(2))
+    // The copy's platform first, then the other copy's – noted from play time there.
+    const rows = () => all('[data-testid="play-state"]')
+    expect(rows().map((row) => row.getAttribute('data-platform'))).toEqual([
+      'platform-switch',
+      'p-n64',
+    ])
+    const status = (row: Element) => row.querySelector('select') as HTMLSelectElement
+    expect(rows().map((row) => status(row).value)).toEqual(['unplayed', 'started'])
+    expect(rows()[0]!.querySelector('[data-testid="play-auto"]')).toBeNull()
+    expect(rows()[1]!.querySelector('[data-testid="play-auto"]')).not.toBeNull()
+    expect(q('[data-testid="play-add"]')).toBeNull() // no platform left to add
+
+    status(rows()[1]!).value = 'finished'
+    status(rows()[1]!).dispatchEvent(new Event('change'))
+    await vi.waitFor(() => expect(q('[data-testid="play-completed"]')).not.toBeNull())
+    const put = () => calls.filter((c) => c.method === 'PUT')
+    expect(put()[0]!.path).toBe('/api/play/work-1/p-n64')
+    expect(put()[0]!.body).toEqual({ status: 'finished', completed: false, finished_on: null })
+    expect(rows()[1]!.querySelector('[data-testid="play-auto"]')).toBeNull()
+
+    // A finished game can say 100 % and when.
+    ;(q('[data-testid="play-completed"]') as HTMLElement).click()
+    await vi.waitFor(() => expect(put()).toHaveLength(2))
+    expect(put()[1]!.body).toEqual({ status: 'finished', completed: true, finished_on: null })
+    const day = q('[data-testid="play-finished-on"]') as HTMLInputElement
+    day.value = '2026-03-01'
+    day.dispatchEvent(new Event('change'))
+    await vi.waitFor(() => expect(put()).toHaveLength(3))
+    expect(put()[2]!.body).toMatchObject({ status: 'finished', finished_on: '2026-03-01' })
+  })
+
+  it('offers the game’s other platforms', async () => {
+    mockApi(routes('owner', { 'GET /api/libraries/lib-1/items': { count: 0, items: [] } }))
+    await renderApp('/releases/rel-1')
+    await vi.waitFor(() => expect(all('[data-testid="play-state"]')).toHaveLength(1))
+    const add = q(
+      '[data-testid="play-add"] select, select[data-testid="play-add"]',
+    ) as HTMLSelectElement
+    expect([...add.options].map((o) => o.value)).toEqual(['', 'p-n64'])
+    add.value = 'p-n64'
+    add.dispatchEvent(new Event('change'))
+    await settle()
+    expect(all('[data-testid="play-state"]')).toHaveLength(2)
+    expect(q('[data-testid="play-add"]')).toBeNull()
+  })
+})

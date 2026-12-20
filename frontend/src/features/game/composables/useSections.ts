@@ -2,9 +2,11 @@ import { toValue, type MaybeRefOrGetter } from 'vue'
 import { useUiStore } from '@/stores/ui'
 import type { Focus } from './useGamePage'
 
-/** The game page's sections, always in this order: yours first, then the release, the
+/** The game page's sections, always in this order: yours first (your copies, how far you
+ * are with the game), then the release, the
  * game, all its releases, more of its series and where to go from here. */
-export type Section = 'copy' | 'collection' | 'release' | 'game' | 'releases' | 'series' | 'links'
+export type Section =
+  'copy' | 'collection' | 'play' | 'release' | 'game' | 'releases' | 'series' | 'links'
 
 /** Closed until opened: on a copy's page all releases are one click away (the copy is in
  * front); everything else is open. */

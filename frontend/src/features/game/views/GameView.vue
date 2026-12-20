@@ -37,6 +37,7 @@ import CopyShelf from '../components/CopyShelf.vue'
 import GameFacts from '../components/GameFacts.vue'
 import GameHead from '../components/GameHead.vue'
 import GameSection from '../components/GameSection.vue'
+import PlayStates from '../components/PlayStates.vue'
 import RelatedLinks from '../components/RelatedLinks.vue'
 import ReleaseFacts from '../components/ReleaseFacts.vue'
 import ReleaseTimeline from '../components/ReleaseTimeline.vue'
@@ -123,6 +124,14 @@ const othersTracking = computed(() => (trackings.data.value ?? []).filter((tr) =
 const platforms = computed(() => {
   const seen = new Map<string, (typeof releases.value)[number]['platform']>()
   for (const r of releases.value) seen.set(r.platform.id, r.platform)
+  return [...seen.values()]
+})
+/** Platforms whose play status is always listed: the page's, then your copies'. */
+const playPlatforms = computed(() => {
+  const seen = new Map<string, (typeof platforms.value)[number]>()
+  if (focus.value !== 'work' && release.value)
+    seen.set(release.value.platform.id, release.value.platform)
+  for (const copy of copies.value) seen.set(copy.release.platform.id, copy.release.platform)
   return [...seen.values()]
 })
 const releasePending = computed(
@@ -356,6 +365,10 @@ function deleted(copy: Item) {
               <PlatformBadge :platform="entry.release.platform" />
             </li>
           </ul>
+        </GameSection>
+
+        <GameSection v-bind="open('play')" :title="t('game.play.title')" testid="play-section">
+          <PlayStates :work-id="workId" :shown="playPlatforms" :all="platforms" />
         </GameSection>
 
         <GameSection

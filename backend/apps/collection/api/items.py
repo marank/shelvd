@@ -16,7 +16,8 @@ from ..schemas import GroupNodeOut, ItemIn, ItemOut, ItemPageOut, ItemPatch, Tre
 from ..selectors.conditions import Condition, parse_conditions
 from ..selectors.filters import check_fields, parse_filters
 from ..selectors.grouping import Node, Section, build_tree, split_sections
-from ..selectors.items import base_queryset, complete, list_items
+from ..selectors.items import base_queryset, complete, list_items, mark_played
+from ..selectors.items import get_item as load_item
 from ..services import items as service
 from ..services.access import get_library
 from ..services.visibility import Visibility, allowed, allowed_sort, redact, visibility
@@ -66,6 +67,7 @@ def items(
         any_of=match == "any",
         sort=allowed_sort(sort, seen),
         reads=[section],
+        user=user,
     )
     if work is not None:
         found = [item for item in found if item.release.work_id == work]
@@ -73,7 +75,7 @@ def items(
     if section and allowed([section], seen):
         found, sections = split_sections(found, check_fields([section])[0])
     limit = max(1, min(limit, 500))
-    page = complete(library, found[offset : offset + limit])
+    page = complete(library, found[offset : offset + limit], user)
     redact(page, seen)
     return {"count": len(found), "items": page, "sections": sections}
 
@@ -109,6 +111,7 @@ def tree(
         conditions=_conditions(where, seen),
         any_of=match == "any",
         reads=group_by or [],
+        user=user,
     )
     nodes = build_tree(found, check_fields(allowed(group_by or [], seen)))
     redact(found, seen)
@@ -122,9 +125,10 @@ def tree(
 
 @router.post("{library_id}/items", response={201: ItemOut, **ERRORS})
 def create_item(request: HttpRequest, library_id: UUID, payload: ItemIn) -> Status[Item]:
-    library = get_library(current_user(request), library_id, need="editor")
+    user = current_user(request)
+    library = get_library(user, library_id, need="editor")
     item = service.create_item(library, payload)
-    return Status(201, base_queryset(library).get(pk=item.pk))
+    return Status(201, load_item(library, user, item.pk))
 
 
 @router.get("{library_id}/items/{item_id}", response={200: ItemOut, **ERRORS})
@@ -132,16 +136,18 @@ def get_item(request: HttpRequest, library_id: UUID, item_id: UUID) -> Item:
     user = current_user(request)
     library = get_library(user, library_id)
     item = get_object_or_404(base_queryset(library), pk=item_id)
+    mark_played(user, [item])
     redact([item], visibility(library, user))
     return item
 
 
 @router.patch("{library_id}/items/{item_id}", response={200: ItemOut, **ERRORS})
 def update_item(request: HttpRequest, library_id: UUID, item_id: UUID, payload: ItemPatch) -> Item:
-    library = get_library(current_user(request), library_id, need="editor")
+    user = current_user(request)
+    library = get_library(user, library_id, need="editor")
     item = get_object_or_404(Item, pk=item_id, library=library)
     service.update_item(item, payload)
-    return base_queryset(library).get(pk=item.pk)
+    return load_item(library, user, item.pk)
 
 
 @router.delete("{library_id}/items/{item_id}", response={204: None, **ERRORS})
@@ -155,10 +161,11 @@ def delete_item(request: HttpRequest, library_id: UUID, item_id: UUID) -> Status
 def upload_item_cover(
     request: HttpRequest, library_id: UUID, item_id: UUID, file: File[UploadedFile]
 ) -> Item:
-    library = get_library(current_user(request), library_id, need="editor")
+    user = current_user(request)
+    library = get_library(user, library_id, need="editor")
     item = get_object_or_404(Item, pk=item_id, library=library)
     service.set_item_cover(item, file, settings.COVER_MAX_MB)
-    return base_queryset(library).get(pk=item.pk)
+    return load_item(library, user, item.pk)
 
 
 @router.post(
@@ -168,10 +175,11 @@ def item_cover_from(
     request: HttpRequest, library_id: UUID, item_id: UUID, payload: CoverIn
 ) -> Item:
     """Own cover for this copy, taken from a covers source (a cover-candidates token)."""
-    library = get_library(current_user(request), library_id, need="editor")
+    user = current_user(request)
+    library = get_library(user, library_id, need="editor")
     item = get_object_or_404(Item, pk=item_id, library=library)
     service.set_item_cover_from(item, payload.token, settings.COVER_MAX_MB)
-    return base_queryset(library).get(pk=item.pk)
+    return load_item(library, user, item.pk)
 
 
 @router.post(
@@ -181,24 +189,27 @@ def item_cover_url(
     request: HttpRequest, library_id: UUID, item_id: UUID, payload: CoverUrlIn
 ) -> Item:
     """Own cover for this copy: the picture at a pasted address."""
-    library = get_library(current_user(request), library_id, need="editor")
+    user = current_user(request)
+    library = get_library(user, library_id, need="editor")
     item = get_object_or_404(Item, pk=item_id, library=library)
     service.set_item_cover_from_url(item, payload.url, settings.COVER_MAX_MB, payload.trim)
-    return base_queryset(library).get(pk=item.pk)
+    return load_item(library, user, item.pk)
 
 
 @router.post("{library_id}/items/{item_id}/reset", response={200: ItemOut, **ERRORS})
 def reset_item(request: HttpRequest, library_id: UUID, item_id: UUID) -> Item:
     """Drop everything this copy shows differently from its release."""
-    library = get_library(current_user(request), library_id, need="editor")
+    user = current_user(request)
+    library = get_library(user, library_id, need="editor")
     item = get_object_or_404(Item, pk=item_id, library=library)
     service.reset_overrides(item)
-    return base_queryset(library).get(pk=item.pk)
+    return load_item(library, user, item.pk)
 
 
 @router.delete("{library_id}/items/{item_id}/cover", response={200: ItemOut, **ERRORS})
 def remove_item_cover(request: HttpRequest, library_id: UUID, item_id: UUID) -> Item:
-    library = get_library(current_user(request), library_id, need="editor")
+    user = current_user(request)
+    library = get_library(user, library_id, need="editor")
     item = get_object_or_404(Item, pk=item_id, library=library)
     service.set_item_cover(item, None, settings.COVER_MAX_MB)
-    return base_queryset(library).get(pk=item.pk)
+    return load_item(library, user, item.pk)

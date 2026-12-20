@@ -12,7 +12,7 @@ from apps.core.api.errors import ErrorOut
 
 from ..models import Item
 from ..schemas import ItemOut
-from ..selectors.items import base_queryset
+from ..selectors.items import base_queryset, mark_played
 from ..services.access import get_library
 from ..services.visibility import redact, visibility
 
@@ -26,5 +26,6 @@ def get_item_by_id(request: HttpRequest, item_id: UUID) -> Item:
     user = current_user(request)
     library = get_library(user, library_id)
     item = get_object_or_404(base_queryset(library), pk=item_id)
+    mark_played(user, [item])
     redact([item], visibility(library, user))
     return item

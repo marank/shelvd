@@ -17,6 +17,9 @@ from decimal import Decimal
 
 from django.utils.timezone import localdate
 
+from apps.play.models import PlayStatus
+from apps.play.selectors.states import ORDER, Played
+
 from ..models import Item, Loan
 from ..models.choices import LocationKind
 
@@ -153,8 +156,20 @@ def _choice(attr: str) -> Extractor:
     return extract
 
 
+NOT_PLAYED = Played()
+
+
+def played(item: Item) -> Played:
+    """The asking person's play state for the copy (unplayed where nobody is asking)."""
+    return item.played or NOT_PLAYED
+
+
+def _play_status(status: str) -> list[GroupValue]:
+    return _one(status, status, ORDER[PlayStatus(status)])
+
+
 # Keys are paths: the object (game, release, platform, publisher, copy, location, owner,
-# loan) and its field. The frontend's field registry uses the same keys.
+# loan, play) and its field. The frontend's field registry uses the same keys.
 FIELDS: dict[str, Extractor] = {
     "game.series": lambda i: _many((s.pk, s.name) for s in i.shown.work.series.all()),
     "game.franchises": lambda i: _many((f.pk, f.name) for f in i.shown.work.franchises.all()),
@@ -185,7 +200,6 @@ FIELDS: dict[str, Extractor] = {
     "copy.format": _choice("format"),
     "copy.condition": _choice("condition"),
     "copy.completeness": _choice("completeness"),
-    "copy.progress": _choice("play_status"),
     "copy.tags": lambda i: _many((t.pk, t.name) for t in i.tags.all()),
     "copy.added": lambda i: _month(localdate(i.created_at)),
     "copy.acquired": lambda i: _month(i.acquired_on),
@@ -198,6 +212,9 @@ FIELDS: dict[str, Extractor] = {
     "owner.name": lambda i: _one(i.owner_id, i.owner.name if i.owner else None),
     "loan.to": _loan,
     "loan.overdue": _loan_overdue,
+    # The person asking, not the copy: two members see their own status each.
+    "play.status": lambda i: _play_status(played(i).status),
+    "play.anywhere": lambda i: _play_status(played(i).anywhere),
 }
 
 

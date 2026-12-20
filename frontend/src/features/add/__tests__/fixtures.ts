@@ -115,7 +115,7 @@ export function item(r: Release, id = 'i-1'): Item {
     status: 'owned',
     condition: null,
     completeness: null,
-    play_status: null,
+    played: { status: 'unplayed', completed: false, finished_on: null, anywhere: 'unplayed' },
     location: null,
     owner: null,
     acquired_on: null,

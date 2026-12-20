@@ -32,7 +32,7 @@ const copy = makeItem({
   },
   owner: { id: 'p1', name: 'Lena' },
   condition: 'good',
-  play_status: 'finished',
+  played: { status: 'finished', completed: false, finished_on: null, anywhere: 'finished' },
   status: 'sold',
   format: 'digital',
   notes: 'With DLC',

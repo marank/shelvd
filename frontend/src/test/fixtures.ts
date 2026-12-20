@@ -100,7 +100,7 @@ export function makeItem(overrides: Partial<Item> = {}): Item {
     status: 'owned',
     condition: null,
     completeness: 'complete',
-    play_status: null,
+    played: { status: 'unplayed', completed: false, finished_on: null, anywhere: 'unplayed' },
     location: null,
     owner: null,
     acquired_on: null,

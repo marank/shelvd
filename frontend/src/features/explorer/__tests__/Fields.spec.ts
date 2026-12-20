@@ -16,7 +16,7 @@ const item = makeItem({
   }),
   condition: 'good',
   completeness: 'complete',
-  play_status: 'finished',
+  played: { status: 'finished', completed: false, finished_on: null, anywhere: 'finished' },
   current_value: '89.90',
   purchase_price: '59.99',
   acquired_on: '2024-02-03',

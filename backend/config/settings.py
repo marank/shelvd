@@ -119,6 +119,7 @@ INSTALLED_APPS = [
     "apps.collection",
     "apps.sharing",
     "apps.tracking",
+    "apps.play",
     "apps.providers",
 ]
 # Add-ons: built in (backend/addons/<name>/, see addons/__init__.py) or mounted as packages

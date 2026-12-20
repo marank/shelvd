@@ -23,6 +23,9 @@ From top to bottom:
    heading ("Switch · PAL"), its own facts (place, condition, acquired, price, value, owner,
    play status, tags, notes, current loan) and actions (edit, lend / give back, add to list).
    Differences from the release are marked ("Eigene Werte").
+   Then **Dein Spielstatus**: how far you are with the game, one line per platform (your
+   copies', the page's, any you said something for), saved as picked; a finished game can say
+   100 % and when. It is yours alone, not the copy's: every member of a library has their own.
 4. **Details**: one labelled field list without level headings – platform, released, genres,
    series, developers, publisher, region, edition, barcode, age rating, product code. Term
    values link to their pages.

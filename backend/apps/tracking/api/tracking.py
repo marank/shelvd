@@ -8,7 +8,7 @@ from ninja import Router, Status
 from apps.accounts.api.auth import current_user
 from apps.accounts.models import User
 from apps.collection.schemas import ItemOut
-from apps.collection.selectors.items import base_queryset
+from apps.collection.selectors.items import get_item
 from apps.core.api.errors import ErrorOut
 
 from ..models import Tracking
@@ -102,4 +102,4 @@ def take_over(request: HttpRequest, tracking_id: UUID, payload: TakeOverIn) -> S
     """The game arrived: it becomes a copy in the chosen library."""
     user = current_user(request)
     item = service.take_over(own(request, tracking_id), user, payload)
-    return Status(201, base_queryset(item.library).get(pk=item.pk))
+    return Status(201, get_item(item.library, user, item.pk))

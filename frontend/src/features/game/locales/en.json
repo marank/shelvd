@@ -29,6 +29,16 @@
     "allLanguages": "All {n} languages",
     "fewerLanguages": "Fewer",
     "showAll": "All {n} {label}",
-    "fewer": "Fewer"
+    "fewer": "Fewer",
+    "play": {
+      "title": "Your play status",
+      "auto": "from play time",
+      "autoHint": "Taken from your play time. Once you pick a status yourself, it stays.",
+      "statusOn": "Play status on {platform}",
+      "completed": "100 %",
+      "finishedOn": "on",
+      "add": "Another platform …",
+      "yours": "Yours alone – every member of a library has their own status."
+    }
   }
 }

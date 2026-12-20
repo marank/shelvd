@@ -11732,6 +11732,187 @@
           }
         ]
       }
+    },
+    "/api/play": {
+      "get": {
+        "operationId": "apps_play_api_states_list_states",
+        "summary": "List States",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "work",
+            "schema": {
+              "format": "uuid",
+              "title": "Work",
+              "type": "string"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/PlayStateOut"
+                  },
+                  "title": "Response",
+                  "type": "array"
+                }
+              }
+            }
+          }
+        },
+        "description": "How far you are with a game: one entry per platform you said or played it on.",
+        "tags": [
+          "play"
+        ],
+        "security": [
+          {
+            "SessionAuth": []
+          }
+        ]
+      }
+    },
+    "/api/play/{work_id}/{platform_id}": {
+      "put": {
+        "operationId": "apps_play_api_states_set_state",
+        "summary": "Set State",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "work_id",
+            "schema": {
+              "format": "uuid",
+              "title": "Work Id",
+              "type": "string"
+            },
+            "required": true
+          },
+          {
+            "in": "path",
+            "name": "platform_id",
+            "schema": {
+              "format": "uuid",
+              "title": "Platform Id",
+              "type": "string"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlayStateOut"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "play"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PlayStateIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "security": [
+          {
+            "SessionAuth": []
+          }
+        ]
+      },
+      "delete": {
+        "operationId": "apps_play_api_states_clear_state",
+        "summary": "Clear State",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "work_id",
+            "schema": {
+              "format": "uuid",
+              "title": "Work Id",
+              "type": "string"
+            },
+            "required": true
+          },
+          {
+            "in": "path",
+            "name": "platform_id",
+            "schema": {
+              "format": "uuid",
+              "title": "Platform Id",
+              "type": "string"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        },
+        "description": "Back to unplayed, as if never said.",
+        "tags": [
+          "play"
+        ],
+        "security": [
+          {
+            "SessionAuth": []
+          }
+        ]
+      }
     }
   },
   "components": {
@@ -15551,16 +15732,6 @@
               }
             ]
           },
-          "play_status": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/PlayStatus"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
           "location": {
             "anyOf": [
               {
@@ -15636,6 +15807,9 @@
               }
             ]
           },
+          "played": {
+            "$ref": "#/components/schemas/PlayedOut"
+          },
           "created_at": {
             "format": "date-time",
             "title": "Created At",
@@ -15661,7 +15835,6 @@
           "status",
           "condition",
           "completeness",
-          "play_status",
           "location",
           "owner",
           "acquired_on",
@@ -15670,6 +15843,7 @@
           "tags",
           "notes",
           "active_loan",
+          "played",
           "created_at"
         ],
         "title": "ItemOut",
@@ -15848,13 +16022,48 @@
       "PlayStatus": {
         "enum": [
           "unplayed",
-          "playing",
+          "started",
+          "paused",
           "finished",
-          "completed",
-          "abandoned"
+          "dropped"
         ],
         "title": "PlayStatus",
         "type": "string"
+      },
+      "PlayedOut": {
+        "description": "How far the person asking is with the game: on this copy's platform, and on any.",
+        "properties": {
+          "status": {
+            "$ref": "#/components/schemas/PlayStatus"
+          },
+          "completed": {
+            "title": "Completed",
+            "type": "boolean"
+          },
+          "finished_on": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Finished On"
+          },
+          "anywhere": {
+            "$ref": "#/components/schemas/PlayStatus"
+          }
+        },
+        "required": [
+          "status",
+          "completed",
+          "finished_on",
+          "anywhere"
+        ],
+        "title": "PlayedOut",
+        "type": "object"
       },
       "SectionOut": {
         "properties": {
@@ -15931,16 +16140,6 @@
             "anyOf": [
               {
                 "$ref": "#/components/schemas/Completeness"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "play_status": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/PlayStatus"
               },
               {
                 "type": "null"
@@ -16159,16 +16358,6 @@
             "anyOf": [
               {
                 "$ref": "#/components/schemas/Completeness"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "play_status": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/PlayStatus"
               },
               {
                 "type": "null"
@@ -17996,6 +18185,92 @@
           "library_id"
         ],
         "title": "TakeOverIn",
+        "type": "object"
+      },
+      "PlayStateOut": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "work_id": {
+            "format": "uuid",
+            "title": "Work Id",
+            "type": "string"
+          },
+          "platform": {
+            "$ref": "#/components/schemas/PlatformOut"
+          },
+          "status": {
+            "$ref": "#/components/schemas/PlayStatus"
+          },
+          "completed": {
+            "title": "Completed",
+            "type": "boolean"
+          },
+          "finished_on": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Finished On"
+          },
+          "manual": {
+            "title": "Manual",
+            "type": "boolean"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "work_id",
+          "platform",
+          "status",
+          "completed",
+          "finished_on",
+          "manual",
+          "updated_at"
+        ],
+        "title": "PlayStateOut",
+        "type": "object"
+      },
+      "PlayStateIn": {
+        "properties": {
+          "status": {
+            "$ref": "#/components/schemas/PlayStatus"
+          },
+          "completed": {
+            "default": false,
+            "title": "Completed",
+            "type": "boolean"
+          },
+          "finished_on": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Finished On"
+          }
+        },
+        "required": [
+          "status"
+        ],
+        "title": "PlayStateIn",
         "type": "object"
       }
     },

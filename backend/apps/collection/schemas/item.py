@@ -7,6 +7,8 @@ from ninja import Schema
 
 from apps.catalog.models import DatePrecision, Region
 from apps.catalog.schemas import ReleaseOut
+from apps.play.models import PlayStatus
+from apps.play.selectors.states import Played
 
 from ..models import (
     Completeness,
@@ -14,13 +16,21 @@ from ..models import (
     Item,
     ItemFormat,
     ItemStatus,
-    PlayStatus,
     ViewerLoans,
 )
 from ..selectors.grouping import active_loan
 from .loan import LoanRef
 from .location import LocationRef
 from .person import PersonRef
+
+
+class PlayedOut(Schema):
+    """How far the person asking is with the game: on this copy's platform, and on any."""
+
+    status: PlayStatus
+    completed: bool  # 100 %
+    finished_on: date | None
+    anywhere: PlayStatus
 
 
 class ItemOut(Schema):
@@ -46,7 +56,6 @@ class ItemOut(Schema):
     status: ItemStatus
     condition: Condition | None
     completeness: Completeness | None
-    play_status: PlayStatus | None
     location: LocationRef | None
     owner: PersonRef | None
     acquired_on: date | None
@@ -55,6 +64,7 @@ class ItemOut(Schema):
     tags: list[str]
     notes: str
     active_loan: LoanRef | None
+    played: PlayedOut
     created_at: datetime
 
     @staticmethod
@@ -90,8 +100,8 @@ class ItemOut(Schema):
         return obj.completeness or None
 
     @staticmethod
-    def resolve_play_status(obj: Item) -> str | None:
-        return obj.play_status or None
+    def resolve_played(obj: Item) -> Played:
+        return obj.played or Played()
 
     @staticmethod
     def resolve_active_loan(obj: Item) -> object | None:
@@ -136,7 +146,6 @@ class ItemIn(Schema):
     status: ItemStatus = ItemStatus.OWNED
     condition: Condition | None = None
     completeness: Completeness | None = None
-    play_status: PlayStatus | None = None
     location_id: UUID | None = None
     owner_id: UUID | None = None
     acquired_on: date | None = None
@@ -153,7 +162,6 @@ class ItemPatch(Schema):
     status: ItemStatus | None = None
     condition: Condition | None = None
     completeness: Completeness | None = None
-    play_status: PlayStatus | None = None
     location_id: UUID | None = None
     owner_id: UUID | None = None
     acquired_on: date | None = None

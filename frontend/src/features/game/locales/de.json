@@ -29,6 +29,16 @@
     "allLanguages": "Alle {n} Sprachen",
     "fewerLanguages": "Weniger",
     "showAll": "Alle {n} {label}",
-    "fewer": "Weniger"
+    "fewer": "Weniger",
+    "play": {
+      "title": "Dein Spielstatus",
+      "auto": "aus Spielzeit",
+      "autoHint": "Aus deiner Spielzeit übernommen. Sobald du selbst einen Status wählst, bleibt er.",
+      "statusOn": "Spielstatus auf {platform}",
+      "completed": "100 %",
+      "finishedOn": "am",
+      "add": "Weitere Plattform …",
+      "yours": "Nur für dich – jedes Mitglied einer Bibliothek hat seinen eigenen Status."
+    }
   }
 }

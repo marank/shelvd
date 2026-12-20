@@ -12,6 +12,7 @@ from apps.collection.api import routers as collection_routers
 from apps.collection.api.item_lookup import router as item_lookup_router
 from apps.core.api.addons import router as addons_router
 from apps.core.api.health import router as health_router
+from apps.play.api.states import router as play_router
 from apps.providers.api.descriptions import router as descriptions_router
 from apps.providers.api.facts import router as facts_router
 from apps.providers.api.integrations import router as integrations_router
@@ -47,6 +48,7 @@ api.add_router("/lists", lists_router)
 api.add_router("/public", public_router)
 # Not "/tracking": content blockers (uBlock, EasyPrivacy …) block such URLs.
 api.add_router("/watchlist", tracking_router)
+api.add_router("/play", play_router)
 
 # Add-ons (backend/addons) bring their own routers: AppConfig.api_routers.
 mount(api, apps.get_app_configs())

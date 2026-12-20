@@ -5,7 +5,6 @@ from .choices import (
     ItemStatus,
     Layout,
     LocationKind,
-    PlayStatus,
     Role,
     ViewerLoans,
 )
@@ -31,7 +30,6 @@ __all__ = [
     "LocationKind",
     "Overview",
     "Person",
-    "PlayStatus",
     "Role",
     "Tag",
     "ViewerLoans",

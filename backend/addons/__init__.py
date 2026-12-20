@@ -11,6 +11,9 @@ these seams:
 - `AppConfig.ready()`: `providers.services.integrations.register()` for its integrations,
   `providers.services.scheduler.register()` for periodic jobs and
   `providers.sources.registry.register_testable()` for the integrations' "Test" button.
+- `play.services.states.note_played(user, work, platform)`: an add-on that knows play times
+  says a person has played a game on a platform – an unplayed game becomes started, a
+  status the person set stays.
 
 The public OpenAPI schema (`frontend/openapi.json`) is always exported without add-ons.
 """

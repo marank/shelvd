@@ -4,6 +4,8 @@
  *   game.*                       the game itself (catalog, the same for everyone)
  *   release.*, platform.*, publisher.*   one edition of it (catalog)
  *   copy.*, location.*, owner.*, loan.*  your copy (this library only)
+ *   play.*                       how far you are with the game on the copy's platform (yours
+ *                                alone: every member of a library sees their own)
  * Game and release fields read from a release, copy fields from a copy: the detail column
  * can show a game's fields without any copy (upcoming games).
  */
@@ -32,6 +34,7 @@ const OBJECTS = {
   location: 'item',
   owner: 'item',
   loan: 'item',
+  play: 'item',
 } as const satisfies Record<string, FieldLevel>
 type FieldObject = keyof typeof OBJECTS
 /** Objects that are a level themselves: their fields read without the object's name. */
@@ -124,7 +127,6 @@ const ITEM_FIELDS = {
     choice: 'completeness',
     get: (_, i) => i?.completeness,
   },
-  'copy.progress': { kind: 'choice', choice: 'play_status', get: (_, i) => i?.play_status },
   'copy.value': { kind: 'money', get: (_, i) => i?.current_value },
   'copy.price': { kind: 'money', get: (_, i) => i?.purchase_price },
   'copy.acquired': { kind: 'date', get: (_, i) => i?.acquired_on },
@@ -153,6 +155,9 @@ const ITEM_FIELDS = {
       return due && due < today() ? 'yes' : ''
     },
   },
+  'play.status': { kind: 'choice', choice: 'play_status', get: (_, i) => i?.played.status },
+  'play.anywhere': { kind: 'choice', choice: 'play_status', get: (_, i) => i?.played.anywhere },
+  'play.finished': { kind: 'date', get: (_, i) => i?.played.finished_on },
 } satisfies Record<string, FieldDef>
 
 export type ItemFieldKey = keyof typeof ITEM_FIELDS
@@ -200,6 +205,7 @@ const PRIMARY: Partial<Record<FieldObject, string>> = {
   publisher: 'publisher.name',
   owner: 'owner.name',
   location: 'location.path',
+  play: 'play.status',
 }
 
 /**
@@ -277,7 +283,7 @@ export const DEFAULT_FIELDS: ViewFields = {
     'copy.value',
     'copy.completeness',
     'copy.condition',
-    'copy.progress',
+    'play.status',
     'copy.tags',
     'copy.notes',
   ],
