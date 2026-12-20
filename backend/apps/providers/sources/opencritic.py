@@ -19,6 +19,9 @@ HOST = "opencritic-api.p.rapidapi.com"
 
 class OpenCriticSource:
     name = "opencritic"
+    # A search brings no scores: a game that is matched is fetched by its id (one request
+    # of the key's quota instead of two).
+    refresh_by_id = True
 
     def __init__(self, cfg: Config | None = None) -> None:
         self.cfg = cfg or config("opencritic")

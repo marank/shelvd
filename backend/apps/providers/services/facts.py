@@ -122,6 +122,18 @@ def is_stale(fact: WorkFact | None, key: str) -> bool:
     )
 
 
+def _known(source: FactSource, fact: WorkFact | None, *, force: bool) -> FactRecord | None:
+    """The entry a game is already matched to, fetched by its id – no search. Always for a
+    match someone chose; for an automatic one where the source's search brings no values
+    (`refresh_by_id`: one request instead of two), unless a refresh is asked for by hand,
+    which looks for the match again."""
+    if fact is None or not fact.external_id:
+        return None
+    if fact.pinned or (getattr(source, "refresh_by_id", False) and not force):
+        return source.get(fact.external_id)
+    return None
+
+
 def refresh(work: Work, key: str, *, force: bool = False) -> WorkFact | None:
     fact = WorkFact.objects.filter(work=work, source=key).first()
     source = fact_source(key)
@@ -129,9 +141,8 @@ def refresh(work: Work, key: str, *, force: bool = False) -> WorkFact | None:
     if source is None or work.media_type != MediaType.GAME or not (force or is_stale(fact, key)):
         return fact
     try:
-        if fact and fact.pinned and fact.external_id:
-            record = source.get(fact.external_id)
-        else:
+        record = _known(source, fact, force=force)
+        if record is None and not (fact and fact.pinned and fact.external_id):
             record = find(source, work.title)
             if record is not None and not record.values:
                 record = source.get(record.external_id) or record
