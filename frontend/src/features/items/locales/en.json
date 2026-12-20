@@ -53,21 +53,15 @@
       "lastReturned": "Last with {name}, back on {date}"
     },
     "overrides": {
-      "title": "Differences from the release",
-      "hint": "Empty = as the release in the catalog. Only for this copy; the shared catalog stays as it is.",
+      "title": "Own title and cover",
+      "hint": "Empty = as the release in the catalog. Applies to this copy only; the shared catalog stays untouched.",
       "useCatalog": "Use the release's value",
-      "none": "none",
-      "catalog": "Release",
-      "ownDate": "Own release date",
       "current": "Differs in: {fields}",
       "resetAll": "Reset everything to the release",
       "resetDone": "Everything as the release again",
       "fields": {
         "title": "title",
-        "cover": "cover",
-        "edition": "edition",
-        "region": "region",
-        "release_date": "date"
+        "cover": "cover"
       },
       "badge": "Own values"
     },
@@ -88,6 +82,21 @@
         "purchase": "Purchase"
       },
       "thisCopy": "This copy"
+    },
+    "release": {
+      "section": "Release",
+      "sectionHint": "Platform, region, edition and date belong to the release. If your box is another one, move the copy.",
+      "title": "Another release",
+      "which": "Which box is this?",
+      "whichHint": "This game’s releases in the catalog. The copy keeps everything of its own: place, condition, purchase, title and cover.",
+      "current": "so far",
+      "pending": "Unreviewed",
+      "other": "Another one that is missing here",
+      "new": "New release",
+      "newHint": "Filled in from the present release: change only what is different about your box.",
+      "newHintReview": "Filled in from the present release: change only what is different about your box. The new release can be used right away and stays “unreviewed” until an admin approves it.",
+      "same": "This release already exists. The copy moves there; no second one is made.",
+      "moved": "Copy moved"
     }
   }
 }

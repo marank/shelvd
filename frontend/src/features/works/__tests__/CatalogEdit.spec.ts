@@ -151,7 +151,7 @@ describe('catalog edit pages', () => {
     )
     const { router } = await renderApp('/releases/rel-1/edit')
     await vi.waitFor(() => expect(document.querySelector('#r-title')).not.toBeNull())
-    expect(pageText()).toContain('Catalog data applies to every library')
+    expect(pageText()).toContain('Applies to this release only')
     // The edition: free text, with the editions in use as suggestions.
     const edition = document.querySelector('#r-edition') as HTMLInputElement
     edition.dispatchEvent(new Event('focus'))

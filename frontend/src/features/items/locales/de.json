@@ -53,21 +53,15 @@
       "lastReturned": "Zuletzt bei {name}, zurück am {date}"
     },
     "overrides": {
-      "title": "Abweichungen von der Ausgabe",
+      "title": "Eigener Titel und eigenes Cover",
       "hint": "Leer = wie die Ausgabe im Katalog. Gilt nur für dieses Exemplar; der gemeinsame Katalog bleibt unverändert.",
       "useCatalog": "Wert der Ausgabe verwenden",
-      "none": "keine",
-      "catalog": "Ausgabe",
-      "ownDate": "Eigenes Erscheinungsdatum",
       "current": "Weicht ab bei: {fields}",
       "resetAll": "Alles auf die Ausgabe zurücksetzen",
       "resetDone": "Alles wieder wie die Ausgabe",
       "fields": {
         "title": "Titel",
-        "cover": "Cover",
-        "edition": "Edition",
-        "region": "Region",
-        "release_date": "Datum"
+        "cover": "Cover"
       },
       "badge": "Eigene Werte"
     },
@@ -88,6 +82,21 @@
         "purchase": "Kauf"
       },
       "thisCopy": "Dieses Exemplar"
+    },
+    "release": {
+      "section": "Ausgabe",
+      "sectionHint": "Plattform, Region, Edition und Datum gehören zur Ausgabe. Ist deine Schachtel eine andere, häng das Exemplar um.",
+      "title": "Andere Ausgabe",
+      "which": "Welche Schachtel ist das?",
+      "whichHint": "Die Ausgaben dieses Spiels im Katalog. Das Exemplar behält alles Eigene: Ort, Zustand, Kauf, Titel und Cover.",
+      "current": "bisher",
+      "pending": "Ungeprüft",
+      "other": "Eine andere, die hier fehlt",
+      "new": "Neue Ausgabe",
+      "newHint": "Vorausgefüllt mit der bisherigen Ausgabe: ändere nur, was bei deiner Schachtel anders ist.",
+      "newHintReview": "Vorausgefüllt mit der bisherigen Ausgabe: ändere nur, was bei deiner Schachtel anders ist. Die neue Ausgabe ist sofort nutzbar und bleibt „Ungeprüft“, bis ein Admin sie freigibt.",
+      "same": "Diese Ausgabe gibt es schon. Das Exemplar wird dorthin umgehängt, es entsteht keine zweite.",
+      "moved": "Exemplar umgehängt"
     }
   }
 }

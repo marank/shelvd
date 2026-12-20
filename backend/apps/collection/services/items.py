@@ -5,8 +5,7 @@ from django.db import transaction
 from django.utils.translation import gettext as _
 from ninja.errors import HttpError
 
-from apps.catalog.models import DatePrecision, Release
-from apps.catalog.models.dates import period
+from apps.catalog.models import Release
 from apps.core.services import remote
 from apps.core.services.files import delete_files_on_commit
 from apps.core.services.images import store_image
@@ -14,6 +13,7 @@ from apps.providers.services import covers
 
 from ..models import Item, Library, Location, Person, Tag
 from ..schemas import ItemIn, ItemPatch
+from ..signals import item_moved
 
 
 def _resolve_refs(library: Library, data: dict[str, Any]) -> dict[str, Any]:
@@ -80,12 +80,10 @@ def set_item_cover_from_url(item: Item, url: str, max_mb: int, trim: bool = True
 
 
 def reset_overrides(item: Item) -> Item:
-    """Everything as the release again: title, cover, edition, region and date."""
+    """Everything as the release again: title and cover."""
     if item.cover_override:
         set_item_cover(item, None, 0)
-    item.title_override = item.edition_override = item.region_override = ""
-    item.release_precision_override = ""
-    item.release_date_override = item.release_date_end_override = None
+    item.title_override = ""
     item.save()
     return item
 
@@ -103,45 +101,24 @@ def create_item(library: Library, data: ItemIn) -> Item:
     return item
 
 
-DATE_OVERRIDES = ("release_date_override", "release_date_end_override")
-TEXT_OVERRIDES = ("title_override", "edition_override", "region_override")
-
-
-def _date_override(values: dict[str, Any]) -> None:
-    """A date of its own comes with its precision; it's normalized like a release's."""
-    if "release_precision_override" not in values:
-        for name in DATE_OVERRIDES:
-            values.pop(name, None)
-        return
-    precision = values["release_precision_override"] or ""
-    if not precision:
-        values.update(release_precision_override="", **dict.fromkeys(DATE_OVERRIDES))
-        return
-    start, end = period(
-        precision, values.get("release_date_override"), values.get("release_date_end_override")
-    )
-    values["release_date_override"] = start
-    values["release_date_end_override"] = end if precision == DatePrecision.WINDOW else None
-
-
+@transaction.atomic
 def update_item(item: Item, data: ItemPatch) -> Item:
     values = _resolve_refs(item.library, data.model_dump(exclude_unset=True, exclude={"tags"}))
     if values.get("release") is None:
         values.pop("release", None)
-    for name in ("format", "status", "notes", *TEXT_OVERRIDES):
+    for name in ("format", "status", "notes", "title_override"):
         if name in values and values[name] is None:
             values.pop(name)
-    for name in ("title_override", "edition_override"):
-        if name in values:
-            values[name] = values[name].strip()
-    if values.get("release_precision_override") is None:
-        values.pop("release_precision_override", None)
-    _date_override(values)
+    if "title_override" in values:
+        values["title_override"] = values["title_override"].strip()
+    previous = item.release
     for name, value in values.items():
         setattr(item, name, value)
     item.save()
     if data.tags is not None:
         set_tags(item, data.tags)
+    if item.release_id != previous.pk:
+        item_moved.send(sender=Item, item=item, previous=previous)
     return item
 
 

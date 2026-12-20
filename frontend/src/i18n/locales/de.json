@@ -278,6 +278,23 @@
       "work": "Spiel öffnen",
       "release": "Ausgabe öffnen",
       "item": "Exemplar öffnen"
+    },
+    "edit": {
+      "switch": "Ebene wechseln",
+      "go": {
+        "work": "Das Spiel bearbeiten",
+        "release": "Die Ausgabe bearbeiten",
+        "item": "Das Exemplar bearbeiten"
+      },
+      "reach": {
+        "work": "Gilt für das ganze Spiel, in allen Sammlungen. | Gilt für das ganze Spiel und seine Ausgabe, in allen Sammlungen. | Gilt für das ganze Spiel mit allen {n} Ausgaben, in allen Sammlungen.",
+        "release": "Gilt nur für diese Ausgabe ({release}), in allen Sammlungen.",
+        "item": "Gilt nur für dieses Exemplar in „{library}“. Der Katalog bleibt, wie er ist."
+      },
+      "elsewhere": {
+        "work": "Plattform, Region, Edition, Datum und das Cover der Hülle stehen an der Ausgabe.",
+        "release": "Titel, Serie, Genres, Entwickler und Beschreibung stehen am Spiel."
+      }
     }
   },
   "scopes": {

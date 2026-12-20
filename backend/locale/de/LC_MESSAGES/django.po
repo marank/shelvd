@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-20 08:31-0600\n"
+"POT-Creation-Date: 2026-12-20 15:06+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -360,11 +360,11 @@ msgstr "nichts"
 msgid "only whether a copy is lent"
 msgstr "nur ob ein Exemplar verliehen ist"
 
-#: apps/collection/models/item.py:88
+#: apps/collection/models/item.py:80
 msgid "item"
 msgstr "Exemplar"
 
-#: apps/collection/models/item.py:89
+#: apps/collection/models/item.py:81
 msgid "items"
 msgstr "Exemplare"
 
@@ -685,7 +685,7 @@ msgstr "Das brauchte zu viele Schritte. Frag etwas Genaueres."
 msgid "%(model)s answers."
 msgstr "%(model)s antwortet."
 
-#: apps/providers/sources/hltb.py:166 apps/providers/sources/opencritic.py:84
+#: apps/providers/sources/hltb.py:178 apps/providers/sources/opencritic.py:84
 #, python-format
 msgid "%(n)d results for “%(query)s”"
 msgstr "%(n)d Treffer für „%(query)s“"

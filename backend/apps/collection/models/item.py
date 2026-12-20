@@ -7,7 +7,6 @@ from typing import TYPE_CHECKING
 from django.db import models
 from django.utils.translation import gettext_lazy as _
 
-from apps.catalog.models import DatePrecision, Region
 from apps.core.models import TimeStampedModel
 
 from .choices import Completeness, Condition, ItemFormat, ItemStatus
@@ -57,8 +56,9 @@ class Item(TimeStampedModel):
     source_ids = models.JSONField(default=dict, blank=True)
     notes = models.TextField(blank=True)
     # Where this copy differs from its release (empty = as the release): the library's own
-    # title, cover, edition, region and date. The shared catalog stays untouched; `shown`
-    # combines both.
+    # title and cover. The shared catalog stays untouched; `shown` combines both. A box
+    # that differs in more – edition, region, date – is another release: the copy moves
+    # there (`release`), it doesn't pretend.
     title_override = models.CharField(max_length=300, blank=True)
     cover_override = models.ImageField(
         upload_to=item_cover_upload_to,
@@ -68,14 +68,6 @@ class Item(TimeStampedModel):
     )
     cover_override_width = models.PositiveIntegerField(null=True, blank=True, editable=False)
     cover_override_height = models.PositiveIntegerField(null=True, blank=True, editable=False)
-    edition_override = models.CharField(max_length=200, blank=True)
-    region_override = models.CharField(max_length=10, choices=Region.choices, blank=True)
-    # A date of its own needs a precision; without one the release's date applies.
-    release_precision_override = models.CharField(
-        max_length=10, choices=DatePrecision.choices, blank=True
-    )
-    release_date_override = models.DateField(null=True, blank=True)
-    release_date_end_override = models.DateField(null=True, blank=True)
 
     # What a viewer may see of the active loan ("all", or ViewerLoans); set per request.
     loan_visibility: str = "all"
@@ -102,9 +94,6 @@ class Item(TimeStampedModel):
         present = {
             "title": bool(self.title_override),
             "cover": bool(self.cover_override),
-            "edition": bool(self.edition_override),
-            "region": bool(self.region_override),
-            "release_date": bool(self.release_precision_override),
         }
         return [name for name, on in present.items() if on]
 

@@ -8,8 +8,8 @@ copy covers from before (step 4).
 1. **The catalog is the local source of truth** for games (`Work`) and releases (`Release`),
    and for platforms, companies, genres, series and barcodes. Only **admins** (`is_staff`)
    change it.
-2. **Copies (`Item`) belong to a library** and may differ from the catalog wherever their
-   library wants. A difference is stored on the copy, never copied from the catalog: an empty
+2. **Copies (`Item`) belong to a library** and may differ from the catalog in title and
+   cover. A difference is stored on the copy, never copied from the catalog: an empty
    override means "as the release", so catalog corrections reach every copy that doesn't differ,
    and *reset* simply clears the override.
 3. **Library roles stay as they are**: owner, editor, viewer. Overrides are per copy and the
@@ -26,7 +26,7 @@ copy covers from before (step 4).
 |---|---|---|
 | Admin | `User.is_staff` | everything in the catalog, review queue, integrations |
 | Owner | `Library.owner` | the library: settings, members, public link, delete; plus all of editor |
-| Editor | `LibraryMember.role=editor` | copies, overrides, locations, people, loans, imports into this library |
+| Editor | `LibraryMember.role=editor` | copies (own title and cover, which release), locations, people, loans, imports into this library |
 | Viewer | `LibraryMember.role=viewer` | read the library; own views, lists, play time, watchlist |
 | Any user | logged in | own libraries, own lists, own watchlist |
 
@@ -70,26 +70,28 @@ copy covers from before (step 4).
 
 ## Copies and overrides
 
-Overridable on a copy (empty = as the release): **title, cover, edition, region, release date
-(with precision)**. Not overridable: platform and game – a copy on another platform is another
-release; editors move a copy to another release instead (`release_id`, already possible).
+Overridable on a copy (empty = as the release): **title and cover** – what a library likes to
+see. Everything else that makes a box what it is – platform, region, edition, release date –
+belongs to the release: a box that differs there is a copy of *another release*, and the copy
+moves to it.
 
-- Model: `Item.title_override` and `cover_override` stay; new `edition_override`,
-  `region_override`, `release_date_override` + `release_precision_override` (+ `_end`), all
-  nullable/blank.
-- Effective values as `Item` properties (`display_title`, `cover_url` exist; add `edition`,
-  `region`, `release_date`, `sort_date`, `is_released`). Grouping, sorting and conditions
-  already work on loaded items (`selectors/grouping|sorting|conditions`), so `release.edition`,
-  `release.region`, `release.date`, `release.year`, `release.decade` read the effective value
-  for copies. Field keys stay the same; catalog pages keep showing catalog values.
-- API: `ItemOut` returns the effective values plus `overrides` (which fields differ, with the
-  catalog value) so the UI can mark them. `ItemPatch` accepts the overrides; `null` resets one;
-  `POST /items/{id}/reset` resets all.
-- UI: the copy's edit page gets a section **"Abweichungen vom Katalog"**: each overridable field
-  shows the catalog value beside it, "Auf Ausgabe zurücksetzen" per field and "Alle
-  zurücksetzen". Copy pages and the explorer mark differing values (small dot + tooltip
-  "abweichend von der Ausgabe: …"). Cover search on a copy keeps setting the copy's cover.
-- Public pages show effective values (as today for title and cover).
+- Until December 2026 edition, region and release date could be overridden as well. Nobody
+  used it, and it left two truths: the copy said "Japan" while its release's barcodes, the
+  list of all releases, Upcoming and lists said "PAL". The migration
+  `collection/0014_copies_differ_in_title_and_cover` moved such copies to the matching release
+  of their game and platform, or to a new unreviewed one.
+- Model: `Item.title_override` and `cover_override`. `Item.shown` is the release with them
+  applied; grouping, sorting and conditions read it.
+- API: `ItemOut` returns the effective values plus `overrides` (which of the two differ).
+  `ItemPatch` accepts `title_override` (`""` resets) and `release_id` (moves the copy; list
+  entries naming the copy follow, `collection.signals.item_moved`); `POST /items/{id}/reset`
+  resets title and cover.
+- UI: the copy's edit page has **"Eigener Titel und eigenes Cover"** and shows its release
+  with the way to **"Andere Ausgabe"** (`/items/<id>/release`): pick one of the game's
+  releases, or make a new one – filled in from the present one, unreviewed for non-admins as
+  every release entered by hand. A release that already is what was entered is taken instead
+  of a second one.
+- Public pages show effective values.
 
 ## Shared libraries (what viewers see and may do)
 

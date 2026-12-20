@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import { api } from '@/api/client'
-import { layoutRoutes, makeItem, makeLibrary, makeRelease } from '@/test/fixtures'
+import { layoutRoutes, makeItem, makeLibrary, makeRelease, makeWork } from '@/test/fixtures'
 import { mockApi, pageText, renderApp, settle } from '@/test/utils'
 
 const release = makeRelease({ id: 'rel-1', work_id: 'work-1' })
@@ -75,43 +75,32 @@ async function submit() {
 }
 
 describe('item edit page', () => {
-  it('keeps its own edition, region and date beside the release and resets them', async () => {
-    const own = {
-      ...item,
-      edition_override: 'Classics',
-      region_override: 'jp' as const,
-      release_precision_override: 'year' as const,
-      release_date_override: '1999-01-01',
-      overrides: ['title', 'edition', 'region', 'release_date'],
-    }
+  it('keeps its own title beside the release and resets everything', async () => {
+    const own = { ...item, title_override: 'Mein MK8', overrides: ['title', 'cover'] }
     const calls = mockApi(
       routes({
         'GET /api/libraries/lib-1/items/item-1': own,
         'GET /api/items/item-1': own,
-        'GET /api/catalog/releases/rel-1': { ...release, edition: 'Standard' },
+        'GET /api/catalog/releases/rel-1': { ...release, title: 'Mario Kart 8 Deluxe' },
         'PATCH /api/libraries/lib-1/items/item-1': own,
         'POST /api/libraries/lib-1/items/item-1/reset': item,
       }),
     )
     const { router } = await renderApp('/items/item-1/edit')
-    await vi.waitFor(() => expect(document.querySelector('#f-edition')).not.toBeNull())
-    expect((document.querySelector('#f-edition') as HTMLInputElement).value).toBe('Classics')
-    await vi.waitFor(() =>
-      expect((document.querySelector('#f-edition') as HTMLInputElement).placeholder).toBe(
-        'Standard',
-      ),
-    )
-    expect(pageText()).toContain('Differs in: title, edition, region, date')
-    // One back to the release's value, the region kept, the date dropped.
-    ;(document.querySelector('[data-testid="reset-edition"]') as HTMLElement).click()
-    ;(document.querySelector('[data-testid="own-date"]') as HTMLInputElement).click()
+    await vi.waitFor(() => expect(document.querySelector('#f-title')).not.toBeNull())
+    expect((document.querySelector('#f-title') as HTMLInputElement).value).toBe('Mein MK8')
+    expect(pageText()).toContain('Differs in: title, cover')
+    // Edition, region and date are the release's: shown, with the way to another release.
+    expect(document.querySelector('#f-edition')).toBeNull()
+    expect(document.querySelector('[data-testid="copy-release"]')!.textContent).toContain('PAL')
+    expect(
+      document
+        .querySelector('[data-testid="other-release"] a, a[data-testid="other-release"]')!
+        .getAttribute('href'),
+    ).toBe('/items/item-1/release')
+    ;(document.querySelector('[data-testid="reset-title"]') as HTMLElement).click()
     await submit()
-    expect(calls.find((c) => c.method === 'PATCH')!.body).toMatchObject({
-      edition_override: '',
-      region_override: 'jp',
-      release_precision_override: '',
-      release_date_override: null,
-    })
+    expect(calls.find((c) => c.method === 'PATCH')!.body).toMatchObject({ title_override: '' })
     await router.push('/items/item-1/edit')
     await vi.waitFor(() =>
       expect(document.querySelector('[data-testid="reset-all"]')).not.toBeNull(),
@@ -204,6 +193,78 @@ describe('item edit page', () => {
     input.dispatchEvent(new Event('change'))
     await vi.waitFor(() => expect(pageText()).toContain('Too large.'))
     post.mockRestore()
+  })
+})
+
+describe('another release for a copy', () => {
+  const german = makeRelease({ id: 'rel-de', work_id: 'work-1', region: 'de' })
+  const game = () => makeWork({ id: 'work-1', releases: [release, german] })
+  const choose = async (id: string) => {
+    await vi.waitFor(() => expect(document.querySelector(`[data-testid="${id}"]`)).not.toBeNull())
+    ;(document.querySelector(`[data-testid="${id}"]`) as HTMLInputElement).click()
+    await settle()
+  }
+
+  it('moves the copy to another of the game’s releases', async () => {
+    const calls = mockApi(
+      routes({
+        'GET /api/catalog/works/work-1': game(),
+        'PATCH /api/libraries/lib-1/items/item-1': { ...item, release: german },
+      }),
+    )
+    const { router } = await renderApp('/items/item-1/release')
+    await choose('choose-rel-de')
+    expect(pageText()).toContain('Copy · Collection')
+    await submit()
+    await vi.waitFor(() => expect(router.currentRoute.value.name).toBe('item'))
+    expect(calls.find((c) => c.method === 'PATCH')!.body).toEqual({ release_id: 'rel-de' })
+    expect(calls.some((c) => c.method === 'POST')).toBe(false)
+  })
+
+  it('makes a new release from the present one and moves the copy there', async () => {
+    const british = makeRelease({ id: 'rel-uk', work_id: 'work-1', region: 'uk' })
+    const calls = mockApi(
+      routes({
+        'GET /api/catalog/works/work-1': game(),
+        'POST /api/catalog/releases': british,
+        'PATCH /api/libraries/lib-1/items/item-1': { ...item, release: british },
+      }),
+    )
+    const { router } = await renderApp('/items/item-1/release')
+    await choose('choose-new')
+    // Filled in from the present release: that one exists, so nothing new would be made.
+    expect(document.querySelector('[data-testid="same-release"]')).not.toBeNull()
+    const region = document.querySelector('#nr-region') as HTMLSelectElement
+    region.value = 'uk'
+    region.dispatchEvent(new Event('change'))
+    await settle()
+    expect(document.querySelector('[data-testid="same-release"]')).toBeNull()
+    await submit()
+    await vi.waitFor(() => expect(router.currentRoute.value.name).toBe('item'))
+    expect(calls.find((c) => c.method === 'POST')!.body).toMatchObject({
+      work_id: 'work-1',
+      title: 'Mario Kart 8 Deluxe',
+      platform_id: release.platform.id,
+      region: 'uk',
+    })
+    expect(calls.find((c) => c.method === 'PATCH')!.body).toEqual({ release_id: 'rel-uk' })
+  })
+
+  it('takes the release that is there instead of a second one, and changes nothing for the same', async () => {
+    const calls = mockApi(routes({ 'GET /api/catalog/works/work-1': game() }))
+    const { router } = await renderApp('/items/item-1/release')
+    await choose('choose-new')
+    await submit()
+    await vi.waitFor(() => expect(router.currentRoute.value.name).toBe('item'))
+    expect(calls.some((c) => c.method === 'POST' || c.method === 'PATCH')).toBe(false)
+  })
+
+  it('is closed for viewers', async () => {
+    mockApi({ ...routes(), ...layoutRoutes(makeLibrary({ role: 'viewer' })) })
+    await renderApp('/items/item-1/release')
+    await vi.waitFor(() =>
+      expect(document.querySelector('[data-testid="forbidden"]')).not.toBeNull(),
+    )
   })
 })
 

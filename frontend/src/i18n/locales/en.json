@@ -278,6 +278,23 @@
       "work": "Open game",
       "release": "Open release",
       "item": "Open copy"
+    },
+    "edit": {
+      "switch": "Switch level",
+      "go": {
+        "work": "Edit the game",
+        "release": "Edit the release",
+        "item": "Edit the copy"
+      },
+      "reach": {
+        "work": "Applies to the whole game, in every collection. | Applies to the whole game and its release, in every collection. | Applies to the whole game with all {n} releases, in every collection.",
+        "release": "Applies to this release only ({release}), in every collection.",
+        "item": "Applies to this copy in “{library}” only. The catalog stays as it is."
+      },
+      "elsewhere": {
+        "work": "Platform, region, edition, date and the box cover belong to the release.",
+        "release": "Title, series, genres, developers and description belong to the game."
+      }
     }
   },
   "scopes": {

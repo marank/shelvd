@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import ForbiddenView from '@/features/library/views/ForbiddenView.vue'
 import { useAuthStore } from '@/stores/auth'
-import { ImageUp, Image as ImageIcon, Info } from '@lucide/vue'
+import { ImageUp, Image as ImageIcon } from '@lucide/vue'
 import { computed, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
@@ -10,7 +10,6 @@ import CoverImage from '@/components/app/CoverImage.vue'
 import DatePrecisionInput from '@/components/app/DatePrecisionInput.vue'
 import EditPage from '@/components/app/EditPage.vue'
 import EditSection from '@/components/app/EditSection.vue'
-import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -20,6 +19,7 @@ import { useChoiceOptions } from '@/features/items/components/options'
 import { useRelease, useReleaseMutations } from '@/features/items/composables/useItem'
 import { useCurrentLibrary } from '@/features/library/composables/useCurrentLibrary'
 import { usePlatforms } from '@/features/library/composables/useReference'
+import { useEditLevels } from '@/features/game/composables/useEditLevels'
 import EditionInput from '../components/EditionInput.vue'
 import TermPicker from '../components/TermPicker.vue'
 import { backTarget } from '../composables/form'
@@ -36,6 +36,7 @@ const options = useChoiceOptions()
 const { id: libraryId } = useCurrentLibrary()
 const { update, uploadCover, addBarcode } = useReleaseMutations(libraryId)
 const back = computed(() => backTarget(route.query.back))
+const levels = useEditLevels('release', releaseId)
 
 interface ReleaseForm {
   title: string
@@ -146,15 +147,14 @@ async function upload(event: Event) {
     v-else-if="release.data.value"
     :title="t('works.editRelease')"
     :description="`${release.data.value.work_title} · ${release.data.value.platform.name}`"
+    level="release"
+    :reach="levels.reach.value"
+    :levels="levels.steps.value"
     :back="back"
     :busy="update.isPending.value"
     :error="error"
     @submit="save"
   >
-    <Alert class="my-4 border-primary/30 bg-primary/5">
-      <Info class="size-4" />
-      <AlertDescription>{{ t('works.catalogHint') }}</AlertDescription>
-    </Alert>
     <EditSection :title="t('works.release')" :description="t('works.releaseHint')">
       <div class="grid gap-1.5 sm:col-span-2">
         <Label for="r-title">{{ t('works.regionalTitle') }}</Label>

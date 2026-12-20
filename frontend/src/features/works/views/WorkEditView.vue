@@ -12,6 +12,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
+import { useEditLevels } from '@/features/game/composables/useEditLevels'
 import TermPicker from '../components/TermPicker.vue'
 import { backTarget } from '../composables/form'
 import { termRefs, type PickedTerm } from '../composables/useTerms'
@@ -26,6 +27,7 @@ const update = useUpdateWork(workId)
 const cover = useWorkCover(workId)
 const fileInput = ref<HTMLInputElement | null>(null)
 const back = computed(() => backTarget(route.query.back))
+const levels = useEditLevels('work', workId)
 
 const form = reactive({
   title: '',
@@ -101,7 +103,10 @@ async function removeCover() {
   <EditPage
     v-else-if="work.data.value"
     :title="t('works.editGame')"
-    :description="t('works.catalogHint')"
+    :description="work.data.value.title"
+    level="work"
+    :reach="levels.reach.value"
+    :levels="levels.steps.value"
     :back="back"
     :busy="update.isPending.value"
     :error="error"

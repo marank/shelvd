@@ -3624,14 +3624,6 @@ export interface components {
       title_override: string
       /** Has Cover Override */
       has_cover_override: boolean
-      /** Edition Override */
-      edition_override: string
-      region_override: components['schemas']['Region'] | null
-      release_precision_override: components['schemas']['DatePrecision'] | null
-      /** Release Date Override */
-      release_date_override: string | null
-      /** Release Date End Override */
-      release_date_end_override: string | null
       release: components['schemas']['ReleaseOut']
       /** Overrides */
       overrides: string[]
@@ -3850,16 +3842,6 @@ export interface components {
       notes?: string | null
       /** Title Override */
       title_override?: string | null
-      /** Edition Override */
-      edition_override?: string | null
-      /** Region Override */
-      region_override?: components['schemas']['Region'] | '' | null
-      /** Release Precision Override */
-      release_precision_override?: components['schemas']['DatePrecision'] | '' | null
-      /** Release Date Override */
-      release_date_override?: string | null
-      /** Release Date End Override */
-      release_date_end_override?: string | null
     }
     /** LocationOut */
     LocationOut: {

@@ -1,11 +1,10 @@
 from datetime import date, datetime
 from decimal import Decimal
-from typing import Any, Literal
+from typing import Any
 from uuid import UUID
 
 from ninja import Schema
 
-from apps.catalog.models import DatePrecision, Region
 from apps.catalog.schemas import ReleaseOut
 from apps.play.models import PlayStatus
 from apps.play.selectors.states import Played
@@ -42,15 +41,9 @@ class ItemOut(Schema):
     cover_aspect: float | None
     title_override: str
     has_cover_override: bool
-    edition_override: str
-    region_override: Region | None
-    release_precision_override: DatePrecision | None
-    release_date_override: date | None
-    release_date_end_override: date | None
-    # The release as this copy shows it (its own values where it has them) …
+    # The release as this copy shows it (its own title and cover where it has them) …
     release: ReleaseOut
-    # … and which of them differ from the catalog: title, cover, edition, region,
-    # release_date.
+    # … and which of them differ from the catalog: title, cover.
     overrides: list[str]
     format: ItemFormat
     status: ItemStatus
@@ -82,14 +75,6 @@ class ItemOut(Schema):
     @staticmethod
     def resolve_release(obj: Item) -> Any:
         return obj.shown
-
-    @staticmethod
-    def resolve_region_override(obj: Item) -> str | None:
-        return obj.region_override or None
-
-    @staticmethod
-    def resolve_release_precision_override(obj: Item) -> str | None:
-        return obj.release_precision_override or None
 
     @staticmethod
     def resolve_condition(obj: Item) -> str | None:
@@ -169,10 +154,5 @@ class ItemPatch(Schema):
     current_value: Decimal | None = None
     tags: list[str] | None = None
     notes: str | None = None
-    # Overrides: "" (or, for the date, an empty precision) resets one to the release's.
+    # "" shows the release's title again.
     title_override: str | None = None
-    edition_override: str | None = None
-    region_override: Region | Literal[""] | None = None
-    release_precision_override: DatePrecision | Literal[""] | None = None
-    release_date_override: date | None = None
-    release_date_end_override: date | None = None

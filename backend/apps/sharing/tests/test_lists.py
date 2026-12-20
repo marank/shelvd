@@ -81,3 +81,25 @@ def test_public_library(anon_api: Any, library: Library, stocked: dict[str, Item
         "completeness",
     }
     assert "Secret" not in str(anon_api.get("/public/libraries/tok/items").content)
+
+
+def test_entries_follow_a_copy_to_another_release(
+    api: Any, library: Library, stocked: dict[str, Item]
+) -> None:
+    mk8, zelda = stocked["mk8"], stocked["zelda"]
+    first = api.post("/lists", {"name": "A"}).json()
+    second = api.post("/lists", {"name": "B"}).json()
+    entry = {"release_id": str(mk8.release_id), "item_id": str(mk8.pk)}
+    assert api.post(f"/lists/{first['id']}/entries", entry).status_code == 201
+    assert api.post(f"/lists/{second['id']}/entries", entry).status_code == 201
+    # The second list already has the release the copy moves to.
+    other = {"release_id": str(zelda.release_id)}
+    assert api.post(f"/lists/{second['id']}/entries", other).status_code == 201
+
+    path = f"/libraries/{library.pk}/items/{mk8.pk}"
+    assert api.patch(path, {"release_id": str(zelda.release_id)}).status_code == 200
+    followed = ListEntry.objects.get(custom_list_id=first["id"])
+    assert (followed.release_id, followed.item_id) == (zelda.release_id, mk8.pk)
+    kept = ListEntry.objects.get(custom_list_id=second["id"], release_id=mk8.release_id)
+    assert kept.item_id is None
+    assert ListEntry.objects.filter(custom_list_id=second["id"]).count() == 2

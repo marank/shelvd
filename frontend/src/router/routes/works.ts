@@ -53,6 +53,11 @@ export default [
     component: () => import('@/features/items/views/ItemEditView.vue'),
   },
   {
+    path: '/items/:itemId/release',
+    name: 'item-release',
+    component: () => import('@/features/items/views/ItemReleaseView.vue'),
+  },
+  {
     path: '/items/:itemId/lend',
     name: 'item-lend',
     component: () => import('@/features/items/views/LendView.vue'),

@@ -15898,54 +15898,6 @@
             "title": "Has Cover Override",
             "type": "boolean"
           },
-          "edition_override": {
-            "title": "Edition Override",
-            "type": "string"
-          },
-          "region_override": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/Region"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "release_precision_override": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/DatePrecision"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "release_date_override": {
-            "anyOf": [
-              {
-                "format": "date",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Release Date Override"
-          },
-          "release_date_end_override": {
-            "anyOf": [
-              {
-                "format": "date",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Release Date End Override"
-          },
           "release": {
             "$ref": "#/components/schemas/ReleaseOut"
           },
@@ -16074,11 +16026,6 @@
           "cover_aspect",
           "title_override",
           "has_cover_override",
-          "edition_override",
-          "region_override",
-          "release_precision_override",
-          "release_date_override",
-          "release_date_end_override",
           "release",
           "overrides",
           "format",
@@ -16713,71 +16660,6 @@
               }
             ],
             "title": "Title Override"
-          },
-          "edition_override": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Edition Override"
-          },
-          "region_override": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/Region"
-              },
-              {
-                "const": "",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Region Override"
-          },
-          "release_precision_override": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/DatePrecision"
-              },
-              {
-                "const": "",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Release Precision Override"
-          },
-          "release_date_override": {
-            "anyOf": [
-              {
-                "format": "date",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Release Date Override"
-          },
-          "release_date_end_override": {
-            "anyOf": [
-              {
-                "format": "date",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Release Date End Override"
           }
         },
         "title": "ItemPatch",

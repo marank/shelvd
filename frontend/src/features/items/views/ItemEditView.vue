@@ -1,11 +1,11 @@
 <script setup lang="ts">
-import { Image as ImageIcon, ImageOff, ImageUp, RotateCcw } from '@lucide/vue'
+import { Disc3, Image as ImageIcon, ImageOff, ImageUp, RotateCcw } from '@lucide/vue'
 import { computed, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import { toast } from 'vue-sonner'
 import CoverImage from '@/components/app/CoverImage.vue'
-import DatePrecisionInput from '@/components/app/DatePrecisionInput.vue'
+import PlatformBadge from '@/components/app/PlatformBadge.vue'
 import ReleaseDate from '@/components/app/ReleaseDate.vue'
 import EditPage from '@/components/app/EditPage.vue'
 import EditSection from '@/components/app/EditSection.vue'
@@ -13,10 +13,11 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
-import type { ItemPatch, Release } from '@/api/types'
+import type { ItemPatch } from '@/api/types'
 import { canEdit, useLibrary } from '@/features/library/composables/useLibraries'
 import ForbiddenView from '@/features/library/views/ForbiddenView.vue'
 import { useLocations, usePeople } from '@/features/library/composables/useReference'
+import { useEditLevels } from '@/features/game/composables/useEditLevels'
 import ChoiceSelect from '../components/ChoiceSelect.vue'
 import { useChoiceOptions } from '../components/options'
 import { useItemById, useItemMutations, useRelease } from '../composables/useItem'
@@ -37,24 +38,11 @@ const editable = computed(() => canEdit(library.data.value?.role))
 const catalog = useRelease(() => item.data.value?.release.id ?? '')
 
 const back = computed(() => ({ name: 'item', params: { itemId: itemId.value } }))
-
-type DateValue = {
-  release_precision: Release['release_precision']
-  release_date: string | null
-  release_date_end: string | null
-}
-const ownDate = ref(false)
-const date = ref<DateValue>({
-  release_precision: 'day',
-  release_date: null,
-  release_date_end: null,
-})
+const levels = useEditLevels('item', itemId)
 
 type Choice = string | null
 interface CopyForm {
   title_override: string
-  edition_override: string
-  region_override: Choice
   format: Choice
   status: Choice
   condition: Choice
@@ -70,8 +58,6 @@ interface CopyForm {
 
 const form = reactive<CopyForm>({
   title_override: '',
-  edition_override: '',
-  region_override: null,
   format: 'physical',
   status: 'owned',
   condition: null,
@@ -90,18 +76,8 @@ watch(
   (value) => {
     if (!value || loaded.value) return
     loaded.value = true
-    ownDate.value = !!value.release_precision_override
-    if (value.release_precision_override) {
-      date.value = {
-        release_precision: value.release_precision_override,
-        release_date: value.release_date_override,
-        release_date_end: value.release_date_end_override,
-      }
-    }
     Object.assign(form, {
       title_override: value.title_override,
-      edition_override: value.edition_override,
-      region_override: value.region_override,
       format: value.format,
       status: value.status,
       condition: value.condition,
@@ -132,11 +108,6 @@ async function save() {
   const body = {
     ...form,
     title_override: form.title_override.trim(),
-    edition_override: form.edition_override.trim(),
-    region_override: form.region_override ?? '',
-    release_precision_override: ownDate.value ? date.value.release_precision : '',
-    release_date_override: ownDate.value ? date.value.release_date : null,
-    release_date_end_override: ownDate.value ? date.value.release_date_end : null,
     acquired_on: form.acquired_on || null,
     purchase_price: form.purchase_price === '' ? null : String(form.purchase_price),
     current_value: form.current_value === '' ? null : String(form.current_value),
@@ -162,20 +133,10 @@ async function upload(event: Event) {
   }
 }
 
-/** Back to the release's value for one field (saved with the form). */
-function useCatalog(field: 'title' | 'edition' | 'region' | 'release_date') {
-  if (field === 'title') form.title_override = ''
-  if (field === 'edition') form.edition_override = ''
-  if (field === 'region') form.region_override = null
-  if (field === 'release_date') ownDate.value = false
+/** Back to the release's title (saved with the form). */
+function useCatalogTitle() {
+  form.title_override = ''
 }
-
-const differs = computed(() => ({
-  title: !!form.title_override.trim(),
-  edition: !!form.edition_override.trim(),
-  region: !!form.region_override,
-  release_date: ownDate.value,
-}))
 
 async function resetAll() {
   await reset.mutateAsync(itemId.value)
@@ -195,6 +156,9 @@ async function resetCover() {
     v-else-if="item.data.value"
     :title="t('items.editCopy')"
     :description="item.data.value.title"
+    level="item"
+    :reach="levels.reach.value"
+    :levels="levels.steps.value"
     :back="back"
     :busy="update.isPending.value"
     :error="error"
@@ -210,63 +174,18 @@ async function resetCover() {
             :placeholder="catalog.data.value?.title"
           />
           <Button
-            v-if="differs.title"
+            v-if="form.title_override.trim()"
             type="button"
             variant="ghost"
             size="icon"
             :aria-label="t('items.overrides.useCatalog')"
             :title="t('items.overrides.useCatalog')"
             data-testid="reset-title"
-            @click="useCatalog('title')"
+            @click="useCatalogTitle"
           >
             <RotateCcw class="size-4" />
           </Button>
         </div>
-      </div>
-      <div class="grid gap-1.5">
-        <Label for="f-edition">{{ t('fields.edition') }}</Label>
-        <div class="flex gap-2">
-          <Input
-            id="f-edition"
-            v-model="form.edition_override"
-            :placeholder="catalog.data.value?.edition || t('items.overrides.none')"
-          />
-          <Button
-            v-if="differs.edition"
-            type="button"
-            variant="ghost"
-            size="icon"
-            :aria-label="t('items.overrides.useCatalog')"
-            data-testid="reset-edition"
-            @click="useCatalog('edition')"
-          >
-            <RotateCcw class="size-4" />
-          </Button>
-        </div>
-      </div>
-      <div class="grid gap-1.5">
-        <Label for="f-region">{{ t('fields.region') }}</Label>
-        <ChoiceSelect
-          id="f-region"
-          v-model="form.region_override"
-          optional
-          :options="options('region')"
-        />
-        <p v-if="catalog.data.value" class="text-xs text-muted-foreground">
-          {{ t('items.overrides.catalog') }}:
-          {{ t(`choices.region.${catalog.data.value.region}`) }}
-        </p>
-      </div>
-      <div class="grid gap-1.5 sm:col-span-2">
-        <label class="flex items-center gap-2 text-sm font-medium">
-          <input v-model="ownDate" type="checkbox" class="size-4" data-testid="own-date" />
-          {{ t('items.overrides.ownDate') }}
-        </label>
-        <DatePrecisionInput v-if="ownDate" v-model="date" />
-        <p v-if="catalog.data.value" class="text-xs text-muted-foreground">
-          {{ t('items.overrides.catalog') }}:
-          <ReleaseDate :release="catalog.data.value" />
-        </p>
       </div>
       <div class="flex items-end gap-4 sm:col-span-2">
         <CoverImage
@@ -339,6 +258,26 @@ async function resetCover() {
         <RotateCcw class="size-4" /> {{ t('items.overrides.resetAll') }}
       </Button>
     </div>
+
+    <EditSection :title="t('items.release.section')" :description="t('items.release.sectionHint')">
+      <div class="flex flex-wrap items-center gap-x-3 gap-y-2 text-sm sm:col-span-2">
+        <span class="flex min-w-0 flex-wrap items-center gap-1.5" data-testid="copy-release">
+          <PlatformBadge :platform="item.data.value.release.platform" />
+          <span>{{ t(`choices.region.${item.data.value.release.region}`) }}</span>
+          <span v-if="item.data.value.release.edition" class="truncate">
+            · {{ item.data.value.release.edition }}
+          </span>
+          <span class="font-mono text-xs tabular text-muted-foreground">
+            <ReleaseDate :release="item.data.value.release" />
+          </span>
+        </span>
+        <Button as-child type="button" size="sm" variant="outline" data-testid="other-release">
+          <RouterLink :to="{ name: 'item-release', params: { itemId } }">
+            <Disc3 class="size-4" /> {{ t('items.release.title') }}
+          </RouterLink>
+        </Button>
+      </div>
+    </EditSection>
 
     <EditSection :title="t('items.thisCopy')">
       <div class="grid gap-1.5">

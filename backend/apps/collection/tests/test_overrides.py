@@ -56,61 +56,45 @@ def test_title_and_cover_override(api: Any, library: Library, stocked: dict[str,
     assert reset["cover_aspect"] is None
 
 
-def test_edition_region_and_date_overrides(
-    api: Any, library: Library, stocked: dict[str, Item]
+def test_a_copy_of_another_release_moves_there(
+    api: Any, library: Library, stocked: dict[str, Item], nds: Any
 ) -> None:
+    """A box of another region or edition is another release, not a copy that differs."""
     item = stocked["sonic"]
     path = f"/libraries/{library.pk}/items/{item.pk}"
-    changed = api.patch(
-        path,
+    api.patch(path, {"title_override": "Mein Sonic"})
+    # Edition, region and date can't be set on a copy.
+    ignored = api.patch(path, {"edition_override": "Classics", "region_override": "jp"}).json()
+    assert (ignored["release"]["edition"], ignored["release"]["region"]) == ("", "pal")
+    japanese = api.post(
+        "/catalog/releases",
         {
-            "edition_override": " Classics ",
-            "region_override": "jp",
-            "release_precision_override": "month",
-            "release_date_override": "1999-05-17",
+            "title": "Sonic Rush",
+            "work_id": str(item.release.work_id),
+            "platform_id": str(nds.pk),
+            "region": "jp",
+            "edition": "Classics",
+            "release_precision": "month",
+            "release_date": "2005-11-23",
         },
     ).json()
-    shown = changed["release"]
-    assert (shown["edition"], shown["region"], shown["release_date"]) == (
-        "Classics",
-        "jp",
-        "1999-05-01",  # the month's first day, like a release's
-    )
-    assert (shown["release_precision"], shown["year"], shown["is_released"]) == (
-        "month",
-        1999,
-        True,
-    )
-    assert changed["overrides"] == ["edition", "region", "release_date"]
-    assert changed["region_override"] == "jp"
-    # Lists, groups, sorting and filters see what the copy shows.
+    assert japanese["work_id"] == str(item.release.work_id)
+    moved = api.patch(path, {"release_id": japanese["id"]}).json()
+    shown = moved["release"]
+    assert (shown["id"], shown["edition"], shown["region"]) == (japanese["id"], "Classics", "jp")
+    assert shown["release_date"] == "2005-11-01"
+    # What is the copy's own stays with it.
+    assert moved["title"] == "Mein Sonic"
+    assert moved["overrides"] == ["title"]
     items = f"/libraries/{library.pk}/items"
     assert api.get(items, {"filter": "release.region:jp"}).json()["count"] == 1
-    years = api.get(f"/libraries/{library.pk}/tree", {"group_by": "release.year"}).json()
-    assert "1999" in [n["label"] for n in years["nodes"]]
-    oldest = api.get(items, {"sort": "release.date"}).json()["items"][0]
-    assert oldest["id"] == str(item.pk)
-    # Other untouched fields don't count; a single one resets with "".
-    kept = api.patch(path, {"notes": "x", "region_override": ""}).json()
-    assert kept["overrides"] == ["edition", "release_date"]
-    assert kept["release"]["release_precision"] == "month"
-    undated = api.patch(path, {"release_precision_override": ""}).json()
-    assert undated["release"]["year"] == 2005
-    assert undated["release_date_override"] is None
-    # A window keeps its end; a TBA has no year.
-    window = api.patch(
-        path,
-        {"release_precision_override": "window", "release_date_override": "2030-01-01",
-         "release_date_end_override": "2030-03-31"},
-    ).json()  # fmt: skip
-    assert window["release_date_end_override"] == "2030-03-31"
-    assert window["release"]["is_released"] is False
-    assert api.patch(path, {"release_precision_override": "tba"}).json()["release"]["year"] is None
+    assert (
+        api.patch(path, {"release_id": "00000000-0000-0000-0000-000000000000"}).status_code == 400
+    )
 
     reset = api.post(f"{path}/reset").json()
     assert reset["overrides"] == []
-    assert reset["release"]["edition"] == ""
-    assert Item.objects.get(pk=item.pk).release.edition == ""
+    assert reset["release"]["id"] == japanese["id"]
 
 
 def test_viewers_cannot_override(
@@ -120,7 +104,7 @@ def test_viewers_cannot_override(
 
     LibraryMember.objects.create(library=library, user=other, role=Role.VIEWER)
     path = f"/libraries/{library.pk}/items/{stocked['sonic'].pk}"
-    assert other_api.patch(path, {"edition_override": "X"}).status_code == 403
+    assert other_api.patch(path, {"title_override": "X"}).status_code == 403
     assert other_api.post(f"{path}/reset").status_code == 403
 
 
