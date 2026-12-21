@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onKeyStroke, useElementSize, useIntersectionObserver, useMediaQuery } from '@vueuse/core'
+import { onKeyStroke, useElementSize, useMediaQuery } from '@vueuse/core'
 import { ChevronRight, SearchX } from '@lucide/vue'
 import { computed, defineAsyncComponent, nextTick, ref, useTemplateRef, watchEffect } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -39,6 +39,7 @@ import {
   useFieldLabel,
 } from '@/lib/itemFields'
 import { useItems, useTree } from '../composables/useItems'
+import { useLoadAhead } from '../composables/useLoadAhead'
 import { useSaveOverview } from '../composables/useOverviews'
 
 const DeleteViewDialog = defineAsyncComponent(() => import('../components/DeleteViewDialog.vue'))
@@ -170,11 +171,12 @@ const folders = computed(() =>
   state.path.value.length < state.groupBy.value.length ? trail.value.children : [],
 )
 
-const sentinel = useTemplateRef<HTMLElement>('sentinel')
-useIntersectionObserver(sentinel, ([entry]) => {
-  if (entry?.isIntersecting && wantMore.value && !items.isFetchingNextPage.value) {
-    void items.fetchNextPage()
-  }
+useLoadAhead({
+  scroller: useTemplateRef<HTMLElement>('scroller'),
+  end: useTemplateRef<HTMLElement>('end'),
+  ready: () => wantMore.value && !items.isFetchingNextPage.value,
+  loaded: () => loaded.value.length,
+  load: () => void items.fetchNextPage(),
 })
 
 // --- saved views ----------------------------------------------------------------------
@@ -348,7 +350,7 @@ const statusLine = computed(() => {
   <div class="flex min-h-0 flex-1">
     <div class="flex min-w-0 flex-1 flex-col">
       <!-- Head and content scroll together: on the phone only the topbar stays put. -->
-      <div class="flex-1 overflow-y-auto" data-testid="explorer-scroll">
+      <div ref="scroller" class="flex-1 overflow-y-auto" data-testid="explorer-scroll">
         <header
           class="flex flex-wrap items-end gap-x-4 gap-y-3 border-b px-4 pt-4 pb-3 md:px-6 md:pt-5 md:pb-4"
         >
@@ -539,7 +541,7 @@ const statusLine = computed(() => {
                 </template>
               </section>
             </div>
-            <div ref="sentinel" class="flex justify-center py-4">
+            <div ref="end" class="flex justify-center py-4">
               <Button
                 v-if="wantMore"
                 variant="ghost"
