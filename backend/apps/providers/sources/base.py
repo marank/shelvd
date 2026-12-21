@@ -54,6 +54,9 @@ class GameRecord:
     players_online: int | None = None
     # How long it takes, in hours: {"main": 12.5, "extra": 20.0, "complete": 31.0}.
     play_times: dict[str, float] = field(default_factory=dict)
+    # What critics and players think, out of 100, and how many critics that is:
+    # {"score": 84.3, "critics": 12, "user_score": 80.1}.
+    scores: dict[str, float] = field(default_factory=dict)
 
 
 # What a metadata source can fill in when matching (see MetadataSource.fields).

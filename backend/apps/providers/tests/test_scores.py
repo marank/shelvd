@@ -1,0 +1,139 @@
+from collections.abc import Callable
+from datetime import timedelta
+from typing import Any
+
+import httpx
+import pytest
+from django.core.cache import cache
+from django.core.management import CommandError, call_command
+from django.utils import timezone
+
+from apps.catalog.models import Platform, Release, WorkFact
+from apps.collection.models import Item, Library
+from apps.providers.models import Integration
+from apps.providers.services import scheduler, scores
+from apps.providers.services.importer import store_play_times
+from apps.providers.services.integrations import config, save
+from apps.providers.sources.igdb import IGDBSource
+
+from .fakes import response, router
+
+RATED = {
+    "id": 1,
+    "name": "Rated",
+    "url": "https://www.igdb.com/games/rated",
+    "aggregated_rating": 84.26,
+    "aggregated_rating_count": 12,
+    "rating": 80.12,
+}
+# Two critics are no average.
+UNRATED = {"id": 2, "name": "Unrated", "aggregated_rating": 100.0, "aggregated_rating_count": 2}
+
+
+@pytest.fixture
+def asked(db: None, monkeypatch: pytest.MonkeyPatch) -> list[str]:
+    save("igdb", enabled=True, secrets={"client_id": "id", "client_secret": "secret"})
+    cache.clear()
+    queries: list[str] = []
+
+    def games(url: str, content: str = "", **kwargs: Any) -> httpx.Response:
+        queries.append(content)
+        if "boom" in queries[0]:
+            return response(500, json={})
+        if url.endswith("/game_time_to_beats"):
+            return response(json=[{"hastily": 36000}])
+        return response(json=[RATED, UNRATED])
+
+    monkeypatch.setattr(
+        "httpx.post",
+        router(
+            {
+                "https://id.twitch.tv": lambda *a, **k: response(json={"access_token": "t"}),
+                "https://api.igdb.com": games,
+            }
+        ),
+    )
+    return queries
+
+
+def test_a_matched_game_brings_its_scores(
+    asked: list[str], make_release: Callable[..., Release], switch: Platform
+) -> None:
+    record = IGDBSource().get_all("1")[0]
+    assert record.scores == {"score": 84.3, "critics": 12, "user_score": 80.1}
+    assert "aggregated_rating" in asked[0]
+    # Stored with the source's play times, as one fact of the game.
+    work = make_release("Rated", switch).work
+    store_play_times(work, record)
+    assert WorkFact.objects.get(work=work, source="igdb").values == {
+        "main": 10.0,
+        "score": 84.3,
+        "critics": 12,
+        "user_score": 80.1,
+    }
+
+
+def test_scores_of_every_matched_game(
+    asked: list[str],
+    api: Any,
+    library: Library,
+    make_release: Callable[..., Release],
+    switch: Platform,
+) -> None:
+    rated, unrated, unmatched = (make_release(t, switch) for t in ("Rated", "Unrated", "Other"))
+    for release, igdb_id in ((rated, "1"), (unrated, "2")):
+        release.work.external_ids = {"igdb": igdb_id}
+        release.work.save()
+        Item.objects.create(library=library, release=release)
+    Item.objects.create(library=library, release=unmatched)
+    WorkFact.objects.create(
+        work=rated.work, source="igdb", values={"main": 10.0, "score": 1.0}, url="kept"
+    )
+
+    assert scores.refresh_scores() == 2
+    assert len(asked) == 1  # one request for all of them
+    assert "where id = (1,2)" in asked[0]
+    fact = WorkFact.objects.get(work=rated.work, source="igdb")
+    assert fact.values == {"main": 10.0, "score": 84.3, "critics": 12, "user_score": 80.1}
+    assert fact.url == "kept"
+    made = WorkFact.objects.get(work=unrated.work, source="igdb")
+    assert (made.values, made.external_id, made.status) == ({}, "2", WorkFact.Status.OK)
+    assert not WorkFact.objects.filter(work=unmatched.work).exists()
+
+    # The critics' score of a copy is OpenCritic's, else this one.
+    path = f"/libraries/{library.pk}/items"
+
+    def titles(**query: str) -> list[str]:
+        return [i["title"] for i in api.get(path, query).json()["items"]]
+
+    assert titles(where="game.critic_score>=80") == ["Rated"]
+    assert titles(sort="-game.critic_score")[0] == "Rated"
+    WorkFact.objects.create(work=rated.work, source="opencritic", values={"score": 70})
+    assert titles(where="game.critic_score>=80") == []
+
+
+def test_scores_once_a_week_and_by_hand(asked: list[str]) -> None:
+    assert scheduler.run_due() == {"igdb": 0}
+    assert scheduler.run_due() == {}
+    Integration.objects.filter(key="igdb").update(last_run_at=timezone.now() - timedelta(days=8))
+    assert scores.refresh_due() == {"igdb": 0}
+    call_command("refresh_scores")
+    save("igdb", enabled=False)
+    assert scores.refresh_scores() == 0
+    assert scores.refresh_due() == {}
+    with pytest.raises(CommandError):
+        call_command("refresh_scores")
+
+
+def test_a_failing_source_keeps_what_is_there(
+    asked: list[str], make_release: Callable[..., Release], switch: Platform
+) -> None:
+    work = make_release("Rated", switch).work
+    work.external_ids = {"igdb": "1"}
+    work.save()
+    asked.append("boom")
+    assert scores.refresh_scores() == 0
+    assert config("igdb").row is not None
+    assert Integration.objects.get(key="igdb").last_error
+    assert not WorkFact.objects.filter(work=work).exists()
+    assert IGDBSource().scores(["x"]) == {}

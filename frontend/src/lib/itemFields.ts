@@ -86,7 +86,11 @@ const ITEM_FIELDS = {
   'game.time_main': { kind: 'hours', get: (r) => fact(r, 'hltb', 'main') },
   'game.time_extra': { kind: 'hours', get: (r) => fact(r, 'hltb', 'extra') },
   'game.time_complete': { kind: 'hours', get: (r) => fact(r, 'hltb', 'complete') },
-  'game.critic_score': { kind: 'number', get: (r) => fact(r, 'opencritic', 'score') },
+  // OpenCritic's score, else IGDB's average of the critics (as the server sorts and filters).
+  'game.critic_score': {
+    kind: 'number',
+    get: (r) => fact(r, 'opencritic', 'score') ?? fact(r, 'igdb', 'score'),
+  },
   'game.critic_recommended': {
     kind: 'percent',
     get: (r) => fact(r, 'opencritic', 'recommended'),

@@ -62,13 +62,14 @@ TEXT: dict[str, Callable[[Item], list[str]]] = {
 Comparable = Decimal | date
 
 
-# Cached facts of the game (catalog.WorkFact), as numbers.
-FACT_FIELDS = {
-    "game.time_main": ("hltb", "main"),
-    "game.time_extra": ("hltb", "extra"),
-    "game.time_complete": ("hltb", "complete"),
-    "game.critic_score": ("opencritic", "score"),
-    "game.critic_recommended": ("opencritic", "recommended"),
+# Cached facts of the game (catalog.WorkFact), as numbers: the sources that may know it,
+# the first that does counts. The critics' score is OpenCritic's, else IGDB's.
+FACT_FIELDS: dict[str, tuple[tuple[str, str], ...]] = {
+    "game.time_main": (("hltb", "main"),),
+    "game.time_extra": (("hltb", "extra"),),
+    "game.time_complete": (("hltb", "complete"),),
+    "game.critic_score": (("opencritic", "score"), ("igdb", "score")),
+    "game.critic_recommended": (("opencritic", "recommended"),),
 }
 
 
@@ -79,8 +80,16 @@ def fact_value(item: Item, source: str, name: str) -> Decimal | None:
     return None
 
 
-def _fact(source: str, name: str) -> Callable[[Item], Comparable | None]:
-    return lambda item: fact_value(item, source, name)
+def field_value(item: Item, key: str) -> Decimal | None:
+    """A fact field's number, from the first of its sources that has one."""
+    for source, name in FACT_FIELDS[key]:
+        if (value := fact_value(item, source, name)) is not None:
+            return value
+    return None
+
+
+def _fact(key: str) -> Callable[[Item], Comparable | None]:
+    return lambda item: field_value(item, key)
 
 
 def _loan_date(item: Item, name: str) -> date | None:
@@ -109,7 +118,7 @@ NUMBERS: dict[str, Callable[[Item], Comparable | None]] = {
     "copy.price": lambda i: i.purchase_price,
     "copy.acquired": lambda i: i.acquired_on,
     "copy.added": lambda i: localdate(i.created_at),
-    **{key: _fact(source, name) for key, (source, name) in FACT_FIELDS.items()},
+    **{key: _fact(key) for key in FACT_FIELDS},
     "loan.since": lambda i: _loan_date(i, "lent_on"),
     "loan.due": lambda i: _loan_date(i, "due_on"),
     "play.finished": lambda i: played(i).finished_on,

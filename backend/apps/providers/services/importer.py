@@ -104,9 +104,10 @@ def _store_record(
 
 
 def store_play_times(work: Work, record: GameRecord) -> None:
-    """The source's own play times (IGDB's time to beat) as a fact of the game, beside
-    HowLongToBeat's; its page address comes along (a link on the game's page)."""
-    if not record.play_times and not record.url:
+    """The source's own play times and scores (IGDB's time to beat and ratings) as a fact
+    of the game, beside HowLongToBeat's and OpenCritic's; its page address comes along (a
+    link on the game's page)."""
+    if not record.play_times and not record.scores and not record.url:
         return
     WorkFact.objects.update_or_create(
         work=work,
@@ -115,7 +116,7 @@ def store_play_times(work: Work, record: GameRecord) -> None:
             "external_id": record.external_id,
             "title": record.title,
             "url": record.url,
-            "values": record.play_times,
+            "values": {**record.play_times, **record.scores},
             "status": WorkFact.Status.OK,
             "fetched_at": timezone.now(),
         },

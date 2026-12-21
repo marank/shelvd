@@ -14,7 +14,7 @@ from django.utils.translation import gettext as _
 from ninja.errors import HttpError
 
 from ..models import Item
-from .conditions import FACT_FIELDS, fact_value
+from .conditions import FACT_FIELDS, field_value
 from .grouping import FIELDS, NONE_KEY, active_loan, played, sort_title
 
 SortKey = Callable[[Item], object | None]
@@ -32,8 +32,8 @@ def _group(field: str) -> SortKey:
     return key
 
 
-def _fact(source: str, name: str) -> SortKey:
-    return lambda item: fact_value(item, source, name)
+def _fact(key: str) -> SortKey:
+    return lambda item: field_value(item, key)
 
 
 def _text(value: str | None) -> str | None:
@@ -56,7 +56,7 @@ SORT_KEYS: dict[str, SortKey] = {
     "copy.added": lambda i: i.created_at,
     "copy.notes": lambda i: _text(i.notes),
     "loan.to": lambda i: (loan := active_loan(i)) and loan.borrower.name.lower(),
-    **{key: _fact(source, name) for key, (source, name) in FACT_FIELDS.items()},
+    **{key: _fact(key) for key in FACT_FIELDS},
     "loan.since": lambda i: (loan := active_loan(i)) and loan.lent_on,
     "loan.due": lambda i: (loan := active_loan(i)) and loan.due_on,
     "play.finished": lambda i: played(i).finished_on,

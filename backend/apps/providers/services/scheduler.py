@@ -9,7 +9,7 @@ from datetime import timedelta
 from django.utils import timezone
 
 from ..models import Integration
-from . import facts
+from . import facts, scores
 from .integrations import config
 
 logger = logging.getLogger(__name__)
@@ -40,6 +40,7 @@ def run_due() -> dict[str, int]:
         done[key] = facts.refresh_batch(key, int(cfg.options.get("batch") or 20))
         Integration.objects.filter(key=key).update(last_run_at=now)
         logger.info("scheduler: %s refreshed %d games", key, done[key])
+    done.update(scores.refresh_due())
     for job in JOBS:
         done.update(job())
     return done

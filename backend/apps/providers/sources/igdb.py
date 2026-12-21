@@ -148,6 +148,8 @@ GENRES_DE = {
 # How IGDB's alternative names mark a language's title ("German title").
 TITLE_COMMENTS = {"de": "german"}
 
+# The critics' average and the players', each out of 100.
+SCORE_FIELDS = "aggregated_rating,aggregated_rating_count,rating"
 FIELDS = (
     "name,alternative_names.name,alternative_names.comment,summary,first_release_date,cover.image_id,genres.name,"
     "involved_companies.company.name,involved_companies.developer,involved_companies.publisher,"
@@ -155,8 +157,27 @@ FIELDS = (
     "release_dates.category,url,franchises.name,collections.name,game_modes.name,"
     "player_perspectives.name,multiplayer_modes.platform,multiplayer_modes.offlinemax,"
     "multiplayer_modes.offlinecoopmax,multiplayer_modes.onlinemax,multiplayer_modes.onlinecoopmax,"
-    "language_supports.language.name,language_supports.language_support_type.name"
+    "language_supports.language.name,language_supports.language_support_type.name," + SCORE_FIELDS
 )
+# One or two critics are no average: such a score would top every list with its 100.
+MIN_CRITICS = 3
+# How many games' ratings one request asks for (IGDB's page limit).
+SCORE_BATCH = 500
+
+
+def scores(game: dict[str, Any]) -> dict[str, float]:
+    """IGDB's ratings under our names: the critics' average with their number, and the
+    players' average. Fewer than `MIN_CRITICS` critics are no score."""
+    found: dict[str, float] = {}
+    critics = game.get("aggregated_rating_count") or 0
+    if isinstance(rating := game.get("aggregated_rating"), (int, float)) and critics >= MIN_CRITICS:
+        found["score"] = round(float(rating), 1)
+        found["critics"] = int(critics)
+    if isinstance(rating := game.get("rating"), (int, float)):
+        found["user_score"] = round(float(rating), 1)
+    return found
+
+
 # IGDB's time to beat (seconds) → our names (hours).
 PLAY_TIMES = {"hastily": "main", "normally": "extra", "completely": "complete"}
 
@@ -282,6 +303,21 @@ class IGDBSource(GetFromAll):
             f"fields hastily,normally,completely; where game_id = {int(external_id)};",
         )
         return self._records(games[0], platform_external_id, language, times[0] if times else {})
+
+    def scores(self, external_ids: list[str]) -> dict[str, tuple[str, str, dict[str, float]]]:
+        """Many games' ratings in one request: id → (name, page address, scores)."""
+        ids = ",".join(str(int(i)) for i in external_ids if i.isdigit())
+        if not ids:
+            return {}
+        games = self._query(
+            "games",
+            f"fields name,url,{SCORE_FIELDS}; where id = ({ids}); limit {SCORE_BATCH};",
+        )
+        return {
+            str(g["id"]): (str(g.get("name", "")), str(g.get("url", "")), scores(g))
+            for g in games
+            if g.get("id") is not None
+        }
 
     # --- DescriptionSource (companies and platforms: IGDB's series have no text) ------
     def describe(self, query: str, kind: str, language: str = "en") -> list[DescriptionRecord]:
@@ -557,6 +593,7 @@ class IGDBSource(GetFromAll):
                     players_offline=self._players(game, platform.get("id"), "offline"),
                     players_online=self._players(game, platform.get("id"), "online"),
                     play_times=play_times,
+                    scores=scores(game),
                 )
             )
         return records

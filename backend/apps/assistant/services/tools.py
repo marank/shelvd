@@ -21,7 +21,7 @@ from pydantic import ValidationError
 
 from apps.accounts.models import User
 from apps.collection.models import Item, ItemStatus, Library
-from apps.collection.selectors.conditions import fact_value
+from apps.collection.selectors.conditions import fact_value, field_value
 from apps.collection.selectors.grouping import FIELDS, NONE_KEY, GroupValue, played
 from apps.collection.selectors.items import base_queryset, list_items, mark_played
 from apps.collection.services.access import role_in
@@ -104,7 +104,7 @@ class Game:
 
     @property
     def score(self) -> Decimal | None:
-        return fact_value(self.item, "opencritic", "score")
+        return field_value(self.item, "game.critic_score")
 
     @property
     def year(self) -> int | None:
