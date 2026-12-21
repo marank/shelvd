@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-21 23:59+0100\n"
+"POT-Creation-Date: 2026-12-22 00:16+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -45,12 +45,12 @@ msgstr "Dieser Benutzername ist nicht verfügbar."
 msgid "A valid access token is needed."
 msgstr "Ein gültiges Zugriffstoken ist nötig."
 
-#: apps/assistant/api/mcp.py:48 apps/play/services/ratings.py:19
+#: apps/assistant/api/mcp.py:52 apps/play/services/ratings.py:19
 #: apps/play/services/states.py:23
 msgid "Not found."
 msgstr "Nicht gefunden."
 
-#: apps/assistant/api/mcp.py:51
+#: apps/assistant/api/mcp.py:55
 msgid "This origin is not allowed."
 msgstr "Diese Herkunft ist nicht erlaubt."
 
@@ -70,59 +70,85 @@ msgstr "Zugriffstoken"
 msgid "assistant usage"
 msgstr "Assistenten-Nutzung"
 
-#: apps/assistant/services/chat.py:163
+#: apps/assistant/services/chat.py:168
 msgid "Ask a question."
 msgstr "Stell eine Frage."
 
-#: apps/assistant/services/chat.py:233
+#: apps/assistant/services/chat.py:240
 #, python-format
-msgid "“%(query)s”"
-msgstr "„%(query)s“"
-
-#: apps/assistant/services/chat.py:235
-#, python-format
-msgid "up to %(hours)g h"
-msgstr "bis %(hours)g h"
-
-#: apps/assistant/services/chat.py:237
-msgid "Looking through your games …"
-msgstr "Durchsucht deine Spiele …"
-
-#: apps/assistant/services/chat.py:238
-#, python-format
-msgid "Looking through your games: %(what)s …"
-msgstr "Durchsucht deine Spiele: %(what)s …"
+msgid "Going through the series %(name)s …"
+msgstr "Geht die Reihe %(name)s durch …"
 
 #: apps/assistant/services/chat.py:243
 #, python-format
 msgid "Reading up on %(title)s …"
 msgstr "Liest zu %(title)s nach …"
 
-#: apps/assistant/services/chat.py:244
+#: apps/assistant/services/chat.py:245
+#, python-format
+msgid "Looking for games like %(title)s …"
+msgstr "Sucht Spiele wie %(title)s …"
+
+#: apps/assistant/services/chat.py:247
 msgid "Reading up on a game …"
 msgstr "Liest zu einem Spiel nach …"
 
-#: apps/assistant/services/chat.py:246
+#: apps/assistant/services/chat.py:248
 msgid "Checking what the library holds …"
 msgstr "Sieht nach, was die Bibliothek enthält …"
 
-#: apps/assistant/services/chat.py:247
+#: apps/assistant/services/chat.py:249
+msgid "Counting up your collection …"
+msgstr "Zählt deine Sammlung durch …"
+
+#: apps/assistant/services/chat.py:250
+msgid "Checking what is coming up …"
+msgstr "Sieht nach, was demnächst kommt …"
+
+#: apps/assistant/services/chat.py:251
+msgid "Checking what you have played …"
+msgstr "Sieht nach, was du gespielt hast …"
+
+#: apps/assistant/services/chat.py:252
+msgid "Looking at your lists …"
+msgstr "Sieht deine Listen durch …"
+
+#: apps/assistant/services/chat.py:254
 msgid "Looking something up …"
 msgstr "Schlägt etwas nach …"
 
-#: apps/assistant/services/chat.py:266
+#: apps/assistant/services/chat.py:260
+#, python-format
+msgid "“%(query)s”"
+msgstr "„%(query)s“"
+
+#: apps/assistant/services/chat.py:262
+#, python-format
+msgid "up to %(hours)g h"
+msgstr "bis %(hours)g h"
+
+#: apps/assistant/services/chat.py:264
+msgid "Looking through your games …"
+msgstr "Durchsucht deine Spiele …"
+
+#: apps/assistant/services/chat.py:265
+#, python-format
+msgid "Looking through your games: %(what)s …"
+msgstr "Durchsucht deine Spiele: %(what)s …"
+
+#: apps/assistant/services/chat.py:285
 msgid "The assistant is switched off."
 msgstr "Der Assistent ist ausgeschaltet."
 
-#: apps/assistant/services/chat.py:269
+#: apps/assistant/services/chat.py:288
 msgid "You have used up today's questions. Tomorrow there are new ones."
 msgstr "Deine Fragen für heute sind aufgebraucht. Morgen gibt es neue."
 
-#: apps/assistant/services/chat.py:314
+#: apps/assistant/services/chat.py:333
 msgid "The assistant's answer could not be read."
 msgstr "Die Antwort des Assistenten war nicht lesbar."
 
-#: apps/assistant/services/mcp.py:185
+#: apps/assistant/services/mcp.py:187
 #, python-format
 msgid "The endpoint offers %(count)d tool."
 msgid_plural "The endpoint offers %(count)d tools."

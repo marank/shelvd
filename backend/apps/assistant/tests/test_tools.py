@@ -1,0 +1,271 @@
+"""The tools themselves, called as a model would, without a protocol around them."""
+
+import datetime
+import json
+from collections.abc import Callable
+from typing import Any
+
+import pytest
+
+from apps.accounts.models import User
+from apps.assistant.services import tokens, tools
+from apps.assistant.services.tools import Context, ToolError
+from apps.catalog.models import Franchise, Platform, Release, Series, Work, WorkFact
+from apps.collection.models import Item, Library, Loan, Location, Person
+from apps.collection.selectors.items import list_items
+from apps.play.models import PlayRating, PlayState
+from apps.providers.services import integrations
+from apps.sharing.models import CustomList, ListEntry
+from apps.tracking.models import Tracking
+
+Make = Callable[..., Release]
+
+
+@pytest.fixture
+def ctx(user: User, library: Library) -> Context:
+    return Context(user, [library])
+
+
+def titles(result: dict[str, Any], key: str = "games") -> list[str]:
+    return [game["title"] for game in result[key]]
+
+
+def test_search_by_how_a_game_is_played(
+    ctx: Context, library: Library, make_release: Make, switch: Platform
+) -> None:
+    party = make_release("Party", switch, developers=("Nintendo EPD",))
+    alone = make_release("Alone", switch, developers=("Team Cherry",))
+    plain = make_release("Plain", switch)
+    for release in (party, alone, plain):
+        Item.objects.create(library=library, release=release)
+    Release.objects.filter(pk=party.pk).update(players_offline=4, players_online=8)
+    Release.objects.filter(pk=alone.pk).update(players_offline=1)
+    Work.objects.filter(pk=party.work_id).update(
+        perspectives=["Third person"], languages={"German": ["audio"], "English": ["audio"]}
+    )
+    Work.objects.filter(pk=alone.work_id).update(
+        perspectives=["Side view"], languages={"English": ["interface"]}
+    )
+
+    def found(**wanted: Any) -> list[str]:
+        return titles(tools.call(ctx, "search_games", wanted))
+
+    assert found(min_players_offline=2) == ["Party"]
+    assert found(min_players_online=2) == ["Party"]
+    assert found(perspectives=["side"]) == ["Alone"]
+    assert found(developers=["cherry"]) == ["Alone"]
+    assert found(languages=["german"]) == ["Party"]
+    assert found(limit=1, offset=1) == ["Party"]
+    assert sorted(found(sort="random")) == ["Alone", "Party", "Plain"]
+
+
+def test_a_query_finds_nothing_out_about_people_places_and_notes(
+    ctx: Context, library: Library, stocked: dict[str, Item], user: User
+) -> None:
+    item = stocked["zelda"]
+    item.notes = "birthday present"
+    item.owner = Person.objects.create(library=library, name="Annegret")
+    item.location = Location.objects.create(library=library, name="Cellar")
+    item.save()
+    friend = Person.objects.create(library=library, name="Balthasar")
+    Loan.objects.create(item=item, borrower=friend, lent_on=datetime.date(2026, 1, 1))
+    for word in ("birthday", "Annegret", "Cellar", "Balthasar"):
+        assert len(list_items(library, query=word)) == 1  # the person's own search does
+        assert tools.call(ctx, "search_games", {"query": word})["total"] == 0
+    assert tools.call(ctx, "search_games", {"query": "zelda"})["total"] == 1
+
+
+def test_similar_games_say_what_they_share(
+    ctx: Context, user: User, library: Library, make_release: Make, switch: Platform
+) -> None:
+    dread = make_release("Metroid Dread", switch, genres=("Platform", "Adventure"))
+    prime = make_release("Metroid Prime", switch, genres=("Shooter",))
+    hollow = make_release("Hollow Knight", switch, genres=("Platform", "Adventure"))
+    ori = make_release("Ori", switch, genres=("Platform", "Adventure"))
+    tetris = make_release("Tetris", switch, genres=("Puzzle",))
+    sold = make_release("Sold", switch, genres=("Platform",))
+    for release in (dread, prime, hollow, ori, tetris):
+        Item.objects.create(library=library, release=release)
+    Item.objects.create(library=library, release=sold, status="sold")
+    metroid = Series.objects.create(name="Metroid")
+    metroid.works.add(dread.work, prime.work)
+    Work.objects.filter(pk__in=[dread.work_id, tetris.work_id]).update(perspectives=["Side view"])
+    WorkFact.objects.create(work=ori.work, source="opencritic", values={"score": 90})
+    PlayState.objects.create(user=user, work=ori.work, platform=switch, status="finished")
+
+    like = {"game_id": str(dread.work_id)}
+    result = tools.call(ctx, "similar_games", like)
+    # The series counts most, equals go by score; a shared perspective alone is nothing.
+    assert titles(result) == ["Metroid Prime", "Ori", "Hollow Knight"]
+    assert result["games"][0]["shared"] == {"series": ["Metroid"]}
+    assert result["games"][1]["shared"] == {"genres": ["Adventure", "Platform"]}
+    unplayed = tools.call(ctx, "similar_games", {**like, "play_status": ["unplayed"], "limit": 1})
+    assert (titles(unplayed), unplayed["total"]) == (["Metroid Prime"], 2)
+    with pytest.raises(ToolError):
+        tools.call(ctx, "similar_games", {"game_id": "00000000-0000-0000-0000-000000000000"})
+
+
+def test_a_series_with_its_gaps(
+    ctx: Context, user: User, library: Library, make_release: Make, switch: Platform, nds: Platform
+) -> None:
+    first = make_release("Metroid", nds, year=1986)
+    dread = make_release("Metroid Dread", switch, year=2021)
+    sold = make_release("Metroid Prime", switch, year=2002)
+    figure = make_release("Samus", switch)
+    Work.objects.filter(pk=figure.work_id).update(media_type="toy")
+    series = Series.objects.create(name="Metroid")
+    series.works.add(first.work, dread.work, figure.work)
+    Franchise.objects.create(name="Metroid").works.add(sold.work, dread.work)
+    Series.objects.create(name="Mario Kart")
+    Series.objects.create(name="Mario Party")
+    Item.objects.create(library=library, release=dread)
+    Item.objects.create(library=library, release=sold, status="sold")
+    PlayState.objects.create(user=user, work=first.work, platform=nds, status="finished")
+    PlayRating.objects.create(user=user, work=first.work, rating=8)
+
+    result = tools.call(ctx, "series_overview", {"name": " metroid "})
+    assert (result["total"], result["owned"]) == (3, 1)
+    assert [(g["title"], g["in_collection"], g["owned_on"]) for g in result["games"]] == [
+        ("Metroid", False, []),
+        ("Metroid Prime", False, []),
+        ("Metroid Dread", True, [switch.name]),
+    ]
+    assert (result["games"][0]["play_status"], result["games"][0]["my_rating"]) == ("finished", 8)
+    assert result["games"][0]["known_platforms"] == [nds.name]
+    # A part of the name will do where only one fits.
+    assert tools.call(ctx, "series_overview", {"name": "Kart"})["series"] == ["Mario Kart"]
+    with pytest.raises(ToolError, match='"Mario Kart", "Mario Party"'):
+        tools.call(ctx, "series_overview", {"name": "mario"})
+    with pytest.raises(ToolError, match="No series"):
+        tools.call(ctx, "series_overview", {"name": "Halo"})
+
+
+def test_the_collection_in_figures(
+    ctx: Context, user: User, library: Library, stocked: dict[str, Item], nds: Platform
+) -> None:
+    zelda, sonic = stocked["zelda"].release, stocked["sonic"].release
+    port = Release.objects.create(work=zelda.work, platform=nds, region="pal")
+    Item.objects.create(library=library, release=port, status="sold")
+    WorkFact.objects.create(work=zelda.work, source="hltb", values={"main": 50})
+    WorkFact.objects.create(work=sonic.work, source="hltb", values={"main": 6})
+    PlayState.objects.create(user=user, work=sonic.work, platform=nds, status="finished")
+    PlayRating.objects.create(user=user, work=sonic.work, rating=7)
+
+    stats = tools.call(ctx, "collection_stats", {})
+    assert (stats["games"], stats["copies"]) == (3, 3)
+    assert stats["by_play_status"]["unplayed"] == 2
+    assert stats["by_play_status"]["finished"] == 1
+    # The port was sold: Zelda isn't owned there any more.
+    assert {p["name"]: p["games"] for p in stats["by_platform"]}[nds.name] == 1
+    assert stats["my_ratings"] == {"rated": 1, "average": 7.0}
+    assert stats["unplayed_hours_main_story"] == {
+        "hours": 50.0,
+        "games_with_known_length": 1,
+        "games_without": 1,
+    }
+    empty = Library.objects.create(name="Empty", owner=user)
+    assert tools.call(Context(user, [empty]), "collection_stats", {})["my_ratings"] == {
+        "rated": 0,
+        "average": None,
+    }
+
+
+def test_what_is_the_persons_alone(
+    user: User, other: User, library: Library, make_release: Make, switch: Platform, nds: Platform
+) -> None:
+    day = datetime.date
+    soon = make_release("Soon", switch)
+    soon.release_date, soon.release_precision = day(2999, 7, 1), "quarter"
+    soon.save()
+    out_now = make_release("Out", switch)
+    out_now.release_date, out_now.release_precision = day(2020, 1, 1), "day"
+    out_now.save()
+    owned = make_release("Owned", switch)
+    Item.objects.create(library=library, release=owned)
+    retro = Library.objects.create(name="Retro", owner=user)
+    hidden = Item.objects.create(library=retro, release=make_release("Hidden", nds))
+    Tracking.objects.create(
+        user=user, release=soon, status="preordered", price="69.99", shop="Shop X", notes="secret"
+    )
+    Tracking.objects.create(user=user, release=out_now, library=retro)
+    Tracking.objects.create(user=other, release=owned)
+    for release, status, finished in (
+        (owned, "finished", day(2026, 3, 1)),
+        (hidden.release, "finished", day(2026, 5, 1)),
+        (soon, "started", None),
+        (out_now, "unplayed", None),
+    ):
+        PlayState.objects.create(
+            user=user, work=release.work, platform=release.platform, status=status,
+            finished_on=finished,
+        )  # fmt: skip
+    PlayRating.objects.create(user=user, work=owned.work, rating=9)
+    top = CustomList.objects.create(owner=user, name="Top 10", description="secret")
+    for position, release, item in ((2, owned, None), (1, hidden.release, hidden), (3, soon, None)):
+        ListEntry.objects.create(
+            custom_list=top, release=release, item=item, position=position, note="secret"
+        )
+    CustomList.objects.create(owner=other, name="Bob's")
+
+    wide = Context(user, [library, retro])
+    upcoming = tools.call(wide, "list_upcoming", {})
+    assert titles(upcoming) == ["Out", "Soon"]
+    assert upcoming["games"][1] == {
+        "id": str(soon.work_id),
+        "title": "Soon",
+        "platform": switch.name,
+        "edition": None,
+        "release_date": "2999-07-01",
+        "release_date_precision": "quarter",
+        "is_released": False,
+        "status": "preordered",
+        "in_collection": False,
+    }
+    assert titles(tools.call(wide, "list_upcoming", {"include_released": False})) == ["Soon"]
+
+    history = tools.call(wide, "play_history", {})
+    assert titles(history, "entries") == ["Hidden", "Owned", "Soon"]
+    assert (history["total"], history["entries"][1]["my_rating"]) == (3, 9)
+    assert history["entries"][2]["in_collection"] is False
+    spring = {"finished_from": "2026-01-01", "finished_until": "2026-04-30"}
+    assert titles(tools.call(wide, "play_history", spring), "entries") == ["Owned"]
+    started = tools.call(wide, "play_history", {"play_status": ["started"]})
+    assert titles(started, "entries") == ["Soon"]
+
+    assert tools.call(wide, "my_lists", {}) == {"lists": [{"name": "Top 10", "games": 3}]}
+    read = tools.call(wide, "my_lists", {"name": "top 10"})
+    assert titles(read) == ["Hidden", "Owned", "Soon"]
+    with pytest.raises(ToolError, match='"Top 10"'):
+        tools.call(wide, "my_lists", {"name": "Bob's"})
+    said = json.dumps([upcoming, history, read])
+    assert not [word for word in ("secret", "69.99", "Shop X") if word in said]
+
+    # Narrowed to one library, nothing tied to the other shows.
+    narrow = Context(user, [library], narrowed=True)
+    assert titles(tools.call(narrow, "list_upcoming", {})) == ["Soon"]
+    assert titles(tools.call(narrow, "play_history", {}), "entries") == ["Owned"]
+    assert tools.call(narrow, "my_lists", {})["lists"][0]["games"] == 2
+    assert titles(tools.call(narrow, "my_lists", {"name": "Top 10"})) == ["Owned", "Soon"]
+
+
+def test_a_token_for_some_libraries_is_narrowed(user: User, library: Library, client: Any) -> None:
+    integrations.save("mcp", enabled=True)
+    retro = Library.objects.create(name="Retro", owner=user)
+    release = Release.objects.create(
+        work=Work.objects.create(title="Hidden"), platform=Platform.objects.get(slug="nds")
+    )
+    Tracking.objects.create(user=user, release=release, library=retro)
+
+    def upcoming(library_ids: list[Any]) -> int:
+        secret = tokens.create_token(user, "Test", library_ids)[1]
+        params = {"name": "list_upcoming", "arguments": {}}
+        body = {"jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": params}
+        reply = client.post(
+            "/api/mcp", body, content_type="application/json",
+            headers={"Authorization": f"Bearer {secret}"},
+        )  # fmt: skip
+        total: int = reply.json()["result"]["structuredContent"]["total"]
+        return total
+
+    assert upcoming([]) == 1
+    assert upcoming([library.pk]) == 0

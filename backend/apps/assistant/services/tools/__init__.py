@@ -1,0 +1,148 @@
+"""The tools an AI model has for a person's collection: looking, never changing.
+
+One list for every way in – the MCP endpoint for outside models and the assistant in the
+app. A tool takes described parameters (`schemas.tools`), runs as the person with the
+libraries it may read (`Context`) and answers with a plain shape of its own, not the API's:
+games, not copies; no money, people, places or notes, whatever the person's role. The list
+is a public interface: add to it freely, changing or removing breaks clients.
+"""
+
+from __future__ import annotations
+
+from typing import Any
+
+from pydantic import ValidationError
+
+from apps.play.models import PlayStatus
+
+from ...schemas import (
+    CollectionStatsInput,
+    GetGameInput,
+    ListUpcomingInput,
+    ListValuesInput,
+    MyListsInput,
+    NoInput,
+    PlayHistoryInput,
+    SearchGamesInput,
+    SeriesOverviewInput,
+    SimilarGamesInput,
+)
+from .base import Context, Tool, ToolError
+from .games import get_game, search_games, similar_games
+from .overview import collection_stats, series_overview
+from .personal import list_upcoming, my_lists, play_history
+from .values import list_libraries, list_values
+
+
+def call(ctx: Context, name: str, arguments: dict[str, Any]) -> dict[str, Any]:
+    """Run a tool with arguments as a model sent them; `ToolError` says how to ask again."""
+    tool = TOOLS.get(name)
+    if tool is None:
+        raise ToolError(f'There is no tool "{name}".')
+    try:
+        validated = tool.input.model_validate(arguments)
+    except ValidationError as exc:
+        problems = "; ".join(
+            f"{'.'.join(str(part) for part in problem['loc']) or 'arguments'}: {problem['msg']}"
+            for problem in exc.errors()
+        )
+        raise ToolError(f"Invalid arguments – {problems}") from exc
+    return tool.run(ctx, validated)
+
+
+STATUSES = ", ".join(PlayStatus.values)
+TOOLS: dict[str, Tool] = {
+    tool.name: tool
+    for tool in (
+        Tool(
+            "search_games",
+            "Search the collection",
+            "Find games the person owns, by any mix of genre, platform, series, game mode, "
+            f"how far they are with it ({STATUSES}), their own rating of it (1–10, where "
+            "they gave one), length and critic score. One result per "
+            "game, whatever number of copies or platforms. Use it for questions like what to "
+            "play next, something short, or what is still unplayed. Only what is in the "
+            "collection is found: say so rather than naming games from memory.",
+            SearchGamesInput,
+            search_games,
+        ),
+        Tool(
+            "get_game",
+            "Details of a game",
+            "Everything about one game of the collection: what it is about, genres, modes, "
+            "how long it takes, its score, the person's copies and how far they are with it "
+            "on each platform.",
+            GetGameInput,
+            get_game,
+        ),
+        Tool(
+            "list_values",
+            "List genres, platforms, series …",
+            "The genres, platforms, series, franchises, game modes, perspectives, developers "
+            "or play statuses that occur in the collection, with the number of games for "
+            "each. Call it before filtering by a name you are not sure of.",
+            ListValuesInput,
+            list_values,
+        ),
+        Tool(
+            "list_libraries",
+            "List the libraries",
+            "The game libraries this access can read. Only needed when there are several.",
+            NoInput,
+            list_libraries,
+        ),
+        Tool(
+            "similar_games",
+            "Games like another",
+            "Games of the collection that are like one of its games: those sharing series, "
+            "franchise, developer, genres or perspective, the closest first, with what they "
+            "share. Use it for 'something like …'; what a game feels like is not recorded.",
+            SimilarGamesInput,
+            similar_games,
+        ),
+        Tool(
+            "series_overview",
+            "A series and its gaps",
+            "All games of a series or franchise that shelvd knows, in order of release: which "
+            "ones the person owns, which are missing, and how far they are with each. Use it "
+            "for 'what am I missing' and 'in what order'.",
+            SeriesOverviewInput,
+            series_overview,
+        ),
+        Tool(
+            "collection_stats",
+            "Figures of the collection",
+            "The collection in numbers: games by play status, platform, genre, series and "
+            "decade, the person's ratings, and how many hours the unplayed games would take.",
+            CollectionStatsInput,
+            collection_stats,
+        ),
+        Tool(
+            "list_upcoming",
+            "Upcoming games",
+            "The games the person is waiting for – watched, preordered, or bought and not "
+            "arrived yet – by release date. They are not in the collection yet.",
+            ListUpcomingInput,
+            list_upcoming,
+        ),
+        Tool(
+            "play_history",
+            "What was played",
+            "What the person has started, paused, finished or dropped on which platform, the "
+            "latest finished first, also games they don't own (any more). Use it for 'what "
+            "did I finish this year'. It knows no play sessions or hours played.",
+            PlayHistoryInput,
+            play_history,
+        ),
+        Tool(
+            "my_lists",
+            "The person's lists",
+            "The lists of games the person made themselves, by name; with a name, the games "
+            "on that list in its order. They may hold games that aren't in the collection.",
+            MyListsInput,
+            my_lists,
+        ),
+    )
+}
+
+__all__ = ["TOOLS", "Context", "Tool", "ToolError", "call"]

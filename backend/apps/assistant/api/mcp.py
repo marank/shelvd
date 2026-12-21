@@ -33,7 +33,11 @@ def _context(request: HttpRequest) -> Context | None:
     token = tokens.authenticate(secret.strip()) if scheme.lower() == "bearer" else None
     if token is None:
         return None
-    return Context(user=token.user, libraries=list(tokens.readable_libraries(token)))
+    return Context(
+        user=token.user,
+        libraries=list(tokens.readable_libraries(token)),
+        narrowed=token.libraries.exists(),
+    )
 
 
 def _reply(reply: mcp.Reply) -> HttpResponse:

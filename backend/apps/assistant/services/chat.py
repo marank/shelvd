@@ -48,7 +48,7 @@ from .tools import TOOLS, Context, ToolError, call
 
 MAX_CARDS = 8
 # The library is the one the person has open; there is nothing to choose.
-OFFERED = ("search_games", "get_game", "list_values")
+OFFERED = tuple(name for name in TOOLS if name != "list_libraries")
 
 SYSTEM = """\
 You are the assistant inside shelvd, an app in which people keep their video game \
@@ -66,6 +66,10 @@ answer; the library can hold hundreds of games, so filter and sort with the tool
 parameters instead of reading everything. If you are unsure how a genre or platform is \
 spelled there, list the values first.
 
+Besides searching, the tools find games like one of theirs, show a series with what is \
+missing from it, give the collection in figures, and tell what the person is waiting for, \
+what they have played and finished, and what is on the lists they made.
+
 Recommend and name only games the tools returned: the person wants to know about what is \
 on their shelf, not what exists. What the collection does not record – whether a game has \
 quests, how hard it is, what its mood is – you may add from what you know about the game, \
@@ -78,7 +82,8 @@ games you recommend or talk about, best first, at most eight, each with the id t
 gave and one sentence of `reason` written for this person and this question. The app shows \
 each of them as a card with cover, platforms and length, so do not repeat those details or \
 enumerate the games again in `text`. Leave `games` empty when the answer is not about \
-particular games.
+particular games. Only games of this library get a card: where a tool says \
+`in_collection` is false, name the game in `text` instead and say it is not on the shelf.
 
 The tools cannot change anything, and they know nothing of prices, people, places or \
 notes; if asked about those, say they are not available to you.\
@@ -220,7 +225,9 @@ def _named(games: Any) -> list[tuple[UUID, str]]:
     return named
 
 
-STEP_DETAILS = ("genres", "platforms", "series", "modes")
+STEP_DETAILS = (
+    "genres", "platforms", "series", "modes", "perspectives", "developers", "languages",
+)  # fmt: skip
 MAX_STEP = 160
 
 
@@ -228,23 +235,35 @@ def _step(step: ChatStep) -> str:
     """A tool call in words for the person waiting."""
     given = step.arguments
     if step.name == "search_games":
-        what = [str(value) for key in STEP_DETAILS for value in _listed(given.get(key))]
-        if isinstance(given.get("query"), str) and given["query"].strip():
-            what.insert(0, _("“%(query)s”") % {"query": given["query"].strip()})
-        if isinstance(given.get("max_hours"), int | float):
-            what.append(_("up to %(hours)g h") % {"hours": given["max_hours"]})
-        if not what:
-            return _("Looking through your games …")
-        text = _("Looking through your games: %(what)s …") % {"what": ", ".join(what)}
-        return text if len(text) <= MAX_STEP else text[: MAX_STEP - 2] + " …"
-    if step.name == "get_game":
-        title = _title(given.get("game_id"))
-        if title:
-            return _("Reading up on %(title)s …") % {"title": title}
-        return _("Reading up on a game …")
-    if step.name == "list_values":
-        return _("Checking what the library holds …")
-    return _("Looking something up …")
+        return _search_step(given)
+    if step.name == "series_overview" and isinstance(given.get("name"), str):
+        return _("Going through the series %(name)s …") % {"name": given["name"].strip()[:80]}
+    title = _title(given["game_id"]) if "game_id" in given else ""
+    if title and step.name == "get_game":
+        return _("Reading up on %(title)s …") % {"title": title}
+    if title and step.name == "similar_games":
+        return _("Looking for games like %(title)s …") % {"title": title}
+    plain = {
+        "get_game": _("Reading up on a game …"),
+        "list_values": _("Checking what the library holds …"),
+        "collection_stats": _("Counting up your collection …"),
+        "list_upcoming": _("Checking what is coming up …"),
+        "play_history": _("Checking what you have played …"),
+        "my_lists": _("Looking at your lists …"),
+    }
+    return plain.get(step.name, _("Looking something up …"))
+
+
+def _search_step(given: dict[str, Any]) -> str:
+    what = [str(value) for key in STEP_DETAILS for value in _listed(given.get(key))]
+    if isinstance(given.get("query"), str) and given["query"].strip():
+        what.insert(0, _("“%(query)s”") % {"query": given["query"].strip()})
+    if isinstance(given.get("max_hours"), int | float):
+        what.append(_("up to %(hours)g h") % {"hours": given["max_hours"]})
+    if not what:
+        return _("Looking through your games …")
+    text = _("Looking through your games: %(what)s …") % {"what": ", ".join(what)}
+    return text if len(text) <= MAX_STEP else text[: MAX_STEP - 2] + " …"
 
 
 def _listed(value: Any) -> list[Any]:

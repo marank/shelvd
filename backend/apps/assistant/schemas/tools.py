@@ -1,6 +1,7 @@
 """What the tools take: their parameters, described for the model that calls them (the
 JSON Schema of these is what an MCP client sees). English: models read it, not people."""
 
+from datetime import date
 from typing import Literal
 from uuid import UUID
 
@@ -10,7 +11,7 @@ from apps.play.models import PlayStatus
 
 Sort = Literal[
     "title", "shortest", "longest", "best_rated", "my_favourites", "newest", "oldest",
-    "recently_added",
+    "recently_added", "random",
 ]  # fmt: skip
 ValueField = Literal[
     "genres", "platforms", "series", "franchises", "modes", "perspectives", "developers",
@@ -50,6 +51,28 @@ class SearchGamesInput(InLibrary):
     modes: list[str] | None = Field(
         None, description='Any of these game modes, e.g. "Single player", "Co-operative".'
     )
+    perspectives: list[str] | None = Field(
+        None, description='Any of these perspectives, e.g. "First person", "Side view".'
+    )
+    developers: list[str] | None = Field(None, description="By any of these developers.")
+    languages: list[str] | None = Field(
+        None,
+        description=(
+            'Playable in any of these languages, English names ("German"): its texts, '
+            "subtitles or voices. Games whose languages aren't known never match."
+        ),
+    )
+    min_players_offline: int | None = Field(
+        None,
+        ge=1,
+        description=(
+            "At least this many can play together on one device. Games whose number isn't "
+            'recorded never match; the mode "Split screen" or "Co-operative" may find more.'
+        ),
+    )
+    min_players_online: int | None = Field(
+        None, ge=1, description="At least this many can play together online, where recorded."
+    )
     play_status: list[PlayStatus] | None = Field(
         None,
         description=(
@@ -81,8 +104,11 @@ class SearchGamesInput(InLibrary):
     released_from: int | None = Field(None, description="First released in this year or later.")
     released_until: int | None = Field(None, description="First released in this year or earlier.")
     include_sold: bool = Field(False, description="Also games whose copies were all sold.")
-    sort: Sort = "title"
+    sort: Sort = Field("title", description='"random" draws games: for "surprise me".')
     limit: int = Field(25, ge=1, le=50)
+    offset: int = Field(
+        0, ge=0, description="Skip this many, to read on where the last call ended (not random)."
+    )
 
 
 class GetGameInput(InLibrary):
@@ -91,3 +117,46 @@ class GetGameInput(InLibrary):
 
 class ListValuesInput(InLibrary):
     field: ValueField = Field(description="Which values to list, with how many games have each.")
+
+
+class SimilarGamesInput(InLibrary):
+    game_id: UUID = Field(description="The id of the game to find similar ones to.")
+    play_status: list[PlayStatus] | None = Field(
+        None, description='Only games the person is this far with, e.g. ["unplayed", "paused"].'
+    )
+    limit: int = Field(10, ge=1, le=25)
+
+
+class SeriesOverviewInput(InLibrary):
+    name: str = Field(
+        min_length=2, max_length=200, description='A series or franchise, e.g. "Metroid".'
+    )
+
+
+class CollectionStatsInput(InLibrary):
+    pass
+
+
+class ListUpcomingInput(ToolInput):
+    include_released: bool = Field(
+        True, description="Also games that are out already but not in the collection yet."
+    )
+
+
+class PlayHistoryInput(ToolInput):
+    play_status: list[PlayStatus] | None = Field(
+        None, description="Only these statuses; leave out for all but unplayed."
+    )
+    finished_from: date | None = Field(
+        None, description="Finished on this day or later. Entries without a day never match."
+    )
+    finished_until: date | None = Field(None, description="Finished on this day or earlier.")
+    limit: int = Field(50, ge=1, le=100)
+
+
+class MyListsInput(ToolInput):
+    name: str | None = Field(
+        None,
+        max_length=200,
+        description="The list to read. Leave out for the names of all lists.",
+    )

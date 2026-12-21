@@ -168,7 +168,10 @@ def test_an_answer_with_cards_from_our_own_data(
         },
     ]
     # The model worked with the tools, as the asking person, in this library only.
-    assert [tool.name for tool in fake.seen["tools"]] == ["search_games", "get_game", "list_values"]
+    offered = [tool.name for tool in fake.seen["tools"]]
+    assert offered[:3] == ["search_games", "get_game", "list_values"]
+    assert "similar_games" in offered
+    assert "list_libraries" not in offered
     assert fake.seen["tools"][0].input_schema["type"] == "object"
     assert [r.is_error for r in results] == [False, True, True]
     assert "genre" in results[1].text
@@ -193,6 +196,9 @@ def test_steps_say_what_is_looked_up_in_the_persons_language(
         run_tool("search_games", {"series": ["x" * 400]})
         run_tool("get_game", {"game_id": str(zelda.pk)})
         run_tool("get_game", {"game_id": "nonsense"})
+        run_tool("similar_games", {"game_id": str(zelda.pk)})
+        run_tool("series_overview", {"name": "Zelda"})
+        run_tool("play_history", {})
         return {"text": "ok", "games": []}
 
     assistant(script)
@@ -205,6 +211,11 @@ def test_steps_say_what_is_looked_up_in_the_persons_language(
     assert len(told[2]) == 160
     assert told[2].endswith(" …")
     assert told[3:5] == [f"Liest zu {zelda.title} nach …", "Liest zu einem Spiel nach …"]
+    assert told[5:8] == [
+        f"Sucht Spiele wie {zelda.title} …",
+        "Geht die Reihe Zelda durch …",
+        "Sieht nach, was du gespielt hast …",
+    ]
 
 
 def test_the_conversation_comes_from_the_browser(

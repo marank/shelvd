@@ -1,18 +1,37 @@
 from .chat import AskEvent, AskIn, AssistantStatusOut, GameCard, MessageIn
 from .tokens import TokenCreatedOut, TokenIn, TokenOut, TokensOut
-from .tools import GetGameInput, InLibrary, ListValuesInput, NoInput, SearchGamesInput, ToolInput
+from .tools import (
+    CollectionStatsInput,
+    GetGameInput,
+    InLibrary,
+    ListUpcomingInput,
+    ListValuesInput,
+    MyListsInput,
+    NoInput,
+    PlayHistoryInput,
+    SearchGamesInput,
+    SeriesOverviewInput,
+    SimilarGamesInput,
+    ToolInput,
+)
 
 __all__ = [
     "AskEvent",
     "AskIn",
     "AssistantStatusOut",
+    "CollectionStatsInput",
     "GameCard",
     "GetGameInput",
     "InLibrary",
+    "ListUpcomingInput",
     "ListValuesInput",
     "MessageIn",
+    "MyListsInput",
     "NoInput",
+    "PlayHistoryInput",
     "SearchGamesInput",
+    "SeriesOverviewInput",
+    "SimilarGamesInput",
     "TokenCreatedOut",
     "TokenIn",
     "TokenOut",

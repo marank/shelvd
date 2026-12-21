@@ -82,9 +82,19 @@ def complete(library: Library, items: Sequence[Item], user: User | None = None) 
     return page
 
 
-def search_q(query: str) -> Q:
-    """Every word must match at least one field (title, platform, company, genre,
-    barcode, location, people, notes, …)."""
+# What a search tells of places, people and notes just by finding something.
+PRIVATE_LOOKUPS = (
+    "location__name",
+    "location__parent__name",
+    "owner__name",
+    "loans__borrower__name",
+    "notes",
+)
+
+
+def search_q(query: str, *, private: bool = True) -> Q:
+    """Every word must match at least one field (title, platform, company, genre, barcode …
+    and, with `private`, location, people and notes)."""
     condition = Q()
     for word in query.split():
         fields = Q()
@@ -106,11 +116,7 @@ def search_q(query: str) -> Q:
             "release__developers__name",
             "release__work__genres__name",
             "release__region",
-            "location__name",
-            "location__parent__name",
-            "owner__name",
-            "loans__borrower__name",
-            "notes",
+            *(PRIVATE_LOOKUPS if private else ()),
         ):
             fields |= Q(**{f"{lookup}__icontains": word})
         code = gtin.normalize(word)
@@ -131,17 +137,20 @@ def list_items(
     any_of: bool = False,
     reads: Iterable[str] | None = None,
     user: User | None = None,
+    search_private: bool = True,
 ) -> list[Item]:
     """The library's items that match, sorted. With `reads` – the fields the caller reads
     from the result beyond filters, conditions and sort – the items carry only what those
     fields need: build a tree from them, or send a page of them through `complete`. The
-    `play.*` fields are `user`'s own: without one every copy counts as unplayed."""
+    `play.*` fields are `user`'s own: without one every copy counts as unplayed. Without
+    `search_private` the query doesn't look at places, people and notes."""
     levels = parse_sort(sort, sortable)
     fields = {*(reads or ()), *(filters or {}), *(c.field for c in conditions or [])}
     fields |= {key for key, _desc in levels}
     queryset = base_queryset(library) if reads is None else _reading(library, fields)
     if query.strip():
-        ids = Item.objects.filter(library=library).filter(search_q(query)).values("pk")
+        matching = search_q(query, private=search_private)
+        ids = Item.objects.filter(library=library).filter(matching).values("pk")
         queryset = queryset.filter(pk__in=ids)
     loaded = list(queryset)
     reads_play = reads is None or any(key.startswith("play.") for key in fields)

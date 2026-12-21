@@ -29,7 +29,9 @@ HEADER_MISMATCH, UNSUPPORTED_VERSION = -32020, -32022
 INSTRUCTIONS = (
     "shelvd is a person's video game collection. These tools read it: the games they own, "
     "on which platforms, how long each takes, how it was rated and how far the person is "
-    "with it. Recommend only games the tools returned, and say which library you looked in "
+    "with it; also what they are waiting for, have played, and keep on lists of their own. "
+    "Recommend only games the tools returned, say so when one is not in the collection "
+    "(in_collection), and say which library you looked in "
     "when there are several. Nothing can be changed through these tools."
 )
 

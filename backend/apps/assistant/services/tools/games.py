@@ -1,0 +1,293 @@
+"""Finding games of a library, and one game in detail."""
+
+from __future__ import annotations
+
+import random
+from collections import Counter
+from collections.abc import Callable, Iterable
+from dataclasses import dataclass
+from dataclasses import field as dataclass_field
+from decimal import Decimal
+from math import log
+from typing import Any
+from uuid import UUID
+
+from django.utils.timezone import localdate
+
+from apps.accounts.models import User
+from apps.collection.models import Item, ItemStatus, Library
+from apps.collection.selectors.conditions import fact_value, field_value
+from apps.collection.selectors.grouping import played
+from apps.collection.selectors.items import base_queryset, list_items, mark_played
+from apps.play.selectors.states import states_of
+
+from ...schemas import GetGameInput, SearchGamesInput, SimilarGamesInput
+from .base import Context, ToolError, find_library, labels, matches, number
+
+
+def _most(one: int | None, other: int | None) -> int | None:
+    return max((n for n in (one, other) if n is not None), default=None)
+
+
+@dataclass
+class Game:
+    """One game of a library, from its copies."""
+
+    item: Item  # one of its copies: the game's own values are the same on all
+    platforms: dict[str, str] = dataclass_field(default_factory=dict)  # name → status there
+    short_names: set[str] = dataclass_field(default_factory=set)
+    owned_on: set[str] = dataclass_field(default_factory=set)
+    added: Any = None
+    players_offline: int | None = None  # the most any of its copies allows
+    players_online: int | None = None
+
+    def add(self, item: Item) -> None:
+        platform = item.release.platform
+        self.platforms[platform.name] = played(item).status
+        self.short_names.add(platform.short_name)
+        if item.status == ItemStatus.OWNED:
+            self.owned_on.add(platform.name)
+        self.added = max(self.added or item.created_at, item.created_at)
+        shown = item.shown
+        self.players_offline = _most(self.players_offline, shown.players_offline)
+        self.players_online = _most(self.players_online, shown.players_online)
+
+    @property
+    def owned(self) -> bool:
+        return bool(self.owned_on)
+
+    @property
+    def hours(self) -> Decimal | None:
+        return fact_value(self.item, "hltb", "main")
+
+    @property
+    def score(self) -> Decimal | None:
+        return field_value(self.item, "game.critic_score")
+
+    @property
+    def year(self) -> int | None:
+        day = self.item.release.work.first_release_date
+        return day.year if day else None
+
+    def out(self) -> dict[str, Any]:
+        work = self.item.release.work
+        return {
+            "id": str(work.pk),
+            "title": work.title,
+            "platforms": sorted(self.platforms),
+            "genres": labels(self.item, "game.genres"),
+            "series": labels(self.item, "game.series"),
+            "first_released": self.year,
+            "hours_main_story": number(self.hours),
+            "hours_completionist": number(fact_value(self.item, "hltb", "complete")),
+            "critic_score": number(self.score),
+            "play_status": played(self.item).anywhere,
+            # The person's own, 1–10; null: not rated.
+            "my_rating": played(self.item).rating,
+            # Only where it says more than the game's status: several platforms.
+            "play_status_by_platform": self.platforms if len(self.platforms) > 1 else None,
+        }
+
+
+SEARCH_READS = [
+    "game.genres", "game.series", "game.franchises", "game.modes", "game.time_main",
+    "play.anywhere", "play.rating",
+]  # fmt: skip
+SORTS: dict[str, tuple[Callable[[Game], Any], bool]] = {
+    "shortest": (lambda g: g.hours, False),
+    "longest": (lambda g: g.hours, True),
+    "best_rated": (lambda g: g.score, True),
+    "my_favourites": (lambda g: played(g.item).rating, True),
+    "newest": (lambda g: g.item.release.work.first_release_date, True),
+    "oldest": (lambda g: g.item.release.work.first_release_date, False),
+    "recently_added": (lambda g: g.added, True),
+}
+
+
+def games_of(
+    library: Library, user: User, query: str = "", reads: Iterable[str] = ()
+) -> list[Game]:
+    """The library's games in title order, each with its platforms. `reads`: fields looked
+    at beyond what a `Game` says of itself."""
+    games: dict[UUID, Game] = {}
+    # A query must not find out who has a game, where it is or what is noted about it.
+    for item in list_items(
+        library, query=query, user=user, reads=[*SEARCH_READS, *reads], search_private=False
+    ):
+        games.setdefault(item.release.work_id, Game(item)).add(item)
+    return list(games.values())
+
+
+def _in_range(value: float | int | None, low: float | None, high: float | None) -> bool:
+    if value is None:
+        return False
+    return (low is None or value >= low) and (high is None or value <= high)
+
+
+def _named_so(game: Game, q: SearchGamesInput) -> bool:
+    """Whether the game carries the names wished for (genres, platforms …)."""
+    item = game.item
+    return (
+        matches(q.genres, labels(item, "game.genres"))
+        and matches(q.platforms, [*game.platforms, *game.short_names])
+        and matches(q.series, [*labels(item, "game.series"), *labels(item, "game.franchises")])
+        and matches(q.modes, labels(item, "game.modes"))
+        and matches(q.perspectives, item.release.work.perspectives)
+        and matches(q.languages, item.release.work.languages)
+        and (not q.developers or matches(q.developers, labels(item, "game.developers")))
+    )
+
+
+def _measures_up(game: Game, q: SearchGamesInput) -> bool:
+    """Whether the game's figures lie in the ranges wished for; one not known doesn't."""
+    ranges: list[tuple[float | int | None, float | None, float | None]] = [
+        (number(game.score), q.min_score, None),
+        (played(game.item).rating, q.min_my_rating, None),
+        (game.year, q.released_from, q.released_until),
+        (game.players_offline, q.min_players_offline, None),
+        (game.players_online, q.min_players_online, None),
+    ]
+    if game.hours is not None or not q.include_unknown_length:
+        ranges.append((number(game.hours), q.min_hours, q.max_hours))
+    return all(
+        _in_range(value, low, high)
+        for value, low, high in ranges
+        if low is not None or high is not None
+    )
+
+
+def _wanted(game: Game, q: SearchGamesInput) -> bool:
+    return (
+        (q.include_sold or game.owned)
+        and (not q.play_status or played(game.item).anywhere in q.play_status)
+        and _named_so(game, q)
+        and _measures_up(game, q)
+    )
+
+
+def _sorted(games: list[Game], sort: str) -> list[Game]:
+    """By the wished order, games without that value last; titles break ties."""
+    if sort == "random":
+        return random.sample(games, len(games))
+    if sort not in SORTS:
+        return games
+    key, descending = SORTS[sort]
+    known = [game for game in games if key(game) is not None]
+    known.sort(key=key, reverse=descending)
+    return known + [game for game in games if key(game) is None]
+
+
+def search_games(ctx: Context, q: SearchGamesInput) -> dict[str, Any]:
+    library = find_library(ctx, q.library)
+    reads = ["game.developers"] if q.developers else []
+    games = games_of(library, ctx.user, q.query or "", reads)
+    found = [game for game in games if _wanted(game, q)]
+    return {
+        "library": library.name,
+        "total": len(found),
+        "games": [game.out() for game in _sorted(found, q.sort)[q.offset : q.offset + q.limit]],
+    }
+
+
+def _copy(item: Item) -> dict[str, Any]:
+    release = item.shown
+    return {
+        "platform": release.platform.name,
+        "edition": release.edition or None,
+        "region": release.region,
+        "format": item.format,
+        "status": item.status,
+        "completeness": item.completeness or None,
+        "condition": item.condition or None,
+        "publisher": release.publisher.name if release.publisher else None,
+        "released": release.release_date.isoformat() if release.release_date else None,
+        "players_offline": release.players_offline,
+        "players_online": release.players_online,
+        "added": localdate(item.created_at).isoformat(),
+    }
+
+
+def get_game(ctx: Context, q: GetGameInput) -> dict[str, Any]:
+    library = find_library(ctx, q.library)
+    items = list(base_queryset(library).filter(release__work_id=q.game_id))
+    if not items:
+        raise ToolError(f'No game with the id "{q.game_id}" in "{library.name}".')
+    mark_played(ctx.user, items)
+    game = Game(items[0])
+    for item in items:
+        game.add(item)
+    work = items[0].release.work
+    facts = {fact.source: fact for fact in work.facts.all()}
+    return {
+        **game.out(),
+        "library": library.name,
+        "summary": work.summary or None,
+        "franchises": labels(items[0], "game.franchises"),
+        "developers": labels(items[0], "game.developers"),
+        "modes": list(work.game_modes),
+        "perspectives": list(work.perspectives),
+        "languages": sorted(work.languages),
+        "hours_main_plus_extras": number(fact_value(items[0], "hltb", "extra")),
+        "critics_recommending_percent": number(fact_value(items[0], "opencritic", "recommended")),
+        "more_at": [fact.url for fact in facts.values() if fact.url],
+        "copies": [_copy(item) for item in items],
+        "play": [
+            {
+                "platform": state.platform.name,
+                "status": state.status,
+                "completed_100_percent": state.completed,
+                "finished_on": state.finished_on.isoformat() if state.finished_on else None,
+            }
+            for state in states_of(ctx.user, [work.pk])
+        ],
+    }
+
+
+# What two games can share, and how much it says: the same line of games most, a genre
+# less. What few games of the shelf have counts more than what half of them do.
+TRAITS = {
+    "series": ("game.series", 5),
+    "franchises": ("game.franchises", 3),
+    "developers": ("game.developers", 3),
+    "genres": ("game.genres", 2),
+    "perspectives": ("game.perspectives", 1),
+}
+
+
+def similar_games(ctx: Context, q: SimilarGamesInput) -> dict[str, Any]:
+    library = find_library(ctx, q.library)
+    games = games_of(library, ctx.user, reads=[field for field, _weight in TRAITS.values()])
+    like = next((game for game in games if game.item.release.work_id == q.game_id), None)
+    if like is None:
+        raise ToolError(f'No game with the id "{q.game_id}" in "{library.name}".')
+    wanted = {trait: set(labels(like.item, field)) for trait, (field, _w) in TRAITS.items()}
+    common = {
+        trait: Counter(name for game in games for name in labels(game.item, field))
+        for trait, (field, _w) in TRAITS.items()
+    }
+    found: list[tuple[float, Game, dict[str, list[str]]]] = []
+    for game in games:
+        if game is like or not game.owned:
+            continue
+        if q.play_status and played(game.item).anywhere not in q.play_status:
+            continue
+        shared = {
+            trait: sorted(wanted[trait].intersection(labels(game.item, field)))
+            for trait, (field, _w) in TRAITS.items()
+        }
+        # The same point of view alone makes no two games alike.
+        if any(names for trait, names in shared.items() if trait != "perspectives"):
+            weight = sum(
+                TRAITS[trait][1] * (1 + log(len(games) / common[trait][name]))
+                for trait, names in shared.items()
+                for name in names
+            )
+            found.append((weight, game, {t: names for t, names in shared.items() if names}))
+    # Among equals the better rated first; titles break ties.
+    found.sort(key=lambda entry: (round(entry[0], 6), entry[1].score or 0), reverse=True)
+    return {
+        "library": library.name,
+        "similar_to": like.item.release.work.title,
+        "total": len(found),
+        "games": [{**game.out(), "shared": shared} for _w, game, shared in found[: q.limit]],
+    }

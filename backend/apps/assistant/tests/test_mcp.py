@@ -122,6 +122,12 @@ def test_older_clients_shake_hands(mcp: Mcp) -> None:
         "get_game",
         "list_values",
         "list_libraries",
+        "similar_games",
+        "series_overview",
+        "collection_stats",
+        "list_upcoming",
+        "play_history",
+        "my_lists",
     ]
     for tool in listed["tools"]:
         assert tool["inputSchema"]["type"] == "object"
