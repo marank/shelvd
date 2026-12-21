@@ -510,6 +510,38 @@ describe('your play status', () => {
     expect(put()[2]!.body).toMatchObject({ status: 'finished', finished_on: '2026-03-01' })
   })
 
+  it('rates the game from 1 to 10, and takes a rating back', async () => {
+    let rating: number | null = null
+    const calls = mockApi(
+      routes('owner', {
+        'GET /api/play/ratings/work-1': () => ({ work_id: 'work-1', rating }),
+        'PUT /api/play/ratings/work-1': (call: { body: unknown }) => {
+          rating = (call.body as { rating: number }).rating
+          return { work_id: 'work-1', rating }
+        },
+        'DELETE /api/play/ratings/work-1': () => ({ status: 204 }),
+      }),
+    )
+    await renderApp('/works/work-1')
+    await vi.waitFor(() => expect(all('[data-testid="play-rate"]')).toHaveLength(10))
+    const buttons = () => all('[data-testid="play-rate"]') as HTMLButtonElement[]
+    const pressed = () =>
+      buttons()
+        .filter((button) => button.getAttribute('aria-pressed') === 'true')
+        .map((button) => button.textContent.trim())
+    expect(pressed()).toEqual([])
+
+    buttons()[8]!.click()
+    await vi.waitFor(() => expect(pressed()).toEqual(['9']))
+    const sent = () =>
+      calls.filter((c) => c.path === '/api/play/ratings/work-1' && c.method !== 'GET')
+    expect(sent()[0]).toMatchObject({ method: 'PUT', body: { rating: 9 } })
+    // A tap on the rating itself: not rated.
+    buttons()[8]!.click()
+    await vi.waitFor(() => expect(pressed()).toEqual([]))
+    expect(sent()[1]!.method).toBe('DELETE')
+  })
+
   it('offers the game’s other platforms', async () => {
     mockApi(routes('owner', { 'GET /api/libraries/lib-1/items': { count: 0, items: [] } }))
     await renderApp('/releases/rel-1')

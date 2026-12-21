@@ -2162,6 +2162,31 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/api/play/ratings/{work_id}': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * Get Rating
+     * @description How much you liked a game (1–10), yours alone.
+     */
+    get: operations['apps_play_api_ratings_get_rating']
+    /** Set Rating */
+    put: operations['apps_play_api_ratings_set_rating']
+    post?: never
+    /**
+     * Clear Rating
+     * @description Not rated, as if never said.
+     */
+    delete: operations['apps_play_api_ratings_clear_rating']
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/api/play': {
     parameters: {
       query?: never
@@ -3737,6 +3762,8 @@ export interface components {
       /** Finished On */
       finished_on: string | null
       anywhere: components['schemas']['PlayStatus']
+      /** Rating */
+      rating: number | null
     }
     /** SectionOut */
     SectionOut: {
@@ -4431,6 +4458,21 @@ export interface components {
        * @default
        */
       notes?: string
+    }
+    /** PlayRatingOut */
+    PlayRatingOut: {
+      /**
+       * Work Id
+       * Format: uuid
+       */
+      work_id: string
+      /** Rating */
+      rating: number | null
+    }
+    /** PlayRatingIn */
+    PlayRatingIn: {
+      /** Rating */
+      rating: number
     }
     /** PlayStateOut */
     PlayStateOut: {
@@ -12318,6 +12360,92 @@ export interface operations {
         content: {
           'application/json': components['schemas']['ErrorOut']
         }
+      }
+    }
+  }
+  apps_play_api_ratings_get_rating: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        work_id: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['PlayRatingOut']
+        }
+      }
+    }
+  }
+  apps_play_api_ratings_set_rating: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        work_id: string
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['PlayRatingIn']
+      }
+    }
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['PlayRatingOut']
+        }
+      }
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorOut']
+        }
+      }
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorOut']
+        }
+      }
+    }
+  }
+  apps_play_api_ratings_clear_rating: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        work_id: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description No Content */
+      204: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
       }
     }
   }

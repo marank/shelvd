@@ -385,7 +385,8 @@
     "play": {
       "status": "Status",
       "anywhere": "on any platform",
-      "finished": "finished on"
+      "finished": "finished on",
+      "rating": "my rating"
     }
   },
   "source": {

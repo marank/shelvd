@@ -124,6 +124,8 @@ class Game:
             "hours_completionist": _number(fact_value(self.item, "hltb", "complete")),
             "critic_score": _number(self.score),
             "play_status": played(self.item).anywhere,
+            # The person's own, 1–10; null: not rated.
+            "my_rating": played(self.item).rating,
             # Only where it says more than the game's status: several platforms.
             "play_status_by_platform": self.platforms if len(self.platforms) > 1 else None,
         }
@@ -131,12 +133,13 @@ class Game:
 
 SEARCH_READS = [
     "game.genres", "game.series", "game.franchises", "game.modes", "game.time_main",
-    "play.anywhere",
+    "play.anywhere", "play.rating",
 ]  # fmt: skip
 SORTS: dict[str, tuple[Callable[[Game], Any], bool]] = {
     "shortest": (lambda g: g.hours, False),
     "longest": (lambda g: g.hours, True),
     "best_rated": (lambda g: g.score, True),
+    "my_favourites": (lambda g: played(g.item).rating, True),
     "newest": (lambda g: g.item.release.work.first_release_date, True),
     "oldest": (lambda g: g.item.release.work.first_release_date, False),
     "recently_added": (lambda g: g.added, True),
@@ -174,6 +177,7 @@ def _wanted(game: Game, q: SearchGamesInput) -> bool:
             or _in_range(_number(game.hours), q.min_hours, q.max_hours)
         )
         and (q.min_score is None or _in_range(_number(game.score), q.min_score, None))
+        and (q.min_my_rating is None or _in_range(played(item).rating, q.min_my_rating, None))
         and (not by_year or _in_range(game.year, q.released_from, q.released_until))
     )
 
@@ -320,7 +324,8 @@ TOOLS: dict[str, Tool] = {
             "search_games",
             "Search the collection",
             "Find games the person owns, by any mix of genre, platform, series, game mode, "
-            f"how far they are with it ({STATUSES}), length and critic score. One result per "
+            f"how far they are with it ({STATUSES}), their own rating of it (1–10, where "
+            "they gave one), length and critic score. One result per "
             "game, whatever number of copies or platforms. Use it for questions like what to "
             "play next, something short, or what is still unplayed. Only what is in the "
             "collection is found: say so rather than naming games from memory.",

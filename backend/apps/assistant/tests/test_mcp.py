@@ -1,4 +1,5 @@
 import json
+from collections.abc import Callable
 from typing import Any
 
 import pytest
@@ -198,6 +199,7 @@ def test_search_finds_games_not_copies(
         "hours_completionist": 190.0,
         "critic_score": 97.0,
         "play_status": "paused",
+        "my_rating": None,
         "play_status_by_platform": {nds.name: "unplayed", zelda.platform.name: "paused"},
     }
     assert titles(mcp.ask("search_games", include_sold=True))[0] == mk8.work.title
@@ -321,3 +323,24 @@ def test_a_token_reads_what_its_person_may_and_no_more(
     assert Client().delete(f"/api/assistant/tokens/{token_id}").status_code == 401
     assert api.delete(f"/assistant/tokens/{token_id}").status_code == 204
     assert narrow.request("ping").status_code == 401
+
+
+def test_tools_know_what_the_person_liked(
+    user: User, library: Library, make_release: Callable[..., Release], switch: Platform
+) -> None:
+    from apps.assistant.services import tools
+    from apps.play.models import PlayRating
+
+    for title, rating in (("Hades", 9), ("Celeste", 10), ("Tetris", None)):
+        release = make_release(title, switch)
+        Item.objects.create(library=library, release=release)
+        if rating:
+            PlayRating.objects.create(user=user, work=release.work, rating=rating)
+    ctx = tools.Context(user, [library])
+
+    def found(**wanted: Any) -> list[tuple[str, int | None]]:
+        games = tools.call(ctx, "search_games", wanted)["games"]
+        return [(game["title"], game["my_rating"]) for game in games]
+
+    assert found(sort="my_favourites") == [("Celeste", 10), ("Hades", 9), ("Tetris", None)]
+    assert found(min_my_rating=10) == [("Celeste", 10)]

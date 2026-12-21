@@ -8,7 +8,10 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from apps.play.models import PlayStatus
 
-Sort = Literal["title", "shortest", "longest", "best_rated", "newest", "oldest", "recently_added"]
+Sort = Literal[
+    "title", "shortest", "longest", "best_rated", "my_favourites", "newest", "oldest",
+    "recently_added",
+]  # fmt: skip
 ValueField = Literal[
     "genres", "platforms", "series", "franchises", "modes", "perspectives", "developers",
     "play_status",
@@ -65,6 +68,15 @@ class SearchGamesInput(InLibrary):
     )
     min_score: float | None = Field(
         None, ge=0, le=100, description="Critic score of at least this."
+    )
+    min_my_rating: int | None = Field(
+        None,
+        ge=1,
+        le=10,
+        description=(
+            "The person's own rating (1–10) of at least this: the games they liked. Most "
+            "games are not rated, and those never match."
+        ),
     )
     released_from: int | None = Field(None, description="First released in this year or later.")
     released_until: int | None = Field(None, description="First released in this year or earlier.")

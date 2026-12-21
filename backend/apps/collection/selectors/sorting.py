@@ -60,6 +60,7 @@ SORT_KEYS: dict[str, SortKey] = {
     "loan.since": lambda i: (loan := active_loan(i)) and loan.lent_on,
     "loan.due": lambda i: (loan := active_loan(i)) and loan.due_on,
     "play.finished": lambda i: played(i).finished_on,
+    "play.rating": lambda i: played(i).rating,
 }
 
 

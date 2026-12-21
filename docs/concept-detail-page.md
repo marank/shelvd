@@ -26,6 +26,7 @@ From top to bottom:
    Then **Dein Spielstatus**: how far you are with the game, one line per platform (your
    copies', the page's, any you said something for), saved as picked; a finished game can say
    100 % and when. It is yours alone, not the copy's: every member of a library has their own.
+   Above the lines **Deine Bewertung**, 1–10: one for the game, whatever platform or edition.
 4. **Details**: one labelled field list without level headings – platform, released, genres,
    series, developers, publisher, region, edition, barcode, age rating, product code. Term
    values link to their pages.

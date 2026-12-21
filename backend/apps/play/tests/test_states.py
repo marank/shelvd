@@ -121,6 +121,7 @@ def test_fields_filter_group_and_sort(
         "completed": False,
         "finished_on": None,
         "anywhere": "finished",
+        "rating": None,
     }
 
 

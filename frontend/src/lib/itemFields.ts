@@ -4,8 +4,9 @@
  *   game.*                       the game itself (catalog, the same for everyone)
  *   release.*, platform.*, publisher.*   one edition of it (catalog)
  *   copy.*, location.*, owner.*, loan.*  your copy (this library only)
- *   play.*                       how far you are with the game on the copy's platform (yours
- *                                alone: every member of a library sees their own)
+ *   play.*                       how far you are with the game on the copy's platform and
+ *                                how much you liked it (yours alone: every member of a
+ *                                library sees their own)
  * Game and release fields read from a release, copy fields from a copy: the detail column
  * can show a game's fields without any copy (upcoming games).
  */
@@ -162,6 +163,7 @@ const ITEM_FIELDS = {
   'play.status': { kind: 'choice', choice: 'play_status', get: (_, i) => i?.played.status },
   'play.anywhere': { kind: 'choice', choice: 'play_status', get: (_, i) => i?.played.anywhere },
   'play.finished': { kind: 'date', get: (_, i) => i?.played.finished_on },
+  'play.rating': { kind: 'number', get: (_, i) => i?.played.rating },
 } satisfies Record<string, FieldDef>
 
 export type ItemFieldKey = keyof typeof ITEM_FIELDS

@@ -11733,6 +11733,141 @@
         ]
       }
     },
+    "/api/play/ratings/{work_id}": {
+      "get": {
+        "operationId": "apps_play_api_ratings_get_rating",
+        "summary": "Get Rating",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "work_id",
+            "schema": {
+              "format": "uuid",
+              "title": "Work Id",
+              "type": "string"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlayRatingOut"
+                }
+              }
+            }
+          }
+        },
+        "description": "How much you liked a game (1–10), yours alone.",
+        "tags": [
+          "play"
+        ],
+        "security": [
+          {
+            "SessionAuth": []
+          }
+        ]
+      },
+      "put": {
+        "operationId": "apps_play_api_ratings_set_rating",
+        "summary": "Set Rating",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "work_id",
+            "schema": {
+              "format": "uuid",
+              "title": "Work Id",
+              "type": "string"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlayRatingOut"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "play"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PlayRatingIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "security": [
+          {
+            "SessionAuth": []
+          }
+        ]
+      },
+      "delete": {
+        "operationId": "apps_play_api_ratings_clear_rating",
+        "summary": "Clear Rating",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "work_id",
+            "schema": {
+              "format": "uuid",
+              "title": "Work Id",
+              "type": "string"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        },
+        "description": "Not rated, as if never said.",
+        "tags": [
+          "play"
+        ],
+        "security": [
+          {
+            "SessionAuth": []
+          }
+        ]
+      }
+    },
     "/api/play": {
       "get": {
         "operationId": "apps_play_api_states_list_states",
@@ -16251,13 +16386,25 @@
           },
           "anywhere": {
             "$ref": "#/components/schemas/PlayStatus"
+          },
+          "rating": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rating"
           }
         },
         "required": [
           "status",
           "completed",
           "finished_on",
-          "anywhere"
+          "anywhere",
+          "rating"
         ],
         "title": "PlayedOut",
         "type": "object"
@@ -18317,6 +18464,47 @@
           "library_id"
         ],
         "title": "TakeOverIn",
+        "type": "object"
+      },
+      "PlayRatingOut": {
+        "properties": {
+          "work_id": {
+            "format": "uuid",
+            "title": "Work Id",
+            "type": "string"
+          },
+          "rating": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rating"
+          }
+        },
+        "required": [
+          "work_id",
+          "rating"
+        ],
+        "title": "PlayRatingOut",
+        "type": "object"
+      },
+      "PlayRatingIn": {
+        "properties": {
+          "rating": {
+            "maximum": 10,
+            "minimum": 1,
+            "title": "Rating",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "rating"
+        ],
+        "title": "PlayRatingIn",
         "type": "object"
       },
       "PlayStateOut": {

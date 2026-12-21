@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-20 15:06+0100\n"
+"POT-Creation-Date: 2026-12-21 23:40+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -45,7 +45,8 @@ msgstr "Dieser Benutzername ist nicht verfügbar."
 msgid "A valid access token is needed."
 msgstr "Ein gültiges Zugriffstoken ist nötig."
 
-#: apps/assistant/api/mcp.py:48 apps/play/services/states.py:23
+#: apps/assistant/api/mcp.py:48 apps/play/services/ratings.py:19
+#: apps/play/services/states.py:23
 msgid "Not found."
 msgstr "Nicht gefunden."
 
@@ -69,19 +70,19 @@ msgstr "Zugriffstoken"
 msgid "assistant usage"
 msgstr "Assistenten-Nutzung"
 
-#: apps/assistant/services/chat.py:135
+#: apps/assistant/services/chat.py:138
 msgid "Ask a question."
 msgstr "Stell eine Frage."
 
-#: apps/assistant/services/chat.py:198
+#: apps/assistant/services/chat.py:201
 msgid "The assistant is switched off."
 msgstr "Der Assistent ist ausgeschaltet."
 
-#: apps/assistant/services/chat.py:201
+#: apps/assistant/services/chat.py:204
 msgid "You have used up today's questions. Tomorrow there are new ones."
 msgstr "Deine Fragen für heute sind aufgebraucht. Morgen gibt es neue."
 
-#: apps/assistant/services/chat.py:227
+#: apps/assistant/services/chat.py:230
 msgid "The assistant's answer could not be read."
 msgstr "Die Antwort des Assistenten war nicht lesbar."
 
@@ -424,7 +425,7 @@ msgstr "Tag"
 msgid "tags"
 msgstr "Tags"
 
-#: apps/collection/selectors/conditions.py:136
+#: apps/collection/selectors/conditions.py:146
 msgid "Invalid filter."
 msgstr "Ungültiger Filter."
 
@@ -437,8 +438,8 @@ msgstr "Unbekanntes Feld: %(field)s"
 msgid "Filters look like field:value."
 msgstr "Filter haben die Form feld:wert."
 
-#: apps/collection/selectors/sorting.py:78
-#: apps/collection/selectors/sorting.py:82
+#: apps/collection/selectors/sorting.py:79
+#: apps/collection/selectors/sorting.py:83
 msgid "Unknown sort order."
 msgstr "Unbekannte Sortierung."
 
@@ -552,6 +553,14 @@ msgstr "Das Bild konnte nicht geladen werden (HTTP %(status)s)."
 msgid "Play"
 msgstr "Spielstatus"
 
+#: apps/play/models/rating.py:33
+msgid "rating"
+msgstr "Bewertung"
+
+#: apps/play/models/rating.py:34
+msgid "ratings"
+msgstr "Bewertungen"
+
 #: apps/play/models/state.py:43
 msgid "play state"
 msgstr "Spielstatus"
@@ -618,7 +627,7 @@ msgid "The cover couldn't be loaded."
 msgstr "Das Cover konnte nicht geladen werden."
 
 #: apps/providers/services/descriptions.py:92
-#: apps/providers/services/facts.py:185 apps/providers/services/facts.py:198
+#: apps/providers/services/facts.py:196 apps/providers/services/facts.py:209
 #: apps/providers/services/metadata.py:85
 msgid "This integration is switched off."
 msgstr "Diese Integration ist ausgeschaltet."
@@ -632,7 +641,7 @@ msgstr "Die Quelle hat keinen Text zu diesem Eintrag."
 msgid "Unknown picture."
 msgstr "Unbekanntes Bild."
 
-#: apps/providers/services/facts.py:205
+#: apps/providers/services/facts.py:216
 msgid "The source doesn't know this entry."
 msgstr "Die Quelle kennt diesen Eintrag nicht."
 
@@ -685,37 +694,37 @@ msgstr "Das brauchte zu viele Schritte. Frag etwas Genaueres."
 msgid "%(model)s answers."
 msgstr "%(model)s antwortet."
 
-#: apps/providers/sources/hltb.py:178 apps/providers/sources/opencritic.py:84
+#: apps/providers/sources/hltb.py:178 apps/providers/sources/opencritic.py:87
 #, python-format
 msgid "%(n)d results for “%(query)s”"
 msgstr "%(n)d Treffer für „%(query)s“"
 
-#: apps/providers/sources/igdb.py:260
+#: apps/providers/sources/igdb.py:281
 #: apps/providers/sources/screenscraper.py:132
 #: apps/providers/sources/thegamesdb.py:91
 #: apps/providers/sources/wikipedia.py:308
 msgid "OK"
 msgstr "OK"
 
-#: apps/providers/sources/igdb.py:381
+#: apps/providers/sources/igdb.py:417
 #, python-format
 msgid "Generation %(n)s"
 msgstr "Generation %(n)s"
 
-#: apps/providers/sources/igdb.py:381
+#: apps/providers/sources/igdb.py:417
 msgid "Platform"
 msgstr "Plattform"
 
-#: apps/providers/sources/igdb.py:387 apps/providers/sources/igdb.py:454
+#: apps/providers/sources/igdb.py:423 apps/providers/sources/igdb.py:490
 msgid "Logo"
 msgstr "Logo"
 
-#: apps/providers/sources/igdb.py:446
+#: apps/providers/sources/igdb.py:482
 #, python-format
 msgid "Company, founded %(year)s"
 msgstr "Firma, gegründet %(year)s"
 
-#: apps/providers/sources/igdb.py:448
+#: apps/providers/sources/igdb.py:484
 msgid "Company"
 msgstr "Firma"
 

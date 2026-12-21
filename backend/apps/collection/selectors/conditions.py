@@ -122,6 +122,7 @@ NUMBERS: dict[str, Callable[[Item], Comparable | None]] = {
     "loan.since": lambda i: _loan_date(i, "lent_on"),
     "loan.due": lambda i: _loan_date(i, "due_on"),
     "play.finished": lambda i: played(i).finished_on,
+    "play.rating": lambda i: _count(played(i).rating),
 }
 DATE_FIELDS = {
     "game.first_release", "release.date", "copy.acquired", "copy.added", "loan.since", "loan.due",

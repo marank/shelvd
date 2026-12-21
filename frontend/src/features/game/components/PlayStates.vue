@@ -118,21 +118,18 @@ const dateOf = (event: Event) => (event.target as HTMLInputElement).value || nul
         </div>
       </li>
     </ul>
-    <div class="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2">
-      <NativeSelect
-        v-if="addable.length"
-        v-model="adding"
-        class="w-56"
-        :aria-label="t('game.play.add')"
-        data-testid="play-add"
-        @update:model-value="add"
-      >
-        <option value="">{{ t('game.play.add') }}</option>
-        <option v-for="platform in addable" :key="platform.id" :value="platform.id">
-          {{ platform.name }}
-        </option>
-      </NativeSelect>
-      <p class="text-xs text-muted-foreground">{{ t('game.play.yours') }}</p>
-    </div>
+    <NativeSelect
+      v-if="addable.length"
+      v-model="adding"
+      class="mt-3 w-56"
+      :aria-label="t('game.play.add')"
+      data-testid="play-add"
+      @update:model-value="add"
+    >
+      <option value="">{{ t('game.play.add') }}</option>
+      <option v-for="platform in addable" :key="platform.id" :value="platform.id">
+        {{ platform.name }}
+      </option>
+    </NativeSelect>
   </div>
 </template>

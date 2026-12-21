@@ -38,7 +38,8 @@
       "completed": "100 %",
       "finishedOn": "on",
       "add": "Another platform …",
-      "yours": "Yours alone – every member of a library has their own status."
+      "rating": "Your rating",
+      "rate": "Rate {value} out of 10"
     }
   }
 }

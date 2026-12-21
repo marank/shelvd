@@ -15,6 +15,7 @@ from apps.collection.api import routers as collection_routers
 from apps.collection.api.item_lookup import router as item_lookup_router
 from apps.core.api.addons import router as addons_router
 from apps.core.api.health import router as health_router
+from apps.play.api.ratings import router as play_rating_router
 from apps.play.api.states import router as play_router
 from apps.providers.api.descriptions import router as descriptions_router
 from apps.providers.api.facts import router as facts_router
@@ -51,6 +52,8 @@ api.add_router("/lists", lists_router)
 api.add_router("/public", public_router)
 # Not "/tracking": content blockers (uBlock, EasyPrivacy …) block such URLs.
 api.add_router("/watchlist", tracking_router)
+# Before the states' "{work_id}/{platform_id}": "ratings" is no game.
+api.add_router("/play/ratings", play_rating_router)
 api.add_router("/play", play_router)
 api.add_router("/assistant", assistant_router)
 api.add_router("/assistant", chat_router)

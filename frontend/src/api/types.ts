@@ -82,6 +82,7 @@ export const GROUP_FIELDS = [
   'copy.acquired',
   'play.status',
   'play.anywhere',
+  'play.rating',
 ] as const
 export type GroupField = (typeof GROUP_FIELDS)[number]
 

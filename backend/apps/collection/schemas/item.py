@@ -30,6 +30,7 @@ class PlayedOut(Schema):
     completed: bool  # 100 %
     finished_on: date | None
     anywhere: PlayStatus
+    rating: int | None  # the person's own, 1–10
 
 
 class ItemOut(Schema):

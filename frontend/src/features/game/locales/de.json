@@ -38,7 +38,8 @@
       "completed": "100 %",
       "finishedOn": "am",
       "add": "Weitere Plattform …",
-      "yours": "Nur für dich – jedes Mitglied einer Bibliothek hat seinen eigenen Status."
+      "rating": "Deine Bewertung",
+      "rate": "Mit {value} von 10 bewerten"
     }
   }
 }

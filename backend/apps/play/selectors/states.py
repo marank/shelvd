@@ -12,6 +12,7 @@ from django.db.models import QuerySet
 from apps.accounts.models import User
 
 from ..models import PlayState, PlayStatus
+from .ratings import ratings_of
 
 # How far a status is, to say how far a game is on any platform: finished on one counts
 # before started on another, a paused game before a dropped one.
@@ -47,11 +48,15 @@ class Played:
     completed: bool = False
     finished_on: date | None = None
     anywhere: str = PlayStatus.UNPLAYED
+    # How much they liked the game (1–10): the game's, the same on every platform.
+    rating: int | None = None
 
 
 def played(user: User, pairs: Iterable[tuple[UUID, UUID]]) -> dict[tuple[UUID, UUID], Played]:
-    """Per (game, platform) asked for: the person's status there. One query for all."""
+    """Per (game, platform) asked for: the person's status there and their rating of the
+    game. Two queries for all."""
     wanted = set(pairs)
+    ratings = ratings_of(user, {work for work, _p in wanted})
     by_work: dict[UUID, list[PlayState]] = {}
     for state in PlayState.objects.filter(user=user, work_id__in={work for work, _p in wanted}):
         by_work.setdefault(state.work_id, []).append(state)
@@ -60,9 +65,10 @@ def played(user: User, pairs: Iterable[tuple[UUID, UUID]]) -> dict[tuple[UUID, U
         states = by_work.get(work_id, [])
         anywhere = furthest(state.status for state in states)
         here = next((state for state in states if state.platform_id == platform_id), None)
+        rating = ratings.get(work_id)
         result[work_id, platform_id] = (
-            Played(here.status, here.completed, here.finished_on, anywhere)
+            Played(here.status, here.completed, here.finished_on, anywhere, rating)
             if here
-            else Played(anywhere=anywhere)
+            else Played(anywhere=anywhere, rating=rating)
         )
     return result

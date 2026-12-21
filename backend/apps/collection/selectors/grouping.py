@@ -215,6 +215,8 @@ FIELDS: dict[str, Extractor] = {
     # The person asking, not the copy: two members see their own status each.
     "play.status": lambda i: _play_status(played(i).status),
     "play.anywhere": lambda i: _play_status(played(i).anywhere),
+    # The best first.
+    "play.rating": lambda i: _one(r := played(i).rating, str(r) if r else None, -(r or 0)),
 }
 
 

@@ -37,6 +37,7 @@ import CopyShelf from '../components/CopyShelf.vue'
 import GameFacts from '../components/GameFacts.vue'
 import GameHead from '../components/GameHead.vue'
 import GameSection from '../components/GameSection.vue'
+import PlayRating from '../components/PlayRating.vue'
 import PlayStates from '../components/PlayStates.vue'
 import RelatedLinks from '../components/RelatedLinks.vue'
 import ReleaseFacts from '../components/ReleaseFacts.vue'
@@ -368,6 +369,7 @@ function deleted(copy: Item) {
         </GameSection>
 
         <GameSection v-bind="open('play')" :title="t('game.play.title')" testid="play-section">
+          <PlayRating :work-id="workId" />
           <PlayStates :work-id="workId" :shown="playPlatforms" :all="platforms" />
         </GameSection>
 

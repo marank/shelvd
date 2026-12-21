@@ -29,13 +29,13 @@ Only read, with the rights of the token's person, through four tools:
 
 | Tool | Answers |
 |---|---|
-| `search_games` | games of a library by genre, platform, series, mode, play status, length, score, year; sorted, at most 50 |
+| `search_games` | games of a library by genre, platform, series, mode, play status, the person's own rating, length, score, year; sorted, at most 50 |
 | `get_game` | one game: summary, genres, modes, languages, play times, score, the copies and the play status per platform |
 | `list_values` | the genres, platforms, series, franchises, modes, perspectives, developers or play statuses that occur, with counts |
 | `list_libraries` | the libraries the token may read |
 
 Never given out, whatever the person's role: prices and values, people (owners, borrowers),
-places, loans and notes. Play status is the token's person's own.
+places, loans and notes. Play status and rating are the token's person's own.
 
 ## The assistant in the app
 
@@ -50,7 +50,7 @@ as cards. Here shelvd calls the model itself, so it needs a key:
    many questions each person may ask per day (default 30) – the key is billed by use.
 
 What leaves the server: the question, the conversation so far, and what the tools return
-for it (titles, platforms, genres, play times, scores, the asking person's play status).
+for it (titles, platforms, genres, play times, scores, the asking person's play status and rating).
 Never prices, people, places, loans or notes. shelvd stores no conversation – it lives in
 the browser tab – only a count of questions and tokens per person and day. An answer can
 take from a few seconds to a couple of minutes; the request simply waits (no streaming
