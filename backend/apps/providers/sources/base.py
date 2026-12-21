@@ -5,7 +5,7 @@ Sources never write to the database; services/ turns records into catalog rows.
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Generator
 from dataclasses import dataclass, field
 from datetime import date
 from typing import Any, Literal, Protocol
@@ -301,6 +301,14 @@ class ChatTurn:
 
 
 @dataclass(frozen=True)
+class ChatStep:
+    """A tool the model is about to use, told while the answer is still in the making."""
+
+    name: str
+    arguments: dict[str, Any]
+
+
+@dataclass(frozen=True)
 class ChatAnswer:
     text: str  # JSON that fits the schema asked for
     input_tokens: int = 0
@@ -314,6 +322,10 @@ class AssistantSource(Protocol):
     the model wants, within the source's own limits – and returns the final answer as JSON
     fitting `output_schema`. It gets nothing but what is passed in: the tools are ours
     (`run_tool`), and whatever they return is what leaves the server.
+
+    `answer` is a generator: it yields each tool call before running it, so whoever waits
+    can be shown what is being looked up, and returns the answer (`yield from`, or
+    `StopIteration.value`).
     """
 
     name: str
@@ -327,4 +339,4 @@ class AssistantSource(Protocol):
         tools: list[ToolSpec],
         run_tool: Callable[[str, dict[str, Any]], ToolOutcome],
         output_schema: dict[str, Any],
-    ) -> ChatAnswer: ...
+    ) -> Generator[ChatStep, None, ChatAnswer]: ...

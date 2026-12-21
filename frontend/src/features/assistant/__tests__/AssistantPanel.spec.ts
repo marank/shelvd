@@ -1,7 +1,7 @@
 import { DOMWrapper } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { layoutRoutes, makeLibrary } from '@/test/fixtures'
-import { mockApi, renderApp, settle } from '@/test/utils'
+import { mockApi, ndjson, renderApp, settle } from '@/test/utils'
 import { useAssistantChat } from '../composables/useAssistant'
 
 const library = makeLibrary()
@@ -52,8 +52,11 @@ describe('the assistant', () => {
     const calls = routes([provider('claude', true)], {
       'POST /api/assistant/ask': () =>
         ++answers === 1
-          ? { text: 'Try this one.', games: [game], remaining: 29 }
-          : { text: 'About six hours.', games: [], remaining: 28 },
+          ? ndjson(
+              { type: 'step', text: 'Looking through your games …' },
+              { type: 'answer', text: 'Try this one.', games: [game], remaining: 29 },
+            )
+          : ndjson({ type: 'answer', text: 'About six hours.', games: [], remaining: 28 }),
     })
     const { router } = await renderApp(`/l/${library.id}`)
     // Left of "add a game", and nothing of the panel is loaded before the first click.
@@ -113,7 +116,7 @@ describe('the assistant', () => {
     const calls = routes([provider('claude', true)], {
       'POST /api/assistant/ask': () => {
         if (++tries === 1) return { status: 429, body: { detail: 'Used up for today.' } }
-        return { text: 'Now it works.', games: [], remaining: 0 }
+        return ndjson({ type: 'answer', text: 'Now it works.', games: [], remaining: 0 })
       },
     })
     await renderApp(`/l/${library.id}`)
@@ -133,5 +136,52 @@ describe('the assistant', () => {
     expect(all('assistant-question')).toHaveLength(1)
     expect(calls.filter((c) => c.path === '/api/assistant/ask')).toHaveLength(2)
     expect($('assistant-remaining').text()).toBe('0 questions left today')
+  })
+
+  it('shows what is being looked up while the answer is in the making', async () => {
+    const encoder = new TextEncoder()
+    let lines!: ReadableStreamDefaultController<Uint8Array>
+    const write = (line: unknown) => lines.enqueue(encoder.encode(JSON.stringify(line) + '\n'))
+    routes([provider('claude', true)], {
+      'POST /api/assistant/ask': () =>
+        new Response(new ReadableStream<Uint8Array>({ start: (c) => void (lines = c) })),
+    })
+    await renderApp(`/l/${library.id}`)
+    await open()
+    await $('assistant-input').setValue('Something short?')
+    await $('assistant-input').trigger('keydown', { key: 'Enter' })
+    await vi.waitFor(() =>
+      expect($('assistant-pending').text()).toBe('Looking through your collection …'),
+    )
+
+    write({ type: 'step', text: 'Looking through your games: RPG …' })
+    await vi.waitFor(() =>
+      expect($('assistant-pending').text()).toBe('Looking through your games: RPG …'),
+    )
+    // A line may come in pieces.
+    const line = JSON.stringify({ type: 'step', text: 'Reading up on Sonic Rush …' }) + '\n'
+    lines.enqueue(encoder.encode(line.slice(0, 20)))
+    lines.enqueue(encoder.encode(line.slice(20)))
+    await vi.waitFor(() => expect($('assistant-pending').text()).toBe('Reading up on Sonic Rush …'))
+
+    // No answer after all: the reason is the last line, and the question can be asked again.
+    write({ type: 'error', text: 'Claude could not be reached.', remaining: 12 })
+    lines.close()
+    await vi.waitFor(() => expect(exists('assistant-pending')).toBe(false))
+    expect($('assistant-error').text()).toContain('Claude could not be reached.')
+    expect($('assistant-remaining').text()).toBe('12 questions left today')
+    expect(exists('assistant-answer')).toBe(false)
+  })
+
+  it('counts a connection that ends without an answer as failed', async () => {
+    routes([provider('claude', true)], {
+      'POST /api/assistant/ask': () => ndjson({ type: 'step', text: 'Looking …' }),
+    })
+    await renderApp(`/l/${library.id}`)
+    await open()
+    await $('assistant-input').setValue('Anything?')
+    await $('assistant-input').trigger('keydown', { key: 'Enter' })
+    await vi.waitFor(() => expect(exists('assistant-error')).toBe(true))
+    expect($('assistant-error').text()).toContain("That didn't work.")
   })
 })

@@ -12222,7 +12222,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/AskOut"
+                  "$ref": "#/components/schemas/AskEvent"
                 }
               }
             }
@@ -12266,19 +12266,9 @@
                 }
               }
             }
-          },
-          "502": {
-            "description": "Bad Gateway",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorOut"
-                }
-              }
-            }
           }
         },
-        "description": "One question about a library, with the conversation so far. Takes as long as the\nmodel needs to look things up – up to a few minutes.",
+        "description": "One question about a library, with the conversation so far. The answer comes as it\nis made, one JSON object per line (`AskEvent`): what the assistant looks up, then its\nanswer – or why there is none; a question that can't be asked at all is refused with\na status instead. Takes as long as the model needs, up to a few minutes.",
         "tags": [
           "assistant"
         ],
@@ -18727,13 +18717,24 @@
         "title": "AssistantStatusOut",
         "type": "object"
       },
-      "AskOut": {
+      "AskEvent": {
+        "description": "One line of an answer in the making (`application/x-ndjson`, a JSON object each):\nany number of `step`s – what the assistant is looking up –, then one `answer` or one\n`error`.",
         "properties": {
+          "type": {
+            "enum": [
+              "step",
+              "answer",
+              "error"
+            ],
+            "title": "Type",
+            "type": "string"
+          },
           "text": {
             "title": "Text",
             "type": "string"
           },
           "games": {
+            "default": [],
             "items": {
               "$ref": "#/components/schemas/GameCard"
             },
@@ -18741,16 +18742,22 @@
             "type": "array"
           },
           "remaining": {
-            "title": "Remaining",
-            "type": "integer"
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Remaining"
           }
         },
         "required": [
-          "text",
-          "games",
-          "remaining"
+          "type",
+          "text"
         ],
-        "title": "AskOut",
+        "title": "AskEvent",
         "type": "object"
       },
       "GameCard": {

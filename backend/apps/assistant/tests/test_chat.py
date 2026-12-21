@@ -1,5 +1,5 @@
 import json
-from collections.abc import Callable
+from collections.abc import Callable, Generator
 from types import SimpleNamespace
 from typing import Any
 
@@ -16,7 +16,14 @@ from apps.collection.models import Item, Library
 from apps.play.models import PlayState
 from apps.providers.services import integrations
 from apps.providers.sources import claude, registry
-from apps.providers.sources.base import ChatAnswer, ChatTurn, ProviderError, ToolOutcome, ToolSpec
+from apps.providers.sources.base import (
+    ChatAnswer,
+    ChatStep,
+    ChatTurn,
+    ProviderError,
+    ToolOutcome,
+    ToolSpec,
+)
 from apps.providers.sources.claude import ClaudeSource
 
 Script = Callable[[Callable[[str, dict[str, Any]], ToolOutcome]], dict[str, Any] | str]
@@ -41,9 +48,16 @@ class FakeAssistant:
         tools: list[ToolSpec],
         run_tool: Callable[[str, dict[str, Any]], ToolOutcome],
         output_schema: dict[str, Any],
-    ) -> ChatAnswer:
+    ) -> Generator[ChatStep, None, ChatAnswer]:
         self.seen = {"system": system, "turns": turns, "tools": tools, "schema": output_schema}
-        said = self.script(run_tool)
+        used: list[ChatStep] = []
+
+        def noting(name: str, arguments: dict[str, Any]) -> ToolOutcome:
+            used.append(ChatStep(name, arguments))
+            return run_tool(name, arguments)
+
+        said = self.script(noting)
+        yield from used
         text = said if isinstance(said, str) else json.dumps(said)
         return ChatAnswer(text=text, input_tokens=1200, output_tokens=300)
 
@@ -57,6 +71,18 @@ def assistant(monkeypatch: pytest.MonkeyPatch) -> Callable[[Script], FakeAssista
         return fake
 
     return install
+
+
+def events(response: Any) -> list[dict[str, Any]]:
+    """The lines of an answer as it came."""
+    assert response.status_code == 200, response.content
+    assert response["Content-Type"] == "application/x-ndjson"
+    assert response["X-Accel-Buffering"] == "no"
+    return [json.loads(line) for line in b"".join(response.streaming_content).splitlines()]
+
+
+def last(response: Any) -> dict[str, Any]:
+    return events(response)[-1]
 
 
 def question(library: Library, text: str = "Something short?") -> dict[str, Any]:
@@ -107,9 +133,16 @@ def test_an_answer_with_cards_from_our_own_data(
         }
 
     fake = assistant(script)
-    response = api.post("/assistant/ask", question(library))
-    assert response.status_code == 200, response.json()
-    answer = response.json()
+    api.client.cookies["django_language"] = "en"
+    told = events(api.post("/assistant/ask", question(library)))
+    # What it looked up comes first, in words – also what it got wrong.
+    assert [(event["type"], event["text"]) for event in told[:-1]] == [
+        ("step", "Looking through your games: up to 10 h …"),
+        ("step", "Looking through your games …"),
+        ("step", "Looking something up …"),
+    ]
+    answer = told[-1]
+    assert answer.pop("type") == "answer"
     assert answer["text"] == "Sonic Rush is short and you already started it."
     assert answer["remaining"] == 29
     assert answer["games"] == [
@@ -145,6 +178,35 @@ def test_an_answer_with_cards_from_our_own_data(
     assert (usage.questions, usage.input_tokens, usage.output_tokens) == (1, 1200, 300)
 
 
+def test_steps_say_what_is_looked_up_in_the_persons_language(
+    api: Any,
+    library: Library,
+    stocked: dict[str, Item],
+    assistant: Callable[[Script], FakeAssistant],
+) -> None:
+    zelda = stocked["zelda"].release.work
+
+    def script(run_tool: Callable[[str, dict[str, Any]], ToolOutcome]) -> dict[str, Any]:
+        run_tool("list_values", {"field": "genres"})
+        wanted = {"query": " zelda ", "genres": ["RPG", 7], "platforms": ["Switch"]}
+        run_tool("search_games", wanted | {"max_hours": 9.5})
+        run_tool("search_games", {"series": ["x" * 400]})
+        run_tool("get_game", {"game_id": str(zelda.pk)})
+        run_tool("get_game", {"game_id": "nonsense"})
+        return {"text": "ok", "games": []}
+
+    assistant(script)
+    api.client.cookies["django_language"] = "de"
+    told = [event["text"] for event in events(api.post("/assistant/ask", question(library)))]
+    assert told[:2] == [
+        "Sieht nach, was die Bibliothek enthält …",
+        "Durchsucht deine Spiele: „zelda“, RPG, Switch, bis 9.5 h …",
+    ]
+    assert len(told[2]) == 160
+    assert told[2].endswith(" …")
+    assert told[3:5] == [f"Liest zu {zelda.title} nach …", "Liest zu einem Spiel nach …"]
+
+
 def test_the_conversation_comes_from_the_browser(
     api: Any, library: Library, assistant: Callable[[Script], FakeAssistant]
 ) -> None:
@@ -159,7 +221,9 @@ def test_the_conversation_comes_from_the_browser(
         {"role": "user", "text": "those two?"},
     ]
     body = {"library_id": str(library.pk), "messages": messages}
-    assert api.post("/assistant/ask", body).json()["games"] == []
+    assert events(api.post("/assistant/ask", body)) == [
+        {"type": "answer", "text": "The second is shorter.", "games": [], "remaining": 29}
+    ]
     assert fake.seen["turns"] == [
         ChatTurn("user", "What's short?"),
         ChatTurn(
@@ -192,22 +256,22 @@ def test_limits_failures_and_other_people(
         raise ProviderError("Claude could not be reached.")
 
     assistant(fails)
-    failed = api.post("/assistant/ask", question(library))
-    assert (failed.status_code, failed.json()["detail"]) == (502, "Claude could not be reached.")
+    # The answer has begun by then: the failure is its last line, not a status.
+    assert events(api.post("/assistant/ask", question(library))) == [
+        {"type": "error", "text": "Claude could not be reached.", "games": [], "remaining": 29}
+    ]
     assistant(lambda run_tool: "not json")
-    assert api.post("/assistant/ask", question(library)).status_code == 502
+    assert last(api.post("/assistant/ask", question(library)))["type"] == "error"
     assistant(lambda run_tool: {"games": []})
-    assert api.post("/assistant/ask", question(library)).status_code == 502
+    assert last(api.post("/assistant/ask", question(library)))["type"] == "error"
     # Each of them counted: the key's owner paid for the attempt.
     assert Usage.objects.get(user=user).questions == 3
 
     assistant(lambda run_tool: {"text": "ok", "games": "none"})
     integrations.save("claude", options={"daily_limit": 4})
-    assert api.post("/assistant/ask", question(library)).json() == {
-        "text": "ok",
-        "games": [],
-        "remaining": 0,
-    }
+    assert events(api.post("/assistant/ask", question(library))) == [
+        {"type": "answer", "text": "ok", "games": [], "remaining": 0}
+    ]
     spent = api.post("/assistant/ask", question(library))
     assert spent.status_code == 429
     assert Usage.objects.get(user=user).questions == 4
@@ -256,7 +320,16 @@ def source(client: FakeClaude, **options: Any) -> ClaudeSource:
 
 def run(src: ClaudeSource, tool: Callable[[str, dict[str, Any]], ToolOutcome]) -> ChatAnswer:
     spec = ToolSpec("search_games", "Find games.", {"type": "object"})
-    return src.answer("Be brief.", [ChatTurn("user", "Short?")], [spec], tool, {"type": "object"})
+    exchange = src.answer(
+        "Be brief.", [ChatTurn("user", "Short?")], [spec], tool, {"type": "object"}
+    )
+    while True:
+        try:
+            step = next(exchange)
+        except StopIteration as done:
+            answer: ChatAnswer = done.value
+            return answer
+        assert step.name == "search_games"  # each call is told before it runs
 
 
 def test_claude_runs_the_tools_until_it_has_an_answer(db: None) -> None:

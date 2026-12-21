@@ -2297,8 +2297,10 @@ export interface paths {
     put?: never
     /**
      * Ask
-     * @description One question about a library, with the conversation so far. Takes as long as the
-     *     model needs to look things up – up to a few minutes.
+     * @description One question about a library, with the conversation so far. The answer comes as it
+     *     is made, one JSON object per line (`AskEvent`): what the assistant looks up, then its
+     *     answer – or why there is none; a question that can't be asked at all is refused with
+     *     a status instead. Takes as long as the model needs, up to a few minutes.
      */
     post: operations['apps_assistant_api_chat_ask']
     delete?: never
@@ -4564,14 +4566,27 @@ export interface components {
       /** Remaining */
       remaining: number
     }
-    /** AskOut */
-    AskOut: {
+    /**
+     * AskEvent
+     * @description One line of an answer in the making (`application/x-ndjson`, a JSON object each):
+     *     any number of `step`s – what the assistant is looking up –, then one `answer` or one
+     *     `error`.
+     */
+    AskEvent: {
+      /**
+       * Type
+       * @enum {string}
+       */
+      type: 'step' | 'answer' | 'error'
       /** Text */
       text: string
-      /** Games */
-      games: components['schemas']['GameCard'][]
+      /**
+       * Games
+       * @default []
+       */
+      games?: components['schemas']['GameCard'][]
       /** Remaining */
-      remaining: number
+      remaining?: number | null
     }
     /** GameCard */
     GameCard: {
@@ -12694,7 +12709,7 @@ export interface operations {
           [name: string]: unknown
         }
         content: {
-          'application/json': components['schemas']['AskOut']
+          'application/json': components['schemas']['AskEvent']
         }
       }
       /** @description Bad Request */
@@ -12726,15 +12741,6 @@ export interface operations {
       }
       /** @description Too Many Requests */
       429: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorOut']
-        }
-      }
-      /** @description Bad Gateway */
-      502: {
         headers: {
           [name: string]: unknown
         }

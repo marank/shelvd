@@ -23,9 +23,11 @@ ${REAL_IP_CONFIG}
         include /etc/nginx/django_proxy.conf;
     }
 
-    # A question to the assistant waits for a model that looks things up in between.
+    # A question to the assistant waits for a model that looks things up in between, and
+    # the answer says line by line what it is looking up: pass each on as it comes.
     location = /api/assistant/ask {
         proxy_read_timeout 180s;
+        proxy_buffering off;
         include /etc/nginx/django_proxy.conf;
     }
 

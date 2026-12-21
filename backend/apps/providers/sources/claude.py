@@ -9,14 +9,14 @@ is sent.
 from __future__ import annotations
 
 import time
-from collections.abc import Callable
+from collections.abc import Callable, Generator
 from typing import Any
 
 import anthropic
 from django.utils.translation import gettext as _
 
 from ..services.integrations import Config, config
-from .base import ChatAnswer, ChatTurn, ProviderError, ToolOutcome, ToolSpec
+from .base import ChatAnswer, ChatStep, ChatTurn, ProviderError, ToolOutcome, ToolSpec
 
 DEFAULT_MODEL = "claude-opus-5-5"
 # These decline a request now and then where another model would answer; the service can
@@ -85,7 +85,7 @@ class ClaudeSource:
         tools: list[ToolSpec],
         run_tool: Callable[[str, dict[str, Any]], ToolOutcome],
         output_schema: dict[str, Any],
-    ) -> ChatAnswer:
+    ) -> Generator[ChatStep, None, ChatAnswer]:
         messages: list[dict[str, Any]] = [
             {"role": turn.role, "content": turn.text} for turn in turns
         ]
@@ -120,10 +120,12 @@ class ClaudeSource:
                 # The whole content goes back as it came: its thinking belongs to the turn.
                 messages.append({"role": "assistant", "content": response.content})
                 calls = [block for block in response.content if block.type == "tool_use"]
-                if calls:
-                    messages.append(
-                        {"role": "user", "content": [_result(run_tool, c) for c in calls]}
-                    )
+                results = []
+                for tool_call in calls:
+                    yield ChatStep(tool_call.name, _arguments(tool_call))
+                    results.append(_result(run_tool, tool_call))
+                if results:
+                    messages.append({"role": "user", "content": results})
                 continue
             text = "".join(block.text for block in response.content if block.type == "text")
             return ChatAnswer(text=text, input_tokens=spent_in, output_tokens=spent_out)
@@ -138,9 +140,12 @@ class ClaudeSource:
         return _("%(model)s answers.") % {"model": response.model}
 
 
+def _arguments(call: Any) -> dict[str, Any]:
+    return call.input if isinstance(call.input, dict) else {}
+
+
 def _result(run_tool: Callable[[str, dict[str, Any]], ToolOutcome], call: Any) -> dict[str, Any]:
-    arguments = call.input if isinstance(call.input, dict) else {}
-    outcome = run_tool(call.name, arguments)
+    outcome = run_tool(call.name, _arguments(call))
     return {
         "type": "tool_result",
         "tool_use_id": call.id,

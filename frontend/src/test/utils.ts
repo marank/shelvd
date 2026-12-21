@@ -61,6 +61,24 @@ function isReply(value: unknown): value is { status?: number; body?: unknown } {
  * `{status, body}`, or a function returning either. Unmatched requests answer 404.
  * Returns the list of calls for assertions.
  */
+function respond(result: Reply): Response {
+  // A handler may answer with a response of its own (a stream, another type).
+  if (result instanceof Response) return result
+  const reply = isReply(result) ? result : { status: 200, body: result }
+  const status = reply.status ?? 200
+  return new Response(status === 204 ? null : JSON.stringify(reply.body ?? null), {
+    status,
+    headers: { 'content-type': 'application/json' },
+  })
+}
+
+/** An answer that comes line by line, a JSON object each (`application/x-ndjson`). */
+export function ndjson(...lines: unknown[]): Response {
+  return new Response(lines.map((line) => JSON.stringify(line) + '\n').join(''), {
+    headers: { 'content-type': 'application/x-ndjson' },
+  })
+}
+
 export function mockApi(routes: Record<string, unknown>): ApiCall[] {
   const calls: ApiCall[] = []
   const table = Object.entries(routes).map(([key, handler]) => {
@@ -100,12 +118,7 @@ export function mockApi(routes: Record<string, unknown>): ApiCall[] {
           typeof route.handler === 'function'
             ? await (route.handler as Handler)(call, params)
             : route.handler
-        const reply = isReply(result) ? result : { status: 200, body: result }
-        const status = reply.status ?? 200
-        return new Response(status === 204 ? null : JSON.stringify(reply.body ?? null), {
-          status,
-          headers: { 'content-type': 'application/json' },
-        })
+        return respond(result)
       }
       return new Response(JSON.stringify({ detail: 'Not found' }), { status: 404 })
     }),

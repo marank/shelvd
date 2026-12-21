@@ -1,4 +1,6 @@
-"""The assistant in the app: a question about a library in, an answer with games out.
+"""The assistant in the app: a question about a library in, an answer with games out –
+told as it is made: each thing the model looks up (`Step`), then the `Answer`, or why
+there is none (`Failed`).
 
 The model (whichever `AssistantSource` is switched on) sees the library only through the
 tools of `services.tools`, run here as the asking person. It answers in a fixed shape –
@@ -11,16 +13,19 @@ often a person asked today (`Usage`), for the limit an admin sets.
 from __future__ import annotations
 
 import json
+from collections.abc import Iterator
 from dataclasses import dataclass
 from typing import Any
 from uuid import UUID
 
 from django.db.models import F
+from django.utils import translation
 from django.utils.timezone import localdate
 from django.utils.translation import gettext as _
 from ninja.errors import HttpError
 
 from apps.accounts.models import User
+from apps.catalog.models import Work
 from apps.collection.models import Item, Library
 from apps.collection.selectors.conditions import fact_value
 from apps.collection.selectors.grouping import played
@@ -28,6 +33,8 @@ from apps.collection.selectors.items import base_queryset, mark_played
 from apps.providers.services.integrations import config
 from apps.providers.sources.base import (
     AssistantSource,
+    ChatAnswer,
+    ChatStep,
     ChatTurn,
     ProviderError,
     ToolOutcome,
@@ -115,6 +122,24 @@ class Answer:
     remaining: int
 
 
+@dataclass(frozen=True)
+class Step:
+    """What the assistant is looking up right now, in the person's language."""
+
+    text: str
+
+
+@dataclass(frozen=True)
+class Failed:
+    """No answer, and why. The question counted all the same."""
+
+    text: str
+    remaining: int
+
+
+Event = Step | Answer | Failed
+
+
 def limit() -> int:
     return max(int(config("claude").value("daily_limit") or 0), 0)
 
@@ -195,7 +220,47 @@ def _named(games: Any) -> list[tuple[UUID, str]]:
     return named
 
 
-def ask(user: User, library: Library, messages: list[MessageIn]) -> Answer:
+STEP_DETAILS = ("genres", "platforms", "series", "modes")
+MAX_STEP = 160
+
+
+def _step(step: ChatStep) -> str:
+    """A tool call in words for the person waiting."""
+    given = step.arguments
+    if step.name == "search_games":
+        what = [str(value) for key in STEP_DETAILS for value in _listed(given.get(key))]
+        if isinstance(given.get("query"), str) and given["query"].strip():
+            what.insert(0, _("“%(query)s”") % {"query": given["query"].strip()})
+        if isinstance(given.get("max_hours"), int | float):
+            what.append(_("up to %(hours)g h") % {"hours": given["max_hours"]})
+        if not what:
+            return _("Looking through your games …")
+        text = _("Looking through your games: %(what)s …") % {"what": ", ".join(what)}
+        return text if len(text) <= MAX_STEP else text[: MAX_STEP - 2] + " …"
+    if step.name == "get_game":
+        title = _title(given.get("game_id"))
+        if title:
+            return _("Reading up on %(title)s …") % {"title": title}
+        return _("Reading up on a game …")
+    if step.name == "list_values":
+        return _("Checking what the library holds …")
+    return _("Looking something up …")
+
+
+def _listed(value: Any) -> list[Any]:
+    return [entry for entry in value if isinstance(entry, str)] if isinstance(value, list) else []
+
+
+def _title(game_id: Any) -> str:
+    try:
+        return Work.objects.filter(pk=UUID(str(game_id))).values_list("title", flat=True)[0]
+    except ValueError, IndexError:
+        return ""
+
+
+def ask(user: User, library: Library, messages: list[MessageIn]) -> Iterator[Event]:
+    """The events of one answer. What stands in the way of asking at all – no assistant,
+    no question, none left today – is raised here, before the first event."""
     source: AssistantSource | None = assistant_source()
     if source is None:
         raise HttpError(404, _("The assistant is switched off."))
@@ -203,7 +268,16 @@ def ask(user: User, library: Library, messages: list[MessageIn]) -> Answer:
     if remaining(user) <= 0:
         raise HttpError(429, _("You have used up today's questions. Tomorrow there are new ones."))
     _count(user, questions=1)  # before the call: a question that fails has cost something too
+    return _events(source, user, library, turns, translation.get_language())
 
+
+def _events(
+    source: AssistantSource,
+    user: User,
+    library: Library,
+    turns: list[ChatTurn],
+    language: str | None,
+) -> Iterator[Event]:
     ctx = Context(user=user, libraries=[library])
 
     def run_tool(name: str, arguments: dict[str, Any]) -> ToolOutcome:
@@ -218,18 +292,29 @@ def ask(user: User, library: Library, messages: list[MessageIn]) -> Answer:
         ToolSpec(tool.name, tool.description, tool.input.model_json_schema())
         for tool in (TOOLS[name] for name in OFFERED)
     ]
-    try:
-        answer = source.answer(SYSTEM, turns, tools, run_tool, ANSWER_SCHEMA)
-    except ProviderError as exc:
-        raise HttpError(502, str(exc)) from exc
-    _count(user, tokens_in=answer.input_tokens, tokens_out=answer.output_tokens)
-    try:
-        said = json.loads(answer.text)
-        text = str(said["text"]).strip()
-    except (ValueError, KeyError, TypeError) as exc:
-        raise HttpError(502, _("The assistant's answer could not be read.")) from exc
-    return Answer(
-        text=text,
-        games=_cards(library, user, _named(said.get("games"))),
-        remaining=remaining(user),
-    )
+    # The events are written after the request's own code has returned: keep its language.
+    with translation.override(language):
+        exchange = source.answer(SYSTEM, turns, tools, run_tool, ANSWER_SCHEMA)
+        answer: ChatAnswer | None = None
+        while answer is None:
+            try:
+                step = next(exchange)
+            except StopIteration as done:
+                answer = done.value
+            except ProviderError as exc:
+                yield Failed(str(exc), remaining(user))
+                return
+            else:
+                yield Step(_step(step))
+        _count(user, tokens_in=answer.input_tokens, tokens_out=answer.output_tokens)
+        try:
+            said = json.loads(answer.text)
+            text = str(said["text"]).strip()
+        except ValueError, KeyError, TypeError:
+            yield Failed(_("The assistant's answer could not be read."), remaining(user))
+            return
+        yield Answer(
+            text=text,
+            games=_cards(library, user, _named(said.get("games"))),
+            remaining=remaining(user),
+        )

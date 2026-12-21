@@ -1,7 +1,7 @@
 import { computed, ref } from 'vue'
 import { api } from '@/api/client'
 import { ApiError, unwrap } from '@/api/errors'
-import type { AssistantGame } from '@/api/types'
+import type { AssistantEvent, AssistantGame } from '@/api/types'
 import { useProviders } from '@/features/library/composables/useReference'
 
 /** Whether an admin has set up a model for the assistant (the MCP way in is not one). */
@@ -24,12 +24,29 @@ interface ChatMessage {
 // moving between pages, not a reload. Nothing of it is stored on the server.
 const messages = ref<ChatMessage[]>([])
 const pending = ref(false)
+/** What the assistant is looking up right now, in the server's words ('' before the first). */
+const step = ref('')
 /** Why the last question got no answer: the server's words, '' if it gave none. */
 const failure = ref<string | null>(null)
 const remaining = ref<number | null>(null)
 const libraryOf = ref('')
 /** Sent along with each question; older turns fall away. */
 const KEPT = 12
+
+/** The answer as it comes: a JSON object per line. */
+async function* events(stream: ReadableStream<Uint8Array>): AsyncGenerator<AssistantEvent> {
+  const reader = stream.getReader()
+  const decoder = new TextDecoder()
+  let rest = ''
+  for (;;) {
+    const { done, value } = await reader.read()
+    rest += decoder.decode(value, { stream: !done })
+    const lines = rest.split('\n')
+    rest = done ? '' : (lines.pop() ?? '')
+    for (const line of lines) if (line.trim()) yield JSON.parse(line) as AssistantEvent
+    if (done) return
+  }
+}
 
 export function useAssistantChat() {
   function reset() {
@@ -46,8 +63,11 @@ export function useAssistantChat() {
     failure.value = null
     messages.value = [...messages.value, { role: 'user', text, games: [] }]
     pending.value = true
+    step.value = ''
     try {
-      const answer = await unwrap(
+      // What can't be asked at all is refused with a status; an answer that has begun
+      // tells line by line what is looked up, and ends in the answer or in why there is none.
+      const stream = (await unwrap(
         api.POST('/api/assistant/ask', {
           body: {
             library_id: libraryId,
@@ -57,13 +77,24 @@ export function useAssistantChat() {
               games: m.games.map((g) => ({ id: g.id, title: g.title })),
             })),
           },
+          parseAs: 'stream',
         }),
-      )
-      messages.value = [
-        ...messages.value,
-        { role: 'assistant', text: answer.text, games: answer.games },
-      ]
-      remaining.value = answer.remaining
+      )) as ReadableStream<Uint8Array> | null
+      let answered = false
+      for await (const event of stream ? events(stream) : []) {
+        if (event.remaining != null) remaining.value = event.remaining
+        if (event.type === 'step') step.value = event.text
+        else if (event.type === 'error') failure.value = event.text
+        else {
+          messages.value = [
+            ...messages.value,
+            { role: 'assistant', text: event.text, games: event.games ?? [] },
+          ]
+          answered = true
+        }
+      }
+      // The connection ended before the last line.
+      if (!answered) failure.value ??= ''
     } catch (e) {
       failure.value = e instanceof ApiError ? e.message : ''
     } finally {
@@ -79,5 +110,5 @@ export function useAssistantChat() {
     return ask(libraryId, last.text)
   }
 
-  return { messages, pending, failure, remaining, ask, retry, reset }
+  return { messages, pending, step, failure, remaining, ask, retry, reset }
 }

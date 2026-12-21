@@ -53,8 +53,11 @@ What leaves the server: the question, the conversation so far, and what the tool
 for it (titles, platforms, genres, play times, scores, the asking person's play status and rating).
 Never prices, people, places, loans or notes. shelvd stores no conversation – it lives in
 the browser tab – only a count of questions and tokens per person and day. An answer can
-take from a few seconds to a couple of minutes; the request simply waits (no streaming
-yet), which is why the app container runs gunicorn with threads (`GUNICORN_THREADS`).
+take from a few seconds to a couple of minutes. Meanwhile the request stays open and says
+line by line what the assistant is looking up (one JSON object per line, `AskEvent`: any
+number of `step`s, then the `answer` or an `error`); the answer's text itself comes in one
+piece. That is why the app container runs gunicorn with threads (`GUNICORN_THREADS`) and
+nginx passes that path on unbuffered.
 
 ## For developers
 

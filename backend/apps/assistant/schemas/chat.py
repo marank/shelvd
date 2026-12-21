@@ -34,10 +34,16 @@ class GameCard(Schema):
     reason: str  # why the assistant names it
 
 
-class AskOut(Schema):
+class AskEvent(Schema):
+    """One line of an answer in the making (`application/x-ndjson`, a JSON object each):
+    any number of `step`s – what the assistant is looking up –, then one `answer` or one
+    `error`."""
+
+    type: Literal["step", "answer", "error"]
+    # step: what is being looked up; answer: the answer; error: why there is none.
     text: str
-    games: list[GameCard]
-    remaining: int  # questions left today
+    games: list[GameCard] = []  # answer only
+    remaining: int | None = None  # questions left today (answer, error)
 
 
 class AssistantStatusOut(Schema):

@@ -18,7 +18,7 @@ const { t, n } = useI18n()
 const ui = useUiStore()
 const route = useRoute()
 const { id: libraryId, library } = useCurrentLibrary()
-const { messages, pending, failure, remaining, ask, retry, reset } = useAssistantChat()
+const { messages, pending, step, failure, remaining, ask, retry, reset } = useAssistantChat()
 const providers = useProviders()
 const provider = computed(
   () =>
@@ -48,7 +48,7 @@ function onEnter(event: KeyboardEvent) {
 }
 
 // Keep the newest words in view, and the cursor in the field while the panel is open.
-watch([() => messages.value.length, pending, failure], async () => {
+watch([() => messages.value.length, pending, step, failure], async () => {
   await nextTick()
   if (list.value) list.value.scrollTop = list.value.scrollHeight
 })
@@ -173,7 +173,7 @@ const label = 'font-mono text-[11px] uppercase tracking-wider text-muted-foregro
         role="status"
         data-testid="assistant-pending"
       >
-        <Spinner class="size-4" /> {{ t('assistant.panel.thinking') }}
+        <Spinner class="size-4 shrink-0" /> {{ step || t('assistant.panel.thinking') }}
       </p>
       <div
         v-if="failure !== null"

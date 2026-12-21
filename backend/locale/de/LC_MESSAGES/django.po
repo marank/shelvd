@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-21 23:40+0100\n"
+"POT-Creation-Date: 2026-12-21 23:59+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -70,19 +70,55 @@ msgstr "Zugriffstoken"
 msgid "assistant usage"
 msgstr "Assistenten-Nutzung"
 
-#: apps/assistant/services/chat.py:138
+#: apps/assistant/services/chat.py:163
 msgid "Ask a question."
 msgstr "Stell eine Frage."
 
-#: apps/assistant/services/chat.py:201
+#: apps/assistant/services/chat.py:233
+#, python-format
+msgid "“%(query)s”"
+msgstr "„%(query)s“"
+
+#: apps/assistant/services/chat.py:235
+#, python-format
+msgid "up to %(hours)g h"
+msgstr "bis %(hours)g h"
+
+#: apps/assistant/services/chat.py:237
+msgid "Looking through your games …"
+msgstr "Durchsucht deine Spiele …"
+
+#: apps/assistant/services/chat.py:238
+#, python-format
+msgid "Looking through your games: %(what)s …"
+msgstr "Durchsucht deine Spiele: %(what)s …"
+
+#: apps/assistant/services/chat.py:243
+#, python-format
+msgid "Reading up on %(title)s …"
+msgstr "Liest zu %(title)s nach …"
+
+#: apps/assistant/services/chat.py:244
+msgid "Reading up on a game …"
+msgstr "Liest zu einem Spiel nach …"
+
+#: apps/assistant/services/chat.py:246
+msgid "Checking what the library holds …"
+msgstr "Sieht nach, was die Bibliothek enthält …"
+
+#: apps/assistant/services/chat.py:247
+msgid "Looking something up …"
+msgstr "Schlägt etwas nach …"
+
+#: apps/assistant/services/chat.py:266
 msgid "The assistant is switched off."
 msgstr "Der Assistent ist ausgeschaltet."
 
-#: apps/assistant/services/chat.py:204
+#: apps/assistant/services/chat.py:269
 msgid "You have used up today's questions. Tomorrow there are new ones."
 msgstr "Deine Fragen für heute sind aufgebraucht. Morgen gibt es neue."
 
-#: apps/assistant/services/chat.py:230
+#: apps/assistant/services/chat.py:314
 msgid "The assistant's answer could not be read."
 msgstr "Die Antwort des Assistenten war nicht lesbar."
 
@@ -685,11 +721,11 @@ msgstr "Claude hat die Antwort darauf abgelehnt."
 msgid "The answer got too long. Ask for less at once."
 msgstr "Die Antwort wurde zu lang. Frag nach weniger auf einmal."
 
-#: apps/providers/sources/claude.py:130
+#: apps/providers/sources/claude.py:132
 msgid "That took too many steps. Ask something more specific."
 msgstr "Das brauchte zu viele Schritte. Frag etwas Genaueres."
 
-#: apps/providers/sources/claude.py:138
+#: apps/providers/sources/claude.py:140
 #, python-format
 msgid "%(model)s answers."
 msgstr "%(model)s antwortet."
