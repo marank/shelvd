@@ -16,3 +16,9 @@ class AssistantConfig(AppConfig):
         from .services.mcp import SelfTest
 
         register_testable("mcp", SelfTest)
+
+        from apps.providers.services import scheduler
+
+        from .services.oauth import clear_expired
+
+        scheduler.register(clear_expired)

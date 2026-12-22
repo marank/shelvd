@@ -33,7 +33,7 @@
       "opencritic": "Critic scores (top critic average, percent recommended). Via RapidAPI, with a free tier.",
       "thegamesdb": "Front covers, also regional ones. Free API key with a monthly allowance.",
       "screenscraper": "Very good regional covers, especially for handhelds and retro. A user account is enough to start; developer credentials (requested from ScreenScraper) are optional.",
-      "mcp": "Lets outside AI assistants (such as Claude) read people's collections: everyone makes their own access tokens. Read-only – without prices, people, places or notes.",
+      "mcp": "Lets outside AI assistants (such as Claude) read people's collections and propose changes – without prices, people, places or notes. Everyone makes their own access tokens or signs the app in to shelvd (OAuth). Only apps of the hosts listed may sign in; empty = tokens only.",
       "claude": "The assistant in the app: answers questions about your own collection (“What should I play next?”). The question and what it looks up for it – games, platforms, play times, scores, the asking person's play status – go to Anthropic; prices, people, places and notes never do. The API key is billed by use, hence a daily limit per person."
     },
     "attribution": {
@@ -59,7 +59,8 @@
       "periodic_hours": "Every",
       "batch": "Games per run",
       "model": "Model",
-      "daily_limit": "Questions per person and day"
+      "daily_limit": "Questions per person and day",
+      "oauth_clients": "Apps that sign in (hosts)"
     },
     "edit": {
       "title": "Set up {name}",

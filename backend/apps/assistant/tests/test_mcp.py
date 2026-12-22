@@ -128,6 +128,7 @@ def test_older_clients_shake_hands(mcp: Mcp) -> None:
         "list_upcoming",
         "play_history",
         "my_lists",
+        "check_titles",
         "propose_changes",
     ]
     for tool in listed["tools"]:

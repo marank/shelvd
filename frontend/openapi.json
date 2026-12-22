@@ -12705,6 +12705,192 @@
           }
         ]
       }
+    },
+    "/api/assistant/connect": {
+      "get": {
+        "operationId": "apps_assistant_api_connections_asked",
+        "summary": "Asked",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConnectOut"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        },
+        "description": "What the client in this page's address asks for. The query is the client's OAuth\nrequest, passed on as it came.",
+        "tags": [
+          "assistant"
+        ],
+        "security": [
+          {
+            "SessionAuth": []
+          }
+        ]
+      },
+      "post": {
+        "operationId": "apps_assistant_api_connections_answer",
+        "summary": "Answer",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RedirectOut"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        },
+        "description": "The person's yes or no; the answer is where their browser goes next.",
+        "tags": [
+          "assistant"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConnectIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "security": [
+          {
+            "SessionAuth": []
+          }
+        ]
+      }
+    },
+    "/api/assistant/connections": {
+      "get": {
+        "operationId": "apps_assistant_api_connections_list_connections",
+        "summary": "List Connections",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ConnectionOut"
+                  },
+                  "title": "Response",
+                  "type": "array"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "assistant"
+        ],
+        "security": [
+          {
+            "SessionAuth": []
+          }
+        ]
+      }
+    },
+    "/api/assistant/connections/{connection_id}": {
+      "delete": {
+        "operationId": "apps_assistant_api_connections_delete_connection",
+        "summary": "Delete Connection",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "connection_id",
+            "schema": {
+              "format": "uuid",
+              "title": "Connection Id",
+              "type": "string"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "assistant"
+        ],
+        "security": [
+          {
+            "SessionAuth": []
+          }
+        ]
+      }
     }
   },
   "components": {
@@ -19548,6 +19734,10 @@
             "title": "Enabled",
             "type": "boolean"
           },
+          "sign_in": {
+            "title": "Sign In",
+            "type": "boolean"
+          },
           "tokens": {
             "items": {
               "$ref": "#/components/schemas/TokenOut"
@@ -19558,6 +19748,7 @@
         },
         "required": [
           "enabled",
+          "sign_in",
           "tokens"
         ],
         "title": "TokensOut",
@@ -20176,6 +20367,158 @@
           "version"
         ],
         "title": "ApplyIn",
+        "type": "object"
+      },
+      "ClientOut": {
+        "description": "Who asks to be let in – as the client's own document says, so the host counts.",
+        "properties": {
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "host": {
+            "title": "Host",
+            "type": "string"
+          },
+          "redirect_host": {
+            "title": "Redirect Host",
+            "type": "string"
+          },
+          "local": {
+            "title": "Local",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "name",
+          "host",
+          "redirect_host",
+          "local"
+        ],
+        "title": "ClientOut",
+        "type": "object"
+      },
+      "ConnectOut": {
+        "description": "The page that asks the person: a client to decide about, or – when the request\ncan't be granted, which the client has to hear – only where to send the browser.",
+        "properties": {
+          "client": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ClientOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "library_ids": {
+            "default": [],
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "title": "Library Ids",
+            "type": "array"
+          },
+          "redirect": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Redirect"
+          }
+        },
+        "title": "ConnectOut",
+        "type": "object"
+      },
+      "RedirectOut": {
+        "properties": {
+          "redirect": {
+            "title": "Redirect",
+            "type": "string"
+          }
+        },
+        "required": [
+          "redirect"
+        ],
+        "title": "RedirectOut",
+        "type": "object"
+      },
+      "ConnectIn": {
+        "properties": {
+          "allow": {
+            "title": "Allow",
+            "type": "boolean"
+          },
+          "library_ids": {
+            "default": [],
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "title": "Library Ids",
+            "type": "array"
+          }
+        },
+        "required": [
+          "allow"
+        ],
+        "title": "ConnectIn",
+        "type": "object"
+      },
+      "ConnectionOut": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "host": {
+            "title": "Host",
+            "type": "string"
+          },
+          "libraries": {
+            "items": {
+              "$ref": "#/components/schemas/LibraryRef"
+            },
+            "title": "Libraries",
+            "type": "array"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "last_used_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Used At"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "host",
+          "libraries",
+          "created_at",
+          "last_used_at"
+        ],
+        "title": "ConnectionOut",
         "type": "object"
       }
     },

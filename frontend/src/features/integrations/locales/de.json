@@ -33,7 +33,7 @@
       "opencritic": "Wertungen der Fachpresse (Top-Critic-Schnitt, Empfehlungsquote). Über RapidAPI, mit kostenlosem Einstieg.",
       "thegamesdb": "Cover (Vorderseite), auch regionale. Kostenloser API-Schlüssel mit Monatskontingent.",
       "screenscraper": "Sehr gute regionale Cover, besonders für Handhelds und Retro. Ein Benutzerkonto reicht für den Anfang; Entwickler-Zugangsdaten (bei ScreenScraper anzufragen) sind optional.",
-      "mcp": "Lässt KI-Assistenten von außen (z. B. Claude) die eigene Sammlung lesen: jede Person legt dafür eigene Zugriffstoken an. Nur lesend – ohne Preise, Personen, Orte und Notizen.",
+      "mcp": "Lässt KI-Assistenten von außen (z. B. Claude) die eigene Sammlung lesen und Änderungen vorschlagen – ohne Preise, Personen, Orte und Notizen. Jede Person legt dafür eigene Zugriffstoken an oder meldet die App bei shelvd an (OAuth). Anmelden dürfen sich nur Apps der eingetragenen Hosts; leer = nur Token.",
       "claude": "Der Assistent in der App: beantwortet Fragen zur eigenen Sammlung („Was soll ich als Nächstes spielen?“). Die Frage und was er dafür nachschlägt – Spiele, Plattformen, Spielzeiten, Wertungen, Spielstatus der fragenden Person – gehen an Anthropic; Preise, Personen, Orte und Notizen nie. Der API-Schlüssel wird nach Verbrauch abgerechnet, deshalb gilt ein Tageslimit pro Person."
     },
     "attribution": {
@@ -59,7 +59,8 @@
       "periodic_hours": "Alle",
       "batch": "Spiele pro Durchlauf",
       "model": "Modell",
-      "daily_limit": "Fragen pro Person und Tag"
+      "daily_limit": "Fragen pro Person und Tag",
+      "oauth_clients": "Apps mit Anmeldung (Hosts)"
     },
     "edit": {
       "title": "{name} einrichten",

@@ -114,6 +114,17 @@ class SearchGamesInput(GameFilters, InLibrary):
     )
 
 
+class CheckTitlesInput(InLibrary):
+    titles: list[Annotated[str, Field(max_length=200)]] = Field(
+        min_length=1,
+        max_length=300,
+        description="The titles to look for, one per game, as the person gave them.",
+    )
+    platforms: list[str] | None = Field(
+        None, description='Only games owned on any of these platforms: name or short name ("PS5").'
+    )
+
+
 class GetGameInput(InLibrary):
     game_id: UUID = Field(description="The id of a game from search_games.")
 

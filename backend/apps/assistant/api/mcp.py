@@ -1,6 +1,7 @@
 """The MCP endpoint (`POST /api/mcp`): what outside AI clients talk to.
 
-No session, no cookies: a personal access token in the `Authorization` header, so there
+No session, no cookies: a personal access token in the `Authorization` header, or the
+token of a client the person let in by signing in (OAuth, `services/oauth.py`), so there
 is nothing for CSRF to protect – but a browser page that isn't ours is turned away by its
 Origin. Closed (404) until an admin switches the integration on.
 """
@@ -11,10 +12,12 @@ import json
 
 from django.conf import settings
 from django.http import HttpRequest, HttpResponse, JsonResponse
+from django.urls import reverse
 from django.utils.translation import gettext as _
 from ninja import Router
 
-from ..services import mcp, tokens
+from ..models import AccessToken, Connection
+from ..services import mcp, oauth, tokens
 from ..services.tools import Context
 
 router = Router(tags=["assistant"], auth=None)
@@ -22,21 +25,37 @@ router = Router(tags=["assistant"], auth=None)
 MAX_BODY = 64 * 1024
 
 
-def _unauthorized() -> HttpResponse:
+def _unauthorized(request: HttpRequest) -> HttpResponse:
+    """No way in – and, where clients may sign in, where one learns how (RFC 9728)."""
     response = JsonResponse({"detail": _("A valid access token is needed.")}, status=401)
-    response["WWW-Authenticate"] = 'Bearer realm="shelvd"'
+    challenge = 'Bearer realm="shelvd"'
+    if oauth.enabled():
+        document = request.build_absolute_uri(
+            reverse("oauth2_provider:oauth-resource-metadata-path")
+        )
+        challenge += f', resource_metadata="{document}", scope="{oauth.SCOPE}"'
+    response["WWW-Authenticate"] = challenge
     return response
 
 
-def _context(request: HttpRequest) -> Context | None:
+def _access(request: HttpRequest) -> AccessToken | Connection | None:
+    """Whose request this is: a personal token's, or a client's that signed in."""
     scheme, _sep, secret = request.headers.get("Authorization", "").partition(" ")
-    token = tokens.authenticate(secret.strip()) if scheme.lower() == "bearer" else None
-    if token is None:
+    if scheme.lower() != "bearer":
+        return None
+    if secret.strip().startswith(tokens.PREFIX):
+        return tokens.authenticate(secret.strip())
+    return oauth.authenticate(request) if oauth.enabled() else None
+
+
+def _context(request: HttpRequest) -> Context | None:
+    access = _access(request)
+    if access is None:
         return None
     return Context(
-        user=token.user,
-        libraries=list(tokens.readable_libraries(token)),
-        narrowed=token.libraries.exists(),
+        user=access.user,
+        libraries=list(tokens.readable_libraries(access)),
+        narrowed=access.libraries.exists(),
         base_url=request.build_absolute_uri("/").rstrip("/"),
     )
 
@@ -56,7 +75,7 @@ def endpoint(request: HttpRequest) -> HttpResponse:
         return JsonResponse({"detail": _("This origin is not allowed.")}, status=403)
     ctx = _context(request)
     if ctx is None:
-        return _unauthorized()
+        return _unauthorized(request)
     if request.method != "POST":
         # No stream to listen on and no session to end.
         response = HttpResponse(status=405)

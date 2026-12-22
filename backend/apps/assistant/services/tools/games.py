@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import random
+import re
+import unicodedata
 from collections import Counter
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass
@@ -21,7 +23,13 @@ from apps.collection.selectors.grouping import played
 from apps.collection.selectors.items import base_queryset, list_items, mark_played
 from apps.play.selectors.states import states_of
 
-from ...schemas import GameFilters, GetGameInput, SearchGamesInput, SimilarGamesInput
+from ...schemas import (
+    CheckTitlesInput,
+    GameFilters,
+    GetGameInput,
+    SearchGamesInput,
+    SimilarGamesInput,
+)
 from .base import Context, ToolError, find_library, labels, matches, number
 
 
@@ -37,6 +45,7 @@ class Game:
     platforms: dict[str, str] = dataclass_field(default_factory=dict)  # name → status there
     short_names: set[str] = dataclass_field(default_factory=set)
     owned_on: set[str] = dataclass_field(default_factory=set)
+    titles: set[str] = dataclass_field(default_factory=set)  # the game's and its copies'
     added: Any = None
     players_offline: int | None = None  # the most any of its copies allows
     players_online: int | None = None
@@ -49,6 +58,7 @@ class Game:
             self.owned_on.add(platform.name)
         self.added = max(self.added or item.created_at, item.created_at)
         shown = item.shown
+        self.titles |= {item.release.work.title, shown.title}
         self.players_offline = _most(self.players_offline, shown.players_offline)
         self.players_online = _most(self.players_online, shown.players_online)
 
@@ -189,6 +199,66 @@ def search_games(ctx: Context, q: SearchGamesInput) -> dict[str, Any]:
         "library": library.name,
         "total": len(found),
         "games": [game.out() for game in _sorted(found, q.sort)[q.offset : q.offset + q.limit]],
+    }
+
+
+_ARTICLE = re.compile(r"^(?:the|a|an|der|die|das) ")
+MAX_SIMILAR = 5
+
+
+def _words(title: str) -> str:
+    """A title as it is compared: no case, accents, punctuation or leading article."""
+    plain = unicodedata.normalize("NFKD", title.replace("&", " and ")).casefold()
+    plain = "".join(char for char in plain if not unicodedata.combining(char))
+    spaced = " ".join(re.sub(r"[^\w\s]", "", re.sub(r"[-–—:/_+]", " ", plain)).split())
+    return _ARTICLE.sub("", spaced)
+
+
+def _within(short: str, long: str) -> bool:
+    """`short` as whole words inside `long`: "Grime" in "Grime Definitive Edition"."""
+    return len(short) >= 3 and short != long and f" {short} " in f" {long} "
+
+
+def _hit(game: Game) -> dict[str, Any]:
+    return {
+        "id": str(game.item.release.work_id),
+        "title": game.item.release.work.title,
+        "platforms": sorted(game.owned_on),
+        "play_status": played(game.item).anywhere,
+    }
+
+
+def check_titles(ctx: Context, q: CheckTitlesInput) -> dict[str, Any]:
+    """A list of titles against the library, in one go: which the person owns."""
+    library = find_library(ctx, q.library)
+    named: dict[str, list[Game]] = {}
+    for game in games_of(library, ctx.user):
+        if game.owned and matches(q.platforms, [*game.owned_on, *game.short_names]):
+            for key in {_words(title) for title in game.titles}:
+                named.setdefault(key, []).append(game)
+    rows = []
+    for asked in q.titles:
+        key = _words(asked)
+        exact = named.get(key, []) if key else []
+        row: dict[str, Any] = {"asked": asked, "in_collection": bool(exact)}
+        if exact:
+            row["games"] = [_hit(game) for game in exact]
+        elif key:
+            # Not the same title, but one holds the other: a subtitle, an edition.
+            close = {
+                game.item.release.work_id: game
+                for other, games in named.items()
+                if _within(key, other) or _within(other, key)
+                for game in games
+            }
+            if close:
+                row["similar"] = [_hit(game) for game in list(close.values())[:MAX_SIMILAR]]
+        rows.append(row)
+    return {
+        "library": library.name,
+        "asked": len(rows),
+        "in_collection": sum(row["in_collection"] for row in rows),
+        "titles": rows,
     }
 
 

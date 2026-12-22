@@ -2,7 +2,7 @@
 // Your access for AI clients: the address of the MCP endpoint and the tokens that let a
 // client read your collection as you. A token's secret is shown once, right after it was
 // made; later only its last characters tell them apart.
-import { Copy, KeyRound, Plus, Trash2 } from '@lucide/vue'
+import { Copy, KeyRound, Plug, Plus, Trash2 } from '@lucide/vue'
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { toast } from 'vue-sonner'
@@ -11,14 +11,19 @@ import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty'
 import { Spinner } from '@/components/ui/spinner'
-import type { AccessToken } from '@/api/types'
+import type { AccessToken, Connection } from '@/api/types'
 import { errorMessage } from '@/features/manage/composables/format'
 import { fresh, useAccessTokens } from '../composables/useAccessTokens'
+import { useConnections } from '../composables/useConnections'
 
 const { t, d } = useI18n()
 const { tokens, remove } = useAccessTokens()
 const rows = computed(() => tokens.data.value?.tokens ?? [])
 const enabled = computed(() => tokens.data.value?.enabled ?? false)
+/** Clients may sign in (OAuth): the address is all they need. */
+const signIn = computed(() => tokens.data.value?.sign_in ?? false)
+const { connections, disconnect } = useConnections()
+const connected = computed(() => connections.data.value ?? [])
 const address = `${window.location.origin}/api/mcp`
 /** Ready to paste into a terminal, for the token made just now. */
 const command = computed(() =>
@@ -54,6 +59,25 @@ async function confirmRemove() {
     removing.value = null
   } catch (e) {
     removeError.value = errorMessage(e, t('errors.generic'))
+  }
+}
+const leaving = ref<Connection | null>(null)
+const leaveError = ref('')
+const leaveOpen = computed({
+  get: () => !!leaving.value,
+  set: (open) => {
+    if (!open) leaving.value = null
+  },
+})
+async function confirmLeave() {
+  const connection = leaving.value
+  if (!connection) return
+  try {
+    await disconnect.mutateAsync(connection.id)
+    toast.success(t('assistant.connections.removed', { name: connection.name }))
+    leaving.value = null
+  } catch (e) {
+    leaveError.value = errorMessage(e, t('errors.generic'))
   }
 }
 const label = 'font-mono text-[11px] uppercase tracking-wider text-muted-foreground'
@@ -128,7 +152,61 @@ const label = 'font-mono text-[11px] uppercase tracking-wider text-muted-foregro
               <Copy class="size-4" /> {{ t('assistant.copy') }}
             </Button>
           </div>
-          <p class="text-sm text-muted-foreground">{{ t('assistant.addressText') }}</p>
+          <p class="text-sm text-muted-foreground">
+            {{ signIn ? t('assistant.addressSignIn') : t('assistant.addressText') }}
+          </p>
+        </section>
+
+        <section v-if="signIn || connected.length" class="grid gap-2">
+          <h2 :class="label">{{ t('assistant.connections.title') }}</h2>
+          <p
+            v-if="!connected.length"
+            class="text-sm text-muted-foreground"
+            data-testid="connections-empty"
+          >
+            {{ t('assistant.connections.empty') }}
+          </p>
+          <ul v-else class="divide-y overflow-hidden rounded-lg border bg-card">
+            <li
+              v-for="connection in connected"
+              :key="connection.id"
+              class="flex flex-wrap items-center gap-x-3 gap-y-1 px-4 py-3"
+              data-testid="connection"
+            >
+              <Plug class="size-4 shrink-0 text-muted-foreground" />
+              <div class="min-w-0 flex-1">
+                <p class="truncate text-sm font-medium">
+                  {{ connection.name }}
+                  <span class="font-mono text-xs font-normal text-muted-foreground">
+                    {{ connection.host }}
+                  </span>
+                </p>
+                <p class="text-xs text-muted-foreground">
+                  {{
+                    connection.libraries.length
+                      ? connection.libraries.map((library) => library.name).join(', ')
+                      : t('assistant.allLibraries')
+                  }}
+                  ·
+                  {{
+                    connection.last_used_at
+                      ? t('assistant.lastUsed', { time: when(connection.last_used_at) })
+                      : t('assistant.neverUsed')
+                  }}
+                </p>
+              </div>
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                :aria-label="t('assistant.connections.remove', { name: connection.name })"
+                data-testid="connection-remove"
+                @click="((leaving = connection), (leaveError = ''))"
+              >
+                <Trash2 class="size-4" />
+              </Button>
+            </li>
+          </ul>
         </section>
 
         <section class="grid gap-2">
@@ -194,5 +272,14 @@ const label = 'font-mono text-[11px] uppercase tracking-wider text-muted-foregro
     :busy="remove.isPending.value"
     :error="removeError"
     @confirm="confirmRemove"
+  />
+  <ConfirmDialog
+    v-model:open="leaveOpen"
+    :title="t('assistant.connections.removeTitle', { name: leaving?.name ?? '' })"
+    :description="t('assistant.connections.removeText')"
+    :confirm-label="t('assistant.connections.disconnect')"
+    :busy="disconnect.isPending.value"
+    :error="leaveError"
+    @confirm="confirmLeave"
   />
 </template>

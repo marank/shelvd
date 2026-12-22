@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-22 01:51+0100\n"
+"POT-Creation-Date: 2026-12-22 02:00+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -41,16 +41,16 @@ msgstr "Nur Admins können den Katalog ändern."
 msgid "This username is not available."
 msgstr "Dieser Benutzername ist nicht verfügbar."
 
-#: apps/assistant/api/mcp.py:26
+#: apps/assistant/api/mcp.py:30
 msgid "A valid access token is needed."
 msgstr "Ein gültiges Zugriffstoken ist nötig."
 
-#: apps/assistant/api/mcp.py:53 apps/play/services/ratings.py:19
-#: apps/play/services/states.py:23
+#: apps/assistant/api/mcp.py:72 apps/assistant/services/oauth.py:126
+#: apps/play/services/ratings.py:19 apps/play/services/states.py:23
 msgid "Not found."
 msgstr "Nicht gefunden."
 
-#: apps/assistant/api/mcp.py:56
+#: apps/assistant/api/mcp.py:75
 msgid "This origin is not allowed."
 msgstr "Diese Herkunft ist nicht erlaubt."
 
@@ -62,6 +62,14 @@ msgstr "Assistent"
 #: apps/assistant/models/change_set.py:39
 msgid "proposed changes"
 msgstr "vorgeschlagene Änderungen"
+
+#: apps/assistant/models/connection.py:30
+msgid "connection"
+msgstr "Verbindung"
+
+#: apps/assistant/models/connection.py:31
+msgid "connections"
+msgstr "Verbindungen"
 
 #: apps/assistant/models/token.py:26
 msgid "access token"
@@ -184,6 +192,15 @@ msgid_plural "The endpoint offers %(count)d tools."
 msgstr[0] "Der Endpunkt bietet %(count)d Werkzeug."
 msgstr[1] "Der Endpunkt bietet %(count)d Werkzeuge."
 
+#: apps/assistant/services/oauth.py:86
+#, python-format
+msgid "This app can't be connected: %(reason)s"
+msgstr "Diese App kann nicht verbunden werden: %(reason)s"
+
+#: apps/assistant/services/oauth.py:133
+msgid "This app isn't allowed to connect."
+msgstr "Diese App darf sich nicht verbinden."
+
 #: apps/assistant/services/tokens.py:40
 msgid "Give the token a name."
 msgstr "Gib dem Token einen Namen."
@@ -192,7 +209,7 @@ msgstr "Gib dem Token einen Namen."
 msgid "Too many access tokens: remove one first."
 msgstr "Zu viele Zugriffstoken: Lösch zuerst eines."
 
-#: apps/assistant/services/tokens.py:45 apps/collection/services/access.py:38
+#: apps/assistant/services/tokens.py:79 apps/collection/services/access.py:38
 msgid "Library not found."
 msgstr "Bibliothek nicht gefunden."
 
@@ -671,7 +688,7 @@ msgid "Only admins can change integrations."
 msgstr "Nur Admins können Integrationen ändern."
 
 #: apps/providers/api/integrations.py:91
-#: apps/providers/services/integrations.py:194
+#: apps/providers/services/integrations.py:196
 msgid "Unknown integration."
 msgstr "Unbekannte Integration."
 
@@ -738,13 +755,13 @@ msgstr "Unbekanntes Bild."
 msgid "The source doesn't know this entry."
 msgstr "Die Quelle kennt diesen Eintrag nicht."
 
-#: apps/providers/services/integrations.py:239
+#: apps/providers/services/integrations.py:241
 #, python-format
 msgid "Unknown setting: %(name)s"
 msgstr "Unbekannte Einstellung: %(name)s"
 
-#: apps/providers/services/integrations.py:268
 #: apps/providers/services/integrations.py:270
+#: apps/providers/services/integrations.py:272
 #, python-format
 msgid "%(name)s must be a number."
 msgstr "%(name)s muss eine Zahl sein."
@@ -904,6 +921,6 @@ msgstr "Vormerkungen"
 msgid "You already track this release."
 msgstr "Diese Veröffentlichung hast du bereits vorgemerkt."
 
-#: config/api.py:51
+#: config/api.py:52
 msgid "This input can't be processed."
 msgstr "Diese Eingabe kann nicht verarbeitet werden."

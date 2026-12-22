@@ -30,7 +30,9 @@ WITH_FALLBACK = (
 )
 FALLBACK_BETA = "server-side-fallback-2026-07-01"
 MAX_TOKENS = 16000
-MAX_ROUNDS = 8  # requests per question: the model looks things up a few times, not forever
+# Requests per question: the model looks things up a number of times, not forever. A round
+# may hold several tool calls; what really ends a long question is DEADLINE.
+MAX_ROUNDS = 16
 REQUEST_TIMEOUT = 90.0  # seconds, one request
 DEADLINE = 150.0  # seconds, the whole question (the web server waits 180)
 

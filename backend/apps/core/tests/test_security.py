@@ -51,7 +51,10 @@ def test_settings_leave_redirect_and_hsts_to_the_proxy(production: Any) -> None:
     assert production.CSRF_COOKIE_SECURE is True
     assert not getattr(production, "SECURE_SSL_REDIRECT", False)
     assert not getattr(production, "SECURE_HSTS_SECONDS", 0)
-    assert set(production.SILENCED_SYSTEM_CHECKS) == {"security.W004", "security.W008"}
+    # Of Django's own security checks only these two; what else is silenced belongs to a
+    # library (OAuth's redirects to the person's own computer, see the settings).
+    silenced = {name for name in production.SILENCED_SYSTEM_CHECKS if name.startswith("security.")}
+    assert silenced == {"security.W004", "security.W008"}
 
 
 @pytest.mark.django_db

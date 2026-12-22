@@ -270,6 +270,7 @@ def _step(step: ChatStep) -> str:
         "list_upcoming": _("Checking what is coming up …"),
         "play_history": _("Checking what you have played …"),
         "my_lists": _("Looking at your lists …"),
+        "check_titles": _("Comparing the titles with your collection …"),
         "propose_changes": _("Preparing the changes …"),
     }
     return plain.get(step.name, _("Looking something up …"))

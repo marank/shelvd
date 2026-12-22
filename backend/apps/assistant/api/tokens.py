@@ -11,6 +11,7 @@ from apps.core.api.errors import ErrorOut
 
 from ..models import AccessToken
 from ..schemas import TokenCreatedOut, TokenIn, TokensOut
+from ..services import oauth
 from ..services import tokens as service
 
 router = Router(tags=["assistant"])
@@ -20,7 +21,11 @@ ERRORS = {400: ErrorOut, 404: ErrorOut}
 @router.get("tokens", response=TokensOut)
 def list_tokens(request: HttpRequest) -> dict[str, object]:
     tokens = AccessToken.objects.filter(user=current_user(request)).prefetch_related("libraries")
-    return {"enabled": service.enabled(), "tokens": list(tokens.order_by("created_at"))}
+    return {
+        "enabled": service.enabled(),
+        "sign_in": oauth.enabled(),
+        "tokens": list(tokens.order_by("created_at")),
+    }
 
 
 @router.post("tokens", response={201: TokenCreatedOut, **ERRORS})

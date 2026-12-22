@@ -7,6 +7,7 @@ from .changes import (
     ProposeChangesInput,
 )
 from .chat import AskEvent, AskIn, AssistantStatusOut, GameCard, MessageIn
+from .connections import ClientOut, ConnectIn, ConnectionOut, ConnectOut, RedirectOut
 from .tokens import TokenCreatedOut, TokenIn, TokenOut, TokensOut
 from .tools import (
     CollectionStatsInput,
@@ -33,7 +34,11 @@ __all__ = [
     "ChangeInput",
     "ChangeSetOut",
     "ChangeSummaryOut",
+    "ClientOut",
     "CollectionStatsInput",
+    "ConnectIn",
+    "ConnectOut",
+    "ConnectionOut",
     "GameCard",
     "GameFilters",
     "GetGameInput",
@@ -45,6 +50,7 @@ __all__ = [
     "NoInput",
     "PlayHistoryInput",
     "ProposeChangesInput",
+    "RedirectOut",
     "SearchGamesInput",
     "SeriesOverviewInput",
     "SimilarGamesInput",

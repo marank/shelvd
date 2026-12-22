@@ -29,7 +29,8 @@ describe('AccessView', () => {
   it('says so while an admin has not opened the access', async () => {
     mockApi({
       ...layoutRoutes(library),
-      'GET /api/assistant/tokens': { enabled: false, tokens: [] },
+      'GET /api/assistant/tokens': { enabled: false, sign_in: false, tokens: [] },
+      'GET /api/assistant/connections': [],
     })
     await renderApp('/assistant/access')
     expect(exists('access-closed')).toBe(true)
@@ -40,7 +41,8 @@ describe('AccessView', () => {
     const tokens: (typeof token)[] = []
     const calls = mockApi({
       ...layoutRoutes(library),
-      'GET /api/assistant/tokens': () => ({ enabled: true, tokens: [...tokens] }),
+      'GET /api/assistant/tokens': () => ({ enabled: true, sign_in: false, tokens: [...tokens] }),
+      'GET /api/assistant/connections': [],
       'POST /api/assistant/tokens': () => {
         tokens.push(token)
         return { token, secret: 'shelvd_secret-ab12' }
@@ -87,5 +89,49 @@ describe('AccessView', () => {
     await settle()
     expect(exists('tokens-empty')).toBe(true)
     expect(exists('token-secret')).toBe(false)
+  })
+
+  it('lists the apps that signed in and disconnects one', async () => {
+    const connected = [
+      {
+        id: 'c1',
+        name: 'Claude',
+        host: 'claude.ai',
+        libraries: [],
+        created_at: '2026-12-01T10:00:00Z',
+        last_used_at: '2026-12-02T10:00:00Z',
+      },
+    ]
+    const calls = mockApi({
+      ...layoutRoutes(library),
+      'GET /api/assistant/tokens': { enabled: true, sign_in: true, tokens: [] },
+      'GET /api/assistant/connections': () => [...connected],
+      'DELETE /api/assistant/connections/c1': () => {
+        connected.length = 0
+        return null
+      },
+    })
+    await renderApp('/assistant/access')
+    expect($('connection').text()).toContain('Claude')
+    expect($('connection').text()).toContain('claude.ai')
+    expect($('connection').text()).toContain('All your libraries')
+
+    await $('connection-remove').trigger('click')
+    await settle()
+    await $('confirm-button').trigger('click')
+    await settle()
+    expect(calls.some((c) => c.method === 'DELETE')).toBe(true)
+    expect(exists('connection')).toBe(false)
+    expect(exists('connections-empty')).toBe(true)
+  })
+
+  it('says nothing of signing in while only tokens are taken', async () => {
+    mockApi({
+      ...layoutRoutes(library),
+      'GET /api/assistant/tokens': { enabled: true, sign_in: false, tokens: [] },
+      'GET /api/assistant/connections': [],
+    })
+    await renderApp('/assistant/access')
+    expect(exists('connections-empty')).toBe(false)
   })
 })

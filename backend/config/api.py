@@ -10,6 +10,7 @@ from ninja.security import django_auth
 from apps.accounts.api.auth import router as auth_router
 from apps.assistant.api.changes import router as changes_router
 from apps.assistant.api.chat import router as chat_router
+from apps.assistant.api.connections import router as connections_router
 from apps.assistant.api.mcp import router as mcp_router
 from apps.assistant.api.tokens import router as assistant_router
 from apps.catalog.api.catalog import router as catalog_router
@@ -76,6 +77,7 @@ api.add_router("/play", play_router)
 api.add_router("/assistant", assistant_router)
 api.add_router("/assistant", chat_router)
 api.add_router("/assistant", changes_router)
+api.add_router("/assistant", connections_router)
 # What outside AI clients talk to: its own token auth, no session (apps.assistant).
 api.add_router("/mcp", mcp_router)
 

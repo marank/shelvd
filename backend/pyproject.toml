@@ -9,10 +9,12 @@ dependencies = [
     "cryptography>=50.0.2",
     "defusedxml>=0.7.1",
     "django-ninja>=1.7.3",
+    "django-oauth-toolkit>=3.4.2",
     "django-stubs-ext>=6.1.2",
     "django[argon2]>=6.1.2",
     "gunicorn>=26.2.0",
     "httpx>=0.28.1",
+    "oauthlib>=4.0.1",
     "packaging>=26.3",
     "pillow>=13.0.0",
     "psycopg[binary]>=3.3.6",
@@ -126,6 +128,11 @@ ignore_errors = true
 [[tool.mypy.overrides]]
 # scripts/check_translations.py runs with `uv run --with polib`; polib is no dependency.
 module = ["polib"]
+ignore_missing_imports = true
+
+[[tool.mypy.overrides]]
+# django-oauth-toolkit and oauthlib ship no types.
+module = ["oauth2_provider.*", "oauthlib.*"]
 ignore_missing_imports = true
 
 [tool.django-stubs]

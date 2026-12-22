@@ -17,6 +17,7 @@ from pydantic import ValidationError
 from apps.play.models import PlayStatus
 
 from ...schemas import (
+    CheckTitlesInput,
     CollectionStatsInput,
     GetGameInput,
     ListUpcomingInput,
@@ -31,7 +32,7 @@ from ...schemas import (
 )
 from .base import Context, Tool, ToolError
 from .changes import propose_changes
-from .games import get_game, search_games, similar_games
+from .games import check_titles, get_game, search_games, similar_games
 from .overview import collection_stats, series_overview
 from .personal import list_upcoming, my_lists, play_history
 from .values import list_libraries, list_values
@@ -144,6 +145,17 @@ TOOLS: dict[str, Tool] = {
             "on that list in its order. They may hold games that aren't in the collection.",
             MyListsInput,
             my_lists,
+        ),
+        Tool(
+            "check_titles",
+            "Check a list of titles",
+            "Compare a list of game titles with the collection in one call: for each title "
+            "whether the person owns it, on which platforms, and – where no title is the "
+            "same – games whose title holds it or is held by it (a subtitle, an edition). "
+            "Use it whenever the person gives several titles ('which of these do I have', "
+            "'what am I missing from this list') instead of one search per title.",
+            CheckTitlesInput,
+            check_titles,
         ),
         Tool(
             "propose_changes",

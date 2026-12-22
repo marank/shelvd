@@ -2427,6 +2427,65 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/api/assistant/connect': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * Asked
+     * @description What the client in this page's address asks for. The query is the client's OAuth
+     *     request, passed on as it came.
+     */
+    get: operations['apps_assistant_api_connections_asked']
+    put?: never
+    /**
+     * Answer
+     * @description The person's yes or no; the answer is where their browser goes next.
+     */
+    post: operations['apps_assistant_api_connections_answer']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/assistant/connections': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** List Connections */
+    get: operations['apps_assistant_api_connections_list_connections']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/assistant/connections/{connection_id}': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    post?: never
+    /** Delete Connection */
+    delete: operations['apps_assistant_api_connections_delete_connection']
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
 }
 export type webhooks = Record<string, never>
 export interface components {
@@ -4758,6 +4817,8 @@ export interface components {
     TokensOut: {
       /** Enabled */
       enabled: boolean
+      /** Sign In */
+      sign_in: boolean
       /** Tokens */
       tokens: components['schemas']['TokenOut'][]
     }
@@ -5001,6 +5062,71 @@ export interface components {
        * @default []
        */
       skip?: string[]
+    }
+    /**
+     * ClientOut
+     * @description Who asks to be let in – as the client's own document says, so the host counts.
+     */
+    ClientOut: {
+      /** Name */
+      name: string
+      /** Host */
+      host: string
+      /** Redirect Host */
+      redirect_host: string
+      /** Local */
+      local: boolean
+    }
+    /**
+     * ConnectOut
+     * @description The page that asks the person: a client to decide about, or – when the request
+     *     can't be granted, which the client has to hear – only where to send the browser.
+     */
+    ConnectOut: {
+      client?: components['schemas']['ClientOut'] | null
+      /**
+       * Library Ids
+       * @default []
+       */
+      library_ids?: string[]
+      /** Redirect */
+      redirect?: string | null
+    }
+    /** RedirectOut */
+    RedirectOut: {
+      /** Redirect */
+      redirect: string
+    }
+    /** ConnectIn */
+    ConnectIn: {
+      /** Allow */
+      allow: boolean
+      /**
+       * Library Ids
+       * @default []
+       */
+      library_ids?: string[]
+    }
+    /** ConnectionOut */
+    ConnectionOut: {
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string
+      /** Name */
+      name: string
+      /** Host */
+      host: string
+      /** Libraries */
+      libraries: components['schemas']['LibraryRef'][]
+      /**
+       * Created At
+       * Format: date-time
+       */
+      created_at: string
+      /** Last Used At */
+      last_used_at: string | null
     }
   }
   responses: never
@@ -13396,6 +13522,144 @@ export interface operations {
       }
       /** @description Conflict */
       409: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorOut']
+        }
+      }
+    }
+  }
+  apps_assistant_api_connections_asked: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ConnectOut']
+        }
+      }
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorOut']
+        }
+      }
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorOut']
+        }
+      }
+    }
+  }
+  apps_assistant_api_connections_answer: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['ConnectIn']
+      }
+    }
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['RedirectOut']
+        }
+      }
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorOut']
+        }
+      }
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorOut']
+        }
+      }
+    }
+  }
+  apps_assistant_api_connections_list_connections: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ConnectionOut'][]
+        }
+      }
+    }
+  }
+  apps_assistant_api_connections_delete_connection: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        connection_id: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description No Content */
+      204: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorOut']
+        }
+      }
+      /** @description Not Found */
+      404: {
         headers: {
           [name: string]: unknown
         }

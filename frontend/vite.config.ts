@@ -46,6 +46,8 @@ export default defineConfig({
     // changeOrigin.
     proxy: {
       '/api': { target: backend },
+      // The documents OAuth clients read first; in Docker nginx passes them on.
+      '/.well-known/oauth-': { target: backend },
       '/admin': { target: backend },
       '/django-static': { target: backend },
       '/media': { target: backend },

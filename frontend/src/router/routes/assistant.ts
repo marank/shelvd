@@ -22,4 +22,12 @@ export default [
     props: true,
     component: () => import('@/features/assistant/views/ChangesView.vue'),
   },
+  // Where an OAuth client sends the browser (the server's metadata names this address):
+  // signed in or sent to the login first, then asked.
+  {
+    path: '/oauth/authorize',
+    name: 'assistant-connect',
+    component: () => import('@/features/assistant/views/ConnectView.vue'),
+    meta: { layout: 'auth' },
+  },
 ] satisfies RouteRecordRaw[]

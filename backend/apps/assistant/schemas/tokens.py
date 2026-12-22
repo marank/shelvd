@@ -26,6 +26,7 @@ class TokenOut(Schema):
 
 class TokensOut(Schema):
     enabled: bool  # an admin has opened the MCP endpoint
+    sign_in: bool  # … and lets clients sign in (OAuth) instead of taking a token
     tokens: list[TokenOut]
 
 

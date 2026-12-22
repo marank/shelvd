@@ -68,7 +68,14 @@ if _ALL_HTTPS:
 # for every app on it) and a permanent redirect is cached by them, so the app sets neither;
 # the deploy check's warnings about them are silenced on purpose (SECURE_SSL_REDIRECT and
 # SECURE_HSTS_SECONDS keep Django's defaults: off).
-SILENCED_SYSTEM_CHECKS = ["security.W004", "security.W008"]  # HSTS, SSL redirect: the proxy's job
+SILENCED_SYSTEM_CHECKS = [
+    "security.W004",  # HSTS: the proxy's job
+    "security.W008",  # SSL redirect: the proxy's job
+    # OAuth redirects over http: only to the person's own computer (RFC 8252), which is
+    # how a desktop client gets its answer – apps.assistant.services.oauth_clients refuses
+    # every other http address.
+    "oauth2_provider.W008",
+]
 # Cookies stay host-only: never set SESSION_COOKIE_DOMAIN / CSRF_COOKIE_DOMAIN to a parent domain.
 
 SESSION_COOKIE_SAMESITE = "Lax"
@@ -122,6 +129,7 @@ INSTALLED_APPS = [
     "apps.play",
     "apps.providers",
     "apps.assistant",
+    "oauth2_provider",  # after apps.assistant, whose admin replaces none of its own
 ]
 # Add-ons: built in (backend/addons/<name>/, see addons/__init__.py) or mounted as packages
 # in ADDONS_DIR (config/addon_packages.py). Off: the app as published, e.g. to export the
@@ -151,6 +159,43 @@ ADDONS_INTERNAL_URLS: dict[str, Path] = (
     if DEBUG or not ADDONS_DIR
     else {"/_addons/unpacked/": ADDONS_CACHE, "/_addons/mounted/": Path(ADDONS_DIR)}
 )
+
+# OAuth for AI clients that sign in instead of taking a token (apps.assistant, docs/mcp.md):
+# django-oauth-toolkit is the authorization server, shelvd's own pages ask the person.
+# Only the code flow with PKCE (S256) for public clients; tokens are short-lived, kept as
+# hashes, and a refresh token works once. Clients are known by the address of their
+# metadata document, whose host an admin has to allow (integration "mcp").
+OAUTH_SCOPE = "collection"
+OAUTH2_PROVIDER_APPLICATION_MODEL = "oauth2_provider.Application"  # Connection points at it
+OAUTH2_PROVIDER = {
+    "SCOPES": {OAUTH_SCOPE: "Read your collection and propose changes to it"},
+    "DEFAULT_SCOPES": [OAUTH_SCOPE],
+    "PKCE_REQUIRED": True,
+    "ACCESS_TOKEN_EXPIRE_SECONDS": 60 * 60,
+    "REFRESH_TOKEN_EXPIRE_SECONDS": 60 * 24 * 60 * 60,  # unused that long = connect again
+    "ROTATE_REFRESH_TOKEN": True,
+    "REFRESH_TOKEN_REUSE_PROTECTION": True,
+    "REFRESH_TOKEN_GRACE_PERIOD_SECONDS": 0,
+    "AUTHORIZATION_CODE_EXPIRE_SECONDS": 60,
+    "ALLOWED_REDIRECT_URI_SCHEMES": ["https", "http"],  # http: loopback only, see above
+    "ALLOW_LOCALHOST_LOOPBACK": True,  # desktop clients listen on any port of localhost
+    "CIMD_ENABLED": True,
+    "CIMD_REGISTRATION_PERMISSION_CLASSES": ("apps.assistant.services.oauth_clients.Allowed",),
+    "CIMD_METADATA_FETCHER": "apps.assistant.services.oauth_clients.Fetcher",
+    "OAUTH2_RESPONSE_TYPES_SUPPORTED": ["code"],
+    "OAUTH2_GRANT_TYPES_SUPPORTED": ["authorization_code", "refresh_token"],
+    "OAUTH2_TOKEN_ENDPOINT_AUTH_METHODS_SUPPORTED": ["none"],
+    "OAUTH2_PROTECTED_RESOURCE_NAME": "shelvd",
+    "COMPLIANT_BCP_RFC9700_IMPLICIT_GRANT": True,
+    "COMPLIANT_BCP_RFC9700_PASSWORD_GRANT": True,
+    "COMPLIANT_BCP_RFC9700_PKCE_METHOD": True,
+    "COMPLIANT_BCP_RFC9700_ACCESS_TOKEN_TRANSPORT": True,
+    "COMPLIANT_BCP_RFC9700_AUTHZ_RESPONSE_ISS": True,
+    "COMPLIANT_BCP_RFC9700_TOKEN_STORAGE": True,
+    "COMPLIANT_BCP_RFC9700_REFRESH_TOKEN": True,
+    "COMPLIANT_BCP_RFC9700_REDIRECT_URI_MATCHING": True,
+    "COMPLIANT_BCP_RFC9700_PKCE_REQUIRED": True,
+}
 
 AUTH_USER_MODEL = "accounts.User"
 # Usernames are compared case-insensitively ("Alice" signs in as "alice").

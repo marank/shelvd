@@ -6,6 +6,7 @@
     "closed": "Access for AI assistants is switched off. An admin can switch it on under Integrations.",
     "address": "Address",
     "addressText": "Enter this address as an MCP server in your AI client and send a token as “Authorization: Bearer …”.",
+    "addressSignIn": "Enter this address in the AI client as an MCP server. Clients that sign in (Claude, ChatGPT) then ask for your permission here; for all others you make a token.",
     "tokens": "Your tokens",
     "emptyTitle": "No token yet",
     "emptyHint": "With a token an AI client reads your collection and proposes changes – with your rights.",
@@ -22,6 +23,26 @@
     "copy": "Copy",
     "copyFailed": "Couldn't copy",
     "whatItReads": "A client reads your games, platforms, play times, scores and your play status. shelvd doesn't give out prices, people, places or notes. A client can only propose changes; they are made once you confirm them in shelvd.",
+    "connections": {
+      "title": "Connected apps",
+      "empty": "No app connected yet.",
+      "remove": "Disconnect “{name}”",
+      "removeTitle": "Disconnect “{name}”?",
+      "removeText": "The app can't read your collection any more until you connect it again.",
+      "disconnect": "Disconnect",
+      "removed": "“{name}” disconnected"
+    },
+    "connect": {
+      "title": "Connect {name}?",
+      "text": "The app reads your games, platforms, play times, scores and your play status and can propose changes. It never gets prices, people, places or notes.",
+      "from": "App from",
+      "backTo": "Back to",
+      "thisComputer": "A program on this computer",
+      "librariesText": "None picked: every library you can see.",
+      "allow": "Allow",
+      "deny": "Deny",
+      "failed": "This app can't be connected."
+    },
     "new": {
       "title": "New token",
       "name": "Name",

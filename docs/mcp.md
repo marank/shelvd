@@ -21,8 +21,34 @@ Nothing is sent anywhere by shelvd itself.
    claude mcp add --transport http shelvd https://<your shelvd>/api/mcp --header "Authorization: Bearer <token>"
    ```
 
-Clients that insist on OAuth for remote servers can't connect yet: shelvd only takes
-static tokens.
+### Signing in instead of a token (OAuth)
+
+Clients that sign in – Claude (claude.ai, the desktop and mobile apps, Claude Code),
+ChatGPT – need only the address `https://<your shelvd>/api/mcp`. They find out the rest
+themselves, send the person's browser to shelvd, and the person, signed in to shelvd,
+allows or denies it and picks the libraries. What is connected stands under *AI access*
+→ *Connected apps*, where it can be disconnected.
+
+- **Which apps may ask** is an admin's decision: the field *Apps that sign in (hosts)* of
+  the MCP integration, by default `claude.ai, chatgpt.com`. A client is known by the
+  address of its metadata document (a
+  [Client ID Metadata Document](https://datatracker.ietf.org/doc/draft-ietf-oauth-client-id-metadata-document/));
+  only documents on these hosts count. Empty = tokens only. Nobody can register a client
+  with shelvd.
+- **Reachability**: claude.ai and ChatGPT connect from their provider's servers, so shelvd
+  has to be reachable from the internet over HTTPS (Claude: on port 443). Claude Code
+  connects from the person's own machine. Every address shelvd is reached under must be in
+  `APP_URLS`.
+- **What a client holds**: an access token for an hour and a refresh token that works once
+  and for 60 days unused; shelvd keeps only hashes. Disconnecting, removing the host from
+  the list, or the person losing their login ends it at once.
+- **Behind a reverse proxy**, pass on `/.well-known/oauth-authorization-server` and
+  `/.well-known/oauth-protected-resource` like the rest (the app's nginx hands them to
+  Django); shelvd names its own address in them from `Host` and `X-Forwarded-Proto`.
+
+Not checked against ChatGPT itself: its metadata document prefers signed requests but
+says it can do without, and shelvd takes it at that (clients are public ones, secured by
+PKCE).
 
 ## What a client can do
 
@@ -121,3 +147,12 @@ nginx passes that path on unbuffered.
   the older `initialize` handshake (2025-11-25, 2025-06-18, 2025-03-26) on the same path.
 - Requests carrying an `Origin` that isn't one of `CSRF_TRUSTED_ORIGINS` are refused, so a
   web page can't use a token it got hold of from a browser.
+- Signing in is [django-oauth-toolkit](https://django-oauth-toolkit.readthedocs.io)'s
+  work (codes, tokens, refreshing, the metadata documents, fetching a client's document),
+  configured in `settings.OAUTH2_PROVIDER`: the code flow with PKCE (S256) for public
+  clients and nothing else. shelvd's own part is small: `services/oauth_clients.py` (whose
+  documents count, which redirect addresses), `services/oauth.py` (the person's answer,
+  kept as a `Connection` with the libraries picked; whose collection a token opens),
+  `api/connections.py` for the app's page `/oauth/authorize`, and `urls.py` with the
+  addresses a client calls itself. Tests replace the fetch of a client's document
+  (`tests/test_oauth.py`).

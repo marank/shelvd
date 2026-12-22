@@ -17,7 +17,7 @@ from apps.collection.models import Library
 from apps.collection.services.access import visible_libraries
 from apps.providers.services.integrations import config
 
-from ..models import AccessToken
+from ..models import AccessToken, Connection
 
 PREFIX = "shelvd_"
 INTEGRATION = "mcp"
@@ -40,9 +40,7 @@ def create_token(user: User, name: str, library_ids: list[UUID]) -> tuple[Access
         raise HttpError(400, _("Give the token a name."))
     if user.access_tokens.count() >= MAX_TOKENS:
         raise HttpError(400, _("Too many access tokens: remove one first."))
-    libraries = list(visible_libraries(user).filter(pk__in=library_ids))
-    if len(libraries) != len(set(library_ids)):
-        raise HttpError(400, _("Library not found."))
+    libraries = chosen_libraries(user, library_ids)
     secret = PREFIX + secrets.token_urlsafe(32)
     token = AccessToken.objects.create(
         user=user, name=name[:100], token_hash=_hash(secret), hint=secret[-4:]
@@ -64,11 +62,19 @@ def authenticate(secret: str) -> AccessToken | None:
     return token
 
 
-def readable_libraries(token: AccessToken) -> QuerySet[Library]:
-    """What the token may read: its libraries – all of the person's if it names none –
-    as far as the person can still see them."""
-    libraries = visible_libraries(token.user)
-    chosen = token.libraries.values("pk")
+def readable_libraries(access: AccessToken | Connection) -> QuerySet[Library]:
+    """What a token or a connected client may read: its libraries – all of the person's if
+    it names none – as far as the person can still see them."""
+    libraries = visible_libraries(access.user)
+    chosen = access.libraries.values("pk")
     if chosen.exists():
         libraries = libraries.filter(pk__in=chosen)
     return libraries.order_by("name")
+
+
+def chosen_libraries(user: User, library_ids: list[UUID]) -> list[Library]:
+    """The libraries somebody picked, all of which they must be able to see."""
+    libraries = list(visible_libraries(user).filter(pk__in=library_ids))
+    if len(libraries) != len(set(library_ids)):
+        raise HttpError(400, _("Library not found."))
+    return libraries

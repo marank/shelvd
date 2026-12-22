@@ -6,6 +6,7 @@
     "closed": "Der Zugriff für KI-Assistenten ist ausgeschaltet. Ein Admin kann ihn unter Integrationen einschalten.",
     "address": "Adresse",
     "addressText": "Trag diese Adresse im KI-Client als MCP-Server ein und gib ein Token als „Authorization: Bearer …“ mit.",
+    "addressSignIn": "Trag diese Adresse im KI-Client als MCP-Server ein. Clients mit Anmeldung (Claude, ChatGPT) fragen dich dann hier um Erlaubnis; für alle anderen legst du ein Token an.",
     "tokens": "Deine Token",
     "emptyTitle": "Noch kein Token",
     "emptyHint": "Mit einem Token liest ein KI-Client deine Sammlung und schlägt Änderungen vor – mit deinen Rechten.",
@@ -22,6 +23,26 @@
     "copy": "Kopieren",
     "copyFailed": "Kopieren nicht möglich",
     "whatItReads": "Ein Client liest damit deine Spiele, Plattformen, Spielzeiten, Wertungen und deinen Spielstatus. Preise, Personen, Orte und Notizen gibt shelvd nicht heraus. Änderungen kann ein Client nur vorschlagen; übernommen werden sie erst, wenn du sie in shelvd bestätigst.",
+    "connections": {
+      "title": "Verbundene Apps",
+      "empty": "Noch keine App verbunden.",
+      "remove": "„{name}“ trennen",
+      "removeTitle": "„{name}“ trennen?",
+      "removeText": "Die App kann deine Sammlung danach nicht mehr lesen, bis du sie neu verbindest.",
+      "disconnect": "Trennen",
+      "removed": "„{name}“ getrennt"
+    },
+    "connect": {
+      "title": "{name} verbinden?",
+      "text": "Die App liest deine Spiele, Plattformen, Spielzeiten, Wertungen und deinen Spielstatus und kann Änderungen vorschlagen. Preise, Personen, Orte und Notizen bekommt sie nicht.",
+      "from": "App von",
+      "backTo": "Zurück zu",
+      "thisComputer": "Programm auf diesem Computer",
+      "librariesText": "Ohne Auswahl: alle Bibliotheken, die du sehen kannst.",
+      "allow": "Erlauben",
+      "deny": "Ablehnen",
+      "failed": "Diese App kann nicht verbunden werden."
+    },
     "new": {
       "title": "Neues Token",
       "name": "Name",

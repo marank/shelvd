@@ -127,13 +127,15 @@ DEFINITIONS: dict[str, Definition] = {
                 FieldDef("daily_limit", "number", default=30),
             ),
         ),
-        # Not a source but a way in: outside AI clients read people's collections with
-        # personal access tokens (apps.assistant). No settings – on or off.
+        # Not a source but a way in: outside AI clients read people's collections, with a
+        # personal access token or signed in by the person (OAuth; apps.assistant).
+        # `oauth_clients`: the hosts whose clients may sign in, none = tokens only.
         Definition(
             "mcp",
             "MCP",
             "assistant",
             "https://modelcontextprotocol.io",
+            (FieldDef("oauth_clients", default="claude.ai, chatgpt.com"),),
         ),
     )
 }
