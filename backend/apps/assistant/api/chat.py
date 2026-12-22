@@ -38,6 +38,7 @@ def _lines(events: Iterator[chat.Event]) -> Iterator[str]:
                 type="answer",
                 text=event.text,
                 games=[GameCard.model_validate(game, from_attributes=True) for game in event.games],
+                changes=event.changes,
                 remaining=event.remaining,
             )
         yield line.model_dump_json() + "\n"

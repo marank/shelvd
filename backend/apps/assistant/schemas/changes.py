@@ -1,0 +1,201 @@
+"""What `propose_changes` takes (for models, in English) and how proposed changes are shown
+to the person who applies them."""
+
+from datetime import date, datetime
+from decimal import Decimal
+from typing import Literal
+from uuid import UUID
+
+from ninja import Schema
+from pydantic import Field
+
+from apps.catalog.models import Region
+from apps.catalog.schemas import PlatformOut
+from apps.collection.models import Completeness, Condition, ItemFormat, ItemStatus
+
+from .tools import GameFilters, InLibrary, ToolInput
+
+Names = list[str] | None
+Clearable = Literal[
+    "genres", "developers", "series", "franchises", "modes", "perspectives",
+    "first_release_date", "summary", "release_title", "edition", "publisher",
+    "release_developers", "release_date", "age_rating", "product_code", "release_number",
+    "players_offline", "players_online", "copy_title", "condition", "completeness", "location",
+    "owner", "acquired_on", "purchase_price", "current_value", "tags", "notes",
+]  # fmt: skip
+
+
+class NewValues(ToolInput):
+    # The game, the same in every library (admins only).
+    title: str | None = Field(None, max_length=300, description="Game: its title.")
+    genres: Names = Field(None, description="Game: all its genres, replacing the present ones.")
+    developers: Names = Field(None, description="Game: the studios that made it (all of them).")
+    series: Names = Field(None, description='Game: its series, e.g. "Super Mario" (all).')
+    franchises: Names = Field(None, description='Game: its brands, e.g. "Mario" (all).')
+    modes: Names = Field(None, description='Game: modes, e.g. "Single player" (all).')
+    perspectives: Names = Field(None, description='Game: e.g. "Side view" (all).')
+    first_release_date: date | None = Field(None, description="Game: first released anywhere.")
+    summary: str | None = Field(None, max_length=5000, description="Game: what it is about.")
+    # The release: a box of the game on one platform (admins only).
+    publisher: str | None = Field(None, max_length=200, description="Release: who published it.")
+    platform: str | None = Field(None, description="Release: the platform it is for.")
+    region: Region | None = Field(None, description="Release: the region on the box.")
+    edition: str | None = Field(None, max_length=200, description='Release: "Limited Edition" …')
+    release_title: str | None = Field(
+        None, max_length=300, description="Release: a title that differs from the game's."
+    )
+    release_developers: Names = Field(
+        None, description="Release: studios that worked on this port only."
+    )
+    release_date: str | None = Field(
+        None, description="Release: 2017-04-28, 2017-04, 2017-Q2, 2017-H1, 2017 or tba."
+    )
+    age_rating: str | None = Field(None, max_length=40, description='Release: "USK 12" …')
+    product_code: str | None = Field(None, max_length=60, description="Release: code on the case.")
+    release_number: int | None = Field(
+        None, ge=0, le=2_000_000_000, description="Release: number in a numbered line."
+    )
+    players_offline: int | None = Field(None, ge=1, le=999, description="Release.")
+    players_online: int | None = Field(None, ge=1, le=9999, description="Release.")
+    # The person's copy, in their library only.
+    owner: str | None = Field(
+        None, max_length=200, description='Copy: whose it is, as the person said it; "me" for them.'
+    )
+    location: str | None = Field(None, max_length=200, description="Copy: where it is kept.")
+    status: ItemStatus | None = Field(None, description="Copy: owned, or sold.")
+    format: ItemFormat | None = Field(None, description="Copy.")
+    condition: Condition | None = Field(None, description="Copy.")
+    completeness: Completeness | None = Field(None, description="Copy: complete = box and manual.")
+    acquired_on: date | None = Field(None, description="Copy: when the person got it.")
+    purchase_price: Decimal | None = Field(
+        None, ge=0, lt=1_000_000, decimal_places=2, description="Copy: what it cost."
+    )
+    current_value: Decimal | None = Field(
+        None, ge=0, lt=1_000_000, decimal_places=2, description="Copy: what it is worth."
+    )
+    copy_title: str | None = Field(
+        None, max_length=300, description="Copy: a title for this copy only."
+    )
+    tags: Names = Field(None, description="Copy: all its tags, replacing the present ones.")
+    notes: str | None = Field(
+        None, max_length=5000, description="Copy: notes, replacing the present ones."
+    )
+
+
+class ListValues(ToolInput):
+    genres: Names = None
+    developers: Names = None
+    series: Names = None
+    franchises: Names = None
+    modes: Names = None
+    perspectives: Names = None
+    release_developers: Names = None
+    tags: Names = None
+
+
+class ChangeInput(ToolInput):
+    game_ids: list[UUID] | None = Field(
+        None, max_length=100, description="The games, by id from search_games."
+    )
+    matching: GameFilters | None = Field(
+        None,
+        description=(
+            "Instead of game_ids: every game these filters find (as in search_games), with "
+            "all their copies – for changes to many games at once."
+        ),
+    )
+    platforms: list[str] | None = Field(
+        None, description="Only the copies and releases on these platforms."
+    )
+    copy_ids: list[UUID] | None = Field(
+        None, max_length=100, description="Only these copies (copy_id from get_game)."
+    )
+    all_copies: bool = Field(
+        False,
+        description=(
+            "Every copy and release of the games. Only when the person means all of them; "
+            "otherwise a game with several is asked about."
+        ),
+    )
+    set: NewValues | None = Field(None, description="New values. Leave out what stays.")
+    add: ListValues | None = Field(None, description="Names to add to those already there.")
+    remove: ListValues | None = Field(None, description="Names to take away.")
+    clear: list[Clearable] | None = Field(None, description="Fields to empty.")
+
+
+class ProposeChangesInput(InLibrary):
+    changes: list[ChangeInput] = Field(min_length=1, max_length=30)
+    new_names: list[str] | None = Field(
+        None,
+        max_length=30,
+        description=(
+            "Companies, people, places … that don't exist yet and the person agreed to add. "
+            "Never put a name here without having asked."
+        ),
+    )
+    replaces: UUID | None = Field(
+        None, description="proposal_id of an earlier proposal this one corrects; it is dropped."
+    )
+
+
+class ChangeValueOut(Schema):
+    name: str
+    is_new: bool  # will be added (a company, person, place …)
+
+
+class ChangeFieldOut(Schema):
+    name: str
+    old: list[ChangeValueOut]
+    new: list[ChangeValueOut]
+
+
+class ChangeEntryOut(Schema):
+    id: UUID  # of the game, release or copy
+    level: Literal["work", "release", "item"]
+    work_id: UUID
+    title: str
+    platform: str  # these three "" for the game itself
+    region: str
+    edition: str
+    cover_url: str | None
+    cover_aspect: float | None
+    badge: PlatformOut | None
+    fields: list[ChangeFieldOut]
+
+
+class ChangeSetOut(Schema):
+    id: UUID
+    status: Literal["open", "applied", "discarded"]
+    library: str
+    applied_at: datetime | None
+    version: str  # what was shown; sent along when applying
+    entries: list[ChangeEntryOut]
+
+
+class ChangedGameOut(Schema):
+    title: str
+    cover_url: str | None
+    cover_aspect: float | None
+
+
+class ChangeSummaryOut(Schema):
+    """A proposal in the list."""
+
+    id: UUID
+    status: Literal["open", "applied", "discarded"]
+    library: str
+    created_at: datetime
+    applied_at: datetime | None
+    total: int  # games, releases and copies it changes; 0 if all is as proposed by now
+    fields: list[str]  # what is changed, by the fields' names
+    games: list[ChangedGameOut]  # the first ones
+    more_games: int
+
+
+class ChangeCountOut(Schema):
+    count: int
+
+
+class ApplyIn(Schema):
+    version: str
+    skip: list[UUID] = []  # entries the person unticked

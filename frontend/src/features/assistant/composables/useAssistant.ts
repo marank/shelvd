@@ -18,6 +18,8 @@ interface ChatMessage {
   role: 'user' | 'assistant'
   text: string
   games: AssistantGame[]
+  /** Changes proposed with an answer, by id. */
+  changes?: string[]
 }
 
 // One conversation for the whole app, in memory only: it survives closing the panel and
@@ -32,6 +34,21 @@ const remaining = ref<number | null>(null)
 const libraryOf = ref('')
 /** Sent along with each question; older turns fall away. */
 const KEPT = 12
+
+const answered = (event: AssistantEvent): ChatMessage => ({
+  role: 'assistant',
+  text: event.text,
+  games: event.games ?? [],
+  changes: event.changes ?? [],
+})
+
+/** A message as it goes to the server: what was shown with it only by reference. */
+const sent = ({ role, text, games, changes }: ChatMessage) => ({
+  role,
+  text,
+  games: games.map(({ id, title }) => ({ id, title })),
+  ...(changes?.length ? { changes } : {}),
+})
 
 /** The answer as it comes: a JSON object per line. */
 async function* events(stream: ReadableStream<Uint8Array>): AsyncGenerator<AssistantEvent> {
@@ -71,30 +88,23 @@ export function useAssistantChat() {
         api.POST('/api/assistant/ask', {
           body: {
             library_id: libraryId,
-            messages: messages.value.slice(-KEPT).map((m) => ({
-              role: m.role,
-              text: m.text,
-              games: m.games.map((g) => ({ id: g.id, title: g.title })),
-            })),
+            messages: messages.value.slice(-KEPT).map(sent),
           },
           parseAs: 'stream',
         }),
       )) as ReadableStream<Uint8Array> | null
-      let answered = false
+      let complete = false
       for await (const event of stream ? events(stream) : []) {
         if (event.remaining != null) remaining.value = event.remaining
         if (event.type === 'step') step.value = event.text
         else if (event.type === 'error') failure.value = event.text
         else {
-          messages.value = [
-            ...messages.value,
-            { role: 'assistant', text: event.text, games: event.games ?? [] },
-          ]
-          answered = true
+          messages.value = [...messages.value, answered(event)]
+          complete = true
         }
       }
       // The connection ended before the last line.
-      if (!answered) failure.value ??= ''
+      if (!complete) failure.value ??= ''
     } catch (e) {
       failure.value = e instanceof ApiError ? e.message : ''
     } finally {

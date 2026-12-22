@@ -4,7 +4,8 @@ shelvd can let an AI assistant read a person's collection through the
 [Model Context Protocol](https://modelcontextprotocol.io): "what should I play next",
 "something short with a good score", "what haven't I started on the Switch".
 The model runs wherever the person uses it (their own subscription); shelvd only
-answers its questions. Nothing is sent anywhere by shelvd itself.
+answers its questions and keeps the changes it proposes until the person applies them.
+Nothing is sent anywhere by shelvd itself.
 
 ## Switching it on
 
@@ -25,7 +26,7 @@ static tokens.
 
 ## What a client can do
 
-Only read, with the rights of the token's person, through these tools:
+Read, and propose changes, with the rights of the token's person, through these tools:
 
 | Tool | Answers |
 |---|---|
@@ -39,6 +40,7 @@ Only read, with the rights of the token's person, through these tools:
 | `list_upcoming` | what the person watches, has preordered or bought but not received |
 | `play_history` | what the person started, paused, finished or dropped, and when they finished it |
 | `my_lists` | the names of the person's own lists, or the games on one |
+| `propose_changes` | nothing yet: it prepares changes for the person to apply, see below |
 
 Never given out, whatever the person's role: prices and values, people (owners, borrowers),
 places, loans and notes – a search doesn't look at them either, so its hits give nothing
@@ -46,6 +48,36 @@ away. For upcoming games that includes shop, price and order date. Play status, 
 upcoming games and lists are the token's person's own. A token narrowed to some libraries
 leaves out entries that belong to another one, and of the play history every game that is
 not in its libraries.
+
+### Changing the collection
+
+"Celeste was published by Super Rare Games", "Mario Kart belongs to Robin", "everything on
+the Switch is in the living room": `propose_changes` turns this into a proposal and changes
+nothing. The answer carries a link (`review_at`) to `/assistant/changes/<id>`, where the
+person, signed in to shelvd, sees old and new values, unticks what they don't want, and
+applies or discards it. Without the link: *AI proposals* in the user menu lists what is
+waiting and what was applied last. A token can't do any of that. In the app's own assistant the same preview
+appears below the answer.
+
+- **Fields:** of the game (title, genres, developers, series, franchises, modes,
+  perspectives, first release, summary), of the release (publisher, platform, region,
+  edition, title, developers, date, rating, codes, players) and of the copy (owner, place,
+  status, format, condition, completeness, title, dates, prices, tags, notes). Not: covers,
+  barcodes, languages, moving a copy to another release, adding or deleting games, play
+  status and ratings.
+- **Rights:** game and release take an admin (or the creator of an entry not reviewed yet),
+  copies an editor of the library. Both are checked when proposing and again when applying.
+- **Questions:** a name is found in any spelling ("superraregames") if only one fits. If
+  several copies, companies, people or places do, or none does, the tool proposes nothing
+  and says what to ask. New companies, people and places are only added with the person's
+  consent (`new_names`), and only when the changes are applied.
+- **Privacy:** what is recorded about a copy is never told, not even that a proposed value
+  is there already. For people and places the tool does tell whether exactly one, several
+  or none fits the name the person gave – without that it couldn't ask.
+- **Up to date:** the preview is compared with the collection whenever it is shown. If
+  something changed between looking and applying, it is shown again instead of overwritten.
+  Everything ticked is applied, or nothing. Proposals are dropped after 30 days, when the
+  person next proposes something.
 
 ## The assistant in the app
 
@@ -80,8 +112,10 @@ nginx passes that path on unbuffered.
 - The tools live in `backend/apps/assistant/services/tools/` (a file per subject, the list
   `TOOLS` in `__init__.py`), their parameters in `schemas/tools.py`. A new tool = a pydantic input model, a function `(Context, input) -> dict`
   and an entry in `TOOLS`; it appears in `tools/list` and in the
-  app's assistant by itself – give it words for the waiting person in `chat._step`. Keep them read-only and free
-  of private fields, and treat names and parameters as a public interface.
+  app's assistant by itself – give it words for the waiting person in `chat._step`. None of them
+  changes the collection – `propose_changes` only stores a `ChangeSet` (`services/changes/`:
+  fields, names, preview, apply; a new field is an entry in `FIELDS` and in
+  `schemas/changes.NewValues`). Keep them free of private fields, and treat names and parameters as a public interface.
 - `services/mcp.py` speaks the protocol (no SDK: shelvd is a WSGI app and needs neither
   streams nor sessions). It answers revision 2026-07-28 (stateless, `server/discover`) and
   the older `initialize` handshake (2025-11-25, 2025-06-18, 2025-03-26) on the same path.

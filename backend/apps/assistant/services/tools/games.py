@@ -21,7 +21,7 @@ from apps.collection.selectors.grouping import played
 from apps.collection.selectors.items import base_queryset, list_items, mark_played
 from apps.play.selectors.states import states_of
 
-from ...schemas import GetGameInput, SearchGamesInput, SimilarGamesInput
+from ...schemas import GameFilters, GetGameInput, SearchGamesInput, SimilarGamesInput
 from .base import Context, ToolError, find_library, labels, matches, number
 
 
@@ -124,7 +124,7 @@ def _in_range(value: float | int | None, low: float | None, high: float | None) 
     return (low is None or value >= low) and (high is None or value <= high)
 
 
-def _named_so(game: Game, q: SearchGamesInput) -> bool:
+def _named_so(game: Game, q: GameFilters) -> bool:
     """Whether the game carries the names wished for (genres, platforms …)."""
     item = game.item
     return (
@@ -138,7 +138,7 @@ def _named_so(game: Game, q: SearchGamesInput) -> bool:
     )
 
 
-def _measures_up(game: Game, q: SearchGamesInput) -> bool:
+def _measures_up(game: Game, q: GameFilters) -> bool:
     """Whether the game's figures lie in the ranges wished for; one not known doesn't."""
     ranges: list[tuple[float | int | None, float | None, float | None]] = [
         (number(game.score), q.min_score, None),
@@ -156,7 +156,7 @@ def _measures_up(game: Game, q: SearchGamesInput) -> bool:
     )
 
 
-def _wanted(game: Game, q: SearchGamesInput) -> bool:
+def _wanted(game: Game, q: GameFilters) -> bool:
     return (
         (q.include_sold or game.owned)
         and (not q.play_status or played(game.item).anywhere in q.play_status)
@@ -177,11 +177,14 @@ def _sorted(games: list[Game], sort: str) -> list[Game]:
     return known + [game for game in games if key(game) is None]
 
 
+def find_games(library: Library, user: User, q: GameFilters) -> list[Game]:
+    reads = ["game.developers"] if q.developers else []
+    return [game for game in games_of(library, user, q.query or "", reads) if _wanted(game, q)]
+
+
 def search_games(ctx: Context, q: SearchGamesInput) -> dict[str, Any]:
     library = find_library(ctx, q.library)
-    reads = ["game.developers"] if q.developers else []
-    games = games_of(library, ctx.user, q.query or "", reads)
-    found = [game for game in games if _wanted(game, q)]
+    found = find_games(library, ctx.user, q)
     return {
         "library": library.name,
         "total": len(found),
@@ -192,6 +195,7 @@ def search_games(ctx: Context, q: SearchGamesInput) -> dict[str, Any]:
 def _copy(item: Item) -> dict[str, Any]:
     release = item.shown
     return {
+        "copy_id": str(item.pk),
         "platform": release.platform.name,
         "edition": release.edition or None,
         "region": release.region,

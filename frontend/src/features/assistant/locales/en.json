@@ -1,14 +1,14 @@
 {
   "assistant": {
     "title": "AI access",
-    "subtitle": "Let an AI assistant read your collection – through the Model Context Protocol (MCP).",
+    "subtitle": "Let an AI assistant read your collection and propose changes – through the Model Context Protocol (MCP).",
     "add": "New token",
     "closed": "Access for AI assistants is switched off. An admin can switch it on under Integrations.",
     "address": "Address",
     "addressText": "Enter this address as an MCP server in your AI client and send a token as “Authorization: Bearer …”.",
     "tokens": "Your tokens",
     "emptyTitle": "No token yet",
-    "emptyHint": "A token lets an AI client read your collection – as you, never more.",
+    "emptyHint": "With a token an AI client reads your collection and proposes changes – with your rights.",
     "allLibraries": "All your libraries",
     "lastUsed": "last used {time}",
     "neverUsed": "never used",
@@ -21,7 +21,7 @@
     "commandText": "For Claude Code this command is enough:",
     "copy": "Copy",
     "copyFailed": "Couldn't copy",
-    "whatItReads": "A client reads your games, platforms, play times, scores and your play status. shelvd never gives out prices, people, places or notes, and a client can't change anything.",
+    "whatItReads": "A client reads your games, platforms, play times, scores and your play status. shelvd doesn't give out prices, people, places or notes. A client can only propose changes; they are made once you confirm them in shelvd.",
     "new": {
       "title": "New token",
       "name": "Name",
@@ -33,9 +33,9 @@
     },
     "panel": {
       "title": "Assistant",
-      "about": "Ask something about “{library}”. I look in the collection and suggest what fits.",
-      "privacy": "Your question and the game data for it go to {provider} – no prices, people, places or notes. The conversation isn't stored.",
-      "placeholder": "What are you in the mood for?",
+      "about": "Ask something about “{library}”, or say what should be changed.",
+      "privacy": "Your question and the game data for it go to {provider}. Recorded prices, people, places and notes are not part of that. The conversation isn't stored.",
+      "placeholder": "Question or change",
       "send": "Ask",
       "close": "Close the assistant",
       "new": "New conversation",
@@ -48,7 +48,35 @@
         "next": "What should I play next?",
         "short": "Something short for a weekend",
         "paused": "Which paused game should I pick up again?",
-        "quests": "An RPG with lots of quests that doesn't take forever"
+        "quests": "An RPG with lots of quests that doesn't take forever",
+        "change": "Mario Kart belongs to me"
+      }
+    },
+    "changes": {
+      "title": "Proposed changes",
+      "subtitle": "Nothing is changed until you apply them.",
+      "count": "{n} changes | {n} change | {n} changes",
+      "applied": "Applied",
+      "discarded": "Changes discarded.",
+      "none": "Nothing to change: it is all recorded like that already.",
+      "empty": "empty",
+      "isNew": "will be added",
+      "more": "Show {n} more",
+      "shared": "Game and release apply to every library.",
+      "apply": "Apply",
+      "applyCount": "Apply {n}",
+      "discard": "Discard",
+      "all": "All proposals",
+      "waiting": "Waiting",
+      "nothing": "Nothing left to change",
+      "emptyTitle": "No proposals",
+      "emptyHint": "Changes an AI client proposes appear here.",
+      "before": "Before",
+      "pickAll": "Pick all",
+      "entries": {
+        "work": "{n} games | {n} game | {n} games",
+        "release": "{n} releases | {n} release | {n} releases",
+        "item": "{n} copies | {n} copy | {n} copies"
       }
     }
   }

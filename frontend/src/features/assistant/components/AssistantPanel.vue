@@ -12,6 +12,7 @@ import { Spinner } from '@/components/ui/spinner'
 import { useCurrentLibrary } from '@/features/library/composables/useCurrentLibrary'
 import { useProviders } from '@/features/library/composables/useReference'
 import { useUiStore } from '@/stores/ui'
+import ProposedChanges from './ProposedChanges.vue'
 import { useAssistantChat } from '../composables/useAssistant'
 
 const { t, n } = useI18n()
@@ -27,7 +28,7 @@ const provider = computed(
     )?.label ?? '',
 )
 const suggestions = computed(() =>
-  (['next', 'short', 'paused', 'quests'] as const).map((key) =>
+  (['next', 'short', 'paused', 'quests', 'change'] as const).map((key) =>
     t(`assistant.panel.suggestions.${key}`),
   ),
 )
@@ -139,6 +140,7 @@ const label = 'font-mono text-[11px] uppercase tracking-wider text-muted-foregro
         </p>
         <div v-else class="grid gap-2" data-testid="assistant-answer">
           <p class="text-sm whitespace-pre-line">{{ message.text }}</p>
+          <ProposedChanges v-for="id in message.changes" :id="id" :key="id" />
           <RouterLink
             v-for="game in message.games"
             :key="game.id"

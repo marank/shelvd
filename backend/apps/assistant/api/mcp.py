@@ -37,6 +37,7 @@ def _context(request: HttpRequest) -> Context | None:
         user=token.user,
         libraries=list(tokens.readable_libraries(token)),
         narrowed=token.libraries.exists(),
+        base_url=request.build_absolute_uri("/").rstrip("/"),
     )
 
 

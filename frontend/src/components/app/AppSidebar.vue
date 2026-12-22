@@ -11,6 +11,7 @@ import {
   KeyRound,
   Library as LibraryIcon,
   ListChecks,
+  ListTodo,
   LogOut,
   MapPin,
   Plus,
@@ -51,6 +52,7 @@ import { useCurrentLibrary } from '@/features/library/composables/useCurrentLibr
 import SidebarViews from '@/features/explorer/components/SidebarViews.vue'
 import { useAuthStore } from '@/stores/auth'
 import { canEdit } from '@/features/library/composables/useLibraries'
+import { useOpenChanges } from '@/features/assistant/composables/useChangeSet'
 import { useReviewCount } from '@/features/review/composables/useReview'
 
 const { t } = useI18n()
@@ -82,6 +84,9 @@ const providers = useProviders()
 const assistantAccess = computed(() =>
   (providers.data.value ?? []).some((p) => p.kind === 'assistant' && p.enabled),
 )
+// What an AI client proposed and nobody has looked at yet.
+const openChanges = useOpenChanges(assistantAccess)
+const waiting = computed(() => openChanges.data.value?.count ?? 0)
 const isActive = (link: AddonLink) =>
   route.name === link.route || (link.activeOn ?? []).includes(String(route.name))
 </script>
@@ -258,6 +263,13 @@ const isActive = (link: AddonLink) =>
               <SidebarMenuButton data-testid="user-menu">
                 <BookMarked class="size-4" />
                 <span class="flex-1 truncate">{{ auth.user?.username }}</span>
+                <span
+                  v-if="waiting"
+                  class="tabular rounded-full bg-primary px-1.5 font-mono text-[11px] leading-5 text-primary-foreground"
+                  :title="t('nav.assistantChanges')"
+                  data-testid="open-changes"
+                  >{{ waiting }}</span
+                >
                 <ChevronsUpDown class="size-4 text-muted-foreground" />
               </SidebarMenuButton>
             </DropdownMenuTrigger>
@@ -267,6 +279,15 @@ const isActive = (link: AddonLink) =>
               <DropdownMenuItem v-for="link in addonAccountMenu" :key="link.route" as-child>
                 <RouterLink :to="{ name: link.route }" :data-testid="link.testid">
                   <component :is="link.icon" class="size-4" /> {{ t(link.label) }}
+                </RouterLink>
+              </DropdownMenuItem>
+              <DropdownMenuItem v-if="assistantAccess" as-child>
+                <RouterLink :to="{ name: 'assistant-changes' }" data-testid="assistant-changes">
+                  <ListTodo class="size-4" />
+                  <span class="flex-1">{{ t('nav.assistantChanges') }}</span>
+                  <span v-if="waiting" class="tabular font-mono text-xs text-muted-foreground">
+                    {{ waiting }}
+                  </span>
                 </RouterLink>
               </DropdownMenuItem>
               <DropdownMenuItem v-if="assistantAccess" as-child>

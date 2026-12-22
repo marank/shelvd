@@ -26,6 +26,8 @@ class Context:
     # The person let this access see some of their libraries only: then nothing that belongs
     # to another one shows, not even in what is theirs alone (lists, upcoming, history).
     narrowed: bool = False
+    # Where shelvd is reached, for links to it; "" where the answer needs none.
+    base_url: str = ""
 
 
 @dataclass(frozen=True)
@@ -35,6 +37,7 @@ class Tool:
     description: str
     input: type[ToolInput]
     run: Callable[[Context, Any], dict[str, Any]]
+    read_only: bool = True
 
 
 def find_library(ctx: Context, wanted: str | None) -> Library:

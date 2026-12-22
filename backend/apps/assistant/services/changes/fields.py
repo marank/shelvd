@@ -1,0 +1,219 @@
+"""The fields that can be changed: on which level each sits, how it is read from an entry
+and what of the editor's request it becomes.
+
+Every value is a list of `Value`s – none, one or several –, so setting, adding, removing
+and clearing work the same for all of them.
+"""
+
+from __future__ import annotations
+
+import re
+from collections.abc import Callable, Iterable
+from dataclasses import dataclass
+from datetime import date
+from typing import Any, Literal, TypedDict
+
+from django.db.models import Model
+
+from apps.catalog.models import (
+    Company,
+    DatePrecision,
+    Franchise,
+    Genre,
+    Platform,
+    Release,
+    Series,
+)
+from apps.collection.models import Location, Person
+
+Level = Literal["work", "release", "item"]
+
+
+class Value(TypedDict):
+    id: str | None  # what it refers to; None for plain values and for what is yet to be made
+    name: str
+
+
+type Values = list[Value]
+
+
+@dataclass(frozen=True)
+class ChangeField:
+    name: str  # as the tool calls it
+    level: Level
+    read: Callable[[Any], Values]
+    patch: Callable[[Values], dict[str, Any]]
+    refers_to: type[Model] | None = None
+    clearable: bool = True
+
+
+def plain(*values: object) -> Values:
+    return [{"id": None, "name": str(value)} for value in values if value not in (None, "")]
+
+
+def linked(*entries: Any) -> Values:
+    return [{"id": str(entry.pk), "name": str(entry)} for entry in entries if entry is not None]
+
+
+def _ref(value: Value) -> dict[str, str]:
+    return {"id": value["id"]} if value["id"] else {"name": value["name"]}
+
+
+def _text(level: Level, name: str, key: str = "", needed: bool = False) -> ChangeField:
+    key = key or name
+    return ChangeField(
+        name,
+        level,
+        lambda entry: plain(getattr(entry, key)),
+        lambda values: {key: values[0]["name"] if values else ""},
+        clearable=not needed,
+    )
+
+
+def _optional(level: Level, name: str) -> ChangeField:
+    """A number, amount, date or choice: null when there is none."""
+    return ChangeField(
+        name,
+        level,
+        lambda entry: plain(getattr(entry, name)),
+        lambda values: {name: values[0]["name"] if values else None},
+    )
+
+
+def _names(level: Level, name: str, key: str) -> ChangeField:
+    return ChangeField(
+        name,
+        level,
+        lambda entry: plain(*getattr(entry, key)),
+        lambda values: {key: [value["name"] for value in values]},
+    )
+
+
+def _terms(level: Level, name: str, model: type[Model], attr: str = "") -> ChangeField:
+    return ChangeField(
+        name,
+        level,
+        lambda entry: linked(*getattr(entry, attr or name).all()),
+        lambda values: {name: [_ref(value) for value in values]},
+        model,
+    )
+
+
+def _link(level: Level, name: str, model: type[Model], needed: bool = False) -> ChangeField:
+    return ChangeField(
+        name,
+        level,
+        lambda entry: linked(getattr(entry, name)),
+        lambda values: {f"{name}_id": values[0]["id"] if values else None},
+        model,
+        clearable=not needed,
+    )
+
+
+# How a release date is written, by how exact it is.
+PERIODS = {
+    DatePrecision.DAY: r"(\d{4})-(\d\d)-(\d\d)",
+    DatePrecision.MONTH: r"(\d{4})-(\d\d)",
+    DatePrecision.QUARTER: r"(\d{4})-Q([1-4])",
+    DatePrecision.HALF: r"(\d{4})-H([12])",
+    DatePrecision.YEAR: r"(\d{4})",
+}
+
+
+def write_period(release: Release) -> str:
+    precision, start = release.release_precision, release.release_date
+    if precision == DatePrecision.TBA:
+        return "tba"
+    if start is None:
+        return ""
+    if precision == DatePrecision.WINDOW:
+        return f"{start.isoformat()}/{(release.release_date_end or start).isoformat()}"
+    week = start.isocalendar()
+    return {
+        DatePrecision.WEEK.value: f"{week.year}-W{week.week:02}",
+        DatePrecision.MONTH.value: f"{start:%Y-%m}",
+        DatePrecision.QUARTER.value: f"{start:%Y}-Q{(start.month + 2) // 3}",
+        DatePrecision.HALF.value: f"{start:%Y}-H{1 if start.month < 7 else 2}",
+        DatePrecision.YEAR.value: f"{start:%Y}",
+    }.get(precision, start.isoformat())
+
+
+def read_period(text: str) -> tuple[str, date | None]:
+    """Precision and first day; ValueError if it can't be read."""
+    text = text.strip().upper()
+    if text == "TBA":
+        return DatePrecision.TBA.value, None
+    for precision, pattern in PERIODS.items():
+        if found := re.fullmatch(pattern, text):
+            year, *rest = (int(part) for part in found.groups())
+            step = {DatePrecision.QUARTER: 3, DatePrecision.HALF: 6}.get(precision, 1)
+            month = (rest[0] - 1) * step + 1 if rest else 1
+            return precision.value, date(year, month, rest[1] if len(rest) > 1 else 1)
+    raise ValueError(text)
+
+
+def _period_patch(values: Values) -> dict[str, Any]:
+    precision, start = read_period(values[0]["name"]) if values else (DatePrecision.DAY.value, None)
+    return {"release_precision": precision, "release_date": start, "release_date_end": None}
+
+
+FIELDS: dict[str, ChangeField] = {
+    field.name: field
+    for field in (
+        _text("work", "title", needed=True),
+        _terms("work", "genres", Genre),
+        _terms("work", "developers", Company),
+        _terms("work", "series", Series),
+        _terms("work", "franchises", Franchise),
+        _names("work", "modes", "game_modes"),
+        _names("work", "perspectives", "perspectives"),
+        _optional("work", "first_release_date"),
+        _text("work", "summary"),
+        _text("release", "release_title", "title"),
+        _link("release", "platform", Platform, needed=True),
+        _text("release", "region", needed=True),
+        _text("release", "edition"),
+        ChangeField(
+            "publisher",
+            "release",
+            lambda release: linked(release.publisher),
+            lambda values: {"publisher": _ref(values[0]) if values else None},
+            Company,
+        ),
+        _terms("release", "release_developers", Company, "developers"),
+        ChangeField("release_date", "release", lambda r: plain(write_period(r)), _period_patch),
+        _text("release", "age_rating"),
+        _text("release", "product_code"),
+        _optional("release", "release_number"),
+        _optional("release", "players_offline"),
+        _optional("release", "players_online"),
+        _text("item", "copy_title", "title_override"),
+        _text("item", "format", needed=True),
+        _text("item", "status", needed=True),
+        _optional("item", "condition"),
+        _optional("item", "completeness"),
+        _link("item", "location", Location),
+        _link("item", "owner", Person),
+        _optional("item", "acquired_on"),
+        _optional("item", "purchase_price"),
+        _optional("item", "current_value"),
+        ChangeField(
+            "tags",
+            "item",
+            lambda item: plain(*sorted(tag.name for tag in item.tags.all())),
+            lambda values: {"tags": [value["name"] for value in values]},
+        ),
+        _text("item", "notes"),
+    )
+}
+# Shared by every library: what a model may be told the present value of.
+PUBLIC = {name for name, field in FIELDS.items() if field.level != "item"}
+# One value per game or copy: the same for several of them is a mistake.
+SINGULAR = {"title", "summary", "release_title", "copy_title", "product_code", "release_number"}
+
+
+def same(one: Values, other: Values) -> bool:
+    def key(values: Iterable[Value]) -> list[str]:
+        return sorted(value["id"] or value["name"] for value in values)
+
+    return key(one) == key(other)

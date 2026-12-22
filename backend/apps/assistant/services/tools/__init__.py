@@ -1,4 +1,5 @@
-"""The tools an AI model has for a person's collection: looking, never changing.
+"""The tools an AI model has for a person's collection: looking, and proposing changes
+the person applies themselves (`propose_changes`) – no tool ever changes the collection.
 
 One list for every way in – the MCP endpoint for outside models and the assistant in the
 app. A tool takes described parameters (`schemas.tools`), runs as the person with the
@@ -23,11 +24,13 @@ from ...schemas import (
     MyListsInput,
     NoInput,
     PlayHistoryInput,
+    ProposeChangesInput,
     SearchGamesInput,
     SeriesOverviewInput,
     SimilarGamesInput,
 )
 from .base import Context, Tool, ToolError
+from .changes import propose_changes
 from .games import get_game, search_games, similar_games
 from .overview import collection_stats, series_overview
 from .personal import list_upcoming, my_lists, play_history
@@ -141,6 +144,22 @@ TOOLS: dict[str, Tool] = {
             "on that list in its order. They may hold games that aren't in the collection.",
             MyListsInput,
             my_lists,
+        ),
+        Tool(
+            "propose_changes",
+            "Propose changes",
+            "Prepare changes to games, their releases and the person's copies: 'Celeste was "
+            "published by …', 'Mario Kart belongs to Robin', 'everything on the Switch is in "
+            "the living room'. Nothing is changed by this: the person sees old and new values "
+            "in shelvd and applies them there. Find the games with search_games first and "
+            "put everything the person asked for into one call. Never guess: if a name, "
+            "game or copy is unclear, this says what to ask the person. Fields of the game "
+            "and of a release (publisher, edition, region, platform) apply to everyone and "
+            "take an admin; fields of a copy are the person's own. It can't add or delete "
+            "games or copies, and doesn't set play status or ratings.",
+            ProposeChangesInput,
+            propose_changes,
+            read_only=False,
         ),
     )
 }

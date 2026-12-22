@@ -2330,6 +2330,103 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/api/assistant/changes': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * List Changes
+     * @description The person's own proposals: those waiting, then the ones applied last.
+     */
+    get: operations['apps_assistant_api_changes_list_changes']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/assistant/changes/count': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * Count Changes
+     * @description How many are waiting.
+     */
+    get: operations['apps_assistant_api_changes_count_changes']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/assistant/changes/{change_set_id}': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * Get Changes
+     * @description What would change right now, old and new values side by side.
+     */
+    get: operations['apps_assistant_api_changes_get_changes']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/assistant/changes/{change_set_id}/apply': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Apply Changes
+     * @description Carry out what was shown (`version`), without the entries in `skip`: all or nothing.
+     */
+    post: operations['apps_assistant_api_changes_apply_changes']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/assistant/changes/{change_set_id}/discard': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /** Discard Changes */
+    post: operations['apps_assistant_api_changes_discard_changes']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
 }
 export type webhooks = Record<string, never>
 export interface components {
@@ -4708,6 +4805,11 @@ export interface components {
        * @default []
        */
       games?: components['schemas']['GameCard'][]
+      /**
+       * Changes
+       * @default []
+       */
+      changes?: string[]
       /** Remaining */
       remaining?: number | null
     }
@@ -4757,6 +4859,11 @@ export interface components {
        * @default []
        */
       games?: components['schemas']['ShownGame'][]
+      /**
+       * Changes
+       * @default []
+       */
+      changes?: string[]
     }
     /** ShownGame */
     ShownGame: {
@@ -4767,6 +4874,133 @@ export interface components {
       id: string
       /** Title */
       title: string
+    }
+    /**
+     * ChangeSummaryOut
+     * @description A proposal in the list.
+     */
+    ChangeSummaryOut: {
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string
+      /**
+       * Status
+       * @enum {string}
+       */
+      status: 'open' | 'applied' | 'discarded'
+      /** Library */
+      library: string
+      /**
+       * Created At
+       * Format: date-time
+       */
+      created_at: string
+      /** Applied At */
+      applied_at: string | null
+      /** Total */
+      total: number
+      /** Fields */
+      fields: string[]
+      /** Games */
+      games: components['schemas']['ChangedGameOut'][]
+      /** More Games */
+      more_games: number
+    }
+    /** ChangedGameOut */
+    ChangedGameOut: {
+      /** Title */
+      title: string
+      /** Cover Url */
+      cover_url: string | null
+      /** Cover Aspect */
+      cover_aspect: number | null
+    }
+    /** ChangeCountOut */
+    ChangeCountOut: {
+      /** Count */
+      count: number
+    }
+    /** ChangeEntryOut */
+    ChangeEntryOut: {
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string
+      /**
+       * Level
+       * @enum {string}
+       */
+      level: 'work' | 'release' | 'item'
+      /**
+       * Work Id
+       * Format: uuid
+       */
+      work_id: string
+      /** Title */
+      title: string
+      /** Platform */
+      platform: string
+      /** Region */
+      region: string
+      /** Edition */
+      edition: string
+      /** Cover Url */
+      cover_url: string | null
+      /** Cover Aspect */
+      cover_aspect: number | null
+      badge: components['schemas']['PlatformOut'] | null
+      /** Fields */
+      fields: components['schemas']['ChangeFieldOut'][]
+    }
+    /** ChangeFieldOut */
+    ChangeFieldOut: {
+      /** Name */
+      name: string
+      /** Old */
+      old: components['schemas']['ChangeValueOut'][]
+      /** New */
+      new: components['schemas']['ChangeValueOut'][]
+    }
+    /** ChangeSetOut */
+    ChangeSetOut: {
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string
+      /**
+       * Status
+       * @enum {string}
+       */
+      status: 'open' | 'applied' | 'discarded'
+      /** Library */
+      library: string
+      /** Applied At */
+      applied_at: string | null
+      /** Version */
+      version: string
+      /** Entries */
+      entries: components['schemas']['ChangeEntryOut'][]
+    }
+    /** ChangeValueOut */
+    ChangeValueOut: {
+      /** Name */
+      name: string
+      /** Is New */
+      is_new: boolean
+    }
+    /** ApplyIn */
+    ApplyIn: {
+      /** Version */
+      version: string
+      /**
+       * Skip
+       * @default []
+       */
+      skip?: string[]
     }
   }
   responses: never
@@ -12973,6 +13207,195 @@ export interface operations {
       }
       /** @description Too Many Requests */
       429: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorOut']
+        }
+      }
+    }
+  }
+  apps_assistant_api_changes_list_changes: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ChangeSummaryOut'][]
+        }
+      }
+    }
+  }
+  apps_assistant_api_changes_count_changes: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ChangeCountOut']
+        }
+      }
+    }
+  }
+  apps_assistant_api_changes_get_changes: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        change_set_id: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ChangeSetOut']
+        }
+      }
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorOut']
+        }
+      }
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorOut']
+        }
+      }
+    }
+  }
+  apps_assistant_api_changes_apply_changes: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        change_set_id: string
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['ApplyIn']
+      }
+    }
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ChangeSetOut']
+        }
+      }
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorOut']
+        }
+      }
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorOut']
+        }
+      }
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorOut']
+        }
+      }
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorOut']
+        }
+      }
+    }
+  }
+  apps_assistant_api_changes_discard_changes: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        change_set_id: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description No Content */
+      204: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorOut']
+        }
+      }
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorOut']
+        }
+      }
+      /** @description Conflict */
+      409: {
         headers: {
           [name: string]: unknown
         }

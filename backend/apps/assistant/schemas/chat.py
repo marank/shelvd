@@ -15,6 +15,7 @@ class MessageIn(Schema):
     text: str = Field(max_length=4000)
     # An answer's games, so "the second one" still means something in the next question.
     games: list[ShownGame] = Field(default=[], max_length=12)
+    changes: list[UUID] = Field(default=[], max_length=12)  # changes proposed with it
 
 
 class AskIn(Schema):
@@ -43,6 +44,7 @@ class AskEvent(Schema):
     # step: what is being looked up; answer: the answer; error: why there is none.
     text: str
     games: list[GameCard] = []  # answer only
+    changes: list[UUID] = []  # answer only: changes proposed, to be shown and applied
     remaining: int | None = None  # questions left today (answer, error)
 
 

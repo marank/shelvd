@@ -1,14 +1,14 @@
 {
   "assistant": {
     "title": "KI-Zugriff",
-    "subtitle": "Lass einen KI-Assistenten deine Sammlung lesen – über das Model Context Protocol (MCP).",
+    "subtitle": "Lass einen KI-Assistenten deine Sammlung lesen und Änderungen vorschlagen – über das Model Context Protocol (MCP).",
     "add": "Neues Token",
     "closed": "Der Zugriff für KI-Assistenten ist ausgeschaltet. Ein Admin kann ihn unter Integrationen einschalten.",
     "address": "Adresse",
     "addressText": "Trag diese Adresse im KI-Client als MCP-Server ein und gib ein Token als „Authorization: Bearer …“ mit.",
     "tokens": "Deine Token",
     "emptyTitle": "Noch kein Token",
-    "emptyHint": "Ein Token lässt einen KI-Client deine Sammlung lesen – als du, nie mehr.",
+    "emptyHint": "Mit einem Token liest ein KI-Client deine Sammlung und schlägt Änderungen vor – mit deinen Rechten.",
     "allLibraries": "Alle deine Bibliotheken",
     "lastUsed": "zuletzt benutzt {time}",
     "neverUsed": "noch nie benutzt",
@@ -21,7 +21,7 @@
     "commandText": "Für Claude Code reicht dieser Befehl:",
     "copy": "Kopieren",
     "copyFailed": "Kopieren nicht möglich",
-    "whatItReads": "Ein Client liest damit deine Spiele, Plattformen, Spielzeiten, Wertungen und deinen Spielstatus. Preise, Personen, Orte und Notizen gibt shelvd nie heraus, und ändern kann ein Client nichts.",
+    "whatItReads": "Ein Client liest damit deine Spiele, Plattformen, Spielzeiten, Wertungen und deinen Spielstatus. Preise, Personen, Orte und Notizen gibt shelvd nicht heraus. Änderungen kann ein Client nur vorschlagen; übernommen werden sie erst, wenn du sie in shelvd bestätigst.",
     "new": {
       "title": "Neues Token",
       "name": "Name",
@@ -33,9 +33,9 @@
     },
     "panel": {
       "title": "Assistent",
-      "about": "Frag etwas zu „{library}“. Ich sehe in der Sammlung nach und schlage vor, was passt.",
-      "privacy": "Deine Frage und die Spieldaten dazu gehen an {provider} – keine Preise, Personen, Orte oder Notizen. Das Gespräch wird nicht gespeichert.",
-      "placeholder": "Worauf hast du Lust?",
+      "about": "Frag etwas zu „{library}“ oder sag, was geändert werden soll.",
+      "privacy": "Deine Frage und die Spieldaten dazu gehen an {provider}. Gespeicherte Preise, Personen, Orte und Notizen gehören nicht dazu. Das Gespräch wird nicht gespeichert.",
+      "placeholder": "Frage oder Änderung",
       "send": "Fragen",
       "close": "Assistent schließen",
       "new": "Neues Gespräch",
@@ -48,7 +48,35 @@
         "next": "Was soll ich als Nächstes spielen?",
         "short": "Etwas Kurzes für ein Wochenende",
         "paused": "Welches pausierte Spiel sollte ich weiterspielen?",
-        "quests": "Ein Rollenspiel mit vielen Quests, das nicht ewig dauert"
+        "quests": "Ein Rollenspiel mit vielen Quests, das nicht ewig dauert",
+        "change": "Mario Kart gehört mir"
+      }
+    },
+    "changes": {
+      "title": "Vorgeschlagene Änderungen",
+      "subtitle": "Geändert wird erst, wenn du sie übernimmst.",
+      "count": "{n} Änderungen | {n} Änderung | {n} Änderungen",
+      "applied": "Übernommen",
+      "discarded": "Änderungen verworfen.",
+      "none": "Nichts zu ändern: Alles ist schon so eingetragen.",
+      "empty": "leer",
+      "isNew": "wird angelegt",
+      "more": "{n} weitere anzeigen",
+      "shared": "Spiel und Ausgabe gelten für alle Bibliotheken.",
+      "apply": "Übernehmen",
+      "applyCount": "{n} übernehmen",
+      "discard": "Verwerfen",
+      "all": "Alle Vorschläge",
+      "waiting": "Offen",
+      "nothing": "Nichts mehr zu ändern",
+      "emptyTitle": "Keine Vorschläge",
+      "emptyHint": "Schlägt ein KI-Client Änderungen vor, stehen sie hier.",
+      "before": "Bisher",
+      "pickAll": "Alle auswählen",
+      "entries": {
+        "work": "{n} Spiele | {n} Spiel | {n} Spiele",
+        "release": "{n} Ausgaben | {n} Ausgabe | {n} Ausgaben",
+        "item": "{n} Exemplare | {n} Exemplar | {n} Exemplare"
       }
     }
   }

@@ -184,4 +184,34 @@ describe('the assistant', () => {
     await vi.waitFor(() => expect(exists('assistant-error')).toBe(true))
     expect($('assistant-error').text()).toContain("That didn't work.")
   })
+
+  it('shows proposed changes below the answer and mentions them in the next question', async () => {
+    const calls = routes([provider('claude', true)], {
+      'POST /api/assistant/ask': () =>
+        ndjson({ type: 'answer', text: 'Prepared.', games: [], changes: ['c1'], remaining: 5 }),
+      'GET /api/assistant/changes/c1': {
+        id: 'c1',
+        status: 'open',
+        library: library.name,
+        applied_at: null,
+        version: 'v1',
+        entries: [],
+      },
+    })
+    await renderApp(`/l/${library.id}`)
+    await open()
+    for (const text of ['Mario Kart belongs to Robin', 'Thanks']) {
+      await $('assistant-input').setValue(text)
+      await $('assistant-input').trigger('keydown', { key: 'Enter' })
+      await settle()
+    }
+    expect(exists('proposed-changes')).toBe(true)
+    const asked = calls.filter((c) => c.path === '/api/assistant/ask').at(-1)!.body
+    expect((asked as { messages: unknown[] }).messages[1]).toEqual({
+      role: 'assistant',
+      text: 'Prepared.',
+      games: [],
+      changes: ['c1'],
+    })
+  })
 })

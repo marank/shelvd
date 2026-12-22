@@ -12436,6 +12436,275 @@
           }
         ]
       }
+    },
+    "/api/assistant/changes": {
+      "get": {
+        "operationId": "apps_assistant_api_changes_list_changes",
+        "summary": "List Changes",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ChangeSummaryOut"
+                  },
+                  "title": "Response",
+                  "type": "array"
+                }
+              }
+            }
+          }
+        },
+        "description": "The person's own proposals: those waiting, then the ones applied last.",
+        "tags": [
+          "assistant"
+        ],
+        "security": [
+          {
+            "SessionAuth": []
+          }
+        ]
+      }
+    },
+    "/api/assistant/changes/count": {
+      "get": {
+        "operationId": "apps_assistant_api_changes_count_changes",
+        "summary": "Count Changes",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChangeCountOut"
+                }
+              }
+            }
+          }
+        },
+        "description": "How many are waiting.",
+        "tags": [
+          "assistant"
+        ],
+        "security": [
+          {
+            "SessionAuth": []
+          }
+        ]
+      }
+    },
+    "/api/assistant/changes/{change_set_id}": {
+      "get": {
+        "operationId": "apps_assistant_api_changes_get_changes",
+        "summary": "Get Changes",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "change_set_id",
+            "schema": {
+              "format": "uuid",
+              "title": "Change Set Id",
+              "type": "string"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChangeSetOut"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        },
+        "description": "What would change right now, old and new values side by side.",
+        "tags": [
+          "assistant"
+        ],
+        "security": [
+          {
+            "SessionAuth": []
+          }
+        ]
+      }
+    },
+    "/api/assistant/changes/{change_set_id}/apply": {
+      "post": {
+        "operationId": "apps_assistant_api_changes_apply_changes",
+        "summary": "Apply Changes",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "change_set_id",
+            "schema": {
+              "format": "uuid",
+              "title": "Change Set Id",
+              "type": "string"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChangeSetOut"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        },
+        "description": "Carry out what was shown (`version`), without the entries in `skip`: all or nothing.",
+        "tags": [
+          "assistant"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ApplyIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "security": [
+          {
+            "SessionAuth": []
+          }
+        ]
+      }
+    },
+    "/api/assistant/changes/{change_set_id}/discard": {
+      "post": {
+        "operationId": "apps_assistant_api_changes_discard_changes",
+        "summary": "Discard Changes",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "change_set_id",
+            "schema": {
+              "format": "uuid",
+              "title": "Change Set Id",
+              "type": "string"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "assistant"
+        ],
+        "security": [
+          {
+            "SessionAuth": []
+          }
+        ]
+      }
     }
   },
   "components": {
@@ -19380,6 +19649,15 @@
             "title": "Games",
             "type": "array"
           },
+          "changes": {
+            "default": [],
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "title": "Changes",
+            "type": "array"
+          },
           "remaining": {
             "anyOf": [
               {
@@ -19519,6 +19797,16 @@
             "maxItems": 12,
             "title": "Games",
             "type": "array"
+          },
+          "changes": {
+            "default": [],
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "maxItems": 12,
+            "title": "Changes",
+            "type": "array"
           }
         },
         "required": [
@@ -19546,6 +19834,348 @@
           "title"
         ],
         "title": "ShownGame",
+        "type": "object"
+      },
+      "ChangeSummaryOut": {
+        "description": "A proposal in the list.",
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "open",
+              "applied",
+              "discarded"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "library": {
+            "title": "Library",
+            "type": "string"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "applied_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Applied At"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          },
+          "fields": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Fields",
+            "type": "array"
+          },
+          "games": {
+            "items": {
+              "$ref": "#/components/schemas/ChangedGameOut"
+            },
+            "title": "Games",
+            "type": "array"
+          },
+          "more_games": {
+            "title": "More Games",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "status",
+          "library",
+          "created_at",
+          "applied_at",
+          "total",
+          "fields",
+          "games",
+          "more_games"
+        ],
+        "title": "ChangeSummaryOut",
+        "type": "object"
+      },
+      "ChangedGameOut": {
+        "properties": {
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "cover_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cover Url"
+          },
+          "cover_aspect": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cover Aspect"
+          }
+        },
+        "required": [
+          "title",
+          "cover_url",
+          "cover_aspect"
+        ],
+        "title": "ChangedGameOut",
+        "type": "object"
+      },
+      "ChangeCountOut": {
+        "properties": {
+          "count": {
+            "title": "Count",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "count"
+        ],
+        "title": "ChangeCountOut",
+        "type": "object"
+      },
+      "ChangeEntryOut": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "level": {
+            "enum": [
+              "work",
+              "release",
+              "item"
+            ],
+            "title": "Level",
+            "type": "string"
+          },
+          "work_id": {
+            "format": "uuid",
+            "title": "Work Id",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "platform": {
+            "title": "Platform",
+            "type": "string"
+          },
+          "region": {
+            "title": "Region",
+            "type": "string"
+          },
+          "edition": {
+            "title": "Edition",
+            "type": "string"
+          },
+          "cover_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cover Url"
+          },
+          "cover_aspect": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cover Aspect"
+          },
+          "badge": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PlatformOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "fields": {
+            "items": {
+              "$ref": "#/components/schemas/ChangeFieldOut"
+            },
+            "title": "Fields",
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "level",
+          "work_id",
+          "title",
+          "platform",
+          "region",
+          "edition",
+          "cover_url",
+          "cover_aspect",
+          "badge",
+          "fields"
+        ],
+        "title": "ChangeEntryOut",
+        "type": "object"
+      },
+      "ChangeFieldOut": {
+        "properties": {
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "old": {
+            "items": {
+              "$ref": "#/components/schemas/ChangeValueOut"
+            },
+            "title": "Old",
+            "type": "array"
+          },
+          "new": {
+            "items": {
+              "$ref": "#/components/schemas/ChangeValueOut"
+            },
+            "title": "New",
+            "type": "array"
+          }
+        },
+        "required": [
+          "name",
+          "old",
+          "new"
+        ],
+        "title": "ChangeFieldOut",
+        "type": "object"
+      },
+      "ChangeSetOut": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "open",
+              "applied",
+              "discarded"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "library": {
+            "title": "Library",
+            "type": "string"
+          },
+          "applied_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Applied At"
+          },
+          "version": {
+            "title": "Version",
+            "type": "string"
+          },
+          "entries": {
+            "items": {
+              "$ref": "#/components/schemas/ChangeEntryOut"
+            },
+            "title": "Entries",
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "status",
+          "library",
+          "applied_at",
+          "version",
+          "entries"
+        ],
+        "title": "ChangeSetOut",
+        "type": "object"
+      },
+      "ChangeValueOut": {
+        "properties": {
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "is_new": {
+            "title": "Is New",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "name",
+          "is_new"
+        ],
+        "title": "ChangeValueOut",
+        "type": "object"
+      },
+      "ApplyIn": {
+        "properties": {
+          "version": {
+            "title": "Version",
+            "type": "string"
+          },
+          "skip": {
+            "default": [],
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "title": "Skip",
+            "type": "array"
+          }
+        },
+        "required": [
+          "version"
+        ],
+        "title": "ApplyIn",
         "type": "object"
       }
     },

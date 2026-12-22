@@ -128,13 +128,39 @@ def test_older_clients_shake_hands(mcp: Mcp) -> None:
         "list_upcoming",
         "play_history",
         "my_lists",
+        "propose_changes",
     ]
     for tool in listed["tools"]:
         assert tool["inputSchema"]["type"] == "object"
-        assert tool["annotations"]["readOnlyHint"] is True
+        assert tool["annotations"]["readOnlyHint"] is (tool["name"] != "propose_changes")
     unknown = mcp.request("resources/list")
     assert (unknown.status_code, unknown.json()["error"]["code"]) == (200, -32601)
     assert mcp.request("tools/call", {"name": "delete_all"}).json()["error"]["code"] == -32602
+
+
+def test_changes_are_only_proposed(
+    mcp: Mcp, api: Any, library: Library, stocked: dict[str, Item]
+) -> None:
+    game = mcp.ask("search_games", query="Sonic")["games"][0]["id"]
+    copy = mcp.ask("get_game", game_id=game)["copies"][0]["copy_id"]
+    assert copy == str(stocked["sonic"].pk)
+    asked = mcp.call("propose_changes", changes=[{"game_ids": [game], "set": {"owner": "Robin"}}])
+    assert asked["isError"] is True
+    made = mcp.ask(
+        "propose_changes",
+        changes=[{"copy_ids": [copy], "set": {"owner": "Robin"}}],
+        new_names=["Robin"],
+    )
+    path = f"/assistant/changes/{made['proposal_id']}"
+    assert made["review_at"] == f"http://testserver{path}"
+    # The token that proposed them can't apply them.
+    bearer = {"Authorization": f"Bearer {mcp.secret}"}
+    refused = mcp.client.post(f"/api{path}/apply", "{}", "application/json", headers=bearer)
+    assert refused.status_code == 401
+    seen = api.get(path).json()
+    assert api.post(f"{path}/apply", {"version": seen["version"]}).status_code == 200
+    stocked["sonic"].refresh_from_db()
+    assert str(stocked["sonic"].owner) == "Robin"
 
 
 def test_the_2026_revision_needs_no_handshake(opened: None, user: User) -> None:

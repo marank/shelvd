@@ -1,7 +1,16 @@
+from .changes import (
+    ApplyIn,
+    ChangeCountOut,
+    ChangeInput,
+    ChangeSetOut,
+    ChangeSummaryOut,
+    ProposeChangesInput,
+)
 from .chat import AskEvent, AskIn, AssistantStatusOut, GameCard, MessageIn
 from .tokens import TokenCreatedOut, TokenIn, TokenOut, TokensOut
 from .tools import (
     CollectionStatsInput,
+    GameFilters,
     GetGameInput,
     InLibrary,
     ListUpcomingInput,
@@ -16,11 +25,17 @@ from .tools import (
 )
 
 __all__ = [
+    "ApplyIn",
     "AskEvent",
     "AskIn",
     "AssistantStatusOut",
+    "ChangeCountOut",
+    "ChangeInput",
+    "ChangeSetOut",
+    "ChangeSummaryOut",
     "CollectionStatsInput",
     "GameCard",
+    "GameFilters",
     "GetGameInput",
     "InLibrary",
     "ListUpcomingInput",
@@ -29,6 +44,7 @@ __all__ = [
     "MyListsInput",
     "NoInput",
     "PlayHistoryInput",
+    "ProposeChangesInput",
     "SearchGamesInput",
     "SeriesOverviewInput",
     "SimilarGamesInput",

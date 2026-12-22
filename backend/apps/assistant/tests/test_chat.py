@@ -233,7 +233,13 @@ def test_the_conversation_comes_from_the_browser(
     ]
     body = {"library_id": str(library.pk), "messages": messages}
     assert events(api.post("/assistant/ask", body)) == [
-        {"type": "answer", "text": "The second is shorter.", "games": [], "remaining": 29}
+        {
+            "type": "answer",
+            "text": "The second is shorter.",
+            "games": [],
+            "changes": [],
+            "remaining": 29,
+        }
     ]
     assert fake.seen["turns"] == [
         ChatTurn("user", "What's short?"),
@@ -269,7 +275,13 @@ def test_limits_failures_and_other_people(
     assistant(fails)
     # The answer has begun by then: the failure is its last line, not a status.
     assert events(api.post("/assistant/ask", question(library))) == [
-        {"type": "error", "text": "Claude could not be reached.", "games": [], "remaining": 29}
+        {
+            "type": "error",
+            "text": "Claude could not be reached.",
+            "games": [],
+            "changes": [],
+            "remaining": 29,
+        }
     ]
     assistant(lambda run_tool: "not json")
     assert last(api.post("/assistant/ask", question(library)))["type"] == "error"
@@ -281,7 +293,13 @@ def test_limits_failures_and_other_people(
     assistant(lambda run_tool: {"text": "ok", "games": "none"})
     integrations.save("claude", options={"daily_limit": 4})
     assert events(api.post("/assistant/ask", question(library))) == [
-        {"type": "answer", "text": "ok", "games": [], "remaining": 0}
+        {
+            "type": "answer",
+            "text": "ok",
+            "games": [],
+            "changes": [],
+            "remaining": 0,
+        }
     ]
     spent = api.post("/assistant/ask", question(library))
     assert spent.status_code == 429
@@ -437,3 +455,44 @@ def test_claude_errors_become_ours_and_the_test_button_works(db: None) -> None:
     assert client.requests[0]["model"] == "claude-haiku-5-5"
     assert "fallbacks" not in client.requests[0]
     assert isinstance(ClaudeSource().client(), anthropic.Anthropic)
+
+
+def test_changes_are_proposed_below_the_answer(
+    api: Any,
+    library: Library,
+    stocked: dict[str, Item],
+    assistant: Callable[[Script], FakeAssistant],
+) -> None:
+    kart = {"game_ids": [str(stocked["mk8"].release.work_id)]}
+
+    def script(run_tool: Callable[[str, dict[str, Any]], ToolOutcome]) -> dict[str, Any]:
+        unclear = run_tool("propose_changes", {"changes": [{**kart, "set": {"owner": "Robin"}}]})
+        assert unclear.is_error
+        first = run_tool("propose_changes", {"changes": [{**kart, "set": {"notes": "Hieko"}}]})
+        run_tool(
+            "propose_changes",
+            {
+                "changes": [{**kart, "set": {"notes": "Robin"}}],
+                "replaces": json.loads(first.text)["proposal_id"],
+            },
+        )
+        return {"text": "Prepared.", "games": []}
+
+    fake = assistant(script)
+    lines = events(api.post("/assistant/ask", question(library, "Note Robin")))
+    assert lines[0]["type"] == "step"
+    # Only the one that still stands.
+    [proposal] = lines[-1]["changes"]
+    entries = api.get(f"/assistant/changes/{proposal}").json()["entries"]
+    assert entries[0]["fields"][0]["new"][0]["name"] == "Robin"
+    stocked["mk8"].refresh_from_db()
+    assert stocked["mk8"].notes == ""
+
+    # The next question tells the model what became of it.
+    asked = question(library, "Note Robin")
+    asked["messages"] += [
+        {"role": "assistant", "text": "Prepared.", "changes": [proposal]},
+        {"role": "user", "text": "Thanks"},
+    ]
+    events(api.post("/assistant/ask", asked))
+    assert f"[Changes proposed: id {proposal}, now open]" in fake.seen["turns"][1].text

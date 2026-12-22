@@ -37,7 +37,7 @@ class NoInput(ToolInput):
     pass
 
 
-class SearchGamesInput(InLibrary):
+class GameFilters(ToolInput):
     query: str | None = Field(
         None, description="Words that must appear in title, series, genre, platform or company."
     )
@@ -104,6 +104,9 @@ class SearchGamesInput(InLibrary):
     released_from: int | None = Field(None, description="First released in this year or later.")
     released_until: int | None = Field(None, description="First released in this year or earlier.")
     include_sold: bool = Field(False, description="Also games whose copies were all sold.")
+
+
+class SearchGamesInput(GameFilters, InLibrary):
     sort: Sort = Field("title", description='"random" draws games: for "surprise me".')
     limit: int = Field(25, ge=1, le=50)
     offset: int = Field(

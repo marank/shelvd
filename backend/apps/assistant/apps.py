@@ -3,8 +3,8 @@ from django.utils.translation import gettext_lazy as _
 
 
 class AssistantConfig(AppConfig):
-    """What an AI model may ask about a person's collection: read-only tools, offered to
-    outside models as an MCP server (personal access tokens)."""
+    """What an AI model may ask about a person's collection: tools that read it and
+    propose changes a person applies, offered to outside models as an MCP server too."""
 
     name = "apps.assistant"
     label = "assistant"

@@ -42,7 +42,7 @@ from apps.providers.sources.base import (
 )
 from apps.providers.sources.registry import assistant_source
 
-from ..models import Usage
+from ..models import ChangeSet, ChangeStatus, Usage
 from ..schemas import MessageIn
 from .tools import TOOLS, Context, ToolError, call
 
@@ -85,8 +85,17 @@ enumerate the games again in `text`. Leave `games` empty when the answer is not 
 particular games. Only games of this library get a card: where a tool says \
 `in_collection` is false, name the game in `text` instead and say it is not on the shelf.
 
-The tools cannot change anything, and they know nothing of prices, people, places or \
-notes; if asked about those, say they are not available to you.\
+When the person tells you that something is wrong or different, or asks you to change it \
+– who published a game, whose copy it is, where it is kept –, find the games and call \
+`propose_changes` with all of it at once. That changes nothing yet: the app shows the \
+person old and new values below your answer, with a button to apply them. So say in one \
+sentence what you prepared, never that it is done, and leave `games` empty. Where the \
+tool says something is unclear or a name is unknown, ask the person that one question in \
+`text` instead of guessing, and wait for their answer. If they correct a proposal, send a \
+new one with `replaces`. Only propose what the person asked for.
+
+Of prices, people, places and notes you can only propose what the person tells you; the \
+tools never say what is recorded there. If asked about those, say so.\
 """
 
 ANSWER_SCHEMA: dict[str, Any] = {
@@ -125,6 +134,7 @@ class Answer:
     text: str
     games: list[Card]
     remaining: int
+    changes: list[UUID]  # proposals made for it, for the person to apply
 
 
 @dataclass(frozen=True)
@@ -163,15 +173,25 @@ def _count(user: User, questions: int = 0, tokens_in: int = 0, tokens_out: int =
     )
 
 
-def _turns(messages: list[MessageIn]) -> list[ChatTurn]:
+def _with_shown(message: MessageIn, user: User) -> str:
+    """A message as the model sees it: an answer with the games and changes shown below it."""
+    text = message.text.strip()
+    if message.role != "assistant":
+        return text
+    if message.games:
+        shown = "; ".join(f"{game.title} (id {game.id})" for game in message.games)
+        text = f"{text}\n\n[Games shown with this answer: {shown}]"
+    for change_set in ChangeSet.objects.filter(user=user, pk__in=message.changes):
+        text = f"{text}\n\n[Changes proposed: id {change_set.pk}, now {change_set.status}]"
+    return text
+
+
+def _turns(messages: list[MessageIn], user: User) -> list[ChatTurn]:
     if messages[-1].role != "user" or not messages[-1].text.strip():
         raise HttpError(400, _("Ask a question."))
     turns: list[ChatTurn] = []
     for message in messages:
-        text = message.text.strip()
-        if message.role == "assistant" and message.games:
-            shown = "; ".join(f"{game.title} (id {game.id})" for game in message.games)
-            text = f"{text}\n\n[Games shown with this answer: {shown}]"
+        text = _with_shown(message, user)
         if not text:
             continue
         if turns and turns[-1].role == message.role:  # the service wants them to alternate
@@ -250,6 +270,7 @@ def _step(step: ChatStep) -> str:
         "list_upcoming": _("Checking what is coming up …"),
         "play_history": _("Checking what you have played …"),
         "my_lists": _("Looking at your lists …"),
+        "propose_changes": _("Preparing the changes …"),
     }
     return plain.get(step.name, _("Looking something up …"))
 
@@ -283,7 +304,7 @@ def ask(user: User, library: Library, messages: list[MessageIn]) -> Iterator[Eve
     source: AssistantSource | None = assistant_source()
     if source is None:
         raise HttpError(404, _("The assistant is switched off."))
-    turns = _turns(messages)
+    turns = _turns(messages, user)
     if remaining(user) <= 0:
         raise HttpError(429, _("You have used up today's questions. Tomorrow there are new ones."))
     _count(user, questions=1)  # before the call: a question that fails has cost something too
@@ -298,14 +319,18 @@ def _events(
     language: str | None,
 ) -> Iterator[Event]:
     ctx = Context(user=user, libraries=[library])
+    proposed: list[str] = []
 
     def run_tool(name: str, arguments: dict[str, Any]) -> ToolOutcome:
         if name not in OFFERED:
             return ToolOutcome(f'There is no tool "{name}".', is_error=True)
         try:
-            return ToolOutcome(json.dumps(call(ctx, name, arguments), ensure_ascii=False))
+            result = call(ctx, name, arguments)
         except ToolError as exc:
             return ToolOutcome(str(exc), is_error=True)
+        if name == "propose_changes":
+            proposed.append(result["proposal_id"])
+        return ToolOutcome(json.dumps(result, ensure_ascii=False))
 
     tools = [
         ToolSpec(tool.name, tool.description, tool.input.model_json_schema())
@@ -336,4 +361,10 @@ def _events(
             text=text,
             games=_cards(library, user, _named(said.get("games"))),
             remaining=remaining(user),
+            # One that a later call replaced is gone.
+            changes=list(
+                ChangeSet.objects.filter(pk__in=proposed, status=ChangeStatus.OPEN)
+                .order_by("created_at")
+                .values_list("pk", flat=True)
+            ),
         )
