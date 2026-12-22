@@ -44,7 +44,9 @@ def igdb(db: None, monkeypatch: pytest.MonkeyPatch) -> None:
 
     def api(url: str, content: str = "", **kwargs: Any) -> httpx.Response:
         if url.endswith("/game_time_to_beats"):
-            return response(json=[{"hastily": 45000, "normally": 72000, "completely": None}])
+            return response(
+                json=[{"hastily": 45000, "normally": 72000, "completely": None, "count": 3}]
+            )
         return response(json=[GAME])
 
     monkeypatch.setattr(

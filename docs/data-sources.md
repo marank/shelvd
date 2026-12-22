@@ -74,7 +74,7 @@ answers the next scan of that code without asking anyone.
   game, optionally by the background scheduler (`manage.py run_scheduler`, runs under supervisord in
   Docker) in small batches, or by hand. If a source fails, cached values stay. A wrong automatic
   match can be fixed on the game page ("Change match"); that choice is kept. IGDB's own ratings and
-  times to beat are kept as the `igdb` fact of every matched game and asked again once a week, many
+  times to beat (what players sent in: from three of them on) are kept as the `igdb` fact of every matched game and asked again once a week, many
   games per request.
 - **Play times** are those an admin entered for the game (editor, kept as the `manual` fact), else
   those once read from HowLongToBeat, else IGDB's – one source's as a whole, never mixed

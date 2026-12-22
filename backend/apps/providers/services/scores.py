@@ -11,6 +11,7 @@ from datetime import timedelta
 from django.utils import timezone
 
 from apps.catalog.models import Work, WorkFact
+from apps.catalog.selectors.play_times import NAMES
 
 from ..models import Integration
 from ..sources.base import ProviderError
@@ -49,8 +50,12 @@ def refresh_scores() -> int:
         for external_id, (title, url, scores) in found.items():
             work = works[external_id]
             fact = facts.get(work.pk) or WorkFact(work=work, source=KEY, external_id=external_id)
-            kept = {name: value for name, value in fact.values.items() if name not in SCORES}
-            # Times the source no longer gives stay as they were known.
+            # Scores and times are what the source says now: one it no longer gives goes.
+            kept = {
+                name: value
+                for name, value in fact.values.items()
+                if name not in SCORES and name not in NAMES
+            }
             fact.values = {**kept, **scores, **times.get(external_id, {})}
             fact.title = fact.title or title
             fact.url = fact.url or url

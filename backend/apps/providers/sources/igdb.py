@@ -182,8 +182,15 @@ def scores(game: dict[str, Any]) -> dict[str, float]:
 PLAY_TIMES = {"hastily": "main", "normally": "extra", "completely": "complete"}
 
 
+MIN_TIMES = 3
+
+
 def hours(times: dict[str, Any] | None) -> dict[str, float]:
-    """A game's time to beat under our names, in hours; what it has."""
+    """A game's time to beat under our names, in hours; what it has. The times are what
+    players sent in: fewer than `MIN_TIMES` of them are no figure (one person's typo)."""
+    count = (times or {}).get("count")
+    if not isinstance(count, int) or count < MIN_TIMES:
+        return {}
     return {
         ours: round(int(seconds) / 3600, 1)
         for theirs, ours in PLAY_TIMES.items()
@@ -309,7 +316,7 @@ class IGDBSource(GetFromAll):
         # Only for one game (search results go without): another request.
         times = self._query(
             "game_time_to_beats",
-            f"fields hastily,normally,completely; where game_id = {int(external_id)};",
+            f"fields hastily,normally,completely,count; where game_id = {int(external_id)};",
         )
         return self._records(games[0], platform_external_id, language, times[0] if times else {})
 
@@ -335,7 +342,8 @@ class IGDBSource(GetFromAll):
             return {}
         rows = self._query(
             "game_time_to_beats",
-            f"fields game_id,{','.join(PLAY_TIMES)}; where game_id = ({ids}); limit {SCORE_BATCH};",
+            f"fields game_id,count,{','.join(PLAY_TIMES)}; where game_id = ({ids}); "
+            f"limit {SCORE_BATCH};",
         )
         found = {str(row["game_id"]): hours(row) for row in rows if row.get("game_id") is not None}
         return {game: times for game, times in found.items() if times}

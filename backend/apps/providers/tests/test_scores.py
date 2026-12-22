@@ -41,7 +41,13 @@ def asked(db: None, monkeypatch: pytest.MonkeyPatch) -> list[str]:
         if "boom" in queries[0]:
             return response(500, json={})
         if url.endswith("/game_time_to_beats"):
-            return response(json=[{"game_id": 2, "hastily": 36000, "completely": 0}])
+            # Players send these in: one person's figure is none.
+            return response(
+                json=[
+                    {"game_id": 2, "hastily": 36000, "completely": 0, "count": 5},
+                    {"game_id": 1, "hastily": 3600000, "count": 1},
+                ]
+            )
         return response(json=[RATED, UNRATED])
 
     monkeypatch.setattr(
@@ -95,7 +101,8 @@ def test_scores_of_every_matched_game(
     assert "where id = (1,2)" in asked[0]
     assert "where game_id = (1,2)" in asked[1]
     fact = WorkFact.objects.get(work=rated.work, source="igdb")
-    assert fact.values == {"main": 10.0, "score": 84.3, "critics": 12, "user_score": 80.1}
+    # A time the source doesn't stand by any more goes, like a score would.
+    assert fact.values == {"score": 84.3, "critics": 12, "user_score": 80.1}
     assert fact.url == "kept"
     made = WorkFact.objects.get(work=unrated.work, source="igdb")
     assert (made.values, made.external_id, made.status) == (
