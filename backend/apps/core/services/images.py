@@ -33,6 +33,8 @@ def store_image(field: ImageFieldFile, upload: UploadedFile[bytes], max_mb: int)
         with Image.open(upload) as image:
             image.verify()
             image_format = (image.format or "").lower()
+    except Image.DecompressionBombError as exc:  # more pixels than Pillow will open
+        raise HttpError(400, _("The image is too large.")) from exc
     except (UnidentifiedImageError, OSError, SyntaxError) as exc:
         raise HttpError(400, _("This file is not an image.")) from exc
     if image_format not in {"jpeg", "png", "webp"}:
@@ -84,6 +86,8 @@ def icon_extension(data: bytes) -> str:
         with Image.open(BytesIO(data)) as image:
             image.verify()
             image_format = (image.format or "").lower()
+    except Image.DecompressionBombError as exc:  # more pixels than Pillow will open
+        raise HttpError(400, _("The image is too large.")) from exc
     except (UnidentifiedImageError, OSError, SyntaxError) as exc:
         raise HttpError(400, _("This file is not an image.")) from exc
     if image_format not in {"jpeg", "png", "webp"}:

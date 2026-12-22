@@ -23,7 +23,11 @@ The app container runs read-only, without capabilities, as an unprivileged user;
 (periodic jobs of the integrations, e.g. refreshing play times). `/admin` is closed unless
 `ADMIN_ENABLED=true`.
 
-Behind a TLS proxy: `APP_URLS=https://…` and `TRUSTED_PROXIES` set to the proxy's address.
+Behind a TLS proxy: `APP_URLS=https://…` and `TRUSTED_PROXIES` set to the proxy's address –
+the proxy itself, not a whole Docker network: a client connecting from a trusted address may
+name any address as its own and so gets around the sign-in limit. Keep the port away from
+everybody else: `APP_BIND=127.0.0.1` for a proxy on the same host (Docker publishes ports
+past ufw/firewalld), no published port at all for a proxy in shelvd's Docker network.
 Redirects from http and HSTS are the proxy's job; shelvd sets neither.
 
 Passwords need eight characters, must not be only digits and not resemble the user name;

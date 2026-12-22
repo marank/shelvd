@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-22 01:13+0100\n"
+"POT-Creation-Date: 2026-12-22 01:51+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -597,25 +597,26 @@ msgstr "Ein Ort kann nicht in sich selbst liegen."
 msgid "Add-on file not found."
 msgstr "Datei des Add-ons nicht gefunden."
 
-#: apps/core/services/images.py:31 apps/core/services/images.py:101
+#: apps/core/services/images.py:31 apps/core/services/images.py:37
+#: apps/core/services/images.py:90 apps/core/services/images.py:105
 #: apps/core/services/remote.py:85
 msgid "The image is too large."
 msgstr "Das Bild ist zu groß."
 
-#: apps/core/services/images.py:37 apps/core/services/images.py:56
-#: apps/core/services/images.py:58 apps/core/services/images.py:88
+#: apps/core/services/images.py:39 apps/core/services/images.py:58
+#: apps/core/services/images.py:60 apps/core/services/images.py:92
 msgid "This file is not an image."
 msgstr "Diese Datei ist kein Bild."
 
-#: apps/core/services/images.py:39 apps/core/services/remote.py:120
+#: apps/core/services/images.py:41 apps/core/services/remote.py:120
 msgid "Only JPEG, PNG and WebP images are supported."
 msgstr "Nur JPEG-, PNG- und WebP-Bilder werden unterstützt."
 
-#: apps/core/services/images.py:61 apps/core/services/images.py:71
+#: apps/core/services/images.py:63 apps/core/services/images.py:73
 msgid "This SVG contains scripts or links and can't be used."
 msgstr "Dieses SVG enthält Skripte oder Links und kann nicht verwendet werden."
 
-#: apps/core/services/images.py:90
+#: apps/core/services/images.py:94
 msgid "Only SVG, JPEG, PNG and WebP images are supported."
 msgstr "Nur SVG-, JPEG-, PNG- und WebP-Bilder werden unterstützt."
 
@@ -902,3 +903,7 @@ msgstr "Vormerkungen"
 #: apps/tracking/services/tracking.py:63
 msgid "You already track this release."
 msgstr "Diese Veröffentlichung hast du bereits vorgemerkt."
+
+#: config/api.py:51
+msgid "This input can't be processed."
+msgstr "Diese Eingabe kann nicht verarbeitet werden."

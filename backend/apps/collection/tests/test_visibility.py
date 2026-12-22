@@ -53,6 +53,11 @@ def test_viewers_see_no_money_contacts_or_borrowers(
     assert other_api.get(f"{lib}/items", {"filter": "loan.to:x"}).json()["count"] == 3
     assert other_api.get(f"{lib}/items", {"sort": "-copy.value"}).status_code == 200
     assert other_api.get(f"{lib}/items", {"section": "loan.to"}).json()["sections"] == []
+    # Nor does a search find a copy by who has it – the owner's does.
+    assert other_api.get(f"{lib}/items", {"q": "Carol"}).json()["count"] == 0
+    assert other_api.get(f"{lib}/tree", {"q": "Carol"}).json()["total"] == 0
+    assert other_api.get(f"{lib}/items", {"q": "Alice"}).json()["count"] == 3
+    assert api.get(f"{lib}/items", {"q": "Carol"}).json()["count"] == 1
 
     # The owner may hide loans from viewers entirely; editors and owners see everything.
     assert api.patch(lib, {"viewer_loans": "hidden"}).json()["viewer_loans"] == "hidden"

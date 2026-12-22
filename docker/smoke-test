@@ -19,6 +19,8 @@ probe /some/client/route 200
 probe /django-static/admin/css/base.css 200
 probe /admin/ 404
 probe /api/auth/me 401
+# The API's schema names every path: development only.
+probe /api/openapi.json 404
 
 for package in /addons/*.addon /addons/*/addon.toml; do
   [ -f "$package" ] || continue

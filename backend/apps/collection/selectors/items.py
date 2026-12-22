@@ -87,14 +87,15 @@ PRIVATE_LOOKUPS = (
     "location__name",
     "location__parent__name",
     "owner__name",
-    "loans__borrower__name",
     "notes",
 )
+# Who borrowed a copy, now or once: never for a library's viewers (services.visibility).
+LOAN_LOOKUPS = ("loans__borrower__name",)
 
 
-def search_q(query: str, *, private: bool = True) -> Q:
+def search_q(query: str, *, private: bool = True, loans: bool = True) -> Q:
     """Every word must match at least one field (title, platform, company, genre, barcode …
-    and, with `private`, location, people and notes)."""
+    and, with `private`, location, owner and notes; with `loans` also who borrowed it)."""
     condition = Q()
     for word in query.split():
         fields = Q()
@@ -117,6 +118,7 @@ def search_q(query: str, *, private: bool = True) -> Q:
             "release__work__genres__name",
             "release__region",
             *(PRIVATE_LOOKUPS if private else ()),
+            *(LOAN_LOOKUPS if private and loans else ()),
         ):
             fields |= Q(**{f"{lookup}__icontains": word})
         code = gtin.normalize(word)
@@ -138,18 +140,20 @@ def list_items(
     reads: Iterable[str] | None = None,
     user: User | None = None,
     search_private: bool = True,
+    search_loans: bool = True,
 ) -> list[Item]:
     """The library's items that match, sorted. With `reads` – the fields the caller reads
     from the result beyond filters, conditions and sort – the items carry only what those
     fields need: build a tree from them, or send a page of them through `complete`. The
     `play.*` fields are `user`'s own: without one every copy counts as unplayed. Without
-    `search_private` the query doesn't look at places, people and notes."""
+    `search_private` the query doesn't look at places, people and notes; without
+    `search_loans` not at borrowers (a viewer would learn who had which copy)."""
     levels = parse_sort(sort, sortable)
     fields = {*(reads or ()), *(filters or {}), *(c.field for c in conditions or [])}
     fields |= {key for key, _desc in levels}
     queryset = base_queryset(library) if reads is None else _reading(library, fields)
     if query.strip():
-        matching = search_q(query, private=search_private)
+        matching = search_q(query, private=search_private, loans=search_loans)
         ids = Item.objects.filter(library=library).filter(matching).values("pk")
         queryset = queryset.filter(pk__in=ids)
     loaded = list(queryset)

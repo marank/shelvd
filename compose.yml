@@ -30,7 +30,8 @@ services:
       DB_PORT: "5432"
       DEBUG: "false"
     ports:
-      - "${APP_PORT:-8080}:8080"
+      # APP_BIND=127.0.0.1 when a reverse proxy on this host is the only way in.
+      - "${APP_BIND:-0.0.0.0}:${APP_PORT:-8080}:8080"
     volumes:
       - app-data:/data
       # Add-on packages, one <name>.addon file each (docs/operations.md); empty means none.

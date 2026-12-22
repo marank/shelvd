@@ -1,6 +1,9 @@
 from django.apps import apps
 from django.conf import settings
+from django.db import DataError
+from django.http import HttpRequest, HttpResponse
 from django.urls import URLPattern, URLResolver, path
+from django.utils.translation import gettext as _
 from ninja import NinjaAPI
 from ninja.security import django_auth
 
@@ -33,9 +36,21 @@ from .addons import mount
 api = NinjaAPI(
     title="shelvd API",
     auth=django_auth,  # session auth; enforces CSRF for unsafe methods
+    # The schema describes every path, an add-on's too: only in development. The frontend's
+    # copy is exported at build time (`just api-types`), not fetched.
+    openapi_url="/openapi.json" if settings.DEBUG else None,
     docs_url="/docs" if settings.DEBUG else None,
     urls_namespace="api",
 )
+
+
+@api.exception_handler(DataError)
+def unstorable(request: HttpRequest, exc: DataError) -> HttpResponse:
+    """What the database can't take – a NUL character in a text, a number out of range –
+    is the request's mistake (400), not the server's."""
+    return api.create_response(request, {"detail": _("This input can't be processed.")}, status=400)
+
+
 api.add_router("/health", health_router)
 api.add_router("/addons", addons_router)
 api.add_router("/auth", auth_router)

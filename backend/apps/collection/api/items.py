@@ -62,6 +62,7 @@ def items(
     found = list_items(
         library,
         query=q,
+        search_loans=seen.full,
         filters=_filters(filters, seen),
         conditions=_conditions(where, seen),
         any_of=match == "any",
@@ -107,6 +108,7 @@ def tree(
     found = list_items(
         library,
         query=q,
+        search_loans=seen.full,
         filters=_filters(filters, seen),
         conditions=_conditions(where, seen),
         any_of=match == "any",
