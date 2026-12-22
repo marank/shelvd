@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-22 02:04+0100\n"
+"POT-Creation-Date: 2026-12-22 12:01+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -63,11 +63,11 @@ msgstr "Assistent"
 msgid "proposed changes"
 msgstr "vorgeschlagene Änderungen"
 
-#: apps/assistant/models/connection.py:30
+#: apps/assistant/models/connection.py:32
 msgid "connection"
 msgstr "Verbindung"
 
-#: apps/assistant/models/connection.py:31
+#: apps/assistant/models/connection.py:33
 msgid "connections"
 msgstr "Verbindungen"
 
@@ -83,19 +83,19 @@ msgstr "Zugriffstoken"
 msgid "assistant usage"
 msgstr "Assistenten-Nutzung"
 
-#: apps/assistant/services/changes/apply.py:29
+#: apps/assistant/services/changes/apply.py:33
 msgid "Something has changed in the meantime. Check the changes again."
 msgstr "Inzwischen hat sich etwas geändert. Prüf die Änderungen noch einmal."
 
-#: apps/assistant/services/changes/apply.py:37
+#: apps/assistant/services/changes/apply.py:41
 msgid "These changes were already applied or discarded."
 msgstr "Diese Änderungen wurden schon übernommen oder verworfen."
 
-#: apps/assistant/services/changes/apply.py:60
+#: apps/assistant/services/changes/apply.py:64
 msgid "There is nothing to apply."
 msgstr "Es gibt nichts zu übernehmen."
 
-#: apps/assistant/services/changes/apply.py:98
+#: apps/assistant/services/changes/apply.py:104
 msgid "These changes can't be saved."
 msgstr "Diese Änderungen lassen sich nicht speichern."
 
@@ -103,89 +103,89 @@ msgstr "Diese Änderungen lassen sich nicht speichern."
 msgid "These changes don't exist (any more)."
 msgstr "Diese Änderungen gibt es nicht (mehr)."
 
-#: apps/assistant/services/chat.py:191
+#: apps/assistant/services/chat.py:192
 msgid "Ask a question."
 msgstr "Stell eine Frage."
 
-#: apps/assistant/services/chat.py:260
-#, python-format
-msgid "Going through the series %(name)s …"
-msgstr "Geht die Reihe %(name)s durch …"
-
-#: apps/assistant/services/chat.py:263
-#, python-format
-msgid "Reading up on %(title)s …"
-msgstr "Liest zu %(title)s nach …"
-
-#: apps/assistant/services/chat.py:265
+#: apps/assistant/services/chat.py:261
 #, python-format
 msgid "Looking for games like %(title)s …"
 msgstr "Sucht Spiele wie %(title)s …"
 
+#: apps/assistant/services/chat.py:264
+#, python-format
+msgid "Going through the series %(name)s …"
+msgstr "Geht die Reihe %(name)s durch …"
+
 #: apps/assistant/services/chat.py:267
+#, python-format
+msgid "Reading up on %(title)s …"
+msgstr "Liest zu %(title)s nach …"
+
+#: apps/assistant/services/chat.py:269
 msgid "Reading up on a game …"
 msgstr "Liest zu einem Spiel nach …"
 
-#: apps/assistant/services/chat.py:268
+#: apps/assistant/services/chat.py:270
 msgid "Checking what the library holds …"
 msgstr "Sieht nach, was die Bibliothek enthält …"
 
-#: apps/assistant/services/chat.py:269
+#: apps/assistant/services/chat.py:271
 msgid "Counting up your collection …"
 msgstr "Zählt deine Sammlung durch …"
 
-#: apps/assistant/services/chat.py:270
+#: apps/assistant/services/chat.py:272
 msgid "Checking what is coming up …"
 msgstr "Sieht nach, was demnächst kommt …"
 
-#: apps/assistant/services/chat.py:271
+#: apps/assistant/services/chat.py:273
 msgid "Checking what you have played …"
 msgstr "Sieht nach, was du gespielt hast …"
 
-#: apps/assistant/services/chat.py:272
+#: apps/assistant/services/chat.py:274
 msgid "Looking at your lists …"
 msgstr "Sieht deine Listen durch …"
 
-#: apps/assistant/services/chat.py:273
+#: apps/assistant/services/chat.py:275
 msgid "Comparing the titles with your collection …"
 msgstr "Gleicht die Titel mit deiner Sammlung ab …"
 
-#: apps/assistant/services/chat.py:274
+#: apps/assistant/services/chat.py:276
 msgid "Preparing the changes …"
 msgstr "Bereitet die Änderungen vor …"
 
-#: apps/assistant/services/chat.py:276
+#: apps/assistant/services/chat.py:278
 msgid "Looking something up …"
 msgstr "Schlägt etwas nach …"
 
-#: apps/assistant/services/chat.py:282
+#: apps/assistant/services/chat.py:284
 #, python-format
 msgid "“%(query)s”"
 msgstr "„%(query)s“"
 
-#: apps/assistant/services/chat.py:284
+#: apps/assistant/services/chat.py:286
 #, python-format
 msgid "up to %(hours)g h"
 msgstr "bis %(hours)g h"
 
-#: apps/assistant/services/chat.py:286
+#: apps/assistant/services/chat.py:288
 msgid "Looking through your games …"
 msgstr "Durchsucht deine Spiele …"
 
-#: apps/assistant/services/chat.py:287
+#: apps/assistant/services/chat.py:289
 #, python-format
 msgid "Looking through your games: %(what)s …"
 msgstr "Durchsucht deine Spiele: %(what)s …"
 
-#: apps/assistant/services/chat.py:307
+#: apps/assistant/services/chat.py:309
 msgid "The assistant is switched off."
 msgstr "Der Assistent ist ausgeschaltet."
 
-#: apps/assistant/services/chat.py:310
+#: apps/assistant/services/chat.py:312
 msgid "You have used up today's questions. Tomorrow there are new ones."
 msgstr "Deine Fragen für heute sind aufgebraucht. Morgen gibt es neue."
 
-#: apps/assistant/services/chat.py:359
+#: apps/assistant/services/chat.py:361
 msgid "The assistant's answer could not be read."
 msgstr "Die Antwort des Assistenten war nicht lesbar."
 

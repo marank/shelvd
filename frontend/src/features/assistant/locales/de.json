@@ -97,7 +97,15 @@
       "entries": {
         "work": "{n} Spiele | {n} Spiel | {n} Spiele",
         "release": "{n} Ausgaben | {n} Ausgabe | {n} Ausgaben",
-        "item": "{n} Exemplare | {n} Exemplar | {n} Exemplare"
+        "item": "{n} Exemplare | {n} Exemplar | {n} Exemplare",
+        "play": "{n} Spielstatus",
+        "rating": "{n} Bewertungen | {n} Bewertung | {n} Bewertungen"
+      },
+      "completed": "100 %",
+      "yes": "ja",
+      "levels": {
+        "play": "Dein Spielstatus",
+        "rating": "Deine Bewertung"
       }
     }
   }

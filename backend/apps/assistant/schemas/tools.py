@@ -107,7 +107,21 @@ class GameFilters(ToolInput):
 
 
 class SearchGamesInput(GameFilters, InLibrary):
-    sort: Sort = Field("title", description='"random" draws games: for "surprise me".')
+    similar_to: UUID | None = Field(
+        None,
+        description=(
+            "The id of a game of the collection: only games like it (sharing series, "
+            "franchise, developer or genres), the closest first unless sort says otherwise, "
+            'each with what it shares. For "something like …", together with any filter.'
+        ),
+    )
+    sort: Sort | None = Field(
+        None,
+        description=(
+            'Default: by title – with similar_to, the closest first. "random" draws games: '
+            'for "surprise me".'
+        ),
+    )
     limit: int = Field(25, ge=1, le=50)
     offset: int = Field(
         0, ge=0, description="Skip this many, to read on where the last call ended (not random)."
@@ -138,14 +152,6 @@ class GetGameInput(InLibrary):
 
 class ListValuesInput(InLibrary):
     field: ValueField = Field(description="Which values to list, with how many games have each.")
-
-
-class SimilarGamesInput(InLibrary):
-    game_id: UUID = Field(description="The id of the game to find similar ones to.")
-    play_status: list[PlayStatus] | None = Field(
-        None, description='Only games the person is this far with, e.g. ["unplayed", "paused"].'
-    )
-    limit: int = Field(10, ge=1, le=25)
 
 
 class SeriesOverviewInput(InLibrary):

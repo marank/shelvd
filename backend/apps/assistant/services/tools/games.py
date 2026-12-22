@@ -28,7 +28,6 @@ from ...schemas import (
     GameFilters,
     GetGameInput,
     SearchGamesInput,
-    SimilarGamesInput,
 )
 from .base import Context, ToolError, find_library, labels, matches, number
 
@@ -177,7 +176,7 @@ def _wanted(game: Game, q: GameFilters) -> bool:
     )
 
 
-def _sorted(games: list[Game], sort: str) -> list[Game]:
+def _sorted(games: list[Game], sort: str | None) -> list[Game]:
     """By the wished order, games without that value last; titles break ties."""
     if sort == "random":
         return random.sample(games, len(games))
@@ -189,18 +188,81 @@ def _sorted(games: list[Game], sort: str) -> list[Game]:
     return known + [game for game in games if key(game) is None]
 
 
-def find_games(library: Library, user: User, q: GameFilters) -> list[Game]:
-    reads = ["game.developers"] if q.developers else []
+def find_games(
+    library: Library, user: User, q: GameFilters, reads: Iterable[str] = ()
+) -> list[Game]:
+    reads = [*reads, *(["game.developers"] if q.developers else [])]
     return [game for game in games_of(library, user, q.query or "", reads) if _wanted(game, q)]
+
+
+# What two games can share, and how much it says: the same line of games most, a genre
+# less. What few games of the shelf have counts more than what half of them do.
+TRAITS = {
+    "series": ("game.series", 5),
+    "franchises": ("game.franchises", 3),
+    "developers": ("game.developers", 3),
+    "genres": ("game.genres", 2),
+    "perspectives": ("game.perspectives", 1),
+}
+TRAIT_READS = [field for field, _weight in TRAITS.values()]
+Shared = dict[str, list[str]]
+
+
+def _like(library: Library, user: User, game_id: UUID) -> tuple[Game, list[Game]]:
+    """The game others are compared with, and the whole shelf: what is rare on it counts."""
+    shelf = games_of(library, user, reads=TRAIT_READS)
+    like = next((game for game in shelf if game.item.release.work_id == game_id), None)
+    if like is None:
+        raise ToolError(f'No game with the id "{game_id}" in "{library.name}".')
+    return like, shelf
+
+
+def _alike(like: Game, shelf: list[Game], games: list[Game]) -> list[tuple[Game, Shared]]:
+    """Those of `games` that are like `like`, the closest first, each with what it shares."""
+    wanted = {trait: set(labels(like.item, field)) for trait, (field, _w) in TRAITS.items()}
+    common = {
+        trait: Counter(name for game in shelf for name in labels(game.item, field))
+        for trait, (field, _w) in TRAITS.items()
+    }
+    found: list[tuple[float, Game, Shared]] = []
+    for game in games:
+        if game.item.release.work_id == like.item.release.work_id:
+            continue
+        shared = {
+            trait: sorted(wanted[trait].intersection(labels(game.item, field)))
+            for trait, (field, _w) in TRAITS.items()
+        }
+        # The same point of view alone makes no two games alike.
+        if any(names for trait, names in shared.items() if trait != "perspectives"):
+            weight = sum(
+                TRAITS[trait][1] * (1 + log(len(shelf) / common[trait][name]))
+                for trait, names in shared.items()
+                for name in names
+            )
+            found.append((weight, game, {t: names for t, names in shared.items() if names}))
+    # Among equals the better rated first; titles break ties.
+    found.sort(key=lambda entry: (round(entry[0], 6), entry[1].score or 0), reverse=True)
+    return [(game, shared) for _weight, game, shared in found]
 
 
 def search_games(ctx: Context, q: SearchGamesInput) -> dict[str, Any]:
     library = find_library(ctx, q.library)
-    found = find_games(library, ctx.user, q)
+    if q.similar_to is None:
+        found = find_games(library, ctx.user, q)
+        page = _sorted(found, q.sort)[q.offset : q.offset + q.limit]
+        return {"library": library.name, "total": len(found), "games": [g.out() for g in page]}
+    like, shelf = _like(library, ctx.user, q.similar_to)
+    alike = _alike(like, shelf, find_games(library, ctx.user, q, TRAIT_READS))
+    shares = {id(game): shared for game, shared in alike}
+    ordered = _sorted([game for game, _shared in alike], q.sort)
     return {
         "library": library.name,
-        "total": len(found),
-        "games": [game.out() for game in _sorted(found, q.sort)[q.offset : q.offset + q.limit]],
+        "similar_to": like.item.release.work.title,
+        "total": len(ordered),
+        "games": [
+            {**game.out(), "shared": shares[id(game)]}
+            for game in ordered[q.offset : q.offset + q.limit]
+        ],
     }
 
 
@@ -355,54 +417,4 @@ def get_game(ctx: Context, q: GetGameInput) -> dict[str, Any]:
             }
             for state in states_of(ctx.user, [work.pk])
         ],
-    }
-
-
-# What two games can share, and how much it says: the same line of games most, a genre
-# less. What few games of the shelf have counts more than what half of them do.
-TRAITS = {
-    "series": ("game.series", 5),
-    "franchises": ("game.franchises", 3),
-    "developers": ("game.developers", 3),
-    "genres": ("game.genres", 2),
-    "perspectives": ("game.perspectives", 1),
-}
-
-
-def similar_games(ctx: Context, q: SimilarGamesInput) -> dict[str, Any]:
-    library = find_library(ctx, q.library)
-    games = games_of(library, ctx.user, reads=[field for field, _weight in TRAITS.values()])
-    like = next((game for game in games if game.item.release.work_id == q.game_id), None)
-    if like is None:
-        raise ToolError(f'No game with the id "{q.game_id}" in "{library.name}".')
-    wanted = {trait: set(labels(like.item, field)) for trait, (field, _w) in TRAITS.items()}
-    common = {
-        trait: Counter(name for game in games for name in labels(game.item, field))
-        for trait, (field, _w) in TRAITS.items()
-    }
-    found: list[tuple[float, Game, dict[str, list[str]]]] = []
-    for game in games:
-        if game is like or not game.owned:
-            continue
-        if q.play_status and played(game.item).anywhere not in q.play_status:
-            continue
-        shared = {
-            trait: sorted(wanted[trait].intersection(labels(game.item, field)))
-            for trait, (field, _w) in TRAITS.items()
-        }
-        # The same point of view alone makes no two games alike.
-        if any(names for trait, names in shared.items() if trait != "perspectives"):
-            weight = sum(
-                TRAITS[trait][1] * (1 + log(len(games) / common[trait][name]))
-                for trait, names in shared.items()
-                for name in names
-            )
-            found.append((weight, game, {t: names for t, names in shared.items() if names}))
-    # Among equals the better rated first; titles break ties.
-    found.sort(key=lambda entry: (round(entry[0], 6), entry[1].score or 0), reverse=True)
-    return {
-        "library": library.name,
-        "similar_to": like.item.release.work.title,
-        "total": len(found),
-        "games": [{**game.out(), "shared": shared} for _w, game, shared in found[: q.limit]],
     }

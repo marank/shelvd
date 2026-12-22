@@ -81,6 +81,39 @@ describe('proposed changes', () => {
     expect(find('changes-apply').exists()).toBe(false)
   })
 
+  it("shows the person's own play status and rating, which are nobody else's", async () => {
+    const played = {
+      ...release,
+      id: 'p1',
+      level: 'play',
+      region: '',
+      edition: '',
+      fields: [
+        field('play_status', ['unplayed'], ['finished']),
+        field('finished_on', [], ['2026-12-01']),
+        field('completed_100_percent', [], ['yes']),
+      ],
+    }
+    const rated = { ...played, id: 'p2', level: 'rating', platform: '', badge: null }
+    const { find, wrapper } = await show({
+      'GET /api/assistant/changes/c1': set([
+        played,
+        { ...rated, fields: [field('my_rating', [], ['9'])] },
+      ]),
+    })
+    const [first, second] = wrapper.findAll('[data-testid="change-entry"]')
+    expect(first!.text()).toContain('Your play status')
+    expect(first!.text()).toContain('Unplayed')
+    expect(first!.text()).toContain('Finished')
+    expect(first!.text()).toContain('Dec 1, 2026')
+    expect(first!.text()).toContain('100 %')
+    expect(second!.text()).toContain('Your rating')
+    expect(second!.text()).toContain('9 / 10')
+    // They lead to the game, and change nothing for other people.
+    expect(first!.find('a').attributes('href')).toBe('/works/w1')
+    expect(find('changes-shared').exists()).toBe(false)
+  })
+
   it('says the same change to several entries once and picks them together', async () => {
     const old = (id: string, publisher: string) => ({
       ...release,

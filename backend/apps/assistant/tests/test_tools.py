@@ -93,16 +93,25 @@ def test_similar_games_say_what_they_share(
     WorkFact.objects.create(work=ori.work, source="opencritic", values={"score": 90})
     PlayState.objects.create(user=user, work=ori.work, platform=switch, status="finished")
 
-    like = {"game_id": str(dread.work_id)}
-    result = tools.call(ctx, "similar_games", like)
+    like = {"similar_to": str(dread.work_id)}
+    result = tools.call(ctx, "search_games", like)
     # The series counts most, equals go by score; a shared perspective alone is nothing.
     assert titles(result) == ["Metroid Prime", "Ori", "Hollow Knight"]
     assert result["games"][0]["shared"] == {"series": ["Metroid"]}
     assert result["games"][1]["shared"] == {"genres": ["Adventure", "Platform"]}
-    unplayed = tools.call(ctx, "similar_games", {**like, "play_status": ["unplayed"], "limit": 1})
+    assert result["similar_to"] == "Metroid Dread"
+    unplayed = tools.call(ctx, "search_games", {**like, "play_status": ["unplayed"], "limit": 1})
     assert (titles(unplayed), unplayed["total"]) == (["Metroid Prime"], 2)
+    # Like it and of a kind: every filter of the search applies, and its sorts.
+    assert titles(tools.call(ctx, "search_games", {**like, "genres": ["Adventure"]})) == [
+        "Ori",
+        "Hollow Knight",
+    ]
+    by_score = tools.call(ctx, "search_games", {**like, "sort": "best_rated"})
+    assert titles(by_score)[0] == "Ori"
+    assert titles(tools.call(ctx, "search_games", {**like, "offset": 2})) == ["Hollow Knight"]
     with pytest.raises(ToolError):
-        tools.call(ctx, "similar_games", {"game_id": "00000000-0000-0000-0000-000000000000"})
+        tools.call(ctx, "search_games", {"similar_to": "00000000-0000-0000-0000-000000000000"})
 
 
 def test_a_series_with_its_gaps(

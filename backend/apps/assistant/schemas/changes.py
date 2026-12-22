@@ -12,6 +12,8 @@ from pydantic import Field
 from apps.catalog.models import Region
 from apps.catalog.schemas import PlatformOut
 from apps.collection.models import Completeness, Condition, ItemFormat, ItemStatus
+from apps.play.models import PlayStatus
+from apps.play.models.rating import HIGHEST, LOWEST
 
 from .tools import GameFilters, InLibrary, ToolInput
 
@@ -22,6 +24,7 @@ Clearable = Literal[
     "release_developers", "release_date", "age_rating", "product_code", "release_number",
     "players_offline", "players_online", "copy_title", "condition", "completeness", "location",
     "owner", "acquired_on", "purchase_price", "current_value", "tags", "notes",
+    "finished_on", "my_rating",
 ]  # fmt: skip
 
 
@@ -79,6 +82,26 @@ class NewValues(ToolInput):
     tags: Names = Field(None, description="Copy: all its tags, replacing the present ones.")
     notes: str | None = Field(
         None, max_length=5000, description="Copy: notes, replacing the present ones."
+    )
+    # The person's own, whatever their role: no part of the catalog or the library.
+    play_status: PlayStatus | None = Field(
+        None,
+        description=(
+            "Own: how far the person is with the game on a platform they have it on; "
+            "unplayed takes the entry back."
+        ),
+    )
+    finished_on: date | None = Field(
+        None, description="Own: the day they finished it – with play_status finished."
+    )
+    completed_100_percent: bool | None = Field(
+        None, description="Own: finished with everything done – with play_status finished."
+    )
+    my_rating: int | None = Field(
+        None,
+        ge=LOWEST,
+        le=HIGHEST,
+        description="Own: the person's rating of the game, whatever the platform or edition.",
     )
 
 
@@ -150,8 +173,9 @@ class ChangeFieldOut(Schema):
 
 
 class ChangeEntryOut(Schema):
-    id: UUID  # of the game, release or copy
-    level: Literal["work", "release", "item"]
+    id: UUID  # of the game, release or copy; made up for what is the person's own
+    # play, rating: the person's own play status (on `platform`) and rating of the game
+    level: Literal["work", "release", "item", "play", "rating"]
     work_id: UUID
     title: str
     platform: str  # these three "" for the game itself

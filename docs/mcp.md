@@ -56,11 +56,10 @@ Read, and propose changes, with the rights of the token's person, through these 
 
 | Tool | Answers |
 |---|---|
-| `search_games` | games of a library by genre, platform, series, mode, perspective, developer, language, number of players, play status, the person's own rating, length, score, year; sorted or drawn at random, at most 50 at a time (`offset` reads on) |
+| `search_games` | games of a library by genre, platform, series, mode, perspective, developer, language, number of players, play status, the person's own rating, length, score, year; sorted or drawn at random, at most 50 at a time (`offset` reads on). With `similar_to`: only games like one of the library's – shared series, franchise, developers, genres, perspective, and which of them –, the closest first, together with every other filter |
 | `get_game` | one game: summary, genres, modes, languages, play times, score, the copies and the play status per platform |
 | `list_values` | the genres, platforms, series, franchises, modes, perspectives, developers or play statuses that occur, with counts |
 | `list_libraries` | the libraries the token may read |
-| `similar_games` | games of the library like one of its games: shared series, franchise, developers, genres, perspective, and which of them |
 | `series_overview` | the games of a series or franchise in order of release: owned, missing, play status. Only games shelvd's catalog knows |
 | `collection_stats` | the library in figures: play status, platforms, genres, series, decades, own ratings, hours the unplayed games would take |
 | `list_upcoming` | what the person watches, has preordered or bought but not received |
@@ -89,11 +88,14 @@ appears below the answer.
 - **Fields:** of the game (title, genres, developers, series, franchises, modes,
   perspectives, first release, summary), of the release (publisher, platform, region,
   edition, title, developers, date, rating, codes, players) and of the copy (owner, place,
-  status, format, condition, completeness, title, dates, prices, tags, notes). Not: covers,
-  barcodes, languages, moving a copy to another release, adding or deleting games, play
-  status and ratings.
+  status, format, condition, completeness, title, dates, prices, tags, notes). And the
+  person's own: how far they are with a game on a platform they have it on (with the day
+  they finished and "100 %"), and their rating of the game – "I finished Hades, 9 out of
+  10". Not: covers, barcodes, languages, moving a copy to another release, adding or
+  deleting games.
 - **Rights:** game and release take an admin (or the creator of an entry not reviewed yet),
   copies an editor of the library. Both are checked when proposing and again when applying.
+  Play status and rating are the person's own, so somebody who may only look sets them too.
 - **Questions:** a name is found in any spelling ("superraregames") if only one fits. If
   several copies, companies, people or places do, or none does, the tool proposes nothing
   and says what to ask. New companies, people and places are only added with the person's

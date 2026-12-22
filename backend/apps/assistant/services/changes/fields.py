@@ -26,7 +26,11 @@ from apps.catalog.models import (
 )
 from apps.collection.models import Location, Person
 
-Level = Literal["work", "release", "item"]
+# "play" and "rating" are the asking person's own: how far they are with a game on a
+# platform, and what they think of the game. They are no part of catalog or library.
+Level = Literal["work", "release", "item", "play", "rating"]
+UNPLAYED = "unplayed"
+YES = "yes"
 
 
 class Value(TypedDict):
@@ -204,9 +208,35 @@ FIELDS: dict[str, ChangeField] = {
             lambda values: {"tags": [value["name"] for value in values]},
         ),
         _text("item", "notes"),
+        ChangeField(
+            "play_status",
+            "play",
+            lambda own: plain(own.state.status if own.state else UNPLAYED),
+            lambda values: {"status": values[0]["name"] if values else UNPLAYED},
+            clearable=False,
+        ),
+        ChangeField(
+            "finished_on",
+            "play",
+            lambda own: plain(own.state.finished_on if own.state else None),
+            lambda values: {"finished_on": values[0]["name"] if values else None},
+        ),
+        ChangeField(
+            "completed_100_percent",
+            "play",
+            lambda own: plain(YES if own.state and own.state.completed else None),
+            lambda values: {"completed": bool(values)},
+        ),
+        ChangeField(
+            "my_rating",
+            "rating",
+            lambda own: plain(own.rating),
+            lambda values: {"rating": int(values[0]["name"]) if values else None},
+        ),
     )
 }
 # Shared by every library: what a model may be told the present value of.
+# The person's own play status and rating too: the other tools tell those as well.
 PUBLIC = {name for name, field in FIELDS.items() if field.level != "item"}
 # One value per game or copy: the same for several of them is a mistake.
 SINGULAR = {"title", "summary", "release_title", "copy_title", "product_code", "release_number"}

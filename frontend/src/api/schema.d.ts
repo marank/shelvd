@@ -4994,7 +4994,7 @@ export interface components {
        * Level
        * @enum {string}
        */
-      level: 'work' | 'release' | 'item'
+      level: 'work' | 'release' | 'item' | 'play' | 'rating'
       /**
        * Work Id
        * Format: uuid

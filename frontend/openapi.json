@@ -20163,7 +20163,9 @@
             "enum": [
               "work",
               "release",
-              "item"
+              "item",
+              "play",
+              "rating"
             ],
             "title": "Level",
             "type": "string"

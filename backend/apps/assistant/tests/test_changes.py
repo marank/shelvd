@@ -13,6 +13,7 @@ from apps.assistant.services.changes.fields import read_period, write_period
 from apps.assistant.services.tools import Context, ToolError
 from apps.catalog.models import Company, Platform, Release
 from apps.collection.models import Item, Library, LibraryMember, Location, Person
+from apps.play.models import PlayRating, PlayState
 
 Make = Callable[..., Release]
 
@@ -408,3 +409,106 @@ def test_the_list_of_proposals(
     assert len(listed(other_api)) == 1
     LibraryMember.objects.filter(user=plain.user).update(role="viewer")
     assert listed(other_api) == []
+
+
+def test_play_status_and_rating_are_proposed_like_the_rest(
+    api: Any, ctx: Context, admin: User, stocked: dict[str, Item], switch: Platform
+) -> None:
+    zelda = stocked["zelda"].release.work
+    done = {"play_status": "finished", "finished_on": "2026-12-01", "completed_100_percent": True}
+    made = propose(ctx, {"game_ids": [str(zelda.pk)], "set": {**done, "my_rating": 9}})
+    # The model is told old and new, as the other tools tell both too.
+    assert made["changes"] == [
+        {
+            "game": zelda.title,
+            "level": "the person's own play status",
+            "which": "Nintendo Switch",
+            "fields": {
+                "play_status": {"from": ["unplayed"], "to": ["finished"]},
+                "finished_on": {"from": [], "to": ["2026-12-01"]},
+                "completed_100_percent": {"from": [], "to": ["yes"]},
+            },
+        },
+        {
+            "game": zelda.title,
+            "level": "the person's own rating",
+            "fields": {"my_rating": {"from": [], "to": ["9"]}},
+        },
+    ]
+    assert not PlayState.objects.exists()
+    assert not PlayRating.objects.exists()
+    seen = shown(api, made)
+    assert [(e["level"], e["platform"]) for e in seen["entries"]] == [
+        ("play", "Nintendo Switch"),
+        ("rating", ""),
+    ]
+    assert seen["entries"][0]["badge"]["name"] == "Nintendo Switch"
+    assert press_apply(api, seen).status_code == 200
+    state = PlayState.objects.get(user=admin, work=zelda, platform=switch)
+    assert (state.status, state.completed, str(state.finished_on), state.manual) == (
+        "finished",
+        True,
+        "2026-12-01",
+        True,
+    )
+    assert PlayRating.objects.get(user=admin, work=zelda).rating == 9
+
+    # Said again it is nothing new; taken back, the entries are gone.
+    with pytest.raises(ToolError, match="already"):
+        propose(ctx, {"game_ids": [str(zelda.pk)], "set": {"my_rating": 9}})
+    back = propose(
+        ctx,
+        {"game_ids": [str(zelda.pk)], "set": {"play_status": "unplayed"}, "clear": ["my_rating"]},
+    )
+    assert back["changes"][0]["fields"]["play_status"] == {"from": ["finished"], "to": ["unplayed"]}
+    assert press_apply(api, shown(api, back)).status_code == 200
+    assert not PlayState.objects.exists()
+    assert not PlayRating.objects.exists()
+
+
+def test_which_platform_was_played_on_is_asked(
+    ctx: Context, admin: User, library: Library, stocked: dict[str, Item], nds: Platform
+) -> None:
+    mk8 = stocked["mk8"].release
+    other_box = Release.objects.create(work=mk8.work, platform=nds, region=mk8.region)
+    Item.objects.create(library=library, release=other_box)
+    started = {"game_ids": [str(mk8.work_id)], "set": {"play_status": "started"}}
+    said = unclear(ctx, started)
+    assert "several platforms" in said
+    assert "Nintendo Switch" in said
+    # The rating is the game's: no platform to ask about.
+    assert propose(ctx, {"game_ids": [str(mk8.work_id)], "set": {"my_rating": 7}})["total"] == 1
+    one = propose(ctx, {**started, "platforms": ["Nintendo DS"]})
+    assert [change["which"] for change in one["changes"]] == ["Nintendo DS"]
+    assert propose(ctx, {**started, "all_copies": True})["total"] == 2
+    # A day or the tick without having finished means nothing.
+    with pytest.raises(ToolError, match="finished"):
+        propose(ctx, {"game_ids": [game(stocked["zelda"])], "set": {"finished_on": "2026-12-01"}})
+
+
+def test_somebody_who_only_looks_sets_their_own_status(
+    api: Any, other: User, library: Library, stocked: dict[str, Item], switch: Platform
+) -> None:
+    other.is_staff = False
+    other.save()
+    LibraryMember.objects.create(library=library, user=other, role="viewer")
+    viewer = Context(other, [library])
+    zelda = stocked["zelda"].release.work
+    assert "only look" in unclear(viewer, {"game_ids": [str(zelda.pk)], "set": {"notes": "x"}})
+    made = propose(viewer, {"game_ids": [str(zelda.pk)], "set": {"play_status": "paused"}})
+    api.client.force_login(other)
+    assert press_apply(api, shown(api, made)).status_code == 200
+    # Theirs alone: nobody else's status changed.
+    assert list(PlayState.objects.values_list("user__username", "status")) == [("bob", "paused")]
+
+
+def test_a_status_that_changed_meanwhile_is_shown_again(
+    api: Any, ctx: Context, admin: User, stocked: dict[str, Item], switch: Platform
+) -> None:
+    zelda = stocked["zelda"].release.work
+    made = propose(ctx, {"game_ids": [str(zelda.pk)], "set": {"play_status": "started"}})
+    seen = shown(api, made)
+    PlayState.objects.create(user=admin, work=zelda, platform=switch, status="dropped")
+    assert press_apply(api, seen).status_code == 409
+    again = shown(api, made)
+    assert again["entries"][0]["fields"][0]["old"] == [{"name": "dropped", "is_new": False}]

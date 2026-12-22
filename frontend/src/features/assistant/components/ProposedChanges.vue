@@ -2,7 +2,7 @@
 // Changes a model proposed. Nothing has happened yet: applying them is the person's click,
 // and single entries can be left out of it. The same change to several entries is said once,
 // with the entries and what they hold now below it.
-import { Check, CircleSlash, Users } from '@lucide/vue'
+import { Check, CircleSlash, UserRound, Users } from '@lucide/vue'
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import CoverImage from '@/components/app/CoverImage.vue'
@@ -75,14 +75,22 @@ function confirm() {
   apply.mutate({ version: data.value.version, skip: [...skipped.value] })
 }
 
-const icon = (entry: ChangeEntry) => LEVELS.find((level) => level.key === entry.level)!.icon
+/** The person's own play status and rating: no level of the catalog or the library. */
+const own = (entry: ChangeEntry) => entry.level === 'play' || entry.level === 'rating'
+const icon = (entry: ChangeEntry) =>
+  LEVELS.find((level) => level.key === entry.level)?.icon ?? UserRound
+const level = (entry: ChangeEntry) =>
+  own(entry) ? t(`assistant.changes.levels.${entry.level}`) : t(`levels.${entry.level}`)
 const where = (entry: ChangeEntry) =>
   [entry.region && t(`choices.region.${entry.region}`), entry.edition].filter(Boolean).join(' · ')
+const game = (entry: ChangeEntry) => ({ name: 'work', params: { workId: entry.work_id } })
 const page = (entry: ChangeEntry) =>
   ({
-    work: { name: 'work', params: { workId: entry.id } },
+    work: game(entry),
     release: { name: 'release', params: { releaseId: entry.id } },
     item: { name: 'item', params: { itemId: entry.id } },
+    play: game(entry),
+    rating: game(entry),
   })[entry.level]
 const before = (entry: ChangeEntry) =>
   entry.fields
@@ -92,7 +100,9 @@ const before = (entry: ChangeEntry) =>
     })
     .join(' · ')
 /** Catalog entries are the same in every library: say so before they are changed. */
-const shared = computed(() => entries.value.some((entry) => entry.level !== 'item'))
+const shared = computed(() =>
+  entries.value.some((entry) => entry.level === 'work' || entry.level === 'release'),
+)
 const LABEL = 'font-mono text-[11px] tracking-wider text-muted-foreground uppercase'
 </script>
 
@@ -258,7 +268,7 @@ const LABEL = 'font-mono text-[11px] tracking-wider text-muted-foreground upperc
               <p class="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
                 <span class="inline-flex items-center gap-1">
                   <component :is="icon(first)" class="size-3.5 shrink-0" />
-                  {{ t(`levels.${first.level}`) }}
+                  {{ level(first) }}
                 </span>
                 <PlatformBadge v-if="first.badge" :platform="first.badge" />
                 <span v-if="where(first)">{{ where(first) }}</span>

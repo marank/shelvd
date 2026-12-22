@@ -28,11 +28,10 @@ from ...schemas import (
     ProposeChangesInput,
     SearchGamesInput,
     SeriesOverviewInput,
-    SimilarGamesInput,
 )
 from .base import Context, Tool, ToolError
 from .changes import propose_changes
-from .games import check_titles, get_game, search_games, similar_games
+from .games import check_titles, get_game, search_games
 from .overview import collection_stats, series_overview
 from .personal import list_upcoming, my_lists, play_history
 from .values import list_libraries, list_values
@@ -65,7 +64,9 @@ TOOLS: dict[str, Tool] = {
             f"how far they are with it ({STATUSES}), their own rating of it (1–10, where "
             "they gave one), length and critic score. One result per "
             "game, whatever number of copies or platforms. Use it for questions like what to "
-            "play next, something short, or what is still unplayed. Only what is in the "
+            "play next, something short, or what is still unplayed. With similar_to it finds "
+            "games like one of the collection's ('something like …, but shorter') and says "
+            "what they share; what a game feels like is not recorded. Only what is in the "
             "collection is found: say so rather than naming games from memory.",
             SearchGamesInput,
             search_games,
@@ -94,15 +95,6 @@ TOOLS: dict[str, Tool] = {
             "The game libraries this access can read. Only needed when there are several.",
             NoInput,
             list_libraries,
-        ),
-        Tool(
-            "similar_games",
-            "Games like another",
-            "Games of the collection that are like one of its games: those sharing series, "
-            "franchise, developer, genres or perspective, the closest first, with what they "
-            "share. Use it for 'something like …'; what a game feels like is not recorded.",
-            SimilarGamesInput,
-            similar_games,
         ),
         Tool(
             "series_overview",
@@ -169,8 +161,10 @@ TOOLS: dict[str, Tool] = {
             "put everything the person asked for into one call. Never guess: if a name, "
             "game or copy is unclear, this says what to ask the person. Fields of the game "
             "and of a release (publisher, edition, region, platform) apply to everyone and "
-            "take an admin; fields of a copy are the person's own. It can't add or delete "
-            "games or copies, and doesn't set play status or ratings.",
+            "take an admin; fields of a copy take editing the library. The person's own play "
+            "status (per platform) and rating of a game go the same way – 'I finished Hades, "
+            "9 out of 10' – and are theirs to set whatever their role. It can't add or "
+            "delete games or copies.",
             ProposeChangesInput,
             propose_changes,
             read_only=False,

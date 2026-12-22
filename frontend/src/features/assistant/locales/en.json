@@ -97,7 +97,15 @@
       "entries": {
         "work": "{n} games | {n} game | {n} games",
         "release": "{n} releases | {n} release | {n} releases",
-        "item": "{n} copies | {n} copy | {n} copies"
+        "item": "{n} copies | {n} copy | {n} copies",
+        "play": "{n} play statuses | {n} play status | {n} play statuses",
+        "rating": "{n} ratings | {n} rating | {n} ratings"
+      },
+      "completed": "100 %",
+      "yes": "yes",
+      "levels": {
+        "play": "Your play status",
+        "rating": "Your rating"
       }
     }
   }

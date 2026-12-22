@@ -18,11 +18,15 @@ from apps.catalog.models import Work
 from apps.collection.models import Library, Location, Person
 from apps.collection.schemas import EditorIn
 from apps.collection.services import editor
+from apps.play.schemas import PlayStateIn
+from apps.play.services import ratings, states
 
 from ...models import ChangeSet, ChangeStatus
-from .entries import Entry, fields_of, load, result
-from .fields import FIELDS, Values
+from .entries import Entry, Target, fields_of, load, result
+from .fields import FIELDS, UNPLAYED, Values
 from .preview import Preview, find, preview
+
+OWN_LEVELS = ("play", "rating")
 
 
 def _stale() -> HttpError:
@@ -70,11 +74,13 @@ def apply(user: User, change_set_id: UUID, version: str, skip: Iterable[UUID] = 
 
 def _save(entries: list[Entry], library: Library, user: User) -> None:
     """Game by game through the editor's service: it checks the rights on every level."""
-    targets = load(entries)
+    targets = load(entries, user)
     made: dict[tuple[type[Model], str], str] = {}
     requests: dict[str, dict[str, Any]] = {}
     # People and places are only added for copies, whose library the editor's rights cover.
-    for entry in entries:
+    for entry in (entry for entry in entries if entry["level"] in OWN_LEVELS):
+        _save_own(entry, targets.get(entry["id"]), user)
+    for entry in (entry for entry in entries if entry["level"] not in OWN_LEVELS):
         patch: dict[str, Any] = {}
         for name in fields_of(entry):
             field = FIELDS[name]
@@ -97,6 +103,26 @@ def _save(entries: list[Entry], library: Library, user: User) -> None:
         except ValidationError as exc:
             raise HttpError(400, _("These changes can't be saved.")) from exc
         editor.save(work, data, user)
+
+
+def _save_own(entry: Entry, target: Target | None, user: User) -> None:
+    """The person's own play status or rating: theirs to say, whatever their role."""
+    if target is None:
+        raise _stale()
+    said: dict[str, Any] = {}
+    for name, field in FIELDS.items():
+        if field.level == entry["level"]:
+            said |= field.patch(result(entry, name, field.read(target)))
+    work_id = UUID(entry["work_id"])
+    if entry["level"] == "rating":
+        if said["rating"] is None:
+            ratings.clear_rating(user, work_id)
+        else:
+            ratings.set_rating(user, work_id, said["rating"])
+    elif said["status"] == UNPLAYED:
+        states.clear_state(user, work_id, UUID(entry["platform_id"]))
+    else:
+        states.set_state(user, work_id, UUID(entry["platform_id"]), PlayStateIn(**said))
 
 
 def _existing(

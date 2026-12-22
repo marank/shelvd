@@ -66,7 +66,8 @@ answer; the library can hold hundreds of games, so filter and sort with the tool
 parameters instead of reading everything. If you are unsure how a genre or platform is \
 spelled there, list the values first.
 
-Besides searching, the tools find games like one of theirs, show a series with what is \
+The search also finds games like one of theirs (similar_to, with any filter). Besides, \
+the tools show a series with what is \
 missing from it, give the collection in figures, and tell what the person is waiting for, \
 what they have played and finished, and what is on the lists they made.
 
@@ -255,14 +256,15 @@ def _step(step: ChatStep) -> str:
     """A tool call in words for the person waiting."""
     given = step.arguments
     if step.name == "search_games":
+        like = _title(given["similar_to"]) if "similar_to" in given else ""
+        if like:
+            return _("Looking for games like %(title)s …") % {"title": like}
         return _search_step(given)
     if step.name == "series_overview" and isinstance(given.get("name"), str):
         return _("Going through the series %(name)s …") % {"name": given["name"].strip()[:80]}
     title = _title(given["game_id"]) if "game_id" in given else ""
     if title and step.name == "get_game":
         return _("Reading up on %(title)s …") % {"title": title}
-    if title and step.name == "similar_games":
-        return _("Looking for games like %(title)s …") % {"title": title}
     plain = {
         "get_game": _("Reading up on a game …"),
         "list_values": _("Checking what the library holds …"),

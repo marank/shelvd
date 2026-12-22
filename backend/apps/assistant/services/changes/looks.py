@@ -7,16 +7,19 @@ from collections.abc import Iterable
 from dataclasses import replace
 from typing import Any
 
-from apps.catalog.models import Release, Work
+from apps.catalog.models import Work
 from apps.collection.models import Item
 
-from .entries import load
+from .entries import Own, Target, load
 from .preview import Preview
 
 UNKNOWN = {"cover_url": None, "cover_aspect": None, "badge": None}  # deleted meanwhile
 
 
-def _look(target: Work | Release | Item) -> dict[str, Any]:
+def _look(target: Target) -> dict[str, Any]:
+    if isinstance(target, Own):
+        url, aspect = target.work.shown_cover()
+        return {"cover_url": url, "cover_aspect": aspect, "badge": target.platform}
     if isinstance(target, Work):
         url, aspect = target.shown_cover()
         return {"cover_url": url, "cover_aspect": aspect, "badge": None}

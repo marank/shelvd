@@ -17,7 +17,7 @@ from apps.collection.models import Item
 from apps.collection.services.access import get_library
 
 from ...models import ChangeSet, ChangeStatus
-from .entries import Entry, fields_of, load, result
+from .entries import Entry, Own, Target, fields_of, load, result
 from .fields import FIELDS, ChangeField, Values, same
 
 
@@ -53,7 +53,7 @@ def _shown(field: ChangeField, values: Values) -> list[dict[str, Any]]:
     ]
 
 
-def _entry(entry: Entry, target: Work | Release | Item) -> dict[str, Any] | None:
+def _entry(entry: Entry, target: Target) -> dict[str, Any] | None:
     """None if everything already is as proposed."""
     fields = []
     for name in fields_of(entry):
@@ -64,6 +64,19 @@ def _entry(entry: Entry, target: Work | Release | Item) -> dict[str, Any] | None
             fields.append({"name": name, "old": _shown(field, old), "new": _shown(field, new)})
     if not fields:
         return None
+    if isinstance(target, Own):
+        return {
+            "id": entry["id"],
+            "level": entry["level"],
+            "work_id": entry["work_id"],
+            "title": target.work.title,
+            # Kept along, so that what the line is about is found again (looks).
+            **({"platform_id": str(target.platform.pk)} if target.platform else {}),
+            "platform": target.platform.name if target.platform else "",
+            "region": "",
+            "edition": "",
+            "fields": fields,
+        }
     release = target.release if isinstance(target, Item) else target
     title = target.title if isinstance(target, Work) else target.display_title
     return {
@@ -80,7 +93,7 @@ def _entry(entry: Entry, target: Work | Release | Item) -> dict[str, Any] | None
 
 def preview(change_set: ChangeSet) -> Preview:
     if change_set.status == ChangeStatus.OPEN:
-        targets = load(change_set.entries)
+        targets = load(change_set.entries, change_set.user)
         shown = [
             line
             for entry in change_set.entries

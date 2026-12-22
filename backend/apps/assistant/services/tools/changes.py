@@ -21,11 +21,12 @@ from apps.catalog.selectors.review import can_edit
 from apps.collection.models import Item, ItemStatus, Library, Role
 from apps.collection.selectors.items import base_queryset
 from apps.collection.services.access import role_in
+from apps.play.models import PlayStatus
 
 from ...models import ChangeSet, ChangeStatus
 from ...schemas import ChangeInput, ProposeChangesInput
-from ..changes.entries import Entry, fields_of, load, result
-from ..changes.fields import FIELDS, PUBLIC, SINGULAR, Level, Values, same
+from ..changes.entries import Entry, Own, Target, fields_of, load, result
+from ..changes.fields import FIELDS, PUBLIC, SINGULAR, YES, Level, Values, same
 from ..changes.names import Names, UnclearError, key
 from .base import Context, ToolError, find_library
 from .games import find_games
@@ -70,7 +71,7 @@ def propose_changes(ctx: Context, q: ProposeChangesInput) -> dict[str, Any]:
     entries = list(draft.entries.values())
     if len(entries) > MAX_ENTRIES:
         raise ToolError(f"Too much at once: at most {MAX_ENTRIES} games, releases and copies.")
-    told = _told(entries)
+    told = _told(entries, ctx.user)
     if not told:
         raise ToolError("Nothing to change: it is recorded like that already.")
     own = ChangeSet.objects.filter(user=ctx.user)
@@ -102,6 +103,10 @@ def _operations(change: ChangeInput) -> Operations:
         if part is not None
     }
     given.setdefault("set", {}).update({name: [] for name in change.clear or []})
+    # A tick: there or not.
+    done = given["set"].get("completed_100_percent")
+    if done is not None:
+        given["set"]["completed_100_percent"] = YES if done else []
     return {name: fields for name, fields in given.items() if fields}
 
 
@@ -114,8 +119,14 @@ def _take(draft: Draft, change: ChangeInput) -> None:
     copies = _copies(draft, change)
     if not copies or not _may(draft, touched, copies):
         return
+    if touched & FINISHED_ONLY and given.get("set", {}).get("play_status") != PlayStatus.FINISHED:
+        draft.ask(
+            f"{_list(touched & FINISHED_ONLY)}: only said of a finished game – set play_status "
+            "to finished along with it."
+        )
     resolved = _resolve(draft, given)
-    for level in ("work", "release", "item"):
+    levels: tuple[Level, ...] = ("work", "release", "item", "play", "rating")
+    for level in levels:
         names = {name for name in touched if FIELDS[name].level == level}
         if names:
             targets = _targets(draft, change, level, copies)
@@ -228,26 +239,37 @@ def _on(draft: Draft, items: list[Item], platforms: list[str], *, named: bool) -
     return found
 
 
-def _targets(
-    draft: Draft, change: ChangeInput, level: Level, copies: list[Item]
-) -> list[Work | Release | Item]:
+def _targets(draft: Draft, change: ChangeInput, level: Level, copies: list[Item]) -> list[Target]:
     """The entries of a level; a game with several is asked about unless all are meant."""
+    works = {item.release.work_id: item.release.work for item in copies}
     if level == "work":
-        return list({item.release.work_id: item.release.work for item in copies}.values())
+        return list(works.values())
+    if level == "rating":
+        return [Own(work) for work in works.values()]
     # game → its entries on this level → a copy that stands for each
     found: dict[UUID, dict[UUID, Item]] = {}
     for item in copies:
-        pk = item.pk if level == "item" else item.release_id
+        pk = {"item": item.pk, "play": item.release.platform_id}.get(level, item.release_id)
         found.setdefault(item.release.work_id, {}).setdefault(pk, item)
     if not (change.all_copies or change.matching or change.copy_ids):
         for entries in found.values():
             if len(entries) > 1:
                 draft.ask(_which(level, list(entries.values())))
     chosen = [item for entries in found.values() for item in entries.values()]
+    if level == "play":
+        return [Own(item.release.work, item.release.platform) for item in chosen]
     return list(chosen) if level == "item" else [item.release for item in chosen]
 
 
 def _which(level: Level, copies: list[Item]) -> str:
+    title = copies[0].release.work.title
+    if level == "play":
+        those = ", ".join(item.release.platform.name for item in copies[:12])
+        return (
+            f'The person has "{title}" on several platforms: {those}. Unless they said on '
+            "which they played it, ask; then name it in platforms, or set all_copies if "
+            "all are meant."
+        )
     kind = "copies" if level == "item" else "releases"
     those = "; ".join(f"{_box(item.release)} (copy_id {item.pk})" for item in copies[:12])
     return (
@@ -265,13 +287,15 @@ def _box(release: Release) -> str:
 def _add(
     draft: Draft,
     level: Level,
-    target: Work | Release | Item,
+    target: Target,
     names: set[str],
     resolved: dict[str, dict[str, Values]],
 ) -> None:
     pk = str(target.pk)
-    work_id = target.pk if level == "work" else _release(target).work_id
-    entry = draft.entries.setdefault(pk, {"level": level, "id": pk, "work_id": str(work_id)})
+    new: Entry = {"level": level, "id": pk, "work_id": str(_work(target).pk)}
+    if isinstance(target, Own) and target.platform:
+        new["platform_id"] = str(target.platform.pk)
+    entry = draft.entries.setdefault(pk, new)
     twice = names & set(fields_of(entry))
     if twice:
         draft.ask(f"{_list(twice)}: given more than once for the same entry.")
@@ -288,24 +312,36 @@ def _release(target: Any) -> Release:
     return release
 
 
-def _told(entries: list[Entry]) -> list[dict[str, Any]]:
+def _work(target: Target) -> Work:
+    if isinstance(target, Work):
+        return target
+    return target.work if isinstance(target, Own) else _release(target).work
+
+
+def _where(target: Target) -> str:
+    """Which of a game's entries: the box, or the platform played on."""
+    if isinstance(target, Own):
+        return target.platform.name if target.platform else ""
+    return "" if isinstance(target, Work) else _box(_release(target))
+
+
+def _told(entries: list[Entry], user: User) -> list[dict[str, Any]]:
     """The proposal in the model's words. Catalog fields come with their present value and
     are left out where nothing would change; of copies only what was asked for is named."""
-    targets = load(entries)
+    targets = load(entries, user)
     told = []
     for entry in entries:
         target = targets[entry["id"]]
         fields = {name: said for name in fields_of(entry) if (said := _said(entry, name, target))}
         if fields:
-            work = target if isinstance(target, Work) else _release(target).work
-            line: dict[str, Any] = {"game": work.title, "level": LEVELS[entry["level"]]}
-            if entry["level"] != "work":
-                line["which"] = _box(_release(target))
+            line: dict[str, Any] = {"game": _work(target).title, "level": LEVELS[entry["level"]]}
+            if where := _where(target):
+                line["which"] = where
             told.append({**line, "fields": fields})
     return told
 
 
-def _said(entry: Entry, name: str, target: Work | Release | Item) -> object:
+def _said(entry: Entry, name: str, target: Target) -> object:
     """What the model is told of one field; None where nothing would change."""
     if name not in PUBLIC:
         return "as asked"
@@ -318,7 +354,10 @@ LEVELS: dict[Level, str] = {
     "work": "game, for everyone",
     "release": "release, for everyone",
     "item": "copy, this library only",
+    "play": "the person's own play status",
+    "rating": "the person's own rating",
 }
+FINISHED_ONLY = {"finished_on", "completed_100_percent"}
 
 
 def _names(values: Values) -> list[str]:

@@ -122,7 +122,6 @@ def test_older_clients_shake_hands(mcp: Mcp) -> None:
         "get_game",
         "list_values",
         "list_libraries",
-        "similar_games",
         "series_overview",
         "collection_stats",
         "list_upcoming",

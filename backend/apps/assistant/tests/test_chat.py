@@ -170,7 +170,7 @@ def test_an_answer_with_cards_from_our_own_data(
     # The model worked with the tools, as the asking person, in this library only.
     offered = [tool.name for tool in fake.seen["tools"]]
     assert offered[:3] == ["search_games", "get_game", "list_values"]
-    assert "similar_games" in offered
+    assert "similar_games" not in offered
     assert "list_libraries" not in offered
     assert fake.seen["tools"][0].input_schema["type"] == "object"
     assert [r.is_error for r in results] == [False, True, True]
@@ -196,7 +196,7 @@ def test_steps_say_what_is_looked_up_in_the_persons_language(
         run_tool("search_games", {"series": ["x" * 400]})
         run_tool("get_game", {"game_id": str(zelda.pk)})
         run_tool("get_game", {"game_id": "nonsense"})
-        run_tool("similar_games", {"game_id": str(zelda.pk)})
+        run_tool("search_games", {"similar_to": str(zelda.pk)})
         run_tool("series_overview", {"name": "Zelda"})
         run_tool("play_history", {})
         return {"text": "ok", "games": []}

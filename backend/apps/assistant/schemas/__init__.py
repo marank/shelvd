@@ -22,7 +22,6 @@ from .tools import (
     PlayHistoryInput,
     SearchGamesInput,
     SeriesOverviewInput,
-    SimilarGamesInput,
     ToolInput,
 )
 
@@ -55,7 +54,6 @@ __all__ = [
     "RedirectOut",
     "SearchGamesInput",
     "SeriesOverviewInput",
-    "SimilarGamesInput",
     "TokenCreatedOut",
     "TokenIn",
     "TokenOut",
