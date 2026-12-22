@@ -42,7 +42,7 @@ copy covers from before (step 4).
 | Cover search for a release | any user | admin |
 | Terms (rename, merge, delete, image, description) | any user | admin |
 | Platforms (create, edit, delete, icon) | any user | admin |
-| Fact match (pin/unpin HLTB, OpenCritic), forced refresh | any user | admin |
+| Fact match (pin/unpin OpenCritic), forced refresh | any user | admin |
 | Automatic fact refresh on opening a game | any user | unchanged (cache, no decision) |
 | Release date from Upcoming (catalog PATCH) | entry owner | admin; others see the date read-only |
 | Take a game from IGDB (scan, search) | any user | any library editor – **reviewed** (source data); TheGamesDB cover as today |

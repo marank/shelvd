@@ -9,7 +9,7 @@ import { useFactCandidates, usePinFact, useUnpinFact } from '../composables/useF
 import { useMatchPage } from '../composables/useMatchPage'
 import CandidateStates from '../components/CandidateStates.vue'
 
-/** Choose which entry of a facts source (HowLongToBeat, OpenCritic) belongs to a game. */
+/** Choose which entry of a facts source (OpenCritic) belongs to a game. */
 const { t, n } = useI18n()
 const { router, workId, source, work, label, back, typed, query, search } = useMatchPage()
 const candidates = useFactCandidates(workId, source, query)

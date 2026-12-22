@@ -25,7 +25,7 @@ from ..sources.registry import fact_source
 from .covers import search_titles
 from .integrations import config, record_error, record_ok
 
-FACT_SOURCES = ("hltb", "opencritic")
+FACT_SOURCES = ("opencritic",)
 
 
 # "Dr Kawashima's Brain Training for Nintendo Switch": the platform isn't part of the name.

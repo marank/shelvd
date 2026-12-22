@@ -69,15 +69,18 @@ answers the next scan of that code without asking anyone.
   "Choose picture …" lists every picture of the entries a term is linked to (all logos a Wikidata
   entry lists, older ones too, and IGDB's logo); they reach the browser only as encrypted tokens,
   previews go through the server and are checked like uploads.
-- **Play times and scores** (HowLongToBeat, OpenCritic) are cached per game (`catalog.WorkFact`) and
-  shared by everyone. A value counts as outdated after the integration's max age; it's fetched again
-  when someone opens the game, optionally by the background scheduler (`manage.py run_scheduler`,
-  runs under supervisord in Docker) in small batches, or by hand. If a source fails, cached values stay.
-  A wrong automatic match can be fixed on the game page ("Change match"); that choice is kept.
-  HowLongToBeat has **no official API**: shelvd uses its site's own search the way its pages do (a short-
-  lived token from `/api/search/site/init`, sent as `x-auth-token` to `/api/search/site`; checked
-  November 2026) and reads single games from their pages – it may break when the site changes, so
-  it's off by default.
+- **Scores** (OpenCritic) are cached per game (`catalog.WorkFact`) and shared by everyone. A value
+  counts as outdated after the integration's max age; it's fetched again when someone opens the
+  game, optionally by the background scheduler (`manage.py run_scheduler`, runs under supervisord in
+  Docker) in small batches, or by hand. If a source fails, cached values stay. A wrong automatic
+  match can be fixed on the game page ("Change match"); that choice is kept. IGDB's own ratings and
+  times to beat are kept as the `igdb` fact of every matched game and asked again once a week, many
+  games per request.
+- **Play times** are those an admin entered for the game (editor, kept as the `manual` fact), else
+  those once read from HowLongToBeat, else IGDB's – one source's as a whole, never mixed
+  (`catalog/selectors/play_times.py`). HowLongToBeat is no longer asked: it has no API, and since
+  December 2026 its site answers automated requests with a browser check that shelvd does not go
+  around. The times read before stay (`hltb` facts) and are shown with their source.
 - **Cover search** (TheGamesDB, ScreenScraper) per release: candidates reach the browser only as
   encrypted tokens (ScreenScraper puts credentials into image URLs); previews and the chosen cover are
   fetched by the server from the source's own hosts over https, without redirects.

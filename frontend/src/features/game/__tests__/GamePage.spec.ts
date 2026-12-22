@@ -46,6 +46,7 @@ const release = makeRelease({
       fetched_at: null,
     },
   },
+  play_times: { source: 'hltb', main: 12.5, extra: null, complete: 40 },
 })
 const original = makeRelease({
   id: 'rel-n64',
@@ -105,7 +106,6 @@ function routes(role = 'owner', extra: Record<string, unknown> = {}) {
     'GET /api/libraries/lib-1/items': { count: 2, items: [item, other] },
     'GET /api/watchlist': [],
     'GET /api/lookup/providers': [
-      { name: 'hltb', label: 'HowLongToBeat', kind: 'facts', enabled: false },
       { name: 'thegamesdb', label: 'TheGamesDB', kind: 'covers', enabled: true },
       { name: 'igdb', label: 'IGDB', kind: 'metadata', enabled: true },
     ],
@@ -189,7 +189,11 @@ describe('the game page focused on a copy', () => {
     // Known names translated, unknown ones as IGDB gives them.
     expect(game.querySelector('[data-field="game.modes"]')!.textContent).toContain('Split screen')
     expect(game.querySelector('[data-field="game.modes"]')!.textContent).toContain('Hover racing')
-    expect(text('[data-testid="hltb-bars"]')).toContain('40 h')
+    expect(text('[data-testid="play-time-bars"]')).toContain('40 h')
+    // Where the times are from, with the way there.
+    const source = q('[data-testid="play-time-source"]')!
+    expect(source.textContent).toContain('HowLongToBeat')
+    expect(source.querySelector('a')!.getAttribute('href')).toBe('https://howlongtobeat.com/game/1')
 
     // Languages: yours and English first, a few until opened.
     const languages = () => all('[data-language]').map((row) => row.getAttribute('data-language'))
@@ -407,6 +411,7 @@ describe('play info', () => {
       ...release,
       first_release_date: null,
       languages: {},
+      play_times: null,
       facts: {
         opencritic: {
           source: 'opencritic',
@@ -429,7 +434,7 @@ describe('play info', () => {
     await vi.waitFor(() => expect(q('[data-testid="game-section"]')).not.toBeNull())
     expect(q('[data-field="game.first_release"]')).toBeNull()
     expect(q('[data-testid="language-table"]')).toBeNull()
-    expect(q('[data-testid="hltb-bars"]')).toBeNull()
+    expect(q('[data-testid="play-time-bars"]')).toBeNull()
     expect(text('[data-testid="link-external"]')).toContain('opencritic')
   })
 })

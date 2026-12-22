@@ -48,6 +48,7 @@ export function makeRelease(overrides: Partial<Release> = {}): Release {
     series: [],
     first_release_date: null,
     facts: {},
+    play_times: null,
     release_date: '2017-04-28',
     release_date_end: null,
     release_precision: 'day',
@@ -160,6 +161,7 @@ export function makeWork(overrides: Partial<Work> = {}): Work {
     releases: [makeRelease({ id: 'rel-1', work_id: 'work-1' })],
     review_status: 'approved',
     can_edit: true,
+    play_times: { source: 'manual', main: null, extra: null, complete: null },
     ...overrides,
   }
 }

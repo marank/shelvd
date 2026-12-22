@@ -44,7 +44,6 @@ const ICONS: Record<string, LucideIcon> = {
 const SITES: Record<string, string> = {
   igdb: 'https://www.igdb.com',
   wikipedia: 'https://www.wikipedia.org',
-  hltb: 'https://howlongtobeat.com',
   opencritic: 'https://opencritic.com',
   thegamesdb: 'https://thegamesdb.net',
   screenscraper: 'https://www.screenscraper.fr',

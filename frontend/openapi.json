@@ -14021,7 +14021,7 @@
         "type": "string"
       },
       "FactOut": {
-        "description": "A cached fact of a game from one source (HowLongToBeat, OpenCritic …).",
+        "description": "A cached fact of a game from one source (OpenCritic, IGDB …).",
         "properties": {
           "source": {
             "title": "Source",
@@ -14073,6 +14073,56 @@
           "fetched_at"
         ],
         "title": "FactOut",
+        "type": "object"
+      },
+      "PlayTimesOut": {
+        "description": "How long a game takes, in hours, and where that is from (`manual`: entered by an\nadmin; `hltb`: once read from HowLongToBeat; `igdb`).",
+        "properties": {
+          "source": {
+            "title": "Source",
+            "type": "string"
+          },
+          "main": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Main"
+          },
+          "extra": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Extra"
+          },
+          "complete": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Complete"
+          }
+        },
+        "required": [
+          "source",
+          "main",
+          "extra",
+          "complete"
+        ],
+        "title": "PlayTimesOut",
         "type": "object"
       },
       "Region": {
@@ -14352,6 +14402,16 @@
             },
             "title": "Facts",
             "type": "object"
+          },
+          "play_times": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PlayTimesOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -14392,7 +14452,8 @@
           "pending_barcodes",
           "review_status",
           "can_edit",
-          "facts"
+          "facts",
+          "play_times"
         ],
         "title": "ReleaseOut",
         "type": "object"
@@ -14920,6 +14981,9 @@
           "can_edit": {
             "title": "Can Edit",
             "type": "boolean"
+          },
+          "play_times": {
+            "$ref": "#/components/schemas/PlayTimesOut"
           }
         },
         "required": [
@@ -14941,9 +15005,56 @@
           "external_ids",
           "releases",
           "review_status",
-          "can_edit"
+          "can_edit",
+          "play_times"
         ],
         "title": "WorkOut",
+        "type": "object"
+      },
+      "PlayTimesIn": {
+        "description": "Play times entered by hand, in hours; null or 0 = not entered.",
+        "properties": {
+          "main": {
+            "anyOf": [
+              {
+                "maximum": 20000,
+                "minimum": 0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Main"
+          },
+          "extra": {
+            "anyOf": [
+              {
+                "maximum": 20000,
+                "minimum": 0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Extra"
+          },
+          "complete": {
+            "anyOf": [
+              {
+                "maximum": 20000,
+                "minimum": 0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Complete"
+          }
+        },
+        "title": "PlayTimesIn",
         "type": "object"
       },
       "WorkPatch": {
@@ -15087,6 +15198,16 @@
               }
             ],
             "title": "Languages"
+          },
+          "play_times": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PlayTimesIn"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "title": "WorkPatch",

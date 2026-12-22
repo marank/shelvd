@@ -7,9 +7,10 @@ from ninja import Field, Schema
 from apps.accounts.models import User
 
 from ..models import DatePrecision, Region, Release, ReviewStatus
+from ..selectors.play_times import PlayTimes, play_times
 from ..selectors.review import can_edit
 from .catalog import CompanyOut, PlatformOut
-from .fact import FactOut
+from .fact import FactOut, PlayTimesOut
 from .term import TermOut, TermRef
 
 
@@ -59,8 +60,10 @@ class ReleaseOut(Schema):
     pending_barcodes: list[str]  # assigned by someone, not reviewed yet
     review_status: ReviewStatus
     can_edit: bool  # may the person asking change it (admins; creators while unreviewed)
-    # The game's cached facts by source (play time, critic score …).
+    # The game's cached facts by source (critic score, play times of each source …).
     facts: dict[str, FactOut]
+    # How long the game takes: of the sources that know, the one that counts.
+    play_times: PlayTimesOut | None
 
     @staticmethod
     def resolve_title(obj: Release) -> str:
@@ -71,6 +74,10 @@ class ReleaseOut(Schema):
         return {
             f.source: FactOut.model_validate(f, from_attributes=True) for f in obj.work.facts.all()
         }
+
+    @staticmethod
+    def resolve_play_times(obj: Release) -> PlayTimes | None:
+        return play_times(obj.work.facts.all())
 
     @staticmethod
     def resolve_first_release_date(obj: Release) -> date | None:

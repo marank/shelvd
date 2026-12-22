@@ -53,6 +53,7 @@
         "game_modes": "Single player, co-op etc. The number of players belongs to the release.",
         "perspectives": "Camera perspective.",
         "languages": "Audio, subtitles and menus per language.",
+        "play_times": "Hours for the story, with extras, everything. Empty = from the sources.",
         "summary": "Description of the game."
       },
       "release": {
@@ -98,6 +99,7 @@
         "game_modes": "co-op multiplayer single player",
         "perspectives": "camera view",
         "languages": "subtitles voices German",
+        "play_times": "Length duration hours HowLongToBeat",
         "summary": "description text"
       },
       "release": {

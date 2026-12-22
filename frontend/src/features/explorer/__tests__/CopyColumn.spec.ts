@@ -91,7 +91,7 @@ describe('a copy opened from the explorer', () => {
       routes('owner', {
         'GET /api/libraries/lib-1/items': { count: 2, items: [sibling, copy] },
         'GET /api/lookup/providers': [
-          { name: 'hltb', label: 'HowLongToBeat', kind: 'facts', enabled: true },
+          { name: 'opencritic', label: 'OpenCritic', kind: 'facts', enabled: true },
         ],
         'POST /api/catalog/works/:id/facts/refresh': { refreshed: false },
       }),

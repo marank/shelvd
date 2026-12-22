@@ -29,6 +29,12 @@ type Numeric = string | number
 const text = (value: Numeric | null | undefined): Numeric => value ?? ''
 const amount = (value: Numeric) => (value === '' ? null : String(Number(value)))
 const count = (value: Numeric) => (value === '' ? null : Number(value))
+/** Play times entered by hand, in hours; '' = not entered. */
+export interface PlayTimesForm {
+  main: Numeric
+  extra: Numeric
+  complete: Numeric
+}
 const terms = (list: PickedTerm[]): PickedTerm[] => list.map(({ id, name }) => ({ id, name }))
 
 const work = spec<Work, WorkPatch>()
@@ -69,6 +75,16 @@ const WORK = {
     (w) => w.languages as Languages,
     // A language with nothing ticked isn't one of the game's.
     (v) => ({ languages: Object.fromEntries(Object.entries(v).filter(([, k]) => k.length)) }),
+  ),
+  play_times: work(
+    (w): PlayTimesForm => ({
+      main: text(w.play_times.main),
+      extra: text(w.play_times.extra),
+      complete: text(w.play_times.complete),
+    }),
+    (v) => ({
+      play_times: { main: count(v.main), extra: count(v.extra), complete: count(v.complete) },
+    }),
   ),
   summary: work(
     (w) => w.summary,
@@ -219,6 +235,7 @@ const LABELS: Record<FieldLevel, Record<string, string>> = {
     game_modes: 'itemFields.game.modes',
     perspectives: 'itemFields.game.perspectives',
     languages: 'itemFields.game.languages',
+    play_times: 'works.playTime',
     summary: 'fields.summary',
   } satisfies Record<keyof typeof WORK | 'cover', string>,
   release: {

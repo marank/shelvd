@@ -182,6 +182,15 @@ def scores(game: dict[str, Any]) -> dict[str, float]:
 PLAY_TIMES = {"hastily": "main", "normally": "extra", "completely": "complete"}
 
 
+def hours(times: dict[str, Any] | None) -> dict[str, float]:
+    """A game's time to beat under our names, in hours; what it has."""
+    return {
+        ours: round(int(seconds) / 3600, 1)
+        for theirs, ours in PLAY_TIMES.items()
+        if isinstance(seconds := (times or {}).get(theirs), int) and seconds > 0
+    }
+
+
 def _quote(value: str) -> str:
     return '"' + value.replace("\\", "\\\\").replace('"', '\\"') + '"'
 
@@ -318,6 +327,18 @@ class IGDBSource(GetFromAll):
             for g in games
             if g.get("id") is not None
         }
+
+    def play_times(self, external_ids: list[str]) -> dict[str, dict[str, float]]:
+        """Many games' times to beat in one request: id → hours, for those that have any."""
+        ids = ",".join(str(int(i)) for i in external_ids if i.isdigit())
+        if not ids:
+            return {}
+        rows = self._query(
+            "game_time_to_beats",
+            f"fields game_id,{','.join(PLAY_TIMES)}; where game_id = ({ids}); limit {SCORE_BATCH};",
+        )
+        found = {str(row["game_id"]): hours(row) for row in rows if row.get("game_id") is not None}
+        return {game: times for game, times in found.items() if times}
 
     # --- DescriptionSource (companies and platforms: IGDB's series have no text) ------
     def describe(self, query: str, kind: str, language: str = "en") -> list[DescriptionRecord]:
@@ -554,11 +575,7 @@ class IGDBSource(GetFromAll):
         def names(key: str) -> list[str]:
             return [str(x["name"]) for x in game.get(key) or [] if x.get("name")]
 
-        play_times = {
-            ours: round(int(seconds) / 3600, 1)
-            for theirs, ours in PLAY_TIMES.items()
-            if isinstance(seconds := (times or {}).get(theirs), int) and seconds > 0
-        }
+        play_times = hours(times)
         records = []
         for platform in platforms:
             platform_id = str(platform["id"]) if platform.get("id") is not None else None

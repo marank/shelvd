@@ -57,7 +57,7 @@ vi.mock('@/addons', async (importOriginal) => {
       }),
     gameFacts: [Fact],
     integrationFlows: { fake_token: Flow },
-    integrationLinks: { hltb: 'https://fake.example' },
+    integrationLinks: { opencritic: 'https://fake.example' },
     libraryImports: [
       { route: 'fake-import', label: 'nav.lists', icon: Page, testid: 'fake-import' },
     ],
@@ -103,8 +103,8 @@ describe('an installed add-on', () => {
 
   it("shows an integration's flow for its field, and its link", async () => {
     const integration: Integration = {
-      key: 'hltb',
-      name: 'HowLongToBeat',
+      key: 'opencritic',
+      name: 'OpenCritic',
       kind: 'facts',
       url: 'https://example.com/docs',
       unofficial: false,
@@ -122,13 +122,15 @@ describe('an installed add-on', () => {
     mockApi({
       ...layoutRoutes(makeLibrary()),
       'GET /api/lookup/providers': [
-        { name: 'hltb', label: 'HowLongToBeat', kind: 'facts', enabled: true },
+        { name: 'opencritic', label: 'OpenCritic', kind: 'facts', enabled: true },
       ],
       'GET /api/integrations': [integration],
     })
-    const { router } = await renderApp('/integrations/hltb', { user: staff })
+    const { router } = await renderApp('/integrations/opencritic', { user: staff })
     await vi.waitFor(() =>
-      expect(document.querySelector('[data-testid="fake-flow"]')?.textContent).toBe('flow hltb'),
+      expect(document.querySelector('[data-testid="fake-flow"]')?.textContent).toBe(
+        'flow opencritic',
+      ),
     )
     // The flow sets the field: no text box for it.
     expect(document.querySelector('[data-testid="field-fake_token"]')).toBeNull()

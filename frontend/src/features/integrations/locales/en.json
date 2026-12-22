@@ -29,7 +29,6 @@
     "about": {
       "igdb": "Game data, regional release dates and covers for search. Free for non-commercial use (needs a Twitch account).",
       "wikipedia": "Titles, descriptions and first release in the interface's language (German or English) when matching. No key needed; texts are CC BY-SA, the source is saved with them. Only completes games you have, doesn't add any.",
-      "hltb": "How long a game takes: main story, with extras, completionist. Shown on the game and as fields to sort and filter by.",
       "opencritic": "Critic scores (top critic average, percent recommended). Via RapidAPI, with a free tier.",
       "thegamesdb": "Front covers, also regional ones. Free API key with a monthly allowance.",
       "screenscraper": "Very good regional covers, especially for handhelds and retro. A user account is enough to start; developer credentials (requested from ScreenScraper) are optional.",
@@ -39,7 +38,6 @@
     "attribution": {
       "igdb": "Game data by IGDB.com",
       "wikipedia": "Texts from Wikipedia (CC BY-SA 4.0)",
-      "hltb": "Play times by HowLongToBeat.com",
       "opencritic": "Scores by OpenCritic.com",
       "thegamesdb": "Covers by TheGamesDB.net",
       "screenscraper": "Covers by ScreenScraper.fr"

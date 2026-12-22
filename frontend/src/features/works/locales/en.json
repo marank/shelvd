@@ -49,11 +49,16 @@
     "aboutGame": "About the game",
     "totalValue": "Total value",
     "moreFromSeries": "More from {series}",
-    "playTime": "Play time (HowLongToBeat)",
-    "hltb": {
+    "playTime": "Play time",
+    "playTimes": {
       "main": "Story",
       "extra": "With extras",
       "complete": "Everything"
+    },
+    "playTimeSource": {
+      "manual": "entered",
+      "hltb": "HowLongToBeat",
+      "igdb": "IGDB"
     },
     "releaseKicker": "A release of",
     "copiesOfRelease": "Your copies of this release",

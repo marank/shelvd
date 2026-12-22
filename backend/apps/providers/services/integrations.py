@@ -76,15 +76,6 @@ DEFINITIONS: dict[str, Definition] = {
             "https://www.wikidata.org/wiki/Wikidata:Data_access",
         ),
         Definition(
-            "hltb",
-            "HowLongToBeat",
-            "facts",
-            "https://howlongtobeat.com",
-            FRESHNESS,
-            unofficial=True,
-            refreshes=True,
-        ),
-        Definition(
             "opencritic",
             "OpenCritic",
             "facts",

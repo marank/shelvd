@@ -190,14 +190,14 @@ describe('matching a game with IGDB', () => {
         'GET /api/lookup/providers': [
           { name: 'igdb', label: 'IGDB', kind: 'metadata', enabled: true },
           { name: 'wikipedia', label: 'Wikipedia', kind: 'metadata', enabled: true },
-          { name: 'hltb', label: 'HowLongToBeat', kind: 'facts', enabled: true },
+          { name: 'opencritic', label: 'OpenCritic', kind: 'facts', enabled: true },
         ],
       }),
     )
     const { router } = await renderApp(url)
     await vi.waitFor(() => expect(q('[data-testid="source-wikipedia"]')).not.toBeNull())
     expect(q('[data-testid="source-igdb"]')).not.toBeNull()
-    expect(q('[data-testid="source-hltb"]')).toBeNull()
+    expect(q('[data-testid="source-opencritic"]')).toBeNull()
     expect(q('[data-testid="source-offers"]').textContent).toContain('dates per platform')
     q('[data-testid="source-wikipedia"]').click()
     await vi.waitFor(() => expect(router.currentRoute.value.params.source).toBe('wikipedia'))

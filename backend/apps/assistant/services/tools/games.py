@@ -18,7 +18,7 @@ from django.utils.timezone import localdate
 
 from apps.accounts.models import User
 from apps.collection.models import Item, ItemStatus, Library
-from apps.collection.selectors.conditions import fact_value, field_value
+from apps.collection.selectors.conditions import fact_value, field_value, play_time
 from apps.collection.selectors.grouping import played
 from apps.collection.selectors.items import base_queryset, list_items, mark_played
 from apps.play.selectors.states import states_of
@@ -69,7 +69,7 @@ class Game:
 
     @property
     def hours(self) -> Decimal | None:
-        return fact_value(self.item, "hltb", "main")
+        return play_time(self.item, "game.time_main")
 
     @property
     def score(self) -> Decimal | None:
@@ -90,7 +90,7 @@ class Game:
             "series": labels(self.item, "game.series"),
             "first_released": self.year,
             "hours_main_story": number(self.hours),
-            "hours_completionist": number(fact_value(self.item, "hltb", "complete")),
+            "hours_completionist": number(play_time(self.item, "game.time_complete")),
             "critic_score": number(self.score),
             "play_status": played(self.item).anywhere,
             # The person's own, 1–10; null: not rated.
@@ -404,7 +404,7 @@ def get_game(ctx: Context, q: GetGameInput) -> dict[str, Any]:
         "modes": list(work.game_modes),
         "perspectives": list(work.perspectives),
         "languages": sorted(work.languages),
-        "hours_main_plus_extras": number(fact_value(items[0], "hltb", "extra")),
+        "hours_main_plus_extras": number(play_time(items[0], "game.time_extra")),
         "critics_recommending_percent": number(fact_value(items[0], "opencritic", "recommended")),
         "more_at": [fact.url for fact in facts.values() if fact.url],
         "copies": [_copy(item) for item in items],

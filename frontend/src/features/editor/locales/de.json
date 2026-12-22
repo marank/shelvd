@@ -53,6 +53,7 @@
         "game_modes": "Einzelspieler, Koop usw. Die Spielerzahl steht an der Ausgabe.",
         "perspectives": "Kameraperspektive.",
         "languages": "Ton, Untertitel und Menüs je Sprache.",
+        "play_times": "Stunden für Story, mit Extras, alles. Leer = aus den Quellen.",
         "summary": "Beschreibungstext des Spiels."
       },
       "release": {
@@ -98,6 +99,7 @@
         "game_modes": "Koop Mehrspieler Multiplayer Einzelspieler",
         "perspectives": "Kamera Sicht",
         "languages": "Untertitel Sprachausgabe Deutsch",
+        "play_times": "Dauer Länge Stunden HowLongToBeat",
         "summary": "Text Inhalt"
       },
       "release": {

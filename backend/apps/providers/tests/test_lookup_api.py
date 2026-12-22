@@ -45,10 +45,9 @@ def online(db: None, monkeypatch: pytest.MonkeyPatch) -> None:
 def test_providers_listed(api: Any) -> None:
     listed = api.get("/lookup/providers").json()
     # Built-in ones first; add-ons (backend/addons) may add more after them.
-    assert [(p["name"], p["kind"], p["enabled"]) for p in listed][:6] == [
+    assert [(p["name"], p["kind"], p["enabled"]) for p in listed][:5] == [
         ("igdb", "metadata", False),
         ("wikipedia", "metadata", False),
-        ("hltb", "facts", False),
         ("opencritic", "facts", False),
         ("thegamesdb", "covers", False),
         ("screenscraper", "covers", False),

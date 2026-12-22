@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-22 12:24+0100\n"
+"POT-Creation-Date: 2026-12-22 13:28+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -386,7 +386,7 @@ msgstr "Gib eine Konsolengeneration von 1 bis 20 an."
 msgid "Enter a year with four digits."
 msgstr "Gib ein Jahr mit vier Stellen an."
 
-#: apps/catalog/services/platforms.py:56 apps/catalog/services/releases.py:36
+#: apps/catalog/services/platforms.py:56 apps/catalog/services/releases.py:39
 msgid "Unknown platform."
 msgstr "Unbekannte Plattform."
 
@@ -398,19 +398,19 @@ msgstr "Eine Plattform mit diesem Namen gibt es schon."
 msgid "This platform is still in use and can't be deleted."
 msgstr "Diese Plattform wird noch verwendet und kann nicht gelöscht werden."
 
-#: apps/catalog/services/releases.py:44 apps/catalog/services/releases.py:114
+#: apps/catalog/services/releases.py:47 apps/catalog/services/releases.py:117
 msgid "A title is required."
 msgstr "Ein Titel ist erforderlich."
 
-#: apps/catalog/services/releases.py:48
+#: apps/catalog/services/releases.py:51
 msgid "Unknown work."
 msgstr "Unbekanntes Werk."
 
-#: apps/catalog/services/releases.py:153 apps/providers/api/lookup.py:78
+#: apps/catalog/services/releases.py:177 apps/providers/api/lookup.py:78
 msgid "This is not a valid barcode."
 msgstr "Das ist kein gültiger Barcode."
 
-#: apps/catalog/services/releases.py:157
+#: apps/catalog/services/releases.py:181
 msgid "This barcode already belongs to another release."
 msgstr "Dieser Barcode gehört bereits zu einer anderen Veröffentlichung."
 
@@ -546,7 +546,7 @@ msgstr "Tag"
 msgid "tags"
 msgstr "Tags"
 
-#: apps/collection/selectors/conditions.py:146
+#: apps/collection/selectors/conditions.py:165
 msgid "Invalid filter."
 msgstr "Ungültiger Filter."
 
@@ -701,7 +701,7 @@ msgid "Only admins can change integrations."
 msgstr "Nur Admins können Integrationen ändern."
 
 #: apps/providers/api/integrations.py:91
-#: apps/providers/services/integrations.py:199
+#: apps/providers/services/integrations.py:190
 msgid "Unknown integration."
 msgstr "Unbekannte Integration."
 
@@ -768,13 +768,13 @@ msgstr "Unbekanntes Bild."
 msgid "The source doesn't know this entry."
 msgstr "Die Quelle kennt diesen Eintrag nicht."
 
-#: apps/providers/services/integrations.py:244
+#: apps/providers/services/integrations.py:235
 #, python-format
 msgid "Unknown setting: %(name)s"
 msgstr "Unbekannte Einstellung: %(name)s"
 
-#: apps/providers/services/integrations.py:273
-#: apps/providers/services/integrations.py:275
+#: apps/providers/services/integrations.py:264
+#: apps/providers/services/integrations.py:266
 #, python-format
 msgid "%(name)s must be a number."
 msgstr "%(name)s muss eine Zahl sein."
@@ -817,39 +817,39 @@ msgstr "Claude hat die Antwort darauf abgelehnt."
 msgid "The answer got too long. Ask for less at once."
 msgstr "Die Antwort wurde zu lang. Frag nach weniger auf einmal."
 
-#: apps/providers/sources/hltb.py:178 apps/providers/sources/opencritic.py:87
-#, python-format
-msgid "%(n)d results for “%(query)s”"
-msgstr "%(n)d Treffer für „%(query)s“"
-
-#: apps/providers/sources/igdb.py:281
+#: apps/providers/sources/igdb.py:290
 #: apps/providers/sources/screenscraper.py:132
 #: apps/providers/sources/thegamesdb.py:91
 #: apps/providers/sources/wikipedia.py:308
 msgid "OK"
 msgstr "OK"
 
-#: apps/providers/sources/igdb.py:417
+#: apps/providers/sources/igdb.py:438
 #, python-format
 msgid "Generation %(n)s"
 msgstr "Generation %(n)s"
 
-#: apps/providers/sources/igdb.py:417
+#: apps/providers/sources/igdb.py:438
 msgid "Platform"
 msgstr "Plattform"
 
-#: apps/providers/sources/igdb.py:423 apps/providers/sources/igdb.py:490
+#: apps/providers/sources/igdb.py:444 apps/providers/sources/igdb.py:511
 msgid "Logo"
 msgstr "Logo"
 
-#: apps/providers/sources/igdb.py:482
+#: apps/providers/sources/igdb.py:503
 #, python-format
 msgid "Company, founded %(year)s"
 msgstr "Firma, gegründet %(year)s"
 
-#: apps/providers/sources/igdb.py:484
+#: apps/providers/sources/igdb.py:505
 msgid "Company"
 msgstr "Firma"
+
+#: apps/providers/sources/opencritic.py:87
+#, python-format
+msgid "%(n)d results for “%(query)s”"
+msgstr "%(n)d Treffer für „%(query)s“"
 
 #: apps/providers/sources/screenscraper.py:38
 msgid ""

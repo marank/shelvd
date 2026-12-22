@@ -6,6 +6,7 @@ from uuid import UUID
 
 from django.core.files.uploadedfile import UploadedFile
 from django.db import transaction
+from django.utils import timezone
 from django.utils.translation import gettext as _
 from ninja.errors import HttpError
 
@@ -24,8 +25,10 @@ from ..models import (
     Release,
     Series,
     Work,
+    WorkFact,
 )
-from ..schemas import ReleaseIn, ReleasePatch, WorkPatch
+from ..schemas import PlayTimesIn, ReleaseIn, ReleasePatch, WorkPatch
+from ..selectors.play_times import MANUAL, NAMES
 from . import terms
 from .review import stamp
 
@@ -132,7 +135,28 @@ def update_work(work: Work, data: WorkPatch) -> Work:
         work.series.set(terms.resolve(Series, data.series))
     if data.franchises is not None:
         work.franchises.set(terms.resolve(Franchise, data.franchises))
+    if data.play_times is not None:
+        set_play_times(work, data.play_times)
     return work
+
+
+def set_play_times(work: Work, data: PlayTimesIn) -> None:
+    """Play times entered by hand: kept as the game's `manual` fact, which goes before
+    what any source knows. With none left there is no such fact."""
+    hours = {name: value for name in NAMES if (value := getattr(data, name))}
+    if not hours:
+        WorkFact.objects.filter(work=work, source=MANUAL).delete()
+        return
+    WorkFact.objects.update_or_create(
+        work=work,
+        source=MANUAL,
+        defaults={
+            "values": hours,
+            "status": WorkFact.Status.OK,
+            "pinned": True,
+            "fetched_at": timezone.now(),
+        },
+    )
 
 
 def _names(values: list[str]) -> list[str]:

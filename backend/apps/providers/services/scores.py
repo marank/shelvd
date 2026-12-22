@@ -1,7 +1,7 @@
-"""Critics' and players' scores from the metadata source a game is matched with (IGDB's
-ratings): asked for many games at once by their ids, so no search, no wrong match and no
-quota to speak of. They are kept in the source's fact of the game, beside its play times,
-and renewed once a week by the scheduler (`refresh_due`) or by `manage.py refresh_scores`."""
+"""Critics' and players' scores and the times to beat from the metadata source a game is
+matched with (IGDB): asked for many games at once by their ids, so no search, no wrong
+match and no quota to speak of. They are kept in the source's fact of the game and renewed
+once a week by the scheduler (`refresh_due`) or by `manage.py refresh_scores`."""
 
 from __future__ import annotations
 
@@ -39,7 +39,9 @@ def refresh_scores() -> int:
     now = timezone.now()
     for start in range(0, len(ids), SCORE_BATCH):
         try:
-            found = source.scores(ids[start : start + SCORE_BATCH])
+            batch = ids[start : start + SCORE_BATCH]
+            found = source.scores(batch)
+            times = source.play_times(batch)
             record_ok(KEY)
         except ProviderError as exc:
             record_error(KEY, str(exc))
@@ -48,7 +50,8 @@ def refresh_scores() -> int:
             work = works[external_id]
             fact = facts.get(work.pk) or WorkFact(work=work, source=KEY, external_id=external_id)
             kept = {name: value for name, value in fact.values.items() if name not in SCORES}
-            fact.values = {**kept, **scores}
+            # Times the source no longer gives stay as they were known.
+            fact.values = {**kept, **scores, **times.get(external_id, {})}
             fact.title = fact.title or title
             fact.url = fact.url or url
             fact.status = WorkFact.Status.OK

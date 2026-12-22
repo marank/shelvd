@@ -27,6 +27,7 @@ function release(id: string, title: string, extra: Partial<Release> = {}): Relea
     series: [],
     first_release_date: null,
     facts: {},
+    play_times: null,
     release_date: '2017-03-03',
     release_date_end: null,
     release_precision: 'day',

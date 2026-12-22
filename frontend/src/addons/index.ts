@@ -47,7 +47,7 @@ export interface Addon {
   accountMenu?: AddonLink[]
   /** Called in setup of the game head and the copy hero. */
   figures?: (target: () => FigureTarget) => ComputedRef<AddonFigure[]>
-  /** Shown in "Das Spiel" after HowLongToBeat; gets the release as prop `release`. */
+  /** Shown in "Das Spiel" after the play times; gets the release as prop `release`. */
   gameFacts?: Component[]
   /** Integration fields set by a flow of their own (not typed in): field name → section
    * shown on the integration's edit page, with the integration as prop `integration`. */

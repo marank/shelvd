@@ -59,7 +59,7 @@ const place = (item: Item | undefined, kind: string) =>
   item?.location?.trail.filter((s) => s.kind === kind).at(-1)?.name
 const today = () => new Date().toISOString().slice(0, 10)
 const names = (terms: TermRef[]) => terms.map((term) => term.name)
-/** A cached fact of the game (HowLongToBeat, OpenCritic …), if the source had one. */
+/** A cached fact of the game (OpenCritic, IGDB …), if the source had one. */
 const fact = (r: Release, source: string, name: string) => r.facts[source]?.values[name]
 
 const ITEM_FIELDS = {
@@ -84,9 +84,9 @@ const ITEM_FIELDS = {
   },
   'game.first_release': { kind: 'date', get: (r) => r.first_release_date },
   'game.kind': { kind: 'choice', choice: 'media_type', get: (r) => r.platform.media_type },
-  'game.time_main': { kind: 'hours', get: (r) => fact(r, 'hltb', 'main') },
-  'game.time_extra': { kind: 'hours', get: (r) => fact(r, 'hltb', 'extra') },
-  'game.time_complete': { kind: 'hours', get: (r) => fact(r, 'hltb', 'complete') },
+  'game.time_main': { kind: 'hours', get: (r) => r.play_times?.main },
+  'game.time_extra': { kind: 'hours', get: (r) => r.play_times?.extra },
+  'game.time_complete': { kind: 'hours', get: (r) => r.play_times?.complete },
   // OpenCritic's score, else IGDB's average of the critics (as the server sorts and filters).
   'game.critic_score': {
     kind: 'number',

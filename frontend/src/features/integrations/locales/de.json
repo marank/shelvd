@@ -29,7 +29,6 @@
     "about": {
       "igdb": "Spieldaten, regionale Erscheinungstermine und Cover für die Suche. Kostenlos für nicht-kommerzielle Nutzung (Twitch-Konto nötig).",
       "wikipedia": "Deutsche (oder englische) Titel, Beschreibungen und Erstveröffentlichung beim Abgleichen – je nach Sprache der Oberfläche. Ohne Schlüssel; Texte stehen unter CC BY-SA, die Quelle wird mitgespeichert. Ergänzt nur vorhandene Spiele, fügt keine hinzu.",
-      "hltb": "Wie lange ein Spiel dauert: Story, mit Extras, 100 %. Zeigt die Zeiten am Spiel und als Felder zum Sortieren und Filtern.",
       "opencritic": "Wertungen der Fachpresse (Top-Critic-Schnitt, Empfehlungsquote). Über RapidAPI, mit kostenlosem Einstieg.",
       "thegamesdb": "Cover (Vorderseite), auch regionale. Kostenloser API-Schlüssel mit Monatskontingent.",
       "screenscraper": "Sehr gute regionale Cover, besonders für Handhelds und Retro. Ein Benutzerkonto reicht für den Anfang; Entwickler-Zugangsdaten (bei ScreenScraper anzufragen) sind optional.",
@@ -39,7 +38,6 @@
     "attribution": {
       "igdb": "Spieldaten von IGDB.com",
       "wikipedia": "Texte von Wikipedia (CC BY-SA 4.0)",
-      "hltb": "Spielzeiten von HowLongToBeat.com",
       "opencritic": "Wertungen von OpenCritic.com",
       "thegamesdb": "Cover von TheGamesDB.net",
       "screenscraper": "Cover von ScreenScraper.fr"

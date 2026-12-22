@@ -7,7 +7,6 @@ from typing import Protocol
 
 from .base import AssistantSource, CoverSource, DescriptionSource, FactSource, MetadataSource
 from .claude import ClaudeSource
-from .hltb import HLTBSource
 from .igdb import IGDBSource
 from .opencritic import OpenCriticSource
 from .screenscraper import ScreenScraperSource
@@ -41,10 +40,7 @@ def description_source(name: str) -> DescriptionSource | None:
 
 def fact_source(name: str) -> FactSource | None:
     """The facts source of that name, if it's switched on and set up."""
-    sources: dict[str, type[HLTBSource] | type[OpenCriticSource]] = {
-        "hltb": HLTBSource,
-        "opencritic": OpenCriticSource,
-    }
+    sources: dict[str, type[OpenCriticSource]] = {"opencritic": OpenCriticSource}
     source = sources[name]() if name in sources else None
     return source if source is not None and source.enabled() else None
 
@@ -71,7 +67,6 @@ def testable(key: str) -> Testable:
     """Any integration's source, switched on or not (to test its settings)."""
     sources: dict[str, Callable[[], Testable]] = {
         "igdb": IGDBSource,
-        "hltb": HLTBSource,
         "opencritic": OpenCriticSource,
         "thegamesdb": TheGamesDBSource,
         "screenscraper": ScreenScraperSource,

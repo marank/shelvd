@@ -7,7 +7,7 @@ from .catalog import (
     PlatformOut,
     PlatformPatch,
 )
-from .fact import FactOut
+from .fact import FactOut, PlayTimesIn, PlayTimesOut
 from .merge import MergeWorkIn, MoveReleaseIn, WorkSummaryOut
 from .release import BarcodeIn, ReleaseIn, ReleaseOut, ReleasePatch
 from .term import (
@@ -42,6 +42,8 @@ __all__ = [
     "PlatformListOut",
     "PlatformOut",
     "PlatformPatch",
+    "PlayTimesIn",
+    "PlayTimesOut",
     "ReleaseIn",
     "ReleaseOut",
     "ReleasePatch",

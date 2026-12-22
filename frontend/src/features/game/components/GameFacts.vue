@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // "Das Spiel": what kind of game it is and how it's played – first release, genres,
 // modes, perspective –, its franchises when there are several, its languages, how long it
-// takes (HowLongToBeat, then what add-ons add, e.g. own play time) and where these facts come from. One franchise,
+// takes (then what add-ons add, e.g. own play time) and where these facts come from. One franchise,
 // its series and who made it are beside the cover.
 import { computed } from 'vue'
 import { collect } from '@/addons'
@@ -9,7 +9,7 @@ import { useI18n } from 'vue-i18n'
 import FieldColumns from '@/components/app/FieldColumns.vue'
 import type { Release } from '@/api/types'
 import FactSources from '@/features/integrations/components/FactSources.vue'
-import HltbBars from '@/features/works/components/HltbBars.vue'
+import PlayTimeBars from '@/features/works/components/PlayTimeBars.vue'
 import { useFieldValue, type ItemFieldKey } from '@/lib/itemFields'
 import LanguageTable from './LanguageTable.vue'
 import TermList from './TermList.vue'
@@ -27,7 +27,7 @@ const GROUPS: ItemFieldKey[][] = [
   ['game.modes', 'game.perspectives'],
 ]
 const { t } = useI18n()
-/** Add-ons' blocks after HowLongToBeat, each given the release. */
+/** Add-ons' blocks after the play times, each given the release. */
 const addonFacts = collect('gameFacts').flat()
 const value = useFieldValue()
 /** The first release with the platform it came out on: "12.12.1998 (N64)". */
@@ -46,7 +46,7 @@ const texts = computed((): Partial<Record<ItemFieldKey, string>> => {
     <div class="grid gap-6 @3xl:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
       <FieldColumns :groups="GROUPS" :release="release" :texts="texts" />
       <div class="grid content-start gap-3">
-        <HltbBars :release="release" />
+        <PlayTimeBars :release="release" />
         <component :is="fact" v-for="(fact, i) in addonFacts" :key="i" :release="release" />
         <FactSources v-if="sources" :work-id="release.work_id" :facts="release.facts ?? {}" />
       </div>

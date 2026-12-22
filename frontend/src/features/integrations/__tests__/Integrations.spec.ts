@@ -7,7 +7,7 @@ const staff = { ...testUser, is_staff: true }
 
 function provider(name: string, kind: string, enabled = false): Provider {
   const labels: Record<string, string> = {
-    igdb: 'IGDB', hltb: 'HowLongToBeat', opencritic: 'OpenCritic',
+    igdb: 'IGDB', opencritic: 'OpenCritic',
     thegamesdb: 'TheGamesDB', screenscraper: 'ScreenScraper',
   } // prettier-ignore
   return { name, label: labels[name]!, kind, enabled }
@@ -15,7 +15,6 @@ function provider(name: string, kind: string, enabled = false): Provider {
 
 const providers = (on: string[] = []) => [
   provider('igdb', 'metadata', on.includes('igdb')),
-  provider('hltb', 'facts', on.includes('hltb')),
   provider('opencritic', 'facts', on.includes('opencritic')),
   provider('thegamesdb', 'covers', on.includes('thegamesdb')),
   provider('screenscraper', 'covers', on.includes('screenscraper')),
@@ -23,13 +22,11 @@ const providers = (on: string[] = []) => [
 
 function integration(key: string, overrides: Partial<Integration> = {}): Integration {
   const fields: Record<string, Integration['fields']> = {
-    hltb: [
+    opencritic: [
       { name: 'max_age_hours', type: 'number', secret: false, required: false, value: 720, has_value: true, masked: '' },
       { name: 'periodic', type: 'bool', secret: false, required: false, value: false, has_value: true, masked: '' },
       { name: 'periodic_hours', type: 'number', secret: false, required: false, value: 24, has_value: true, masked: '' },
       { name: 'batch', type: 'number', secret: false, required: false, value: 20, has_value: true, masked: '' },
-    ],
-    opencritic: [
       { name: 'rapidapi_key', type: 'text', secret: true, required: true, value: null, has_value: true, masked: '••••1234' },
     ],
     screenscraper: [
@@ -42,8 +39,8 @@ function integration(key: string, overrides: Partial<Integration> = {}): Integra
     name: provider(key, 'facts').label,
     kind: 'facts',
     url: 'https://example.com/docs',
-    unofficial: key === 'hltb',
-    refreshes: key === 'hltb' || key === 'opencritic',
+    unofficial: false,
+    refreshes: key === 'opencritic',
     enabled: false,
     active: false,
     fields: fields[key] ?? [],
@@ -67,23 +64,21 @@ describe('integrations page', () => {
   it('shows status and credits to everyone, but no setting up', async () => {
     mockApi({
       ...layoutRoutes(makeLibrary()),
-      'GET /api/lookup/providers': providers(['igdb', 'hltb']),
+      'GET /api/lookup/providers': providers(['igdb', 'opencritic']),
     })
     await renderApp('/integrations', { user: plainUser })
     await vi.waitFor(() =>
-      expect(document.querySelector('[data-testid="integration-hltb"]')).not.toBeNull(),
-    )
-    expect(q('[data-testid="integration-hltb"] [data-testid="status"]').textContent).toContain(
-      'Active',
+      expect(document.querySelector('[data-testid="integration-opencritic"]')).not.toBeNull(),
     )
     expect(
       q('[data-testid="integration-opencritic"] [data-testid="status"]').textContent,
+    ).toContain('Active')
+    expect(
+      q('[data-testid="integration-thegamesdb"] [data-testid="status"]').textContent,
     ).toContain('Off')
     expect(pageText()).toContain('Only admins can set them up.')
-    expect(document.querySelector('[data-testid="set-up-hltb"]')).toBeNull()
-    expect(q('[data-testid="attribution"]').textContent).toContain(
-      'Play times by HowLongToBeat.com',
-    )
+    expect(document.querySelector('[data-testid="set-up-opencritic"]')).toBeNull()
+    expect(q('[data-testid="attribution"]').textContent).toContain('Scores by OpenCritic.com')
   })
 
   it('shows admins errors, incomplete setups and the way to set up', async () => {
@@ -92,7 +87,7 @@ describe('integrations page', () => {
       'GET /api/lookup/providers': providers(),
       'GET /api/integrations': [
         integration('opencritic', { enabled: true, last_error: 'Quota exceeded', last_error_at: '2026-11-01T10:00:00Z', last_ok_at: '2026-10-01T10:00:00Z' }),
-        integration('hltb', { last_error: 'Old error', last_error_at: '2026-10-01T10:00:00Z', last_ok_at: '2026-11-01T10:00:00Z' }),
+        integration('screenscraper', { unofficial: true, last_error: 'Old error', last_error_at: '2026-10-01T10:00:00Z', last_ok_at: '2026-11-01T10:00:00Z' }),
       ],
     }) // prettier-ignore
     await renderApp('/integrations', { user: staff })
@@ -103,20 +98,22 @@ describe('integrations page', () => {
     expect(card.textContent).toContain('Incomplete')
     expect(card.textContent).toContain('Quota exceeded')
     expect(card.textContent).toContain('Last success')
-    expect(q('[data-testid="integration-hltb"]').textContent).toContain('Unofficial')
+    expect(q('[data-testid="integration-screenscraper"]').textContent).toContain('Unofficial')
     // An error followed by a success is over.
-    expect(q('[data-testid="integration-hltb"]').textContent).not.toContain('Old error')
-    expect(q('[data-testid="set-up-hltb"]').getAttribute('href')).toBe('/integrations/hltb')
+    expect(q('[data-testid="integration-screenscraper"]').textContent).not.toContain('Old error')
+    expect(q('[data-testid="set-up-screenscraper"]').getAttribute('href')).toBe(
+      '/integrations/screenscraper',
+    )
   })
 
   it('sets up freshness in days and the background refresh', async () => {
     const calls = mockApi({
       ...layoutRoutes(makeLibrary()),
       'GET /api/lookup/providers': providers(),
-      'GET /api/integrations': [integration('hltb')],
-      'PATCH /api/integrations/:key': integration('hltb', { enabled: true }),
+      'GET /api/integrations': [integration('opencritic', { unofficial: true })],
+      'PATCH /api/integrations/:key': integration('opencritic', { enabled: true }),
     })
-    const { router } = await renderApp('/integrations/hltb', { user: staff })
+    const { router } = await renderApp('/integrations/opencritic', { user: staff })
     await vi.waitFor(() =>
       expect(document.querySelector('[data-testid="field-max_age_hours"]')).not.toBeNull(),
     )
@@ -202,7 +199,7 @@ describe('integrations page', () => {
         body: { detail: 'Only admins can change integrations.' },
       },
     })
-    await renderApp('/integrations/hltb')
+    await renderApp('/integrations/opencritic')
     await vi.waitFor(() => expect(pageText()).toContain('Only admins can change integrations.'))
   })
 })
@@ -211,8 +208,8 @@ describe('facts and covers', () => {
   const release = makeRelease({
     id: 'rel-1',
     work_id: 'work-1',
+    play_times: { source: 'igdb', main: 12.5, extra: null, complete: null },
     facts: {
-      hltb: { source: 'hltb', title: 'Mario Kart 8 Deluxe', url: 'https://howlongtobeat.com/game/1', values: { main: 12.5 }, status: 'ok', pinned: false, fetched_at: '2026-11-01T10:00:00Z' },
       opencritic: { source: 'opencritic', title: '', url: '', values: {}, status: 'missing', pinned: false, fetched_at: '2026-11-01T10:00:00Z' },
     },
   }) // prettier-ignore
@@ -223,7 +220,7 @@ describe('facts and covers', () => {
     'GET /api/watchlist': [],
     'GET /api/catalog/works/work-1': makeWork({ releases: [release] }),
     'GET /api/catalog/releases/rel-1': release,
-    'GET /api/lookup/providers': providers(['hltb', 'opencritic', 'thegamesdb']),
+    'GET /api/lookup/providers': providers(['opencritic', 'thegamesdb']),
     ...extra,
   })
 
@@ -235,10 +232,10 @@ describe('facts and covers', () => {
     await vi.waitFor(() =>
       expect(document.querySelector('[data-testid="fact-sources"]')).not.toBeNull(),
     )
-    expect(q('[data-testid="hltb-bars"]').textContent).toContain('12.5 h')
+    expect(q('[data-testid="play-time-bars"]').textContent).toContain('12.5 h')
+    expect(q('[data-testid="play-time-source"]').textContent).toContain('IGDB')
     await vi.waitFor(() => expect(calls.some((c) => c.path.endsWith('/facts/refresh'))).toBe(true))
     const sources = q('[data-testid="fact-sources"]').textContent
-    expect(sources).toContain('View on HowLongToBeat')
     expect(sources).toContain('Not found on OpenCritic')
     expect(q('[data-testid="match-opencritic"]').getAttribute('href')).toContain(
       '/works/work-1/facts/opencritic?back=',
@@ -246,25 +243,29 @@ describe('facts and covers', () => {
   })
 
   it('picks a match by hand or automatically', async () => {
+    const fact = { ...release.facts.opencritic!, title: 'Mario Kart 8 Deluxe', status: 'ok' as const, values: { score: 88 } } // prettier-ignore
+    const matched = { ...release, facts: { opencritic: fact } }
     const calls = mockApi(
       routes({
+        'GET /api/catalog/works/work-1': makeWork({ releases: [matched] }),
+        'GET /api/catalog/releases/rel-1': matched,
         'GET /api/catalog/works/:id/facts/:source/candidates': (call: { query: URLSearchParams }) =>
           call.query.get('q') === 'nothing'
             ? []
-            : [{ external_id: '9', title: 'Mario Kart 8', url: 'https://howlongtobeat.com/game/9', year: 2014, platforms: 'Wii U', values: { main: 10, extra: 20 } }],
-        'PUT /api/catalog/works/:id/facts/:source': release.facts.hltb,
+            : [{ external_id: '9', title: 'Mario Kart 8', url: 'https://opencritic.com/game/9', year: 2014, platforms: 'Wii U', values: { score: 90, recommended: 95 } }],
+        'PUT /api/catalog/works/:id/facts/:source': fact,
         'DELETE /api/catalog/works/:id/facts/:source': { status: 204 },
         'POST /api/catalog/works/:id/facts/refresh': { refreshed: true },
       }),
     ) // prettier-ignore
-    const { router } = await renderApp('/works/work-1/facts/hltb?back=/works/work-1')
+    const { router } = await renderApp('/works/work-1/facts/opencritic?back=/works/work-1')
     await vi.waitFor(() =>
       expect(document.querySelector('[data-testid="fact-candidates"]')).not.toBeNull(),
     )
-    expect(pageText()).toContain('Match: HowLongToBeat')
-    expect(q('[data-testid="current-match"]').textContent).toContain('Play time (main): 12.5 h')
+    expect(pageText()).toContain('Match: OpenCritic')
+    expect(q('[data-testid="current-match"]').textContent).toContain('Critic score: 88')
     expect(q('[data-testid="fact-candidates"]').textContent).toContain(
-      'Wii U · Play time (main): 10 h · Play time (+ extras): 20 h',
+      'Wii U · Critic score: 90 · Recommended: 95',
     )
     await input('[data-testid="fact-query"]', 'nothing')
     q('[data-testid="fact-search"]').dispatchEvent(new Event('submit'))
@@ -278,7 +279,7 @@ describe('facts and covers', () => {
     await vi.waitFor(() => expect(router.currentRoute.value.path).toBe('/works/work-1'))
     expect(calls.find((c) => c.method === 'PUT')!.body).toEqual({ external_id: '9' })
 
-    await router.push('/works/work-1/facts/hltb?back=/works/work-1')
+    await router.push('/works/work-1/facts/opencritic?back=/works/work-1')
     await vi.waitFor(() =>
       expect(document.querySelector('[data-testid="auto-match"]')).not.toBeNull(),
     )
@@ -296,12 +297,12 @@ describe('facts and covers', () => {
       routes({
         'GET /api/catalog/works/:id/facts/:source/candidates': {
           status: 502,
-          body: { detail: 'HowLongToBeat changed its site' },
+          body: { detail: 'The source changed its site' },
         },
       }),
     )
-    await renderApp('/works/work-1/facts/hltb')
-    await vi.waitFor(() => expect(pageText()).toContain('HowLongToBeat changed its site'))
+    await renderApp('/works/work-1/facts/opencritic')
+    await vi.waitFor(() => expect(pageText()).toContain('The source changed its site'))
   })
 
   const found = (source: string, candidates: unknown[] = [], error = '') => ({

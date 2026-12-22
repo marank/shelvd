@@ -7,57 +7,63 @@ from typing import Any
 
 import httpx
 import pytest
-from django.core.cache import cache
 from django.utils import timezone, translation
 from PIL import Image
 
 from apps.accounts.models import User
-from apps.catalog.models import Platform, Release, Work, WorkFact
+from apps.catalog.models import Platform, Release, WorkFact
 from apps.collection.models import Item, Library
 from apps.providers.services import covers, facts
 from apps.providers.services.importer import import_record
 from apps.providers.services.integrations import config, encrypt, save
 from apps.providers.sources import GameRecord, ProviderError
-from apps.providers.sources.hltb import HLTBSource
+from apps.providers.sources.base import FactRecord
 from apps.providers.sources.opencritic import OpenCriticSource
 from apps.providers.sources.screenscraper import ScreenScraperSource
 from apps.providers.sources.thegamesdb import TheGamesDBSource
 
 from .fakes import response, router
 
-GAME = {"game_id": 101, "game_name": "Super Mario Odyssey", "comp_main": 45000,
-        "comp_plus": 72000, "comp_100": 0, "release_world": 2017, "profile_platform": "Switch"}  # fmt: skip
-PAGE = (
-    '<script id="__NEXT_DATA__" type="application/json">'
-    + json.dumps({"props": {"pageProps": {"game": {"data": {"game": [GAME]}}}}})
-    + "</script>"
-)
+KEY = "opencritic"
+
+
+class FakeFacts:
+    """A facts source whose search brings the values along, as most do."""
+
+    name = "opencritic"
+
+    def __init__(self) -> None:
+        self.searches: list[str] = []
+        self.down = False
+
+    def _known(self) -> list[FactRecord]:
+        values = {"score": 97.2, "recommended": 99.0}
+        return [
+            FactRecord(
+                KEY, "101", "Super Mario Odyssey", "https://facts.example/101", values=values
+            ),
+            FactRecord(KEY, "7", "Mario Kart", "https://facts.example/7"),
+        ]
+
+    def search(self, query: str) -> list[FactRecord]:
+        if self.down:
+            raise ProviderError("The facts source is down.")
+        self.searches.append(query)
+        return self._known()
+
+    def get(self, external_id: str) -> FactRecord | None:
+        return next((r for r in self._known() if r.external_id == external_id), None)
 
 
 @pytest.fixture
-def hltb(db: None, monkeypatch: pytest.MonkeyPatch) -> list[dict[str, Any]]:
-    cache.clear()
-    save("hltb", enabled=True)
-    posts: list[dict[str, Any]] = []
-    hltb_routes(monkeypatch, posts)
-    return posts
-
-
-def hltb_routes(monkeypatch: pytest.MonkeyPatch, posts: list[dict[str, Any]] | None = None) -> None:
-    cache.clear()
-
-    def page(url: str, **kwargs: Any) -> httpx.Response:
-        if "/api/search/site/init" in url:
-            return response(json={"token": "tok"})
-        return response(content=PAGE.encode(), ctype="text/html")
-
-    def search(url: str, **kwargs: Any) -> httpx.Response:
-        if posts is not None:
-            posts.append({"url": url, **kwargs})
-        return response(json={"data": [GAME, {"game_id": 7, "game_name": "Mario Kart"}]})
-
-    monkeypatch.setattr("httpx.get", router({"https://howlongtobeat.com": page}))
-    monkeypatch.setattr("httpx.post", router({"https://howlongtobeat.com/api/search/site": search}))
+def source(db: None, monkeypatch: pytest.MonkeyPatch) -> FakeFacts:
+    """Stands where OpenCritic is, while that integration is switched on."""
+    save(KEY, enabled=True, secrets={"rapidapi_key": "key"})
+    fake = FakeFacts()
+    monkeypatch.setattr(
+        facts, "fact_source", lambda name: fake if name == KEY and config(KEY).active else None
+    )
+    return fake
 
 
 @pytest.fixture
@@ -65,156 +71,58 @@ def mario(make_release: Callable[..., Release], switch: Platform) -> Release:
     return make_release("Super Mario Odyssey", switch)
 
 
-def test_hltb_search_and_page(hltb: list[dict[str, Any]]) -> None:
-    source = HLTBSource()
-    found = source.search("Super Mario Odyssey")
-    assert found[0].values == {"main": 12.5, "extra": 20.0}  # 0 seconds = unknown
-    assert (found[0].year, found[0].platforms, found[0].url) == (
-        2017,
-        "Switch",
-        "https://howlongtobeat.com/game/101",
-    )
-    assert hltb[0]["json"]["searchTerms"] == ["Super", "Mario", "Odyssey"]
-    assert hltb[0]["headers"]["x-auth-token"] == "tok"
-    assert source.get("101").title == "Super Mario Odyssey"  # type: ignore[union-attr]
-    assert source.get("abc") is None
-    assert source.test() == "2 Treffer für „Super Mario Odyssey“"
-
-
-def test_hltb_token_and_site_changes(db: None, monkeypatch: pytest.MonkeyPatch) -> None:
-    cache.clear()
-    source = HLTBSource()
-    tokens = iter(["old", "new"])
-    monkeypatch.setattr(
-        "httpx.get",
-        router(
-            {
-                "https://howlongtobeat.com/api/search/site/init": lambda *a, **k: response(
-                    json={"token": next(tokens)}
-                )
-            }
-        ),
-    )
-    seen: list[str] = []
-
-    def search(url: str, **kwargs: Any) -> httpx.Response:
-        seen.append(kwargs["headers"]["x-auth-token"])
-        return (
-            response(403, json={})
-            if kwargs["headers"]["x-auth-token"] == "old"
-            else response(json={"data": [GAME]})
-        )
-
-    monkeypatch.setattr("httpx.post", router({"https://howlongtobeat.com/api/search/site": search}))
-    # An expired token is replaced once; the new one is cached.
-    assert [r.title for r in source.search("x")] == ["Super Mario Odyssey"]
-    assert seen == ["old", "new"]
-    assert cache.get("providers:hltb:token") == "new"
-    # Still refused with a fresh token: an error.
-    monkeypatch.setattr(
-        "httpx.post", router({"https://howlongtobeat.com": lambda *a, **k: response(403, json={})})
-    )
-    monkeypatch.setattr(
-        "httpx.get",
-        router({"https://howlongtobeat.com": lambda *a, **k: response(json={"token": "t"})}),
-    )
-    with pytest.raises(ProviderError):
-        source.search("x")
-    # No token, or no init at all.
-    cache.clear()
-    monkeypatch.setattr(
-        "httpx.get", router({"https://howlongtobeat.com": lambda *a, **k: response(json={})})
-    )
-    with pytest.raises(ProviderError, match="no search token"):
-        source.search("x")
-    monkeypatch.setattr("httpx.get", router({}))
-    with pytest.raises(ProviderError, match="init failed"):
-        source.search("x")
-    # Unexpected answers and pages without data.
-    cache.set("providers:hltb:token", "t")
-    monkeypatch.setattr(
-        "httpx.post", router({"https://howlongtobeat.com": lambda *a, **k: response(json=[1])})
-    )
-    with pytest.raises(ProviderError, match="unexpected"):
-        source.search("x")
-    monkeypatch.setattr(
-        "httpx.get",
-        router({"https://howlongtobeat.com": lambda *a, **k: response(content=b"<html>")}),
-    )
-    assert source.get("5") is None
-
-
-def test_refresh_cache_and_staleness(hltb: list[dict[str, Any]], mario: Release, api: Any) -> None:
+def test_refresh_cache_and_staleness(source: FakeFacts, mario: Release, api: Any) -> None:
     work = mario.work
-    fact = facts.refresh(work, "hltb")
+    fact = facts.refresh(work, KEY)
     assert fact is not None
-    assert fact.values == {"main": 12.5, "extra": 20.0}
-    assert len(hltb) == 1
-    assert facts.refresh(work, "hltb") == fact
-    assert len(hltb) == 1
-    # Facts appear on the release (play time per game).
+    assert fact.values == {"score": 97.2, "recommended": 99.0}
+    assert len(source.searches) == 1
+    assert facts.refresh(work, KEY) == fact
+    assert len(source.searches) == 1
+    # Facts appear on the release.
     body = api.get(f"/catalog/releases/{mario.pk}").json()
-    assert body["facts"]["hltb"]["values"]["main"] == 12.5
+    assert body["facts"][KEY]["values"]["score"] == 97.2
     # Stale after max age: opening the game refreshes it.
     WorkFact.objects.update(fetched_at=timezone.now() - timedelta(days=31))
     assert api.post(f"/catalog/works/{work.pk}/facts/refresh").json() == {"refreshed": True}
-    assert len(hltb) == 2
+    assert len(source.searches) == 2
     assert api.post(f"/catalog/works/{work.pk}/facts/refresh").json() == {"refreshed": False}
     assert api.post(f"/catalog/works/{work.pk}/facts/refresh?force=true").json() == {
         "refreshed": True
     }
-    # Sorting and filtering by play time (cached values, no requests).
-    from apps.collection.models import Item, Library
-
-    library = Library.objects.create(owner=User.objects.get(username="alice"), name="L")
-    Item.objects.create(library=library, release=mario)
-    Item.objects.create(library=library, release=Release.objects.create(
-        work=Work.objects.create(title="Short"), platform=mario.platform, region="pal"))  # fmt: skip
-    path = f"/libraries/{library.pk}/items"
-
-    def titles(**query: str) -> list[str]:
-        return [i["title"] for i in api.get(path, query).json()["items"]]
-
-    assert titles(sort="-game.time_main") == ["Super Mario Odyssey", "Short"]
-    assert titles(where="game.time_main>=10") == ["Super Mario Odyssey"]
-    assert titles(where="game.time_main!?") == ["Short"]
 
 
 def test_no_match_failures_and_pinning(
-    hltb: list[dict[str, Any]],
-    make_release: Callable[..., Release],
-    switch: Platform,
-    api: Any,
-    monkeypatch: pytest.MonkeyPatch,
+    source: FakeFacts, make_release: Callable[..., Release], switch: Platform, api: Any
 ) -> None:
     work = make_release("Totally Unknown Game", switch).work
-    fact = facts.refresh(work, "hltb")
+    fact = facts.refresh(work, KEY)
     assert fact is not None
     assert fact.status == "missing"
     assert fact.values == {}
     # A failing source keeps the cache and records the error.
-    monkeypatch.setattr("httpx.post", router({}))
-    assert facts.refresh(work, "hltb", force=True) == fact
-    assert "HowLongToBeat" in config("hltb").row.last_error  # type: ignore[union-attr]
-    candidates = api.get(f"/catalog/works/{work.pk}/facts/hltb/candidates", {"q": "mario"})
+    source.down = True
+    assert facts.refresh(work, KEY, force=True) == fact
+    assert "down" in config(KEY).row.last_error  # type: ignore[union-attr]
+    candidates = api.get(f"/catalog/works/{work.pk}/facts/{KEY}/candidates", {"q": "mario"})
     assert candidates.status_code == 502
-    monkeypatch.undo()
-    # (re-install the HLTB fakes undone above)
-    hltb_routes(monkeypatch)
-    listed = api.get(f"/catalog/works/{work.pk}/facts/hltb/candidates", {"q": "mario"}).json()
+    source.down = False
+    listed = api.get(f"/catalog/works/{work.pk}/facts/{KEY}/candidates", {"q": "mario"}).json()
     assert [c["external_id"] for c in listed] == ["101", "7"]
-    pinned = api.put(f"/catalog/works/{work.pk}/facts/hltb", {"external_id": "101"}).json()
+    pinned = api.put(f"/catalog/works/{work.pk}/facts/{KEY}", {"external_id": "101"}).json()
     assert (pinned["pinned"], pinned["title"]) == (True, "Super Mario Odyssey")
     # Pinned: refreshing reads that entry again, it doesn't search.
     WorkFact.objects.update(fetched_at=None)
-    assert facts.refresh(work, "hltb").title == "Super Mario Odyssey"  # type: ignore[union-attr]
-    assert api.put(f"/catalog/works/{work.pk}/facts/hltb", {"external_id": "x"}).status_code == 404
-    assert api.delete(f"/catalog/works/{work.pk}/facts/hltb").status_code == 204
+    searched = len(source.searches)
+    assert facts.refresh(work, KEY).title == "Super Mario Odyssey"  # type: ignore[union-attr]
+    assert len(source.searches) == searched
+    assert api.put(f"/catalog/works/{work.pk}/facts/{KEY}", {"external_id": "x"}).status_code == 404
+    assert api.delete(f"/catalog/works/{work.pk}/facts/{KEY}").status_code == 204
     assert not WorkFact.objects.filter(work=work).exists()
-    save("hltb", enabled=False)
-    assert api.get(f"/catalog/works/{work.pk}/facts/hltb/candidates").status_code == 400
+    save(KEY, enabled=False)
+    assert api.get(f"/catalog/works/{work.pk}/facts/{KEY}/candidates").status_code == 400
     assert (
-        api.put(f"/catalog/works/{work.pk}/facts/hltb", {"external_id": "101"}).status_code == 400
+        api.put(f"/catalog/works/{work.pk}/facts/{KEY}", {"external_id": "101"}).status_code == 400
     )
 
 
@@ -284,26 +192,26 @@ def test_find_tries_shorter_titles() -> None:
 
 
 def test_figures_have_no_facts(
-    hltb: list[dict[str, Any]], make_release: Callable[..., Release], switch: Platform
+    source: FakeFacts, make_release: Callable[..., Release], switch: Platform
 ) -> None:
     figure = make_release("Super Mario Odyssey", switch).work
     figure.media_type = "toy"
     figure.save()
-    assert facts.refresh(figure, "hltb") is None
-    assert facts.refresh_batch("hltb", 5) == 0
-    assert not hltb
+    assert facts.refresh(figure, KEY) is None
+    assert facts.refresh_batch(KEY, 5) == 0
+    assert not source.searches
     assert not WorkFact.objects.exists()
 
 
 def test_refresh_batch(
-    hltb: list[dict[str, Any]], make_release: Callable[..., Release], switch: Platform
+    source: FakeFacts, make_release: Callable[..., Release], switch: Platform
 ) -> None:
     make_release("Super Mario Odyssey", switch)
     make_release("Unknown", switch)
-    assert facts.refresh_batch("hltb", 5) == 2
-    assert facts.refresh_batch("hltb", 5) == 0  # all fresh
-    save("hltb", enabled=False)
-    assert facts.refresh_batch("hltb", 5) == 0
+    assert facts.refresh_batch(KEY, 5) == 2
+    assert facts.refresh_batch(KEY, 5) == 0  # all fresh
+    save(KEY, enabled=False)
+    assert facts.refresh_batch(KEY, 5) == 0
 
 
 def test_opencritic(db: None, monkeypatch: pytest.MonkeyPatch, mario: Release) -> None:

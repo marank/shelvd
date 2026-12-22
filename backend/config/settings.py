@@ -350,6 +350,6 @@ LOGGING = {
 }
 
 # --- Metadata providers (see docs/data-sources.md) --------------------------------
-# External services (IGDB, HowLongToBeat, …) are configured in the app by
+# External services (IGDB, OpenCritic, …) are configured in the app by
 # admins (apps/providers/services/integrations.py). Only the HTTP timeout is set here.
 PROVIDER_TIMEOUT = env_int("PROVIDER_TIMEOUT", 10)

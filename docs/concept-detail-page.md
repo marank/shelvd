@@ -15,7 +15,7 @@ From top to bottom:
 1. **Back** (no level trail) and the ⋮ menu (copy actions; catalog upkeep for admins).
 2. **Head**: the cover of the copy you're looking at; the title with the release number beside
    it in a muted colour (`#129`, follows the selected copy, absent without one); the game's
-   description, clamped, with "Mehr lesen"; a few figures: play time from HowLongToBeat, critic
+   description, clamped, with "Mehr lesen"; a few figures: play time, critic
    score, and what add-ons add (e.g. your own play time). No tags under the title.
 3. **In deiner Sammlung · n**: all copies of the game in this library as a row of covers that
    wraps (any number), each labelled briefly ("Switch · PAL", "verliehen"). The selected one is
@@ -31,8 +31,8 @@ From top to bottom:
    series, developers, publisher, region, edition, barcode, age rating, product code. Term
    values link to their pages.
 5. **Weiterführend**: internal links ("Alle Ausgaben dieses Spiels" → game page, "Diese Ausgabe
-   im Katalog" → release page) and external ones where we know the address (HowLongToBeat,
-   OpenCritic now; IGDB once its page URL is stored).
+   im Katalog" → release page) and external ones where we know the address (OpenCritic
+   now; IGDB once its page URL is stored).
 
 Everything is edited in one editor, `/edit/<work>` (see AGENTS.md, “Frontend design”).
 Editing always means your copy (incl. its own values); catalog editing is in the ⋮ menu for

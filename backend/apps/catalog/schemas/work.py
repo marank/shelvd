@@ -5,6 +5,8 @@ from uuid import UUID
 from ninja import Schema
 
 from ..models import MediaType, Release, ReviewStatus, Work
+from ..selectors.play_times import PlayTimes, entered
+from .fact import PlayTimesIn, PlayTimesOut
 from .release import ReleaseOut, _can_edit
 from .term import TermOut, TermRef
 
@@ -34,6 +36,12 @@ class WorkOut(Schema):
     releases: list[ReleaseOut]
     review_status: ReviewStatus
     can_edit: bool
+    # Play times an admin entered by hand (source "manual"); they go before any source's.
+    play_times: PlayTimesOut
+
+    @staticmethod
+    def resolve_play_times(obj: Work) -> PlayTimes:
+        return entered(obj.facts.all())
 
     @staticmethod
     def resolve_can_edit(obj: Work, context: Any) -> bool:
@@ -68,3 +76,5 @@ class WorkPatch(Schema):
     perspectives: list[str] | None = None
     # Language (IGDB's English name) → what of the game is in it.
     languages: dict[str, list[LanguageKind]] | None = None
+    # All three at once: what is left empty is not entered any more.
+    play_times: PlayTimesIn | None = None

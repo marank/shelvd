@@ -168,6 +168,7 @@ describe('the editor', () => {
     }
     $('[data-language="German"] [data-kind="audio"]')!.click()
     await settle()
+    await type('[data-testid="play-time-main"]', '12.5')
 
     const summary = q('editor-changes')!.textContent
     expect(summary).toContain('Release Switch · PAL / Europe · Booster:')
@@ -179,6 +180,7 @@ describe('the editor', () => {
         genres: [{ id: 'genre-racing' }, { id: 'genre-party' }],
         game_modes: ['Co-operative'],
         languages: { German: ['audio'] },
+        play_times: { main: 12.5, extra: null, complete: null },
       },
       releases: [
         {

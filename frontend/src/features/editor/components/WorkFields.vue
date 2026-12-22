@@ -9,6 +9,7 @@ import ChoiceChips from './ChoiceChips.vue'
 import CoverField from './CoverField.vue'
 import EditorField from './EditorField.vue'
 import LanguagesInput from './LanguagesInput.vue'
+import PlayTimesInput from './PlayTimesInput.vue'
 
 const editor = useEditor()
 const form = computed(() => editor.workForm(editor.workId.value))
@@ -42,6 +43,9 @@ const form = computed(() => editor.workForm(editor.workId.value))
   </EditorField>
   <EditorField level="work" name="languages" group wide>
     <LanguagesInput v-model="form.languages" />
+  </EditorField>
+  <EditorField level="work" name="play_times" group explain>
+    <PlayTimesInput v-model="form.play_times" />
   </EditorField>
   <EditorField level="work" name="summary" wide>
     <Textarea id="work-summary" v-model="form.summary" rows="6" />

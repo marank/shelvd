@@ -5,7 +5,7 @@ from apps.core.models import TimeStampedModel
 
 
 class WorkFact(TimeStampedModel):
-    """What an external facts source (HowLongToBeat, OpenCritic …) knows about a game,
+    """What an external facts source (OpenCritic, IGDB …) or an admin knows about a game,
     cached: shared by everyone, refreshed when older than the source's max age.
 
     `values` are the source's numbers, e.g. {"main": 12.5, "extra": 20, "complete": 41}

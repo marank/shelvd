@@ -27,6 +27,8 @@ from django.utils.timezone import localdate
 from django.utils.translation import gettext as _
 from ninja.errors import HttpError
 
+from apps.catalog.selectors.play_times import SOURCES, play_times
+
 from ..models import Item
 from .grouping import FIELDS, NONE_KEY, active_loan, played
 
@@ -65,9 +67,10 @@ Comparable = Decimal | date
 # Cached facts of the game (catalog.WorkFact), as numbers: the sources that may know it,
 # the first that does counts. The critics' score is OpenCritic's, else IGDB's.
 FACT_FIELDS: dict[str, tuple[tuple[str, str], ...]] = {
-    "game.time_main": (("hltb", "main"),),
-    "game.time_extra": (("hltb", "extra"),),
-    "game.time_complete": (("hltb", "complete"),),
+    # Play times: one source's as a whole (`play_time`), not the first to know each.
+    "game.time_main": tuple((source, "main") for source in SOURCES),
+    "game.time_extra": tuple((source, "extra") for source in SOURCES),
+    "game.time_complete": tuple((source, "complete") for source in SOURCES),
     "game.critic_score": (("opencritic", "score"), ("igdb", "score")),
     "game.critic_recommended": (("opencritic", "recommended"),),
 }
@@ -80,8 +83,24 @@ def fact_value(item: Item, source: str, name: str) -> Decimal | None:
     return None
 
 
+# How long the game takes, in hours: of the sources that know, the one that counts.
+TIME_FIELDS = {
+    "game.time_main": "main",
+    "game.time_extra": "extra",
+    "game.time_complete": "complete",
+}
+
+
+def play_time(item: Item, key: str) -> Decimal | None:
+    times = play_times(item.shown.work.facts.all())  # prefetched by the items selector
+    hours = getattr(times, TIME_FIELDS[key]) if times else None
+    return Decimal(str(hours)) if hours is not None else None
+
+
 def field_value(item: Item, key: str) -> Decimal | None:
     """A fact field's number, from the first of its sources that has one."""
+    if key in TIME_FIELDS:
+        return play_time(item, key)
     for source, name in FACT_FIELDS[key]:
         if (value := fact_value(item, source, name)) is not None:
             return value

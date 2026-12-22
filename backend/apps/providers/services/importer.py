@@ -105,7 +105,7 @@ def _store_record(
 
 def store_play_times(work: Work, record: GameRecord) -> None:
     """The source's own play times and scores (IGDB's time to beat and ratings) as a fact
-    of the game, beside HowLongToBeat's and OpenCritic's; its page address comes along (a
+    of the game, beside OpenCritic's; its page address comes along (a
     link on the game's page)."""
     if not record.play_times and not record.scores and not record.url:
         return

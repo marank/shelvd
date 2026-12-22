@@ -27,7 +27,7 @@ from ninja.errors import HttpError
 from apps.accounts.models import User
 from apps.catalog.models import Work
 from apps.collection.models import Item, Library
-from apps.collection.selectors.conditions import fact_value
+from apps.collection.selectors.conditions import play_time
 from apps.collection.selectors.grouping import played
 from apps.collection.selectors.items import base_queryset, mark_played
 from apps.providers.services.integrations import config
@@ -269,7 +269,7 @@ def _cards(library: Library, user: User, named: list[tuple[UUID, str]]) -> list[
         if not copies:
             continue
         shown = next((copy for copy in copies if copy.cover_url), copies[0])
-        hours = fact_value(shown, "hltb", "main")
+        hours = play_time(shown, "game.time_main")
         cards.append(
             Card(
                 id=game_id,

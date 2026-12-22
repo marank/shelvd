@@ -7,7 +7,7 @@
 shelvd keeps track of your game collection – from NDS and 3DS to Switch and PS5, later DVDs
 and Blu-rays too. You record which copies you own, where they stand and who borrowed them, sort
 them into views of your own, and watch the games still to come until they arrive. Scan a
-barcode with your phone and the game is in; let IGDB, HowLongToBeat and others fill in the
+barcode with your phone and the game is in; let IGDB, OpenCritic and others fill in the
 rest. It runs on your own server with Docker, in English and German.
 
 ![Your collection as a grid of covers, with platform badges and who borrowed what](docs/screenshots/collection.png)
@@ -47,8 +47,8 @@ rest. It runs on your own server with Docker, in English and German.
 
 ### Data from elsewhere
 
-- **Integrations**, set up in the app: game data and covers from IGDB, play times from
-  HowLongToBeat, scores from OpenCritic, more covers from TheGamesDB and ScreenScraper (see
+- **Integrations**, set up in the app: game data, play times and covers from IGDB,
+  scores from OpenCritic, more covers from TheGamesDB and ScreenScraper (see
   [docs/data-sources.md](docs/data-sources.md)). All are off until an admin turns them on.
 - **Add-ons:** optional features can live in repositories of their own and plug in without
   changing shelvd: one file each next to `compose.yml`, with the published image

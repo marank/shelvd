@@ -21,7 +21,7 @@ def admin_api(api: Any, user: User) -> Any:
 
 
 def test_config_defaults_secrets_and_masking(db: None) -> None:
-    cfg = config("hltb")
+    cfg = config("opencritic")
     assert (cfg.enabled, cfg.options["max_age_hours"], cfg.active) == (False, 720, False)
     cfg = save(
         "opencritic",
@@ -62,12 +62,12 @@ def test_admin_api(admin_api: Any, other_api: Any, monkeypatch: pytest.MonkeyPat
     assert other_api.patch("/integrations/igdb", {"enabled": True}).status_code == 403
     listed = admin_api.get("/integrations").json()
     # Built-in ones first; add-ons (backend/addons) may add more after them.
-    assert [i["key"] for i in listed][:6] == [
-        "igdb", "wikipedia", "hltb", "opencritic", "thegamesdb", "screenscraper",
+    assert [i["key"] for i in listed][:5] == [
+        "igdb", "wikipedia", "opencritic", "thegamesdb", "screenscraper",
     ]  # fmt: skip
-    hltb = next(i for i in listed if i["key"] == "hltb")
-    assert hltb["unofficial"]
-    assert hltb["refreshes"]
+    opencritic = next(i for i in listed if i["key"] == "opencritic")
+    assert opencritic["refreshes"]
+    assert not opencritic["unofficial"]
     saved = admin_api.patch(
         "/integrations/thegamesdb",
         {"enabled": True, "secrets": {"api_key": "abcdefghijkl"}},
@@ -112,10 +112,15 @@ def test_scheduler_runs_due_jobs(db: None, monkeypatch: pytest.MonkeyPatch) -> N
 
     monkeypatch.setattr("apps.providers.services.facts.refresh_batch", batch)
     assert run_due() == {}  # nothing switched on
-    save("hltb", enabled=True, options={"periodic": True, "periodic_hours": 24, "batch": 5})
-    assert run_due() == {"hltb": 3}
+    save(
+        "opencritic",
+        enabled=True,
+        secrets={"rapidapi_key": "key"},
+        options={"periodic": True, "periodic_hours": 24, "batch": 5},
+    )
+    assert run_due() == {"opencritic": 3}
     assert run_due() == {}  # not due again yet
-    assert calls == ["hltb"]
+    assert calls == ["opencritic"]
 
 
 def test_scheduler_command(db: None, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -124,11 +129,11 @@ def test_scheduler_command(db: None, monkeypatch: pytest.MonkeyPatch) -> None:
     from django.core.management import call_command
 
     monkeypatch.setattr(
-        "apps.providers.management.commands.run_scheduler.run_due", lambda: {"hltb": 2}
+        "apps.providers.management.commands.run_scheduler.run_due", lambda: {"opencritic": 2}
     )
     out = StringIO()
     call_command("run_scheduler", "--once", stdout=out)
-    assert "hltb: 2 games refreshed" in out.getvalue()
+    assert "opencritic: 2 games refreshed" in out.getvalue()
 
 
 def test_scheduler_survives_database_errors(db: None, monkeypatch: pytest.MonkeyPatch) -> None:

@@ -2904,7 +2904,7 @@ export interface components {
     DatePrecision: 'day' | 'week' | 'month' | 'quarter' | 'half' | 'year' | 'window' | 'tba'
     /**
      * FactOut
-     * @description A cached fact of a game from one source (HowLongToBeat, OpenCritic …).
+     * @description A cached fact of a game from one source (OpenCritic, IGDB …).
      */
     FactOut: {
       /** Source */
@@ -2923,6 +2923,21 @@ export interface components {
       pinned: boolean
       /** Fetched At */
       fetched_at: string | null
+    }
+    /**
+     * PlayTimesOut
+     * @description How long a game takes, in hours, and where that is from (`manual`: entered by an
+     *     admin; `hltb`: once read from HowLongToBeat; `igdb`).
+     */
+    PlayTimesOut: {
+      /** Source */
+      source: string
+      /** Main */
+      main: number | null
+      /** Extra */
+      extra: number | null
+      /** Complete */
+      complete: number | null
     }
     /**
      * Region
@@ -3016,6 +3031,7 @@ export interface components {
       facts: {
         [key: string]: components['schemas']['FactOut']
       }
+      play_times: components['schemas']['PlayTimesOut'] | null
     }
     /**
      * ReviewStatus
@@ -3196,6 +3212,19 @@ export interface components {
       review_status: components['schemas']['ReviewStatus']
       /** Can Edit */
       can_edit: boolean
+      play_times: components['schemas']['PlayTimesOut']
+    }
+    /**
+     * PlayTimesIn
+     * @description Play times entered by hand, in hours; null or 0 = not entered.
+     */
+    PlayTimesIn: {
+      /** Main */
+      main?: number | null
+      /** Extra */
+      extra?: number | null
+      /** Complete */
+      complete?: number | null
     }
     /** WorkPatch */
     WorkPatch: {
@@ -3221,6 +3250,7 @@ export interface components {
       languages?: {
         [key: string]: ('audio' | 'subtitles' | 'interface')[]
       } | null
+      play_times?: components['schemas']['PlayTimesIn'] | null
     }
     /** WorkSummaryOut */
     WorkSummaryOut: {
