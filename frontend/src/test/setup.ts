@@ -1,3 +1,4 @@
+import { Blob as NodeBlob, File as NodeFile } from 'node:buffer'
 import { afterEach, vi } from 'vitest'
 import { LOCALES, loadLocale } from '@/i18n'
 import { cleanup } from './utils'
@@ -5,24 +6,18 @@ import { cleanup } from './utils'
 // Tests switch the language synchronously, so both are loaded up front.
 await Promise.all(LOCALES.map(loadLocale))
 
-// jsdom lacks a few browser APIs that Reka UI / VueUse touch.
-// jsdom declares some of them but leaves them undefined, hence Partial<…>.
-if (!(window as Partial<Window>).matchMedia) {
-  Object.defineProperty(window, 'matchMedia', {
-    writable: true,
-    value: (query: string) => ({
-      matches: false,
-      media: query,
-      onchange: null,
-      addListener: () => {},
-      removeListener: () => {},
-      addEventListener: () => {},
-      removeEventListener: () => {},
-      dispatchEvent: () => false,
-    }),
-  })
-}
+// Requests are Node's in tests, so the files and forms in them have to be Node's too, as
+// a browser has them all from one place: Node can't read the ones jsdom brings.
+const nodeForm = await new Response(new URLSearchParams()).formData()
+for (const [name, value] of Object.entries({
+  Blob: NodeBlob,
+  File: NodeFile,
+  FormData: nodeForm.constructor,
+}))
+  // Defined, not assigned: Vitest passes an assignment on to jsdom's window.
+  Object.defineProperty(globalThis, name, { value, configurable: true, writable: true })
 
+// jsdom lacks a few browser APIs that Reka UI / VueUse touch.
 class ResizeObserverStub {
   observe() {}
   unobserve() {}
@@ -38,8 +33,6 @@ function stubElementMethod(name: keyof Element, value: () => unknown) {
     Object.defineProperty(Element.prototype, name, { value, configurable: true, writable: true })
 }
 stubElementMethod('scrollIntoView', () => {})
-stubElementMethod('hasPointerCapture', () => false)
-stubElementMethod('releasePointerCapture', () => {})
 
 afterEach(() => {
   cleanup()
