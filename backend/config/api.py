@@ -12,6 +12,7 @@ from apps.catalog.api.catalog import router as catalog_router
 from apps.catalog.api.review import router as review_router
 from apps.catalog.api.terms import router as terms_router
 from apps.collection.api import routers as collection_routers
+from apps.collection.api.editor import router as editor_router
 from apps.collection.api.item_lookup import router as item_lookup_router
 from apps.core.api.addons import router as addons_router
 from apps.core.api.health import router as health_router
@@ -47,6 +48,7 @@ api.add_router("/integrations", integrations_router)
 for collection_router in collection_routers:
     api.add_router("/libraries", collection_router)
 api.add_router("/items", item_lookup_router)
+api.add_router("/editor", editor_router)
 api.add_router("/lookup", lookup_router)
 api.add_router("/lists", lists_router)
 api.add_router("/public", public_router)

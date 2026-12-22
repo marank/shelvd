@@ -1,3 +1,4 @@
+from .editor import EditorIn, ItemEdit, ReleaseEdit
 from .item import ItemIn, ItemOut, ItemPatch, PublicItemOut
 from .item_page import ItemPageOut
 from .library import LibraryIn, LibraryOut, LibraryPatch, MemberIn, MemberOut, MemberPatch
@@ -9,7 +10,9 @@ from .person import PersonIn, PersonOut, PersonPatch
 from .tree import GroupNodeOut, SectionOut, TreeOut
 
 __all__ = [
+    "EditorIn",
     "GroupNodeOut",
+    "ItemEdit",
     "ItemIn",
     "ItemOut",
     "ItemPageOut",
@@ -34,6 +37,7 @@ __all__ = [
     "PersonOut",
     "PersonPatch",
     "PublicItemOut",
+    "ReleaseEdit",
     "SectionOut",
     "TreeOut",
 ]

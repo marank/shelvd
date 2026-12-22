@@ -2,7 +2,6 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/vue-query'
 import { computed, toValue, type MaybeRefOrGetter } from 'vue'
 import { api } from '@/api/client'
 import { unwrap } from '@/api/errors'
-import type { WorkPatch } from '@/api/types'
 import { keys } from '@/features/library/composables/queryKeys'
 
 export function useWork(workId: MaybeRefOrGetter<string>) {
@@ -13,25 +12,6 @@ export function useWork(workId: MaybeRefOrGetter<string>) {
         api.GET('/api/catalog/works/{work_id}', { params: { path: { work_id: toValue(workId) } } }),
       ),
     enabled: computed(() => !!toValue(workId)),
-  })
-}
-
-export function useUpdateWork(workId: MaybeRefOrGetter<string>) {
-  const client = useQueryClient()
-  return useMutation({
-    mutationFn: (body: WorkPatch) =>
-      unwrap(
-        api.PATCH('/api/catalog/works/{work_id}', {
-          params: { path: { work_id: toValue(workId) } },
-          body,
-        }),
-      ),
-    onSuccess: () =>
-      Promise.all([
-        client.invalidateQueries({ queryKey: keys.work(toValue(workId)) }),
-        client.invalidateQueries({ queryKey: ['items'] }),
-        client.invalidateQueries({ queryKey: ['releases'] }),
-      ]),
   })
 }
 

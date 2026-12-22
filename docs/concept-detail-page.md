@@ -34,6 +34,7 @@ From top to bottom:
    im Katalog" → release page) and external ones where we know the address (HowLongToBeat,
    OpenCritic now; IGDB once its page URL is stored).
 
+Everything is edited in one editor, `/edit/<work>` (see AGENTS.md, “Frontend design”).
 Editing always means your copy (incl. its own values); catalog editing is in the ⋮ menu for
 admins only.
 

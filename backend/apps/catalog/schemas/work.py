@@ -1,5 +1,5 @@
 from datetime import date
-from typing import Any
+from typing import Any, Literal
 from uuid import UUID
 
 from ninja import Schema
@@ -7,6 +7,8 @@ from ninja import Schema
 from ..models import MediaType, Release, ReviewStatus, Work
 from .release import ReleaseOut, _can_edit
 from .term import TermOut, TermRef
+
+LanguageKind = Literal["audio", "subtitles", "interface"]
 
 
 class WorkOut(Schema):
@@ -20,6 +22,10 @@ class WorkOut(Schema):
     first_release_date: date | None
     genres: list[TermOut]
     developers: list[TermOut]
+    # How it's played, in IGDB's English names.
+    game_modes: list[str]
+    perspectives: list[str]
+    languages: dict[str, list[str]]
     cover_url: str | None  # its own cover, else the first release cover
     cover_aspect: float | None
     has_cover: bool  # a cover of its own (key art)
@@ -58,3 +64,7 @@ class WorkPatch(Schema):
     first_release_date: date | None = None
     genres: list[TermRef] | None = None
     developers: list[TermRef] | None = None
+    game_modes: list[str] | None = None
+    perspectives: list[str] | None = None
+    # Language (IGDB's English name) → what of the game is in it.
+    languages: dict[str, list[LanguageKind]] | None = None

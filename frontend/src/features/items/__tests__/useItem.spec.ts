@@ -23,11 +23,10 @@ const release = makeRelease({ id: 'rel-1' })
 const item = makeItem({ id: 'item-1', release })
 
 describe('item and release mutations', () => {
-  it('refetch the release after a release change (no stale form on the next edit)', async () => {
+  it('refetch the release after a release change (no stale cover)', async () => {
     const calls = mockApi({
       'GET /api/catalog/releases/rel-1': release,
-      'PATCH /api/catalog/releases/rel-1': release,
-      'POST /api/catalog/releases/rel-1/barcodes': release,
+      'DELETE /api/catalog/releases/rel-1/cover': release,
     })
     let mutations!: ReturnType<typeof useReleaseMutations>
     await renderComponent(
@@ -38,10 +37,8 @@ describe('item and release mutations', () => {
     )
     const reads = () => calls.filter((c) => c.method === 'GET' && c.path.endsWith('/rel-1'))
     expect(reads()).toHaveLength(1)
-    await mutations.update.mutateAsync({ id: 'rel-1', body: { title: 'New' } })
+    await mutations.removeCover.mutateAsync('rel-1')
     await vi.waitFor(() => expect(reads()).toHaveLength(2))
-    await mutations.addBarcode.mutateAsync({ id: 'rel-1', code: '4006381333931' })
-    await vi.waitFor(() => expect(reads()).toHaveLength(3))
   })
 
   it("drops a deleted copy's own query instead of refetching it", async () => {

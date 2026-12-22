@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/vue-query'
 import { computed, toValue, watch, type MaybeRefOrGetter } from 'vue'
 import { api } from '@/api/client'
 import { unwrap } from '@/api/errors'
-import type { ItemPatch, ReleasePatch } from '@/api/types'
+import type { ItemPatch } from '@/api/types'
 import { keys } from '@/features/library/composables/queryKeys'
 import { openLibrary } from '@/features/library/composables/useCurrentLibrary'
 
@@ -207,11 +207,6 @@ export function useReleaseMutations(libraryId: Id) {
       client.invalidateQueries({ queryKey: ['releases'] }),
     ])
   const path = (releaseId: string) => ({ params: { path: { release_id: releaseId } } })
-  const update = useMutation({
-    mutationFn: ({ id, body }: { id: string; body: ReleasePatch }) =>
-      unwrap(api.PATCH('/api/catalog/releases/{release_id}', { ...path(id), body })),
-    onSuccess: invalidate,
-  })
   const uploadCover = useMutation({
     mutationFn: ({ id, file }: { id: string; file: File }) =>
       unwrap(
@@ -227,12 +222,10 @@ export function useReleaseMutations(libraryId: Id) {
       ),
     onSuccess: invalidate,
   })
-  const addBarcode = useMutation({
-    mutationFn: ({ id, code }: { id: string; code: string }) =>
-      unwrap(
-        api.POST('/api/catalog/releases/{release_id}/barcodes', { ...path(id), body: { code } }),
-      ),
+  const removeCover = useMutation({
+    mutationFn: (id: string) =>
+      unwrap(api.DELETE('/api/catalog/releases/{release_id}/cover', path(id))),
     onSuccess: invalidate,
   })
-  return { update, uploadCover, addBarcode }
+  return { uploadCover, removeCover }
 }

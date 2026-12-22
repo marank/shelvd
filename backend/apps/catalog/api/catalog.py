@@ -160,6 +160,14 @@ def upload_cover(request: HttpRequest, release_id: UUID, file: File[UploadedFile
     return releases().get(pk=release.pk)
 
 
+@router.delete("releases/{release_id}/cover", response={200: ReleaseOut, **ERRORS})
+def delete_cover(request: HttpRequest, release_id: UUID) -> Release:
+    release = get_object_or_404(releases(), pk=release_id)
+    require_edit(current_user(request), release)
+    service.remove_cover(release)
+    return releases().get(pk=release.pk)
+
+
 @router.post("releases/{release_id}/barcodes", response={200: ReleaseOut, **ERRORS})
 def add_barcode(request: HttpRequest, release_id: UUID, payload: BarcodeIn) -> Release:
     """Unreviewed until an admin approves it (unless an admin assigns it)."""

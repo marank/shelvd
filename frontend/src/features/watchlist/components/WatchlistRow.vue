@@ -26,6 +26,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { formatReleaseDate, relativeHint } from '@/lib/releaseDate'
+import { editorPage } from '@/lib/editor'
 import {
   TRACKING_STATUSES,
   useUpdateTracking,
@@ -54,11 +55,7 @@ const open = computed(() => ({ name: 'tracking-edit', params: { trackingId: prop
 const workLink = computed(() =>
   props.libraryId ? { name: 'work', params: { workId: release.value.work_id } } : null,
 )
-const dateLink = computed(() => ({
-  name: 'release-edit',
-  params: { releaseId: release.value.id },
-  query: { back: route.fullPath },
-}))
+const dateLink = computed(() => editorPage({ release: release.value }, route.fullPath))
 
 function setStatus(value: unknown) {
   const status = value as TrackingStatus

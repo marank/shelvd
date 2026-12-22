@@ -88,7 +88,13 @@ def update_release(release: Release, data: ReleasePatch) -> Release:
             setattr(release, name, fields[name])
     if fields.get("edition") is not None:
         release.edition = terms.clean(fields["edition"])
-    for name in ("release_date", "release_date_end", "release_number"):  # may be cleared
+    for name in (  # may be cleared
+        "release_date",
+        "release_date_end",
+        "release_number",
+        "players_offline",
+        "players_online",
+    ):
         if name in fields:
             setattr(release, name, fields[name])
     if "publisher" in fields:
@@ -111,6 +117,12 @@ def update_work(work: Work, data: WorkPatch) -> Work:
         work.summary = fields["summary"]
     if "first_release_date" in fields:
         work.first_release_date = fields["first_release_date"]
+    for name in ("game_modes", "perspectives"):
+        if fields.get(name) is not None:
+            setattr(work, name, _names(fields[name]))
+    if data.languages is not None:
+        known = {terms.clean(name): kinds for name, kinds in data.languages.items() if kinds}
+        work.languages = {name: list(dict.fromkeys(kinds)) for name, kinds in known.items() if name}
     work.save()
     if data.genres is not None:
         work.genres.set(terms.resolve(Genre, data.genres))
@@ -121,6 +133,18 @@ def update_work(work: Work, data: WorkPatch) -> Work:
     if data.franchises is not None:
         work.franchises.set(terms.resolve(Franchise, data.franchises))
     return work
+
+
+def _names(values: list[str]) -> list[str]:
+    """Cleaned, without blanks and repetitions, in the order given."""
+    return list(dict.fromkeys(name for value in values if (name := terms.clean(value))))
+
+
+@transaction.atomic
+def set_barcodes(release: Release, codes: list[str], user: User) -> None:
+    """The release's barcodes are exactly these: new ones are attached, missing ones go."""
+    kept = [attach_barcode(release, code, user, source="manual").pk for code in codes]
+    release.barcodes.exclude(pk__in=kept).delete()
 
 
 def attach_barcode(release: Release, raw: str, user: User | None, *, source: str) -> Barcode:
@@ -157,6 +181,15 @@ def set_cover(
 ) -> Release:
     store_image(release.cover, upload, max_mb)
     release.cover_source = source
+    release.save(update_fields=[*COVER_FIELDS, "cover_source", "updated_at"])
+    return release
+
+
+def remove_cover(release: Release) -> Release:
+    """Without a cover of its own a release shows the game's."""
+    if release.cover:
+        release.cover.delete(save=False)
+    release.cover_source = ""
     release.save(update_fields=[*COVER_FIELDS, "cover_source", "updated_at"])
     return release
 

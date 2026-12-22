@@ -4,7 +4,15 @@ import type { RouteRecordRaw } from 'vue-router'
  * (work), a release or a copy (item): games and releases show the current library's
  * copies; a copy knows its own library. */
 const GamePage = () => import('@/features/game/views/GameView.vue')
+/** `/releases/<id>/edit` and `/items/<id>/edit` lead into the editor of the game. */
+const EditorEntry = () => import('@/features/editor/views/EditorEntry.vue')
 export default [
+  {
+    // ?release= or ?item= opens it on one of the game's releases or copies.
+    path: '/edit/:workId',
+    name: 'editor',
+    component: () => import('@/features/editor/views/EditorView.vue'),
+  },
   {
     path: '/works/:workId',
     name: 'work',
@@ -13,7 +21,7 @@ export default [
   {
     path: '/works/:workId/edit',
     name: 'work-edit',
-    component: () => import('@/features/works/views/WorkEditView.vue'),
+    redirect: (to) => ({ name: 'editor', params: { workId: to.params.workId }, query: to.query }),
   },
   {
     path: '/works/:workId/merge',
@@ -34,7 +42,7 @@ export default [
   {
     path: '/releases/:releaseId/edit',
     name: 'release-edit',
-    component: () => import('@/features/works/views/ReleaseEditView.vue'),
+    component: EditorEntry,
   },
   {
     path: '/releases/:releaseId/move',
@@ -50,7 +58,7 @@ export default [
   {
     path: '/items/:itemId/edit',
     name: 'item-edit',
-    component: () => import('@/features/items/views/ItemEditView.vue'),
+    component: EditorEntry,
   },
   {
     path: '/items/:itemId/release',

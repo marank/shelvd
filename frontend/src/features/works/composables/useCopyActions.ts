@@ -4,6 +4,7 @@ import { useRouter } from 'vue-router'
 import { toast } from 'vue-sonner'
 import type { Item } from '@/api/types'
 import { useItemMutations } from '@/features/items/composables/useItem'
+import { editorPage } from '@/lib/editor'
 
 /** How many copies this library has of each release (release id → count). */
 export function copiesPerRelease(copies: MaybeRefOrGetter<Item[]>) {
@@ -23,7 +24,7 @@ export function useCopyActions(libraryId: MaybeRefOrGetter<string>) {
   async function addCopy(releaseId: string) {
     const item = await mutations.create.mutateAsync(releaseId)
     toast.success(t('works.copyAdded'))
-    void router.push({ name: 'item-edit', params: { itemId: item.id } })
+    void router.push(editorPage({ item }))
   }
   async function giveBack(loanId: string) {
     await mutations.giveBack.mutateAsync(loanId)

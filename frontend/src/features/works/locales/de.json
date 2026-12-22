@@ -1,27 +1,17 @@
 {
   "works": {
     "copyActions": "Aktionen für dieses Exemplar",
-    "editRelease": "Ausgabe bearbeiten",
     "deleteCopy": "Exemplar löschen",
     "ownedCount": "{n} Exemplar | {n} Exemplare",
     "addCopy": "Exemplar hinzufügen",
     "copyAdded": "Exemplar angelegt – ergänze die Details",
     "less": "Weniger",
     "more": "Mehr",
-    "editGame": "Spieldaten bearbeiten",
     "details": "Details",
-    "firstRelease": "Erstveröffentlichung",
     "noCopies": "Noch kein Exemplar in dieser Bibliothek. Lege eins über „+“ bei einer Ausgabe an oder merke es vor.",
     "othersTracking": "Von anderen vorgemerkt",
     "trackedBy": "{user}: {status}",
-    "theGame": "Das Spiel",
-    "classification": "Entwickler und Genres",
     "release": "Ausgabe",
-    "releaseHint": "Plattform, Region und Edition – so wie es auf der Hülle steht.",
-    "regionalTitle": "Titel dieser Ausgabe",
-    "dateHint": "So genau wie bekannt: exakter Tag, Monat, Quartal … oder TBA.",
-    "coverHint": "Wird in allen Bibliotheken angezeigt, sofern dort kein eigenes Cover gesetzt ist.",
-    "barcodeHint": "Bestätigte Barcodes beantworten künftige Scans sofort.",
     "searchGame": "Spiel suchen …",
     "releaseCount": "{n} Ausgabe | {n} Ausgaben",
     "noGames": "Kein passendes Spiel gefunden.",
@@ -71,12 +61,7 @@
     "otherReleases": "Andere Ausgaben des Spiels",
     "copiesValue": "Wert deiner Exemplare",
     "number": "Nummer",
-    "releaseDevelopers": "Entwickler dieser Ausgabe",
-    "releaseDevelopersHint": "Nur wenn ein anderes Studio an dieser Ausgabe gearbeitet hat, z. B. bei einem Port oder Remaster. Die Entwickler des Spiels stehen beim Spiel.",
-    "gameCoverHint": "Ein allgemeines Cover des Spiels, z. B. das Key Art. Es wird gezeigt, wo eine Ausgabe kein eigenes Cover hat.",
-    "noGameCover": "Kein eigenes Cover – gezeigt wird das erste Cover einer Ausgabe.",
     "removeCover": "Cover entfernen",
-    "coverRemoved": "Cover entfernt",
-    "coverFromGame": "Kein eigenes Cover – das ist das Cover des Spiels."
+    "coverRemoved": "Cover entfernt"
   }
 }

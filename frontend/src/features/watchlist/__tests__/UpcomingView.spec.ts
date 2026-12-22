@@ -132,7 +132,7 @@ describe('UpcomingView', () => {
     await settle()
     expect($('[data-testid="work-link"]').getAttribute('href')).toBe('/works/w-mp4')
     expect($('[data-testid="change-date"]').getAttribute('href')).toBe(
-      '/releases/r-nov/edit?back=/upcoming',
+      '/edit/w-mp4?release=r-nov&back=/upcoming',
     )
     expect($('[data-testid="edit"]').getAttribute('href')).toBe('/watchlist/t-nov/edit')
     expect(card('t-dec').querySelector('[data-testid="purchase"]')?.textContent).toContain(

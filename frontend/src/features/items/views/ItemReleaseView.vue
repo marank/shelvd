@@ -15,7 +15,7 @@ import ReleaseDate from '@/components/app/ReleaseDate.vue'
 import { Label } from '@/components/ui/label'
 import type { Release } from '@/api/types'
 import { REGIONS, useCreateRelease, type Region } from '@/features/add/composables/useAddApi'
-import { useEditLevels } from '@/features/game/composables/useEditLevels'
+import { editorPage } from '@/lib/editor'
 import { keys } from '@/features/library/composables/queryKeys'
 import { canEdit, useLibrary } from '@/features/library/composables/useLibraries'
 import { usePlatforms } from '@/features/library/composables/useReference'
@@ -42,8 +42,10 @@ const work = useWork(workId)
 const platforms = usePlatforms()
 const { update } = useItemMutations(libraryId)
 const create = useCreateRelease()
-const levels = useEditLevels('item', itemId)
-const back = computed(() => ({ name: 'item-edit', params: { itemId: itemId.value } }))
+const reach = computed(() =>
+  library.data.value ? t('editor.reach.item', { library: library.data.value.name }) : '',
+)
+const back = computed(() => (item.data.value ? editorPage({ item: item.data.value }) : '/'))
 
 const releases = computed(() =>
   [...(work.data.value?.releases ?? [])].sort(
@@ -142,7 +144,7 @@ async function save() {
     :title="t('items.release.title')"
     :description="item.data.value.title"
     level="item"
-    :reach="levels.reach.value"
+    :reach="reach"
     :back="back"
     :busy="busy"
     :error="error"

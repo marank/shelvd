@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import { nextTick } from 'vue'
 import { mockApi, pickerChips, pickTerm, renderApp, settle, type ApiCall } from '@/test/utils'
-import { layoutRoutes, makeLibrary } from '@/test/fixtures'
+import { layoutRoutes, makeLibrary, makeWork } from '@/test/fixtures'
 import { $, baseRoutes, release, submit, type } from './fixtures'
 
 const FORM = 'form'
@@ -48,6 +48,7 @@ describe('Entering a game by hand', () => {
       calls.find((c) => c.path === '/api/catalog/releases' && c.method === 'POST')?.body,
     ).toEqual({
       title: 'Homebrew Hero',
+      work_id: null,
       platform_id: 'p-switch',
       region: 'de',
       edition: 'Limited Edition',
@@ -63,6 +64,32 @@ describe('Entering a game by hand', () => {
       barcode: '4006381333931',
     })
     await vi.waitFor(() => expect(router.currentRoute.value.path).toBe('/releases/r-new'))
+  })
+
+  it('adds a release to a game that is there and opens it in the editor', async () => {
+    const created = release({ id: 'r-new', work_id: 'work-1' })
+    const calls = mockApi({
+      ...layoutRoutes(makeLibrary()),
+      ...baseRoutes(),
+      'GET /api/catalog/works/work-1': makeWork({ title: 'Zelda' }),
+      'POST /api/catalog/releases': { status: 201, body: created },
+    })
+    const { router } = await renderApp('/releases/new?work=work-1')
+    await vi.waitFor(() => expect($('#manual-platform')).not.toBeNull())
+    // The game's own fields are the game's.
+    expect(document.querySelector('#manual-title, #manual-genres')).toBeNull()
+    type('#manual-platform', 'p-switch')
+    await nextTick()
+    submit(FORM)
+    await settle()
+    expect(calls.find((c) => c.method === 'POST')?.body).toMatchObject({
+      title: 'Zelda',
+      work_id: 'work-1',
+      platform_id: 'p-switch',
+    })
+    await vi.waitFor(() =>
+      expect(router.currentRoute.value.fullPath).toBe('/edit/work-1?release=r-new'),
+    )
   })
 
   it('shows creation errors and sends empty optional fields as null', async () => {

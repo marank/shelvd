@@ -32,6 +32,7 @@ import DeleteCopyDialog from '@/features/works/components/DeleteCopyDialog.vue'
 import { copiesPerRelease, useCopyActions } from '@/features/works/composables/useCopyActions'
 import { useWorkTrackings } from '@/features/works/composables/useWork'
 import { useAuthStore } from '@/stores/auth'
+import { editorPage } from '@/lib/editor'
 import CopyFacts from '../components/CopyFacts.vue'
 import CopyShelf from '../components/CopyShelf.vue'
 import GameFacts from '../components/GameFacts.vue'
@@ -193,14 +194,7 @@ function deleted(copy: Item) {
           <template v-if="focus !== 'work' && (release.can_edit || findCover || auth.isAdmin)">
             <DropdownMenuSeparator />
             <DropdownMenuItem v-if="release.can_edit" as-child>
-              <RouterLink
-                data-testid="edit-release"
-                :to="{
-                  name: 'release-edit',
-                  params: { releaseId: release.id },
-                  query: { back: $route.fullPath },
-                }"
-              >
+              <RouterLink data-testid="edit-release" :to="editorPage({ release }, $route.fullPath)">
                 <Pencil class="size-4" /> {{ t('items.page.editRelease') }}
               </RouterLink>
             </DropdownMenuItem>
@@ -232,10 +226,7 @@ function deleted(copy: Item) {
           <template v-if="work.data.value?.can_edit || auth.isAdmin">
             <DropdownMenuSeparator />
             <DropdownMenuItem v-if="work.data.value?.can_edit" as-child>
-              <RouterLink
-                data-testid="edit-work"
-                :to="{ name: 'work-edit', params: { workId }, query: { back: $route.fullPath } }"
-              >
+              <RouterLink data-testid="edit-work" :to="editorPage({ workId }, $route.fullPath)">
                 <Pencil class="size-4" /> {{ t('items.page.editGame') }}
               </RouterLink>
             </DropdownMenuItem>
@@ -294,7 +285,7 @@ function deleted(copy: Item) {
           </template>
           <template v-if="editable" #actions>
             <Button as-child size="sm" variant="outline" data-testid="edit-copy">
-              <RouterLink :to="{ name: 'item-edit', params: { itemId: item.id } }">
+              <RouterLink :to="editorPage({ item })">
                 <Pencil class="size-4" /> {{ t('items.editCopy') }}
               </RouterLink>
             </Button>

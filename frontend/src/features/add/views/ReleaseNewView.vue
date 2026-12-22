@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import ForbiddenView from '@/features/library/views/ForbiddenView.vue'
 import { useAuthStore } from '@/stores/auth'
-// Entering a game no source knows. Afterwards its page offers adding a copy.
+// Entering a game no source knows. Afterwards its page offers adding a copy. With ?work= a
+// further release of that game, opened in the editor afterwards.
 import { computed, reactive } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
@@ -18,6 +19,8 @@ import EditionInput from '@/features/works/components/EditionInput.vue'
 import TermPicker from '@/features/works/components/TermPicker.vue'
 import { backTarget } from '@/features/works/composables/form'
 import { termRefs, type PickedTerm } from '@/features/works/composables/useTerms'
+import { useWork } from '@/features/works/composables/useWork'
+import { editorPage } from '@/lib/editor'
 import type { Precision } from '@/lib/releaseDate'
 import { REGIONS, useCreateRelease, type Region } from '../composables/useAddApi'
 
@@ -29,6 +32,8 @@ const platforms = usePlatforms()
 const create = useCreateRelease()
 const back = computed(() => backTarget(route.query.back))
 const fromQuery = (value: unknown) => (typeof value === 'string' ? value : '')
+const workId = computed(() => fromQuery(route.query.work))
+const work = useWork(workId)
 
 interface ReleaseForm {
   title: string
@@ -63,13 +68,15 @@ const form = reactive<ReleaseForm>({
   summary: '',
   barcode: fromQuery(route.query.barcode),
 })
-const valid = computed(() => !!form.title.trim() && !!form.platform_id)
+const title = computed(() => (workId.value ? (work.data.value?.title ?? '') : form.title.trim()))
+const valid = computed(() => !!title.value && !!form.platform_id)
 
 function save() {
   if (!valid.value || create.isPending.value) return
   create.mutate(
     {
-      title: form.title.trim(),
+      title: title.value,
+      work_id: workId.value || null,
       platform_id: form.platform_id,
       region: form.region,
       edition: form.edition.trim(),
@@ -87,7 +94,11 @@ function save() {
     {
       onSuccess: (release) => {
         toast.success(t('add.manual.created', { title: release.title }))
-        void router.replace({ name: 'release', params: { releaseId: release.id } })
+        void router.replace(
+          workId.value
+            ? editorPage({ release })
+            : { name: 'release', params: { releaseId: release.id } },
+        )
       },
     },
   )
@@ -98,16 +109,16 @@ function save() {
   <ForbiddenView v-if="!auth.canContribute" />
   <EditPage
     v-else
-    :title="t('add.manual.title')"
-    :description="t('add.manual.intro')"
+    :title="workId ? t('items.release.new') : t('add.manual.title')"
+    :description="workId ? work.data.value?.title : t('add.manual.intro')"
     :back="back"
     :busy="create.isPending.value"
     :save-label="t('add.manual.create')"
     :error="create.error.value?.message"
     @submit="save"
   >
-    <EditSection :title="t('add.manual.game')">
-      <div class="grid gap-1.5 sm:col-span-2">
+    <EditSection :title="workId ? t('levels.release') : t('add.manual.game')">
+      <div v-if="!workId" class="grid gap-1.5 sm:col-span-2">
         <Label for="manual-title">{{ t('fields.title') }} *</Label>
         <Input id="manual-title" v-model="form.title" required autocomplete="off" />
       </div>
@@ -154,26 +165,28 @@ function save() {
         <Label for="manual-publisher">{{ t('fields.publisher') }}</Label>
         <TermPicker id="manual-publisher" v-model="form.publisher" kind="companies" />
       </div>
-      <div class="grid gap-1.5">
-        <Label for="manual-developers">{{ t('fields.developers') }}</Label>
-        <TermPicker id="manual-developers" v-model="form.developers" kind="companies" multiple />
-      </div>
-      <div class="grid gap-1.5">
-        <Label for="manual-genres">{{ t('fields.genres') }}</Label>
-        <TermPicker id="manual-genres" v-model="form.genres" kind="genres" multiple />
-      </div>
-      <div class="grid gap-1.5">
-        <Label for="manual-franchises">{{ t('fields.franchises') }}</Label>
-        <TermPicker id="manual-franchises" v-model="form.franchises" kind="franchises" multiple />
-      </div>
-      <div class="grid gap-1.5">
-        <Label for="manual-series">{{ t('fields.series') }}</Label>
-        <TermPicker id="manual-series" v-model="form.series" kind="series" multiple />
-      </div>
-      <div class="grid gap-1.5 sm:col-span-2">
-        <Label for="manual-summary">{{ t('fields.summary') }}</Label>
-        <Textarea id="manual-summary" v-model="form.summary" rows="3" />
-      </div>
+      <template v-if="!workId">
+        <div class="grid gap-1.5">
+          <Label for="manual-developers">{{ t('fields.developers') }}</Label>
+          <TermPicker id="manual-developers" v-model="form.developers" kind="companies" multiple />
+        </div>
+        <div class="grid gap-1.5">
+          <Label for="manual-genres">{{ t('fields.genres') }}</Label>
+          <TermPicker id="manual-genres" v-model="form.genres" kind="genres" multiple />
+        </div>
+        <div class="grid gap-1.5">
+          <Label for="manual-franchises">{{ t('fields.franchises') }}</Label>
+          <TermPicker id="manual-franchises" v-model="form.franchises" kind="franchises" multiple />
+        </div>
+        <div class="grid gap-1.5">
+          <Label for="manual-series">{{ t('fields.series') }}</Label>
+          <TermPicker id="manual-series" v-model="form.series" kind="series" multiple />
+        </div>
+        <div class="grid gap-1.5 sm:col-span-2">
+          <Label for="manual-summary">{{ t('fields.summary') }}</Label>
+          <Textarea id="manual-summary" v-model="form.summary" rows="3" />
+        </div>
+      </template>
     </EditSection>
   </EditPage>
 </template>

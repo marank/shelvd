@@ -2,7 +2,7 @@ from datetime import date
 from typing import Any
 from uuid import UUID
 
-from ninja import Schema
+from ninja import Field, Schema
 
 from apps.accounts.models import User
 
@@ -174,6 +174,8 @@ class ReleasePatch(Schema):
     publisher: TermRef | None = None
     # Studios that worked on this release only (the game's developers are WorkPatch).
     release_developers: list[TermRef] | None = None
+    players_offline: int | None = Field(None, ge=1, le=999)
+    players_online: int | None = Field(None, ge=1, le=9999)
 
 
 class BarcodeIn(Schema):

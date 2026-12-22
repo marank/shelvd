@@ -1,6 +1,5 @@
 {
   "items": {
-    "thisCopy": "This copy",
     "theGame": "The game",
     "editCopy": "Edit copy",
     "uploadCover": "Upload cover",
@@ -23,16 +22,10 @@
     "deleteCopy": "Delete copy",
     "deleteHint": "“{title}” will be removed from this library. The game data in the catalog stays.",
     "deleted": "Copy deleted",
-    "ownCover": "Own cover",
-    "catalogCover": "Use catalog cover",
     "coverReset": "Catalog cover is used again",
-    "placeAndOwner": "Place and owner",
-    "placeAndOwnerHint": "Where the copy is and who it belongs to.",
-    "purchase": "Purchase, value and notes",
     "borrowerHint": "Pick a known person or enter a new name.",
     "loanDetails": "Loan",
     "tagsHint": "e.g. Steelbook, signed – separate with commas",
-    "valueHint": "Price paid and today's collector's value; the explorer adds the values up.",
     "allDetails": "Everything about this copy",
     "otherCopies": "Other copies of this game",
     "stats": {
@@ -53,12 +46,7 @@
       "lastReturned": "Last with {name}, back on {date}"
     },
     "overrides": {
-      "title": "Own title and cover",
-      "hint": "Empty = as the release in the catalog. Applies to this copy only; the shared catalog stays untouched.",
-      "useCatalog": "Use the release's value",
       "current": "Differs in: {fields}",
-      "resetAll": "Reset everything to the release",
-      "resetDone": "Everything as the release again",
       "fields": {
         "title": "title",
         "cover": "cover"
@@ -84,8 +72,6 @@
       "thisCopy": "This copy"
     },
     "release": {
-      "section": "Release",
-      "sectionHint": "Platform, region, edition and date belong to the release. If your box is another one, move the copy.",
       "title": "Another release",
       "which": "Which box is this?",
       "whichHint": "This game’s releases in the catalog. The copy keeps everything of its own: place, condition, purchase, title and cover.",

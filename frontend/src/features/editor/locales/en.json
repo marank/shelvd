@@ -1,0 +1,133 @@
+{
+  "editor": {
+    "tree": "Choose game, release or copy",
+    "releases": "Releases",
+    "find": "Where do I change …?",
+    "findNone": "No matching field.",
+    "changed": "Changed",
+    "changes": "{n} change | {n} changes",
+    "noChanges": "No changes",
+    "undo": "Reset",
+    "undoField": "Reset {field}",
+    "discard": "Discard",
+    "locked": "Only admins can change this",
+    "useOriginal": "Use original",
+    "coverAtOnce": "Saved right away.",
+    "addLanguage": "Add language …",
+    "gone": "This entry doesn’t exist (any more).",
+    "coverFrom": {
+      "work": "No cover of its own. A release’s cover is shown.",
+      "release": "No cover of its own. The game’s cover is shown.",
+      "item": "Cover from the catalog."
+    },
+    "reach": {
+      "work": "Applies to {n} release, in every collection | Applies to all {n} releases, in every collection",
+      "release": "Applies to this release, in every collection",
+      "item": "Applies only in “{library}”"
+    },
+    "chain": {
+      "title": "Title and cover",
+      "hint": "Copy before release before game: the marked value is shown.",
+      "applies": "shown",
+      "none": "not set"
+    },
+    "catalog": {
+      "title": "Catalog data",
+      "hint": "The same in every collection. Only admins can change it.",
+      "differs": "Does your box differ?",
+      "choose": "Choose another release"
+    },
+    "leave": {
+      "title": "Discard changes?",
+      "hint": "There are unsaved changes."
+    },
+    "hints": {
+      "work": {
+        "title": "Name of the game. Shown by releases and copies without a title of their own.",
+        "cover": "General picture, e.g. key art. For releases without a cover of their own.",
+        "franchises": "The brand, e.g. Mario.",
+        "series": "The line of games within the brand, e.g. Super Mario.",
+        "first_release_date": "First release ever. The date of a box belongs to the release.",
+        "developers": "Studios of the game. Different studios, e.g. of a port, belong to the release.",
+        "genres": "Genres of the game.",
+        "game_modes": "Single player, co-op etc. The number of players belongs to the release.",
+        "perspectives": "Camera perspective.",
+        "languages": "Audio, subtitles and menus per language.",
+        "summary": "Description of the game."
+      },
+      "release": {
+        "title": "Only if the box has a different title. Empty = the game’s title.",
+        "cover": "Cover of this box.",
+        "platform_id": "Console or system of this release.",
+        "region": "Sales region of this release.",
+        "edition": "E.g. Limited Edition or Game of the Year.",
+        "date": "Release date of this release, as exact as known.",
+        "publisher": "Publisher of this release.",
+        "release_developers": "Only if another studio was involved, e.g. for a port.",
+        "age_rating": "USK, PEGI etc., as on the box.",
+        "players_offline": "Maximum on one device.",
+        "players_online": "Maximum online.",
+        "product_code": "The manufacturer’s number on box or cartridge.",
+        "release_number": "Number within a numbered line.",
+        "barcodes": "Scanned codes lead to this release."
+      },
+      "item": {
+        "title": "Own title for this copy. Empty = title from the catalog.",
+        "cover": "Own picture for this copy.",
+        "format": "Physical or digital.",
+        "status": "Owned or sold.",
+        "condition": "State of preservation.",
+        "completeness": "What is included.",
+        "location_id": "Where the copy is kept.",
+        "owner_id": "Who the copy belongs to.",
+        "acquired_on": "Date of purchase.",
+        "purchase_price": "Price paid.",
+        "current_value": "Value today. The explorer adds it up.",
+        "tags": "Free keywords, e.g. steelbook.",
+        "notes": "Free text about this copy."
+      }
+    },
+    "words": {
+      "work": {
+        "title": "name",
+        "cover": "picture artwork",
+        "franchises": "brand",
+        "series": "line",
+        "first_release_date": "date year",
+        "developers": "studio",
+        "game_modes": "co-op multiplayer single player",
+        "perspectives": "camera view",
+        "languages": "subtitles voices German",
+        "summary": "description text"
+      },
+      "release": {
+        "title": "name",
+        "cover": "picture box packshot",
+        "platform_id": "console system",
+        "region": "country PAL",
+        "edition": "version GOTY special",
+        "date": "year",
+        "publisher": "company",
+        "release_developers": "studio port",
+        "age_rating": "USK PEGI ESRB age",
+        "players_offline": "number of players co-op",
+        "players_online": "number of players multiplayer",
+        "product_code": "serial number article number",
+        "barcodes": "EAN GTIN UPC scan"
+      },
+      "item": {
+        "title": "name",
+        "cover": "picture photo",
+        "status": "sold",
+        "completeness": "CIB manual",
+        "location_id": "shelf room box place",
+        "owner_id": "belongs",
+        "acquired_on": "bought",
+        "purchase_price": "money paid",
+        "current_value": "money price worth",
+        "tags": "keyword steelbook",
+        "notes": "comment"
+      }
+    }
+  }
+}

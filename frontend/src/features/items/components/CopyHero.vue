@@ -12,6 +12,7 @@ import { DropdownMenuItem, DropdownMenuSeparator } from '@/components/ui/dropdow
 import type { Item } from '@/api/types'
 import AddToListMenu from '@/features/lists/components/AddToListMenu.vue'
 import { useAddonFigures } from '@/addons'
+import { editorPage } from '@/lib/editor'
 import ActiveLoan from './ActiveLoan.vue'
 import { useItemMutations } from '../composables/useItem'
 
@@ -108,10 +109,7 @@ async function returnLoan(loanId: string) {
     <template #menu>
       <template v-if="editable">
         <DropdownMenuItem v-if="compact" as-child>
-          <RouterLink
-            data-testid="edit-copy"
-            :to="{ name: 'item-edit', params: { itemId: item.id } }"
-          >
+          <RouterLink data-testid="edit-copy" :to="editorPage({ item })">
             <Pencil class="size-4" /> {{ t('items.editCopy') }}
           </RouterLink>
         </DropdownMenuItem>
@@ -154,7 +152,7 @@ async function returnLoan(loanId: string) {
     <HeroStats :extra="stats" />
     <div v-if="editable && !compact" class="flex flex-wrap gap-2">
       <Button as-child data-testid="edit-copy">
-        <RouterLink :to="{ name: 'item-edit', params: { itemId: item.id } }">
+        <RouterLink :to="editorPage({ item })">
           <Pencil class="size-4" /> {{ t('items.editCopy') }}
         </RouterLink>
       </Button>

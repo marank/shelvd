@@ -171,7 +171,7 @@ describe('the game page focused on a copy', () => {
     const facts = text('[data-testid="copy-facts"]')
     for (const value of ['Office › Box', 'Lena', '49.90', 'Sold']) expect(facts).toContain(value)
     expect(q('[data-testid="own-values"]')).not.toBeNull()
-    expect(q('[data-testid="edit-copy"]')!.getAttribute('href')).toBe('/items/item-1/edit')
+    expect(q('[data-testid="edit-copy"]')!.getAttribute('href')).toBe('/edit/work-1?item=item-1')
     expect(q('[data-testid="lend-copy"]')).toBeNull() // it's lent
 
     // Your copies, this one outlined; the release's copies first.
@@ -305,7 +305,9 @@ describe('the game page focused on a release', () => {
     )
     expect(shown('link-work', 'link-release')).toEqual(['link-work'])
     ;(q('[data-testid="add-copy"]') as HTMLElement).click()
-    await vi.waitFor(() => expect(router.currentRoute.value.path).toBe('/items/item-new/edit'))
+    await vi.waitFor(() =>
+      expect(router.currentRoute.value.fullPath).toBe('/edit/work-1?item=item-new'),
+    )
     expect(calls.find((c) => c.method === 'POST')!.body).toMatchObject({ release_id: 'rel-1' })
   })
 

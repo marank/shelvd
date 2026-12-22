@@ -294,7 +294,8 @@ export interface paths {
     put?: never
     /** Upload Cover */
     post: operations['apps_catalog_api_catalog_upload_cover']
-    delete?: never
+    /** Delete Cover */
+    delete: operations['apps_catalog_api_catalog_delete_cover']
     options?: never
     head?: never
     patch?: never
@@ -1866,6 +1867,26 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/api/editor/{work_id}': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    /**
+     * Save
+     * @description Change a game, its releases and copies together; if one can't be saved, none is.
+     */
+    patch: operations['apps_collection_api_editor_save']
+    trace?: never
+  }
   '/api/lookup/providers': {
     parameters: {
       query?: never
@@ -2964,6 +2985,10 @@ export interface components {
       publisher?: components['schemas']['TermRef'] | null
       /** Release Developers */
       release_developers?: components['schemas']['TermRef'][] | null
+      /** Players Offline */
+      players_offline?: number | null
+      /** Players Online */
+      players_online?: number | null
     }
     /** BarcodeIn */
     BarcodeIn: {
@@ -2992,6 +3017,14 @@ export interface components {
       genres: components['schemas']['TermOut'][]
       /** Developers */
       developers: components['schemas']['TermOut'][]
+      /** Game Modes */
+      game_modes: string[]
+      /** Perspectives */
+      perspectives: string[]
+      /** Languages */
+      languages: {
+        [key: string]: string[]
+      }
       /** Cover Url */
       cover_url: string | null
       /** Cover Aspect */
@@ -3024,6 +3057,14 @@ export interface components {
       genres?: components['schemas']['TermRef'][] | null
       /** Developers */
       developers?: components['schemas']['TermRef'][] | null
+      /** Game Modes */
+      game_modes?: string[] | null
+      /** Perspectives */
+      perspectives?: string[] | null
+      /** Languages */
+      languages?: {
+        [key: string]: ('audio' | 'subtitles' | 'interface')[]
+      } | null
     }
     /** WorkSummaryOut */
     WorkSummaryOut: {
@@ -4144,6 +4185,88 @@ export interface components {
       work_id: string
       /** Copies */
       copies: number
+    }
+    /**
+     * EditorIn
+     * @description What the editor of a game changed, on every level at once. Only what is sent changes.
+     */
+    EditorIn: {
+      work?: components['schemas']['WorkPatch'] | null
+      /**
+       * Releases
+       * @default []
+       */
+      releases?: components['schemas']['ReleaseEdit'][]
+      /**
+       * Items
+       * @default []
+       */
+      items?: components['schemas']['ItemEdit'][]
+    }
+    /** ItemEdit */
+    ItemEdit: {
+      /** Release Id */
+      release_id?: string | null
+      format?: components['schemas']['ItemFormat'] | null
+      status?: components['schemas']['ItemStatus'] | null
+      condition?: components['schemas']['Condition'] | null
+      completeness?: components['schemas']['Completeness'] | null
+      /** Location Id */
+      location_id?: string | null
+      /** Owner Id */
+      owner_id?: string | null
+      /** Acquired On */
+      acquired_on?: string | null
+      /** Purchase Price */
+      purchase_price?: number | string | null
+      /** Current Value */
+      current_value?: number | string | null
+      /** Tags */
+      tags?: string[] | null
+      /** Notes */
+      notes?: string | null
+      /** Title Override */
+      title_override?: string | null
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string
+    }
+    /** ReleaseEdit */
+    ReleaseEdit: {
+      /** Title */
+      title?: string | null
+      /** Platform Id */
+      platform_id?: string | null
+      region?: components['schemas']['Region'] | null
+      /** Edition */
+      edition?: string | null
+      /** Age Rating */
+      age_rating?: string | null
+      /** Product Code */
+      product_code?: string | null
+      /** Release Number */
+      release_number?: number | null
+      /** Release Date */
+      release_date?: string | null
+      /** Release Date End */
+      release_date_end?: string | null
+      release_precision?: components['schemas']['DatePrecision'] | null
+      publisher?: components['schemas']['TermRef'] | null
+      /** Release Developers */
+      release_developers?: components['schemas']['TermRef'][] | null
+      /** Players Offline */
+      players_offline?: number | null
+      /** Players Online */
+      players_online?: number | null
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string
+      /** Barcodes */
+      barcodes?: string[] | null
     }
     /** ProviderOut */
     ProviderOut: {
@@ -5396,6 +5519,55 @@ export interface operations {
         }
       }
     }
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ReleaseOut']
+        }
+      }
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorOut']
+        }
+      }
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorOut']
+        }
+      }
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorOut']
+        }
+      }
+    }
+  }
+  apps_catalog_api_catalog_delete_cover: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        release_id: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
     responses: {
       /** @description OK */
       200: {
@@ -11160,6 +11332,66 @@ export interface operations {
       }
       /** @description Not Found */
       404: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorOut']
+        }
+      }
+    }
+  }
+  apps_collection_api_editor_save: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        work_id: string
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['EditorIn']
+      }
+    }
+    responses: {
+      /** @description No Content */
+      204: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorOut']
+        }
+      }
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorOut']
+        }
+      }
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorOut']
+        }
+      }
+      /** @description Conflict */
+      409: {
         headers: {
           [name: string]: unknown
         }

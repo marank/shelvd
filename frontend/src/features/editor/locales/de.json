@@ -1,0 +1,133 @@
+{
+  "editor": {
+    "tree": "Spiel, Ausgabe oder Exemplar wählen",
+    "releases": "Ausgaben",
+    "find": "Wo ändere ich …?",
+    "findNone": "Kein passendes Feld.",
+    "changed": "Geändert",
+    "changes": "{n} Änderung | {n} Änderungen",
+    "noChanges": "Keine Änderungen",
+    "undo": "Zurücksetzen",
+    "undoField": "{field} zurücksetzen",
+    "discard": "Verwerfen",
+    "locked": "Nur für Admins änderbar",
+    "useOriginal": "Original übernehmen",
+    "coverAtOnce": "Wird sofort gespeichert.",
+    "addLanguage": "Sprache hinzufügen …",
+    "gone": "Dieser Eintrag existiert nicht (mehr).",
+    "coverFrom": {
+      "work": "Kein eigenes Cover. Gezeigt wird das einer Ausgabe.",
+      "release": "Kein eigenes Cover. Gezeigt wird das des Spiels.",
+      "item": "Cover aus dem Katalog."
+    },
+    "reach": {
+      "work": "Gilt für {n} Ausgabe, in allen Sammlungen | Gilt für alle {n} Ausgaben, in allen Sammlungen",
+      "release": "Gilt für diese Ausgabe, in allen Sammlungen",
+      "item": "Gilt nur in „{library}“"
+    },
+    "chain": {
+      "title": "Titel und Cover",
+      "hint": "Exemplar vor Ausgabe vor Spiel: Der markierte Wert wird angezeigt.",
+      "applies": "wird angezeigt",
+      "none": "nicht gesetzt"
+    },
+    "catalog": {
+      "title": "Katalogdaten",
+      "hint": "Für alle Sammlungen gleich. Nur Admins können sie ändern.",
+      "differs": "Weicht deine Hülle davon ab?",
+      "choose": "Andere Ausgabe wählen"
+    },
+    "leave": {
+      "title": "Änderungen verwerfen?",
+      "hint": "Es gibt ungespeicherte Änderungen."
+    },
+    "hints": {
+      "work": {
+        "title": "Name des Spiels. Ausgaben und Exemplare ohne eigenen Titel zeigen ihn.",
+        "cover": "Allgemeines Bild, z. B. Key Art. Für Ausgaben ohne eigenes Cover.",
+        "franchises": "Die Marke, z. B. Mario.",
+        "series": "Die Spielreihe innerhalb der Marke, z. B. Super Mario.",
+        "first_release_date": "Erste Veröffentlichung überhaupt. Das Datum einer Hülle steht an der Ausgabe.",
+        "developers": "Studios des Spiels. Abweichende Studios, z. B. bei einem Port, stehen an der Ausgabe.",
+        "genres": "Genres des Spiels.",
+        "game_modes": "Einzelspieler, Koop usw. Die Spielerzahl steht an der Ausgabe.",
+        "perspectives": "Kameraperspektive.",
+        "languages": "Ton, Untertitel und Menüs je Sprache.",
+        "summary": "Beschreibungstext des Spiels."
+      },
+      "release": {
+        "title": "Nur wenn die Hülle einen anderen Titel trägt. Leer = Titel des Spiels.",
+        "cover": "Cover dieser Hülle.",
+        "platform_id": "Konsole oder System dieser Ausgabe.",
+        "region": "Verkaufsregion dieser Ausgabe.",
+        "edition": "z. B. Limited Edition oder Game of the Year.",
+        "date": "Erscheinungsdatum dieser Ausgabe, so genau wie bekannt.",
+        "publisher": "Publisher dieser Ausgabe.",
+        "release_developers": "Nur wenn ein anderes Studio beteiligt war, z. B. bei einem Port.",
+        "age_rating": "USK, PEGI usw., wie auf der Hülle.",
+        "players_offline": "Höchstzahl an einem Gerät.",
+        "players_online": "Höchstzahl online.",
+        "product_code": "Nummer des Herstellers auf Hülle oder Modul.",
+        "release_number": "Laufende Nummer in einer nummerierten Reihe.",
+        "barcodes": "Gescannte Codes führen zu dieser Ausgabe."
+      },
+      "item": {
+        "title": "Eigener Titel für dieses Exemplar. Leer = Titel aus dem Katalog.",
+        "cover": "Eigenes Bild für dieses Exemplar.",
+        "format": "Physisch oder digital.",
+        "status": "Im Besitz oder verkauft.",
+        "condition": "Erhaltungszustand.",
+        "completeness": "Was alles dabei ist.",
+        "location_id": "Wo das Exemplar liegt.",
+        "owner_id": "Wem das Exemplar gehört.",
+        "acquired_on": "Datum des Kaufs.",
+        "purchase_price": "Gezahlter Preis.",
+        "current_value": "Heutiger Wert. Der Explorer summiert ihn.",
+        "tags": "Freie Schlagworte, z. B. Steelbook.",
+        "notes": "Freier Text zu diesem Exemplar."
+      }
+    },
+    "words": {
+      "work": {
+        "title": "Name",
+        "cover": "Bild Artwork",
+        "franchises": "Marke",
+        "series": "Reihe",
+        "first_release_date": "Datum Jahr Release",
+        "developers": "Studio",
+        "game_modes": "Koop Mehrspieler Multiplayer Einzelspieler",
+        "perspectives": "Kamera Sicht",
+        "languages": "Untertitel Sprachausgabe Deutsch",
+        "summary": "Text Inhalt"
+      },
+      "release": {
+        "title": "Name",
+        "cover": "Bild Hülle Packshot",
+        "platform_id": "Konsole System",
+        "region": "Land PAL",
+        "edition": "Version GOTY Special",
+        "date": "Release Jahr",
+        "publisher": "Verlag Hersteller",
+        "release_developers": "Studio Port",
+        "age_rating": "USK PEGI FSK Alter",
+        "players_offline": "Spielerzahl Koop",
+        "players_online": "Spielerzahl Multiplayer",
+        "product_code": "Seriennummer Artikelnummer",
+        "barcodes": "EAN GTIN UPC Strichcode Scan"
+      },
+      "item": {
+        "title": "Name",
+        "cover": "Bild Foto",
+        "status": "verkauft",
+        "completeness": "CIB OVP Anleitung",
+        "location_id": "Regal Raum Box Standort",
+        "owner_id": "Besitzer Eigentümer",
+        "acquired_on": "gekauft Kaufdatum",
+        "purchase_price": "Geld bezahlt",
+        "current_value": "Geld Preis Wert",
+        "tags": "Schlagwort Steelbook",
+        "notes": "Kommentar"
+      }
+    }
+  }
+}

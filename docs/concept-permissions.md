@@ -36,7 +36,7 @@ copy covers from before (step 4).
 
 | Action | Today | New |
 |---|---|---|
-| Edit game / release, covers, barcodes on the edit page | any user | admin |
+| Edit game / release, covers, barcodes in the editor | any user | admin |
 | Merge games, move releases | any user | admin |
 | Metadata match ("Abgleich") with IGDB/Wikipedia | any user | admin |
 | Cover search for a release | any user | admin |
@@ -61,7 +61,7 @@ copy covers from before (step 4).
   else except admins.
 - **Review queue** `/catalog/review` (admins, sidebar entry with a count): pending works,
   releases and barcodes with who/when and the copies using them. Actions: *approve*, *edit*
-  (existing edit pages), *merge into an existing game / move to an existing release* (existing
+  (the editor), *merge into an existing game / move to an existing release* (existing
   merge/move tools, which re-point copies), *remove barcode*. Removing a pending release that
   has copies is only possible by merging/moving it.
 - **Importers** never overwrite reviewed entries. Values an import has for reviewed entries
@@ -86,8 +86,8 @@ moves to it.
   `ItemPatch` accepts `title_override` (`""` resets) and `release_id` (moves the copy; list
   entries naming the copy follow, `collection.signals.item_moved`); `POST /items/{id}/reset`
   resets title and cover.
-- UI: the copy's edit page has **"Eigener Titel und eigenes Cover"** and shows its release
-  with the way to **"Andere Ausgabe"** (`/items/<id>/release`): pick one of the game's
+- UI: the editor offers the copy's own title and cover, "Original übernehmen", and the way to
+  **"Andere Ausgabe"** (`/items/<id>/release`): pick one of the game's
   releases, or make a new one – filled in from the present one, unreviewed for non-admins as
   every release entered by hand. A release that already is what was entered is taken instead
   of a second one.
