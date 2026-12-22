@@ -4,7 +4,6 @@ from uuid import UUID
 from ninja import Schema
 
 from ..models import Connection
-from ..services import oauth_clients
 from .tokens import LibraryRef
 
 
@@ -42,14 +41,6 @@ class ConnectionOut(Schema):
     libraries: list[LibraryRef]  # none = every library you can see
     created_at: datetime
     last_used_at: datetime | None
-
-    @staticmethod
-    def resolve_name(obj: Connection) -> str:
-        return str(obj.application.name or oauth_clients.host_of(obj.application.client_id))
-
-    @staticmethod
-    def resolve_host(obj: Connection) -> str:
-        return oauth_clients.host_of(obj.application.client_id)
 
     @staticmethod
     def resolve_libraries(obj: Connection) -> list[object]:

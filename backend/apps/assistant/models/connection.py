@@ -1,3 +1,5 @@
+from urllib.parse import urlsplit
+
 from django.conf import settings
 from django.db import models
 from django.utils.translation import gettext_lazy as _
@@ -32,3 +34,12 @@ class Connection(TimeStampedModel):
 
     def __str__(self) -> str:
         return f"{self.user}: {self.application}"
+
+    @property
+    def host(self) -> str:
+        """Where the client's document lies: the part of it nobody else can claim."""
+        return (urlsplit(str(self.application.client_id)).hostname or "").lower()
+
+    @property
+    def name(self) -> str:
+        return str(self.application.name or self.host)
