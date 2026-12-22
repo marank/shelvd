@@ -269,3 +269,47 @@ def test_a_token_for_some_libraries_is_narrowed(user: User, library: Library, cl
 
     assert upcoming([]) == 1
     assert upcoming([library.pk]) == 0
+
+
+def test_a_list_of_titles_against_the_collection(
+    ctx: Context, library: Library, make_release: Make, switch: Platform, nds: Platform
+) -> None:
+    postal = make_release("POSTAL: Brain Damaged", switch)
+    grime = make_release("GRIME", switch)
+    pokemon = make_release("Pokémon Pearl", nds)
+    sold = make_release("Sable", switch)
+    Item.objects.create(library=library, release=postal, title_override="Postal 4½")
+    for release in (grime, pokemon):
+        Item.objects.create(library=library, release=release)
+    Item.objects.create(library=library, release=grime)
+    Item.objects.create(library=library, release=sold, status="sold")
+
+    asked = ["Postal - Brain Damaged", "GRIME Definitive Edition", "pokemon pearl", "Sable", "?"]
+    result = tools.call(ctx, "check_titles", {"titles": [*asked, "The Grime", "postal 4½"]})
+    assert (result["asked"], result["in_collection"]) == (7, 4)
+    rows = {row["asked"]: row for row in result["titles"]}
+    # Case, punctuation, accents and a leading article don't matter; two copies are one game.
+    assert rows["Postal - Brain Damaged"]["games"] == [
+        {
+            "id": str(postal.work_id),
+            "title": "POSTAL: Brain Damaged",
+            "platforms": [switch.name],
+            "play_status": "unplayed",
+        }
+    ]
+    assert titles(rows["pokemon pearl"]) == ["Pokémon Pearl"]
+    assert titles(rows["The Grime"]) == ["GRIME"]
+    # The title a copy carries here finds its game too.
+    assert titles(rows["postal 4½"]) == ["POSTAL: Brain Damaged"]
+    # An edition or subtitle is offered, not counted; a sold copy isn't owned.
+    assert rows["GRIME Definitive Edition"]["in_collection"] is False
+    assert titles(rows["GRIME Definitive Edition"], "similar") == ["GRIME"]
+    assert rows["Sable"] == {"asked": "Sable", "in_collection": False}
+    assert rows["?"] == {"asked": "?", "in_collection": False}
+
+    on_nds = tools.call(
+        ctx, "check_titles", {"titles": ["GRIME", "Pokemon Pearl"], "platforms": ["DS"]}
+    )
+    assert [row["in_collection"] for row in on_nds["titles"]] == [False, True]
+    with pytest.raises(ToolError):
+        tools.call(ctx, "check_titles", {"titles": []})

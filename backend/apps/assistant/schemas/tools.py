@@ -2,7 +2,7 @@
 JSON Schema of these is what an MCP client sees). English: models read it, not people."""
 
 from datetime import date
-from typing import Literal
+from typing import Annotated, Literal
 from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field

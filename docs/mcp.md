@@ -66,6 +66,7 @@ Read, and propose changes, with the rights of the token's person, through these 
 | `list_upcoming` | what the person watches, has preordered or bought but not received |
 | `play_history` | what the person started, paused, finished or dropped, and when they finished it |
 | `my_lists` | the names of the person's own lists, or the games on one |
+| `check_titles` | a list of titles (up to 300) against a library in one call: which are owned and on which platforms; where no title is the same, games whose title holds the asked one or is held by it |
 | `propose_changes` | nothing yet: it prepares changes for the person to apply, see below |
 
 Never given out, whatever the person's role: prices and values, people (owners, borrowers),

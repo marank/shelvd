@@ -10,6 +10,7 @@ from .chat import AskEvent, AskIn, AssistantStatusOut, GameCard, MessageIn
 from .connections import ClientOut, ConnectIn, ConnectionOut, ConnectOut, RedirectOut
 from .tokens import TokenCreatedOut, TokenIn, TokenOut, TokensOut
 from .tools import (
+    CheckTitlesInput,
     CollectionStatsInput,
     GameFilters,
     GetGameInput,
@@ -34,6 +35,7 @@ __all__ = [
     "ChangeInput",
     "ChangeSetOut",
     "ChangeSummaryOut",
+    "CheckTitlesInput",
     "ClientOut",
     "CollectionStatsInput",
     "ConnectIn",
