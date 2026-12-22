@@ -13,13 +13,13 @@ from dataclasses import dataclass, field
 from datetime import date
 
 from django.db import transaction
-from django.utils.translation import get_language
 from django.utils.translation import gettext as _
 from ninja.errors import HttpError
 
 from apps.catalog.models import Company, DatePrecision, Franchise, Genre, Release, Series, Work
 from apps.catalog.models.dates import period
 from apps.catalog.services import terms
+from apps.core.services.language import reader_language
 
 from ..sources import GameRecord, MetadataSource, ProviderError, metadata_source
 from .importer import download_work_cover, store_play_times
@@ -89,7 +89,7 @@ def _source(key: str) -> MetadataSource:
 def candidates(work: Work, key: str, query: str = "") -> list[MatchCandidate]:
     source = _source(key)
     try:
-        records = source.search(query.strip() or work.title, language=get_language())
+        records = source.search(query.strip() or work.title, language=reader_language())
     except ProviderError as exc:
         raise HttpError(502, _("The source did not answer. Try again later.")) from exc
     found: dict[str, MatchCandidate] = {}
@@ -358,7 +358,7 @@ def preview(work: Work, key: str, external_id: str) -> Preview:
     """What the source's game would change, field by field (only real differences)."""
     source = _source(key)
     try:
-        records = source.get_all(external_id, language=get_language())
+        records = source.get_all(external_id, language=reader_language())
     except ProviderError as exc:
         raise HttpError(502, _("The source did not answer. Try again later.")) from exc
     if not records:

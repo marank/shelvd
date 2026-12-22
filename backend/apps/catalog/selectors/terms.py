@@ -8,8 +8,9 @@ from typing import Literal, TypedDict, cast
 
 from django.conf import settings
 from django.db.models import Case, Count, IntegerField, Q, QuerySet, Value, When
-from django.db.models.expressions import Combinable
-from django.utils.translation import get_language
+from django.db.models.expressions import Expression
+
+from apps.core.services.language import reader_language
 
 from ..models import Company, Franchise, Genre, Platform, Release, Series, Work
 
@@ -28,7 +29,7 @@ class Edition(TypedDict):
     uses: int
 
 
-def _uses(kind: TermKind) -> Combinable:
+def _uses(kind: TermKind) -> Expression:
     """What "uses" counts: games for genres and series; for a company the games it
     developed (or worked on a release of) plus the releases it published."""
     if kind == "companies":
@@ -123,7 +124,7 @@ def company_details(company: Company) -> CompanyDetails:
 
 def description_for(texts: dict[str, str], language: str | None = None) -> tuple[str, str]:
     """(text, its language): the reader's language, else the site's, else any other."""
-    wanted = (language or get_language() or settings.LANGUAGE_CODE).split("-")[0]
+    wanted = (language or reader_language()).split("-")[0]
     order = [wanted, settings.LANGUAGE_CODE, *(code for code, _name in settings.LANGUAGES)]
     for code in [*order, *texts]:
         if texts.get(code):
