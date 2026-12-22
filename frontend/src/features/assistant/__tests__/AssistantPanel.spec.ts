@@ -54,7 +54,13 @@ describe('the assistant', () => {
         ++answers === 1
           ? ndjson(
               { type: 'step', text: 'Looking through your games …' },
-              { type: 'answer', text: 'Try this one.', games: [game], remaining: 29 },
+              {
+                type: 'answer',
+                text: 'Try this one.',
+                games: [game],
+                sources: [{ url: 'https://www.games.example/review', title: 'A review' }],
+                remaining: 29,
+              },
             )
           : ndjson({ type: 'answer', text: 'About six hours.', games: [], remaining: 28 }),
     })
@@ -78,6 +84,14 @@ describe('the assistant', () => {
       messages: [{ role: 'user', text: 'What should I play next?', games: [] }],
     })
     expect($('assistant-answer').text()).toContain('Try this one.')
+    // What it read on the web is linked, and opens apart from the app.
+    const source = $('assistant-sources').find('a')
+    expect(source.text()).toBe('games.example')
+    expect(source.attributes()).toMatchObject({
+      href: 'https://www.games.example/review',
+      target: '_blank',
+      rel: 'noopener noreferrer',
+    })
     const card = $('assistant-game')
     expect(card.attributes('href')).toBe('/works/w1')
     expect(card.text()).toContain('Sonic Rush')

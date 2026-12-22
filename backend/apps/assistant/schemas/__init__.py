@@ -6,7 +6,7 @@ from .changes import (
     ChangeSummaryOut,
     ProposeChangesInput,
 )
-from .chat import AskEvent, AskIn, AssistantStatusOut, GameCard, MessageIn
+from .chat import AskEvent, AskIn, AssistantStatusOut, GameCard, MessageIn, WebSource
 from .connections import ClientOut, ConnectIn, ConnectionOut, ConnectOut, RedirectOut
 from .tokens import TokenCreatedOut, TokenIn, TokenOut, TokensOut
 from .tools import (
@@ -59,4 +59,5 @@ __all__ = [
     "TokenOut",
     "TokensOut",
     "ToolInput",
+    "WebSource",
 ]

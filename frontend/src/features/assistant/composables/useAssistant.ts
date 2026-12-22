@@ -20,6 +20,8 @@ interface ChatMessage {
   games: AssistantGame[]
   /** Changes proposed with an answer, by id. */
   changes?: string[]
+  /** Pages of the web an answer rests on. */
+  sources?: AssistantEvent['sources']
 }
 
 // One conversation for the whole app, in memory only: it survives closing the panel and
@@ -40,6 +42,7 @@ const answered = (event: AssistantEvent): ChatMessage => ({
   text: event.text,
   games: event.games ?? [],
   changes: event.changes ?? [],
+  sources: event.sources ?? [],
 })
 
 /** A message as it goes to the server: what was shown with it only by reference. */

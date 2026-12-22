@@ -64,6 +64,7 @@
       "failed": "Das hat nicht geklappt.",
       "retry": "Nochmal versuchen",
       "remaining": "Noch {n} Frage heute | Noch {n} Fragen heute",
+      "sources": "Quellen:",
       "hours": "ca. {n} Std.",
       "suggestions": {
         "next": "Was soll ich als Nächstes spielen?",

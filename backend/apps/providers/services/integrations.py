@@ -125,6 +125,9 @@ DEFINITIONS: dict[str, Definition] = {
                 FieldDef("api_key", secret=True, required=True),
                 FieldDef("model", default="claude-opus-5-5"),
                 FieldDef("daily_limit", "number", default=30),
+                # Searches of the web per question, by the service's own search and at
+                # its price; 0 = the assistant knows the collection only.
+                FieldDef("web_searches", "number", default=0),
             ),
         ),
         # Not a source but a way in: outside AI clients read people's collections, with a

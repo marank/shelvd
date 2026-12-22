@@ -39,6 +39,11 @@ class GameCard(Schema):
     reason: str  # why the assistant names it
 
 
+class WebSource(Schema):
+    url: str
+    title: str
+
+
 class AskEvent(Schema):
     """One line of an answer in the making (`application/x-ndjson`, a JSON object each):
     any number of `step`s – what the assistant is looking up –, then one `answer` or one
@@ -49,6 +54,7 @@ class AskEvent(Schema):
     text: str
     games: list[GameCard] = []  # answer only
     changes: list[UUID] = []  # answer only: changes proposed, to be shown and applied
+    sources: list[WebSource] = []  # answer only: pages of the web it rests on
     remaining: int | None = None  # questions left today (answer, error)
 
 

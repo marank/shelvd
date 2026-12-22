@@ -4871,6 +4871,11 @@ export interface components {
        * @default []
        */
       changes?: string[]
+      /**
+       * Sources
+       * @default []
+       */
+      sources?: components['schemas']['WebSource'][]
       /** Remaining */
       remaining?: number | null
     }
@@ -4895,6 +4900,13 @@ export interface components {
       play_status: string
       /** Reason */
       reason: string
+    }
+    /** WebSource */
+    WebSource: {
+      /** Url */
+      url: string
+      /** Title */
+      title: string
     }
     /** AskIn */
     AskIn: {

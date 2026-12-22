@@ -64,6 +64,7 @@
       "failed": "That didn't work.",
       "retry": "Try again",
       "remaining": "{n} question left today | {n} questions left today",
+      "sources": "Sources:",
       "hours": "about {n} h",
       "suggestions": {
         "next": "What should I play next?",

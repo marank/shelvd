@@ -60,6 +60,7 @@
       "batch": "Spiele pro Durchlauf",
       "model": "Modell",
       "daily_limit": "Fragen pro Person und Tag",
+      "web_searches": "Websuchen pro Frage (0 = aus)",
       "oauth_clients": "Apps mit Anmeldung (Hosts)"
     },
     "edit": {

@@ -10,7 +10,7 @@ from apps.collection.services.access import get_library
 from apps.core.api.errors import ErrorOut
 from apps.providers.sources.registry import assistant_source
 
-from ..schemas import AskEvent, AskIn, AssistantStatusOut, GameCard
+from ..schemas import AskEvent, AskIn, AssistantStatusOut, GameCard, WebSource
 from ..services import chat
 
 router = Router(tags=["assistant"])
@@ -39,6 +39,7 @@ def _lines(events: Iterator[chat.Event]) -> Iterator[str]:
                 text=event.text,
                 games=[GameCard.model_validate(game, from_attributes=True) for game in event.games],
                 changes=event.changes,
+                sources=[WebSource(url=page.url, title=page.title) for page in event.sources],
                 remaining=event.remaining,
             )
         yield line.model_dump_json() + "\n"

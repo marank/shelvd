@@ -23,6 +23,7 @@ from apps.providers.sources.base import (
     ProviderError,
     ToolOutcome,
     ToolSpec,
+    WebPage,
 )
 from apps.providers.sources.claude import ClaudeSource
 
@@ -37,6 +38,7 @@ class FakeAssistant:
     def __init__(self, script: Script) -> None:
         self.script = script
         self.seen: dict[str, Any] = {}
+        self.pages: tuple[WebPage, ...] = ()  # what its web searches are to have found
 
     def enabled(self) -> bool:
         return True
@@ -48,8 +50,15 @@ class FakeAssistant:
         tools: list[ToolSpec],
         run_tool: Callable[[str, dict[str, Any]], ToolOutcome],
         output_schema: dict[str, Any],
+        web_searches: int = 0,
     ) -> Generator[ChatStep, None, ChatAnswer]:
-        self.seen = {"system": system, "turns": turns, "tools": tools, "schema": output_schema}
+        self.seen = {
+            "system": system,
+            "turns": turns,
+            "tools": tools,
+            "schema": output_schema,
+            "web_searches": web_searches,
+        }
         used: list[ChatStep] = []
 
         def noting(name: str, arguments: dict[str, Any]) -> ToolOutcome:
@@ -59,7 +68,7 @@ class FakeAssistant:
         said = self.script(noting)
         yield from used
         text = said if isinstance(said, str) else json.dumps(said)
-        return ChatAnswer(text=text, input_tokens=1200, output_tokens=300)
+        return ChatAnswer(text=text, input_tokens=1200, output_tokens=300, pages=self.pages)
 
 
 @pytest.fixture
@@ -238,6 +247,7 @@ def test_the_conversation_comes_from_the_browser(
             "text": "The second is shorter.",
             "games": [],
             "changes": [],
+            "sources": [],
             "remaining": 29,
         }
     ]
@@ -285,6 +295,7 @@ def test_limits_failures_and_other_people(
             "text": "Claude could not be reached.",
             "games": [],
             "changes": [],
+            "sources": [],
             "remaining": 29,
         }
     ]
@@ -303,6 +314,7 @@ def test_limits_failures_and_other_people(
             "text": "ok",
             "games": [],
             "changes": [],
+            "sources": [],
             "remaining": 0,
         }
     ]
@@ -501,3 +513,102 @@ def test_changes_are_proposed_below_the_answer(
     ]
     events(api.post("/assistant/ask", asked))
     assert f"[Changes proposed: id {proposal}, now open]" in fake.seen["turns"][1].text
+
+
+def test_the_web_is_searched_only_where_an_admin_allows_it(
+    api: Any,
+    library: Library,
+    stocked: dict[str, Item],
+    assistant: Callable[[Script], FakeAssistant],
+) -> None:
+    review = WebPage("https://games.example/review", "A review")
+    other = WebPage("https://games.example/other", "Something else")
+
+    def script(tool: Callable[[str, dict[str, Any]], ToolOutcome]) -> dict[str, Any]:
+        tool("web_search", {"query": "add-on contents"})
+        # A page the search found, twice, and an address of the model's own making.
+        named = [review.url, "https://made-up.example/", review.url, 7]
+        return {"text": "It holds two more worlds.", "games": [], "sources": named}
+
+    fake = assistant(script)
+    fake.pages = (other, review)
+    integrations.save("claude", enabled=True, secrets={"api_key": "sk-test"})
+    plain = last(api.post("/assistant/ask", question(library)))
+    assert fake.seen["web_searches"] == 0
+    assert "sources" not in fake.seen["schema"]["properties"]
+    assert "search the web" not in fake.seen["system"]
+    assert plain["sources"] == []
+
+    integrations.save("claude", options={"web_searches": 3})
+    lines = events(api.post("/assistant/ask", question(library)))
+    assert fake.seen["web_searches"] == 3
+    assert fake.seen["schema"]["required"] == ["text", "games", "sources"]
+    assert "search the web" in fake.seen["system"]
+    # The library's tools are all it runs itself: the search is the service's.
+    steps = [line["text"] for line in lines if line["type"] == "step"]
+    assert len(steps) == 1
+    assert "add-on contents" in steps[0]
+    assert lines[-1]["sources"] == [{"url": review.url, "title": "A review"}]
+
+    integrations.save("claude", options={"web_searches": 500})
+    last(api.post("/assistant/ask", question(library)))
+    assert fake.seen["web_searches"] == chat.MAX_WEB_SEARCHES
+    assert chat._step(ChatStep("web_search", {})) != ""
+
+
+def searched(call_id: str, query: str, results: Any) -> list[Any]:
+    return [
+        SimpleNamespace(
+            type="server_tool_use", id=call_id, name="web_search", input={"query": query}
+        ),
+        SimpleNamespace(type="web_search_tool_result", tool_use_id=call_id, content=results),
+    ]
+
+
+def test_claude_searches_the_web_with_its_own_tool(db: None) -> None:
+    def tool(name: str, arguments: dict[str, Any]) -> ToolOutcome:
+        return ToolOutcome("nothing")
+
+    def asked(client: FakeClaude, searches: int = 3) -> tuple[list[ChatStep], ChatAnswer]:
+        exchange = source(client).answer(
+            "Be brief.", [ChatTurn("user", "New?")], [], tool, {"type": "object"}, searches
+        )
+        steps = []
+        while True:
+            try:
+                steps.append(next(exchange))
+            except StopIteration as done:
+                return steps, done.value
+
+    found = [
+        SimpleNamespace(type="web_search_result", url="https://a.example/x", title="A"),
+        SimpleNamespace(type="web_search_result", url="javascript:alert(1)", title="B"),
+    ]
+    failed = SimpleNamespace(type="web_search_tool_result_error", error_code="unavailable")
+    paused = said("pause_turn", *searched("s1", "new part", found), *searched("s2", "more", failed))
+    again = [SimpleNamespace(type="web_search_result", url="https://a.example/x", title="A again")]
+    client = FakeClaude(paused, said("end_turn", *searched("s3", "last", again), text("{}")))
+    steps, answer = asked(client)
+    assert steps == [
+        ChatStep("web_search", {"query": "new part"}),
+        ChatStep("web_search", {"query": "more"}),
+    ]
+    assert answer.pages == (WebPage("https://a.example/x", "A"),)
+    web = {"type": "web_search_20250305", "name": "web_search", "max_uses": 3}
+    assert [request["tools"] for request in client.requests] == [[web], [web]]
+    # A paused turn goes back as it came, with nothing of ours after it.
+    assert client.requests[1]["messages"][1:] == [{"role": "assistant", "content": paused.content}]
+
+    # Where the service won't take the search, the question is answered without it …
+    request = httpx2.Request("POST", "https://api.anthropic.com/v1/messages")
+    refused = anthropic.BadRequestError(
+        "web search is not enabled", response=httpx2.Response(400, request=request), body=None
+    )
+    client = FakeClaude(refused, said("end_turn", text("{}")))
+    assert asked(client)[1].text == "{}"
+    assert [request["tools"] for request in client.requests] == [[web], []]
+    # … but not once a search is part of the exchange, nor when it wasn't the search.
+    with pytest.raises(ProviderError):
+        asked(FakeClaude(paused, refused))
+    with pytest.raises(ProviderError):
+        asked(FakeClaude(refused), searches=0)

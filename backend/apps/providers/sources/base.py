@@ -300,6 +300,9 @@ class ChatTurn:
     text: str
 
 
+WEB_SEARCH = "web_search"  # the step a source yields for a search of its service's
+
+
 @dataclass(frozen=True)
 class ChatStep:
     """A tool the model is about to use, told while the answer is still in the making."""
@@ -309,10 +312,19 @@ class ChatStep:
 
 
 @dataclass(frozen=True)
+class WebPage:
+    """A page a web search of the model's brought up."""
+
+    url: str
+    title: str
+
+
+@dataclass(frozen=True)
 class ChatAnswer:
     text: str  # JSON that fits the schema asked for
     input_tokens: int = 0
     output_tokens: int = 0
+    pages: tuple[WebPage, ...] = ()  # what its web searches found, in the order found
 
 
 class AssistantSource(Protocol):
@@ -326,6 +338,10 @@ class AssistantSource(Protocol):
     `answer` is a generator: it yields each tool call before running it, so whoever waits
     can be shown what is being looked up, and returns the answer (`yield from`, or
     `StopIteration.value`).
+
+    With `web_searches` above 0 the model may also search the web that many times, with
+    its service's own search – nothing of ours runs for it. Each search is yielded as the
+    step `WEB_SEARCH` with its `query`, and the pages found come back with the answer.
     """
 
     name: str
@@ -339,4 +355,5 @@ class AssistantSource(Protocol):
         tools: list[ToolSpec],
         run_tool: Callable[[str, dict[str, Any]], ToolOutcome],
         output_schema: dict[str, Any],
+        web_searches: int = 0,
     ) -> Generator[ChatStep, None, ChatAnswer]: ...

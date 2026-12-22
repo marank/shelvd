@@ -19849,6 +19849,14 @@
             "title": "Changes",
             "type": "array"
           },
+          "sources": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/WebSource"
+            },
+            "title": "Sources",
+            "type": "array"
+          },
           "remaining": {
             "anyOf": [
               {
@@ -19939,6 +19947,24 @@
           "reason"
         ],
         "title": "GameCard",
+        "type": "object"
+      },
+      "WebSource": {
+        "properties": {
+          "url": {
+            "title": "Url",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "url",
+          "title"
+        ],
+        "title": "WebSource",
         "type": "object"
       },
       "AskIn": {

@@ -60,6 +60,7 @@
       "batch": "Games per run",
       "model": "Model",
       "daily_limit": "Questions per person and day",
+      "web_searches": "Web searches per question (0 = off)",
       "oauth_clients": "Apps that sign in (hosts)"
     },
     "edit": {

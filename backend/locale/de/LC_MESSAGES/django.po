@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-22 12:01+0100\n"
+"POT-Creation-Date: 2026-12-22 12:24+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -103,89 +103,98 @@ msgstr "Diese Änderungen lassen sich nicht speichern."
 msgid "These changes don't exist (any more)."
 msgstr "Diese Änderungen gibt es nicht (mehr)."
 
-#: apps/assistant/services/chat.py:192
+#: apps/assistant/services/chat.py:241
 msgid "Ask a question."
 msgstr "Stell eine Frage."
 
-#: apps/assistant/services/chat.py:261
+#: apps/assistant/services/chat.py:310
+#, python-format
+msgid "Searching the web: “%(query)s” …"
+msgstr "Sucht im Web: „%(query)s“ …"
+
+#: apps/assistant/services/chat.py:311
+msgid "Searching the web …"
+msgstr "Sucht im Web …"
+
+#: apps/assistant/services/chat.py:315
 #, python-format
 msgid "Looking for games like %(title)s …"
 msgstr "Sucht Spiele wie %(title)s …"
 
-#: apps/assistant/services/chat.py:264
+#: apps/assistant/services/chat.py:318
 #, python-format
 msgid "Going through the series %(name)s …"
 msgstr "Geht die Reihe %(name)s durch …"
 
-#: apps/assistant/services/chat.py:267
+#: apps/assistant/services/chat.py:321
 #, python-format
 msgid "Reading up on %(title)s …"
 msgstr "Liest zu %(title)s nach …"
 
-#: apps/assistant/services/chat.py:269
+#: apps/assistant/services/chat.py:323
 msgid "Reading up on a game …"
 msgstr "Liest zu einem Spiel nach …"
 
-#: apps/assistant/services/chat.py:270
+#: apps/assistant/services/chat.py:324
 msgid "Checking what the library holds …"
 msgstr "Sieht nach, was die Bibliothek enthält …"
 
-#: apps/assistant/services/chat.py:271
+#: apps/assistant/services/chat.py:325
 msgid "Counting up your collection …"
 msgstr "Zählt deine Sammlung durch …"
 
-#: apps/assistant/services/chat.py:272
+#: apps/assistant/services/chat.py:326
 msgid "Checking what is coming up …"
 msgstr "Sieht nach, was demnächst kommt …"
 
-#: apps/assistant/services/chat.py:273
+#: apps/assistant/services/chat.py:327
 msgid "Checking what you have played …"
 msgstr "Sieht nach, was du gespielt hast …"
 
-#: apps/assistant/services/chat.py:274
+#: apps/assistant/services/chat.py:328
 msgid "Looking at your lists …"
 msgstr "Sieht deine Listen durch …"
 
-#: apps/assistant/services/chat.py:275
+#: apps/assistant/services/chat.py:329
 msgid "Comparing the titles with your collection …"
 msgstr "Gleicht die Titel mit deiner Sammlung ab …"
 
-#: apps/assistant/services/chat.py:276
+#: apps/assistant/services/chat.py:330
 msgid "Preparing the changes …"
 msgstr "Bereitet die Änderungen vor …"
 
-#: apps/assistant/services/chat.py:278
+#: apps/assistant/services/chat.py:332
 msgid "Looking something up …"
 msgstr "Schlägt etwas nach …"
 
-#: apps/assistant/services/chat.py:284
+#: apps/assistant/services/chat.py:338
 #, python-format
 msgid "“%(query)s”"
 msgstr "„%(query)s“"
 
-#: apps/assistant/services/chat.py:286
+#: apps/assistant/services/chat.py:340
 #, python-format
 msgid "up to %(hours)g h"
 msgstr "bis %(hours)g h"
 
-#: apps/assistant/services/chat.py:288
+#: apps/assistant/services/chat.py:342
 msgid "Looking through your games …"
 msgstr "Durchsucht deine Spiele …"
 
-#: apps/assistant/services/chat.py:289
+#: apps/assistant/services/chat.py:343
 #, python-format
 msgid "Looking through your games: %(what)s …"
 msgstr "Durchsucht deine Spiele: %(what)s …"
 
-#: apps/assistant/services/chat.py:309
+#: apps/assistant/services/chat.py:363
 msgid "The assistant is switched off."
 msgstr "Der Assistent ist ausgeschaltet."
 
-#: apps/assistant/services/chat.py:312
+#: apps/assistant/services/chat.py:366
 msgid "You have used up today's questions. Tomorrow there are new ones."
 msgstr "Deine Fragen für heute sind aufgebraucht. Morgen gibt es neue."
 
-#: apps/assistant/services/chat.py:361
+#: apps/assistant/services/chat.py:417
 msgid "The assistant's answer could not be read."
 msgstr "Die Antwort des Assistenten war nicht lesbar."
 
@@ -692,7 +701,7 @@ msgid "Only admins can change integrations."
 msgstr "Nur Admins können Integrationen ändern."
 
 #: apps/providers/api/integrations.py:91
-#: apps/providers/services/integrations.py:196
+#: apps/providers/services/integrations.py:199
 msgid "Unknown integration."
 msgstr "Unbekannte Integration."
 
@@ -759,54 +768,54 @@ msgstr "Unbekanntes Bild."
 msgid "The source doesn't know this entry."
 msgstr "Die Quelle kennt diesen Eintrag nicht."
 
-#: apps/providers/services/integrations.py:241
+#: apps/providers/services/integrations.py:244
 #, python-format
 msgid "Unknown setting: %(name)s"
 msgstr "Unbekannte Einstellung: %(name)s"
 
-#: apps/providers/services/integrations.py:270
-#: apps/providers/services/integrations.py:272
+#: apps/providers/services/integrations.py:273
+#: apps/providers/services/integrations.py:275
 #, python-format
 msgid "%(name)s must be a number."
 msgstr "%(name)s muss eine Zahl sein."
 
-#: apps/providers/sources/claude.py:69
+#: apps/providers/sources/claude.py:82
 msgid "Claude did not accept the API key."
 msgstr "Claude hat den API-Schlüssel nicht angenommen."
 
-#: apps/providers/sources/claude.py:71
+#: apps/providers/sources/claude.py:84
 msgid "The API key may not use this model."
 msgstr "Der API-Schlüssel darf dieses Modell nicht benutzen."
 
-#: apps/providers/sources/claude.py:73
+#: apps/providers/sources/claude.py:86
 #, python-format
 msgid "Claude does not know the model “%s”."
 msgstr "Claude kennt das Modell „%s“ nicht."
 
-#: apps/providers/sources/claude.py:75
+#: apps/providers/sources/claude.py:88
 msgid "Claude is busy or the key's limit is reached."
 msgstr "Claude ist ausgelastet oder das Limit des Schlüssels ist erreicht."
 
-#: apps/providers/sources/claude.py:81
+#: apps/providers/sources/claude.py:96
 msgid "Claude could not be reached."
 msgstr "Claude ist nicht erreichbar."
 
-#: apps/providers/sources/claude.py:118
-msgid "Claude declined to answer this."
-msgstr "Claude hat die Antwort darauf abgelehnt."
-
-#: apps/providers/sources/claude.py:120
-msgid "The answer got too long. Ask for less at once."
-msgstr "Die Antwort wurde zu lang. Frag nach weniger auf einmal."
-
-#: apps/providers/sources/claude.py:134
+#: apps/providers/sources/claude.py:171
 msgid "That took too many steps. Ask something more specific."
 msgstr "Das brauchte zu viele Schritte. Frag etwas Genaueres."
 
-#: apps/providers/sources/claude.py:142
+#: apps/providers/sources/claude.py:179
 #, python-format
 msgid "%(model)s answers."
 msgstr "%(model)s antwortet."
+
+#: apps/providers/sources/claude.py:189
+msgid "Claude declined to answer this."
+msgstr "Claude hat die Antwort darauf abgelehnt."
+
+#: apps/providers/sources/claude.py:191
+msgid "The answer got too long. Ask for less at once."
+msgstr "Die Antwort wurde zu lang. Frag nach weniger auf einmal."
 
 #: apps/providers/sources/hltb.py:178 apps/providers/sources/opencritic.py:87
 #, python-format

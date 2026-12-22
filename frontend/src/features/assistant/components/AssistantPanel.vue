@@ -69,6 +69,14 @@ watch(
     if (window.matchMedia('(max-width: 767px)').matches) ui.assistantOpen = false
   },
 )
+/** A page by its site, as people know it. */
+const host = (url: string) => {
+  try {
+    return new URL(url).hostname.replace(/^www\./, '')
+  } catch {
+    return url
+  }
+}
 const hours = (value: number) =>
   t('assistant.panel.hours', { n: n(value, { maximumFractionDigits: value < 10 ? 1 : 0 }) })
 const label = 'font-mono text-[11px] uppercase tracking-wider text-muted-foreground'
@@ -166,6 +174,20 @@ const label = 'font-mono text-[11px] uppercase tracking-wider text-muted-foregro
               <p class="text-sm text-muted-foreground">{{ game.reason }}</p>
             </div>
           </RouterLink>
+          <p v-if="message.sources?.length" :class="label" data-testid="assistant-sources">
+            {{ t('assistant.panel.sources') }}
+            <template v-for="(source, at) in message.sources" :key="source.url">
+              <template v-if="at"> · </template>
+              <a
+                :href="source.url"
+                :title="source.title"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="underline underline-offset-2 hover:text-foreground"
+                >{{ host(source.url) }}</a
+              >
+            </template>
+          </p>
         </div>
       </template>
 
