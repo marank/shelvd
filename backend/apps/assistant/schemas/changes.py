@@ -1,9 +1,10 @@
 """What `propose_changes` takes (for models, in English) and how proposed changes are shown
 to the person who applies them."""
 
+from collections.abc import Iterable
 from datetime import date, datetime
 from decimal import Decimal
-from typing import Literal
+from typing import Annotated, Literal
 from uuid import UUID
 
 from ninja import Schema
@@ -11,7 +12,8 @@ from pydantic import Field
 
 from apps.catalog.models import Region
 from apps.catalog.schemas import PlatformOut
-from apps.collection.models import Completeness, Condition, ItemFormat, ItemStatus
+from apps.collection.models import Completeness, Condition, ItemFormat, ItemStatus, Layout
+from apps.collection.selectors.conditions import KNOWN
 from apps.play.models import PlayStatus
 from apps.play.models.rating import HIGHEST, LOWEST
 
@@ -146,8 +148,71 @@ class ChangeInput(ToolInput):
     clear: list[Clearable] | None = Field(None, description="Fields to empty.")
 
 
+# What a view proposed by a model may filter, sort and group by: everything but people,
+# places, loans, money and notes – the tools say nothing about those, and a filter that
+# is taken or refused would.
+PRIVATE_OBJECTS = ("owner.", "location.", "loan.")
+PRIVATE_FIELDS = {"copy.notes", "copy.price", "copy.value", "copy.acquired"}
+
+
+def open_fields(keys: Iterable[str]) -> list[str]:
+    return sorted(
+        key for key in keys if not key.startswith(PRIVATE_OBJECTS) and key not in PRIVATE_FIELDS
+    )
+
+
+FILTER_FIELDS = open_fields(KNOWN)
+ViewOp = Literal[
+    "one_of", "none_of", "contains", "not_contains", "at_least", "at_most", "present", "empty"
+]
+
+
+class ViewFilter(ToolInput):
+    field: str = Field(description="One of: " + ", ".join(FILTER_FIELDS) + ".")
+    op: ViewOp = Field(
+        description=(
+            "one_of / none_of: any / none of the names in values, as list_values gives "
+            "them (genres, platforms, a status like finished, a region like jp). contains "
+            "/ not_contains: text in it, * for any text. at_least / at_most: a number, "
+            "hours, a score, a year, or a date as YYYY-MM-DD. present / empty: whether "
+            "anything is recorded."
+        )
+    )
+    values: list[Annotated[str, Field(max_length=200)]] = Field(default_factory=list, max_length=30)
+
+
+class ViewInput(ToolInput):
+    name: str = Field(min_length=1, max_length=200, description="What the view is called.")
+    filters: list[ViewFilter] = Field(default_factory=list, max_length=20)
+    match: Literal["all", "any"] = Field(
+        "all", description="Whether all filters must hold or any one of them."
+    )
+    sort: list[str] | None = Field(
+        None,
+        max_length=5,
+        description=(
+            'Up to five fields, "-" before one for descending: ["-game.critic_score", '
+            '"game.title"]. Default: by title.'
+        ),
+    )
+    group_by: list[str] | None = Field(
+        None,
+        max_length=4,
+        description='Folders the view sorts the games into, e.g. ["platform.name"].',
+    )
+    layout: Layout | None = Field(None, description="grid (covers), list or table.")
+
+
 class ProposeChangesInput(InLibrary):
-    changes: list[ChangeInput] = Field(min_length=1, max_length=30)
+    changes: list[ChangeInput] = Field(default_factory=list, max_length=30)
+    view: ViewInput | None = Field(
+        None,
+        description=(
+            "A saved view to add for the person: the games a set of filters finds, sorted "
+            "and grouped, kept in the sidebar under its name. For 'make me a view of …'. "
+            "It is the person's own and changes no game."
+        ),
+    )
     new_names: list[str] | None = Field(
         None,
         max_length=30,
@@ -187,13 +252,34 @@ class ChangeEntryOut(Schema):
     fields: list[ChangeFieldOut]
 
 
+class ViewFilterOut(Schema):
+    field: str  # a field key, as in the views' own filters
+    op: str  # = != ~ !~ >= <= ? !?
+    values: list[str]  # as the person reads them
+
+
+class ProposedViewOut(Schema):
+    """A saved view that would be added for the person."""
+
+    name: str
+    filters: list[ViewFilterOut]
+    match: Literal["all", "any"]
+    sort: list[str]
+    group_by: list[str]
+    layout: str
+    count: int | None  # copies it shows right now; null once it is decided
+    overview_id: UUID | None  # once it was added
+
+
 class ChangeSetOut(Schema):
     id: UUID
     status: Literal["open", "applied", "discarded"]
     library: str
+    library_id: UUID
     applied_at: datetime | None
     version: str  # what was shown; sent along when applying
     entries: list[ChangeEntryOut]
+    view: ProposedViewOut | None
 
 
 class ChangedGameOut(Schema):
@@ -214,6 +300,7 @@ class ChangeSummaryOut(Schema):
     fields: list[str]  # what is changed, by the fields' names
     games: list[ChangedGameOut]  # the first ones
     more_games: int
+    view: str | None  # the name of a view it adds
 
 
 class ChangeCountOut(Schema):
@@ -223,3 +310,4 @@ class ChangeCountOut(Schema):
 class ApplyIn(Schema):
     version: str
     skip: list[UUID] = []  # entries the person unticked
+    skip_view: bool = False  # … and the view

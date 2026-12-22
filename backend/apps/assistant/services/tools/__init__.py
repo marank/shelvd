@@ -62,7 +62,9 @@ TOOLS: dict[str, Tool] = {
             "Search the collection",
             "Find games the person owns, by any mix of genre, platform, series, game mode, "
             f"how far they are with it ({STATUSES}), their own rating of it (1–10, where "
-            "they gave one), length and critic score. One result per "
+            "they gave one), length and critic score – and by the copy on the shelf: its "
+            "publisher, region, edition, format, condition, completeness, age rating and "
+            "when it was added, which then come along as matching_copies. One result per "
             "game, whatever number of copies or platforms. Use it for questions like what to "
             "play next, something short, or what is still unplayed. With similar_to it finds "
             "games like one of the collection's ('something like …, but shorter') and says "
@@ -154,7 +156,8 @@ TOOLS: dict[str, Tool] = {
         Tool(
             "propose_changes",
             "Propose changes",
-            "Prepare changes to games, their releases and the person's copies: 'Celeste was "
+            "Prepare changes to games, their releases and the person's copies – or a saved "
+            "view of the collection (view) –: 'Celeste was "
             "published by …', 'Mario Kart belongs to Robin', 'everything on the Switch is in "
             "the living room'. Nothing is changed by this: the person sees old and new values "
             "in shelvd and applies them there. Find the games with search_games first and "

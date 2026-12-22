@@ -40,7 +40,7 @@ export function useChangeSet(id: MaybeRefOrGetter<string>) {
   const relist = () => client.invalidateQueries({ queryKey: LIST })
   const reload = () => Promise.all([client.invalidateQueries({ queryKey: key.value }), relist()])
   const apply = useMutation({
-    mutationFn: (body: { version: string; skip: string[] }) =>
+    mutationFn: (body: { version: string; skip: string[]; skip_view?: boolean }) =>
       unwrap(api.POST('/api/assistant/changes/{change_set_id}/apply', { params: path(), body })),
     onSuccess: (applied: ChangeSet) => {
       client.setQueryData(key.value, applied)

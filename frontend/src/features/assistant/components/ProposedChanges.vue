@@ -17,6 +17,7 @@ import { LEVELS } from '@/lib/itemFields'
 import { useChangeSet } from '../composables/useChangeSet'
 import { useChangeValues } from '../composables/useChangeValues'
 import ChangeValue from './ChangeValue.vue'
+import ProposedView from './ProposedView.vue'
 
 const props = defineProps<{ id: string }>()
 const { t } = useI18n()
@@ -63,8 +64,16 @@ function picked(list: ChangeEntry[]): boolean | 'indeterminate' {
   const on = list.filter((entry) => !skipped.value.has(entry.id)).length
   return on === list.length ? true : on ? 'indeterminate' : false
 }
-const count = computed(() => entries.value.filter((e) => !skipped.value.has(e.id)).length)
-const pickable = computed(() => open.value && entries.value.length > 1)
+/** A saved view it adds: one more thing to take or leave. */
+const view = computed(() => data.value?.view ?? null)
+const takesView = ref(true)
+const parts = computed(() => entries.value.length + (view.value ? 1 : 0))
+const count = computed(
+  () =>
+    entries.value.filter((e) => !skipped.value.has(e.id)).length +
+    (view.value && takesView.value ? 1 : 0),
+)
+const pickable = computed(() => open.value && parts.value > 1)
 
 const error = computed(() => {
   const failed = apply.error.value ?? discard.error.value
@@ -72,7 +81,11 @@ const error = computed(() => {
 })
 function confirm() {
   if (!data.value || busy.value) return
-  apply.mutate({ version: data.value.version, skip: [...skipped.value] })
+  apply.mutate({
+    version: data.value.version,
+    skip: [...skipped.value],
+    skip_view: !takesView.value,
+  })
 }
 
 /** The person's own play status and rating: no level of the catalog or the library. */
@@ -137,18 +150,25 @@ const LABEL = 'font-mono text-[11px] tracking-wider text-muted-foreground upperc
         >
           <Check class="size-3.5 text-success" /> {{ t('assistant.changes.applied') }}
         </span>
-        <span class="shrink-0 font-medium">
+        <span v-if="entries.length || !view" class="shrink-0 font-medium">
           {{ t('assistant.changes.count', { n: entries.length }, entries.length) }}
         </span>
         <span class="min-w-0 truncate text-muted-foreground">{{ data.library }}</span>
       </header>
       <p
-        v-if="!entries.length"
+        v-if="!entries.length && !view"
         class="rounded-lg border bg-card p-4 text-sm text-muted-foreground"
         data-testid="changes-none"
       >
         {{ t('assistant.changes.none') }}
       </p>
+      <ProposedView
+        v-if="view"
+        v-model="takesView"
+        :view="view"
+        :library-id="data.library_id"
+        :pickable="pickable"
+      />
 
       <article
         v-for="{ first, list } in visible"
@@ -332,7 +352,7 @@ const LABEL = 'font-mono text-[11px] tracking-wider text-muted-foreground upperc
             <Spinner v-if="apply.isPending.value" class="size-4" />
             <Check v-else class="size-4" />
             {{
-              entries.length > 1
+              parts > 1
                 ? t('assistant.changes.applyCount', { n: count })
                 : t('assistant.changes.apply')
             }}

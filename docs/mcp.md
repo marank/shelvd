@@ -56,9 +56,9 @@ Read, and propose changes, with the rights of the token's person, through these 
 
 | Tool | Answers |
 |---|---|
-| `search_games` | games of a library by genre, platform, series, mode, perspective, developer, language, number of players, play status, the person's own rating, length, score, year; sorted or drawn at random, at most 50 at a time (`offset` reads on). With `similar_to`: only games like one of the library's – shared series, franchise, developers, genres, perspective, and which of them –, the closest first, together with every other filter |
+| `search_games` | games of a library by genre, platform, series, mode, perspective, developer, publisher, language, number of players, play status, the person's own rating, length, score, year, and by the copy (region, edition, format, condition, completeness, age rating, when added); sorted or drawn at random, at most 50 at a time (`offset` reads on). With `similar_to`: only games like one of the library's – shared series, franchise, developers, genres, perspective, and which of them –, the closest first, together with every other filter |
 | `get_game` | one game: summary, genres, modes, languages, play times, score, the copies and the play status per platform |
-| `list_values` | the genres, platforms, series, franchises, modes, perspectives, developers or play statuses that occur, with counts |
+| `list_values` | the genres, platforms, series, franchises, modes, perspectives, developers, publishers or play statuses that occur, with counts |
 | `list_libraries` | the libraries the token may read |
 | `series_overview` | the games of a series or franchise in order of release: owned, missing, play status. Only games shelvd's catalog knows |
 | `collection_stats` | the library in figures: play status, platforms, genres, series, decades, own ratings, hours the unplayed games would take |
@@ -93,6 +93,12 @@ appears below the answer.
   they finished and "100 %"), and their rating of the game – "I finished Hades, 9 out of
   10". Not: covers, barcodes, languages, moving a copy to another release, adding or
   deleting games.
+- **Saved views:** "make me a view of my unplayed games under ten hours, best rated
+  first" – `view` takes a name, filters (field, comparison, names or a number), a sort
+  order, folders and a layout. The person sees what it filters by and how many copies it
+  shows right now, and gets it in the sidebar when they apply it; it is theirs alone,
+  whatever their role. The model is told neither what the view finds nor whether a person
+  or place exists: fields about people, places, loans, money and notes are not taken.
 - **Rights:** game and release take an admin (or the creator of an entry not reviewed yet),
   copies an editor of the library. Both are checked when proposing and again when applying.
   Play status and rating are the person's own, so somebody who may only look sets them too.

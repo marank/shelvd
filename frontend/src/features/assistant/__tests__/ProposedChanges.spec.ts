@@ -37,9 +37,11 @@ const set = (entries: unknown[], extra: object = {}) => ({
   id: 'c1',
   status: 'open',
   library: 'Games',
+  library_id: 'lib-1',
   applied_at: null,
   version: 'v1',
   entries,
+  view: null,
   ...extra,
 })
 
@@ -76,7 +78,11 @@ describe('proposed changes', () => {
     expect(find('changes-apply').text()).toBe('Apply 1')
     await find('changes-apply').trigger('click')
     await settle()
-    expect(calls.find((c) => c.method === 'POST')!.body).toEqual({ version: 'v1', skip: ['r1'] })
+    expect(calls.find((c) => c.method === 'POST')!.body).toEqual({
+      version: 'v1',
+      skip: ['r1'],
+      skip_view: false,
+    })
     expect(find('proposed-changes').attributes('data-status')).toBe('applied')
     expect(find('changes-apply').exists()).toBe(false)
   })
@@ -181,6 +187,67 @@ describe('proposed changes', () => {
   })
 })
 
+describe('a proposed view', () => {
+  const view = {
+    name: 'Short and unplayed',
+    filters: [
+      { field: 'play.anywhere', op: '=', values: ['unplayed'] },
+      { field: 'game.time_main', op: '<=', values: ['10'] },
+    ],
+    match: 'all',
+    sort: ['-game.critic_score', 'game.title'],
+    group_by: ['platform.name'],
+    layout: 'grid',
+    count: 7,
+    overview_id: null,
+  }
+
+  it('says what it shows, is added on its own and leads there', async () => {
+    const { calls, find, wrapper } = await show({
+      'GET /api/assistant/changes/c1': set([], { view }),
+      'POST /api/assistant/changes/c1/apply': set([], {
+        status: 'applied',
+        view: { ...view, count: null, overview_id: 'ov-1' },
+      }),
+    })
+    const card = find('proposed-view')
+    expect(card.text()).toContain('Short and unplayed')
+    expect(find('view-count').text()).toBe('Shows 7 copies right now')
+    expect(wrapper.findAll('[data-testid="view-filter"]').map((f) => f.text())).toEqual([
+      'Play status › on any platform is Unplayed',
+      'Play time (main) at most 10',
+    ])
+    expect(card.text()).toContain('Critic score (descending), Title')
+    expect(card.text()).toContain('Platform')
+    // Nothing else in it: no word of changes, nothing to tick.
+    expect(wrapper.find('[data-testid="changes-none"]').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="view-pick"]').exists()).toBe(false)
+    expect(find('changes-apply').text()).toBe('Apply')
+    await find('changes-apply').trigger('click')
+    await settle()
+    expect(calls.find((c) => c.path.endsWith('/apply'))!.body).toEqual({
+      version: 'v1',
+      skip: [],
+      skip_view: false,
+    })
+    expect(find('view-open').attributes('href')).toBe('/l/lib-1?v=ov-1')
+  })
+
+  it('can be left out of a proposal that changes something too', async () => {
+    const { calls, find } = await show({
+      'GET /api/assistant/changes/c1': set([release], { view }),
+      'POST /api/assistant/changes/c1/apply': set([release], { status: 'applied' }),
+    })
+    expect(find('changes-apply').text()).toBe('Apply 2')
+    await find('view-pick').trigger('click')
+    await settle()
+    expect(find('changes-apply').text()).toBe('Apply 1')
+    await find('changes-apply').trigger('click')
+    await settle()
+    expect(calls.find((c) => c.path.endsWith('/apply'))!.body).toMatchObject({ skip_view: true })
+  })
+})
+
 describe('the list of proposals', () => {
   const row = (id: string, extra: object = {}) => ({
     id,
@@ -196,6 +263,7 @@ describe('the list of proposals', () => {
       cover_aspect: null,
     })),
     more_games: 2,
+    view: null,
     ...extra,
   })
 

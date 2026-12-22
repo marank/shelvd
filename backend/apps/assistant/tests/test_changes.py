@@ -420,7 +420,7 @@ def test_play_status_and_rating_are_proposed_like_the_rest(
     # The model is told old and new, as the other tools tell both too.
     assert made["changes"] == [
         {
-            "game": zelda.title,
+            "title": zelda.title,
             "level": "the person's own play status",
             "which": "Nintendo Switch",
             "fields": {
@@ -430,7 +430,7 @@ def test_play_status_and_rating_are_proposed_like_the_rest(
             },
         },
         {
-            "game": zelda.title,
+            "title": zelda.title,
             "level": "the person's own rating",
             "fields": {"my_rating": {"from": [], "to": ["9"]}},
         },

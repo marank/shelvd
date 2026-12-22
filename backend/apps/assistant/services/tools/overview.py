@@ -67,8 +67,8 @@ def series_overview(ctx: Context, q: SeriesOverviewInput) -> dict[str, Any]:
         "franchises": [line.name for line in franchises],
         "total": len(works),
         "owned": len(owned),
-        "note": "Knows the games in shelvd's catalog; the series may have more.",
-        "games": [
+        "note": "Knows what is in shelvd's catalog; the series may have more.",
+        "entries": [
             {
                 "id": str(work.pk),
                 "title": work.title,
@@ -88,7 +88,7 @@ def series_overview(ctx: Context, q: SeriesOverviewInput) -> dict[str, Any]:
 
 def _top(counted: Counter[str]) -> list[dict[str, Any]]:
     ranked = sorted(counted.items(), key=lambda entry: (-entry[1], entry[0].lower()))
-    return [{"name": name, "games": count} for name, count in ranked[:TOP]]
+    return [{"name": name, "count": count} for name, count in ranked[:TOP]]
 
 
 def collection_stats(ctx: Context, q: CollectionStatsInput) -> dict[str, Any]:
@@ -100,7 +100,7 @@ def collection_stats(ctx: Context, q: CollectionStatsInput) -> dict[str, Any]:
     lengths = [float(game.hours) for game in unplayed if game.hours is not None]
     return {
         "library": library.name,
-        "games": len(games),
+        "titles": len(games),
         "copies": Item.objects.filter(library=library, status=ItemStatus.OWNED).count(),
         "by_play_status": {status: statuses[status] for status in PlayStatus.values},
         "by_platform": _top(Counter(name for game in games for name in game.owned_on)),
@@ -113,7 +113,7 @@ def collection_stats(ctx: Context, q: CollectionStatsInput) -> dict[str, Any]:
         },
         "unplayed_hours_main_story": {
             "hours": round(sum(lengths), 1),
-            "games_with_known_length": len(lengths),
-            "games_without": len(unplayed) - len(lengths),
+            "with_known_length": len(lengths),
+            "without": len(unplayed) - len(lengths),
         },
     }

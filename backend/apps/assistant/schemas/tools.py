@@ -7,6 +7,8 @@ from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from apps.catalog.models import Region
+from apps.collection.models import Completeness, Condition, ItemFormat
 from apps.play.models import PlayStatus
 
 Sort = Literal[
@@ -15,7 +17,7 @@ Sort = Literal[
 ]  # fmt: skip
 ValueField = Literal[
     "genres", "platforms", "series", "franchises", "modes", "perspectives", "developers",
-    "play_status",
+    "publishers", "play_status",
 ]  # fmt: skip
 
 
@@ -55,6 +57,13 @@ class GameFilters(ToolInput):
         None, description='Any of these perspectives, e.g. "First person", "Side view".'
     )
     developers: list[str] | None = Field(None, description="By any of these developers.")
+    publishers: list[str] | None = Field(
+        None,
+        description=(
+            "A copy of it was published by any of these – the company on the box, which "
+            'for physical editions is often a small label ("Limited Run Games").'
+        ),
+    )
     languages: list[str] | None = Field(
         None,
         description=(
@@ -104,6 +113,43 @@ class GameFilters(ToolInput):
     released_from: int | None = Field(None, description="First released in this year or later.")
     released_until: int | None = Field(None, description="First released in this year or earlier.")
     include_sold: bool = Field(False, description="Also games whose copies were all sold.")
+    # About the copy on the shelf. Several of these at once ask for one copy that fits all.
+    regions: list[Region] | None = Field(
+        None,
+        description=(
+            "A copy from any of these regions, as printed on the box: pal (Europe in "
+            "general), de, uk, fr, na (North America), jp, asia, kr, world, other."
+        ),
+    )
+    editions: list[str] | None = Field(
+        None, description='A copy of an edition named like any of these ("Collector").'
+    )
+    formats: list[ItemFormat] | None = Field(
+        None, description="A copy that is physical (disc, cartridge) or digital."
+    )
+    conditions: list[Condition] | None = Field(
+        None, description="A copy in any of these conditions, where one is recorded."
+    )
+    completeness: list[Completeness] | None = Field(
+        None,
+        description=(
+            "A copy that is sealed, complete (box, game and manual), box_and_game (no "
+            "manual) or loose (disc or cartridge only), where that is recorded."
+        ),
+    )
+    age_ratings: list[str] | None = Field(
+        None,
+        description=(
+            'A copy whose box carries any of these age ratings, as written there ("USK 6", '
+            '"PEGI 12"); many copies have none recorded.'
+        ),
+    )
+    added_from: date | None = Field(
+        None, description="A copy that came into the collection on this day or later."
+    )
+    added_until: date | None = Field(
+        None, description="A copy that came into the collection on this day or earlier."
+    )
 
 
 class SearchGamesInput(GameFilters, InLibrary):

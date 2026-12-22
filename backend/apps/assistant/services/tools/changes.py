@@ -25,6 +25,7 @@ from apps.play.models import PlayStatus
 
 from ...models import ChangeSet, ChangeStatus
 from ...schemas import ChangeInput, ProposeChangesInput
+from ..changes import views
 from ..changes.entries import Entry, Own, Target, fields_of, load, result
 from ..changes.fields import FIELDS, PUBLIC, SINGULAR, YES, Level, Values, same
 from ..changes.names import Names, UnclearError, key
@@ -62,6 +63,14 @@ def propose_changes(ctx: Context, q: ProposeChangesInput) -> dict[str, Any]:
     draft = Draft(ctx.user, library, Names(ctx.user, library, q.new_names or []))
     for change in q.changes:
         _take(draft, change)
+    view = None
+    if q.view is not None:
+        try:
+            view = views.draft(library, ctx.user, q.view)
+        except views.UnclearError as unclear:
+            draft.ask(unclear)
+    elif not q.changes:
+        raise ToolError("Nothing to propose: give changes, a view, or both.")
     if draft.problems:
         raise ToolError(
             "Nothing was proposed yet. Settle this first – ask the person where only they "
@@ -72,7 +81,7 @@ def propose_changes(ctx: Context, q: ProposeChangesInput) -> dict[str, Any]:
     if len(entries) > MAX_ENTRIES:
         raise ToolError(f"Too much at once: at most {MAX_ENTRIES} games, releases and copies.")
     told = _told(entries, ctx.user)
-    if not told:
+    if not told and view is None:
         raise ToolError("Nothing to change: it is recorded like that already.")
     own = ChangeSet.objects.filter(user=ctx.user)
     own.filter(created_at__lt=timezone.now() - KEPT).delete()
@@ -80,7 +89,7 @@ def propose_changes(ctx: Context, q: ProposeChangesInput) -> dict[str, Any]:
         own.filter(pk=q.replaces, status=ChangeStatus.OPEN).update(
             status=ChangeStatus.DISCARDED, entries=[]
         )
-    made = ChangeSet.objects.create(user=ctx.user, library=library, entries=entries)
+    made = ChangeSet.objects.create(user=ctx.user, library=library, entries=entries, view=view)
     answer = {
         "proposal_id": str(made.pk),
         "library": library.name,
@@ -91,6 +100,9 @@ def propose_changes(ctx: Context, q: ProposeChangesInput) -> dict[str, Any]:
         "total": len(told),
         "changes": told[:MAX_TOLD],
     }
+    if view is not None:
+        # Not what it finds: that is for the person to see.
+        answer["view"] = {"name": view["name"], "filters": len(view["filters"])}
     if ctx.base_url:
         answer["review_at"] = f"{ctx.base_url}/assistant/changes/{made.pk}"
     return answer
@@ -334,7 +346,7 @@ def _told(entries: list[Entry], user: User) -> list[dict[str, Any]]:
         target = targets[entry["id"]]
         fields = {name: said for name in fields_of(entry) if (said := _said(entry, name, target))}
         if fields:
-            line: dict[str, Any] = {"game": _work(target).title, "level": LEVELS[entry["level"]]}
+            line: dict[str, Any] = {"title": _work(target).title, "level": LEVELS[entry["level"]]}
             if where := _where(target):
                 line["which"] = where
             told.append({**line, "fields": fields})

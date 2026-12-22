@@ -20233,6 +20233,17 @@
           "more_games": {
             "title": "More Games",
             "type": "integer"
+          },
+          "view": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "View"
           }
         },
         "required": [
@@ -20244,7 +20255,8 @@
           "total",
           "fields",
           "games",
-          "more_games"
+          "more_games",
+          "view"
         ],
         "title": "ChangeSummaryOut",
         "type": "object"
@@ -20443,6 +20455,11 @@
             "title": "Library",
             "type": "string"
           },
+          "library_id": {
+            "format": "uuid",
+            "title": "Library Id",
+            "type": "string"
+          },
           "applied_at": {
             "anyOf": [
               {
@@ -20465,15 +20482,27 @@
             },
             "title": "Entries",
             "type": "array"
+          },
+          "view": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ProposedViewOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
           "id",
           "status",
           "library",
+          "library_id",
           "applied_at",
           "version",
-          "entries"
+          "entries",
+          "view"
         ],
         "title": "ChangeSetOut",
         "type": "object"
@@ -20496,6 +20525,109 @@
         "title": "ChangeValueOut",
         "type": "object"
       },
+      "ProposedViewOut": {
+        "description": "A saved view that would be added for the person.",
+        "properties": {
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "filters": {
+            "items": {
+              "$ref": "#/components/schemas/ViewFilterOut"
+            },
+            "title": "Filters",
+            "type": "array"
+          },
+          "match": {
+            "enum": [
+              "all",
+              "any"
+            ],
+            "title": "Match",
+            "type": "string"
+          },
+          "sort": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Sort",
+            "type": "array"
+          },
+          "group_by": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Group By",
+            "type": "array"
+          },
+          "layout": {
+            "title": "Layout",
+            "type": "string"
+          },
+          "count": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Count"
+          },
+          "overview_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Overview Id"
+          }
+        },
+        "required": [
+          "name",
+          "filters",
+          "match",
+          "sort",
+          "group_by",
+          "layout",
+          "count",
+          "overview_id"
+        ],
+        "title": "ProposedViewOut",
+        "type": "object"
+      },
+      "ViewFilterOut": {
+        "properties": {
+          "field": {
+            "title": "Field",
+            "type": "string"
+          },
+          "op": {
+            "title": "Op",
+            "type": "string"
+          },
+          "values": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Values",
+            "type": "array"
+          }
+        },
+        "required": [
+          "field",
+          "op",
+          "values"
+        ],
+        "title": "ViewFilterOut",
+        "type": "object"
+      },
       "ApplyIn": {
         "properties": {
           "version": {
@@ -20510,6 +20642,11 @@
             },
             "title": "Skip",
             "type": "array"
+          },
+          "skip_view": {
+            "default": false,
+            "title": "Skip View",
+            "type": "boolean"
           }
         },
         "required": [

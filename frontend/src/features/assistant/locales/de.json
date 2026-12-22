@@ -107,6 +107,28 @@
       "levels": {
         "play": "Dein Spielstatus",
         "rating": "Deine Bewertung"
+      },
+      "view": {
+        "new": "Neue Ansicht",
+        "count": "Zeigt gerade nichts | Zeigt gerade {n} Exemplar | Zeigt gerade {n} Exemplare",
+        "match": {
+          "all": "Alle davon",
+          "any": "Eines davon"
+        },
+        "sort": "Sortiert nach",
+        "group": "Gruppiert nach",
+        "descending": "{field} (absteigend)",
+        "open": "Ansicht öffnen",
+        "ops": {
+          "=": "ist",
+          "!=": "ist nicht",
+          "~": "enthält",
+          "!~": "enthält nicht",
+          ">=": "mindestens",
+          "<=": "höchstens",
+          "?": "ist eingetragen",
+          "!?": "ist leer"
+        }
       }
     }
   }

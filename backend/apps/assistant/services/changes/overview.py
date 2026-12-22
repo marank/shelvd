@@ -30,6 +30,7 @@ class Summary:
     fields: list[str]
     games: list[dict[str, Any]]
     more_games: int
+    view: str | None = None
 
 
 def _allowed(user: User, change_set: ChangeSet) -> bool:
@@ -65,6 +66,7 @@ def _summary(change_set: ChangeSet) -> Summary:
         fields=list(dict.fromkeys(f["name"] for entry in entries for f in entry["fields"])),
         games=with_looks(list(games.values())[:GAMES_SHOWN]),
         more_games=max(len(games) - GAMES_SHOWN, 0),
+        view=change_set.view["name"] if change_set.view else None,
     )
 
 

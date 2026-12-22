@@ -25,7 +25,9 @@ const groups = computed(() =>
 )
 
 const names = (row: ChangeSummary) =>
-  row.games.map((game) => game.title).join(', ') || t('assistant.changes.nothing')
+  [row.view && `${t('assistant.changes.view.new')}: ${row.view}`, ...row.games.map((g) => g.title)]
+    .filter(Boolean)
+    .join(', ') || t('assistant.changes.nothing')
 const about = (row: ChangeSummary) =>
   [
     row.total && t('assistant.changes.count', { n: row.total }, row.total),

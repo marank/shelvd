@@ -107,6 +107,28 @@
       "levels": {
         "play": "Your play status",
         "rating": "Your rating"
+      },
+      "view": {
+        "new": "New view",
+        "count": "Shows nothing right now | Shows {n} copy right now | Shows {n} copies right now",
+        "match": {
+          "all": "All of",
+          "any": "Any of"
+        },
+        "sort": "Sorted by",
+        "group": "Grouped by",
+        "descending": "{field} (descending)",
+        "open": "Open the view",
+        "ops": {
+          "=": "is",
+          "!=": "is not",
+          "~": "contains",
+          "!~": "doesn't contain",
+          ">=": "at least",
+          "<=": "at most",
+          "?": "is recorded",
+          "!?": "is empty"
+        }
       }
     }
   }

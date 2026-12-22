@@ -46,6 +46,7 @@ class Game:
     owned_on: set[str] = dataclass_field(default_factory=set)
     titles: set[str] = dataclass_field(default_factory=set)  # the game's and its copies'
     copies: list[Item] = dataclass_field(default_factory=list)
+    publishers: set[str] = dataclass_field(default_factory=set)  # of its copies' releases
     added: Any = None
     players_offline: int | None = None  # the most any of its copies allows
     players_online: int | None = None
@@ -60,6 +61,8 @@ class Game:
         self.added = max(self.added or item.created_at, item.created_at)
         shown = item.shown
         self.titles |= {item.release.work.title, shown.title}
+        if shown.publisher:
+            self.publishers.add(shown.publisher.name)
         self.players_offline = _most(self.players_offline, shown.players_offline)
         self.players_online = _most(self.players_online, shown.players_online)
 
@@ -88,6 +91,8 @@ class Game:
             "platforms": sorted(self.platforms),
             "genres": labels(self.item, "game.genres"),
             "series": labels(self.item, "game.series"),
+            # Of the copies on the shelf (the company on the box).
+            "publishers": sorted(self.publishers),
             "first_released": self.year,
             "hours_main_story": number(self.hours),
             "hours_completionist": number(play_time(self.item, "game.time_complete")),
@@ -141,6 +146,7 @@ def _named_so(game: Game, q: GameFilters) -> bool:
     return (
         matches(q.genres, labels(item, "game.genres"))
         and matches(q.platforms, [*game.platforms, *game.short_names])
+        and matches(q.publishers, game.publishers)
         and matches(q.series, [*labels(item, "game.series"), *labels(item, "game.franchises")])
         and matches(q.modes, labels(item, "game.modes"))
         and matches(q.perspectives, item.release.work.perspectives)
@@ -167,9 +173,42 @@ def _measures_up(game: Game, q: GameFilters) -> bool:
     )
 
 
+COPY_FILTERS = (
+    "regions", "editions", "formats", "conditions", "completeness", "age_ratings",
+    "added_from", "added_until",
+)  # fmt: skip
+
+
+def _asks_of_copies(q: GameFilters) -> bool:
+    return any(getattr(q, name) is not None for name in COPY_FILTERS)
+
+
+def _copy_fits(item: Item, q: GameFilters) -> bool:
+    """Whether this copy is the one asked for: all of it, not one copy's region and
+    another's condition. What isn't recorded for it doesn't fit."""
+    shown, added = item.shown, localdate(item.created_at)
+    return (
+        (q.include_sold or item.status == ItemStatus.OWNED)
+        and (not q.regions or shown.region in q.regions)
+        and matches(q.editions, [shown.edition])
+        and (not q.formats or item.format in q.formats)
+        and (not q.conditions or item.condition in q.conditions)
+        and (not q.completeness or item.completeness in q.completeness)
+        and matches(q.age_ratings, [shown.age_rating])
+        and (q.added_from is None or added >= q.added_from)
+        and (q.added_until is None or added <= q.added_until)
+    )
+
+
+def fitting(game: Game, q: GameFilters) -> list[Item]:
+    """The game's copies that are asked for, where the question is about copies."""
+    return [item for item in game.copies if _copy_fits(item, q)]
+
+
 def _wanted(game: Game, q: GameFilters) -> bool:
     return (
         (q.include_sold or game.owned)
+        and (not _asks_of_copies(q) or bool(fitting(game, q)))
         and (not q.play_status or played(game.item).anywhere in q.play_status)
         and _named_so(game, q)
         and _measures_up(game, q)
@@ -245,12 +284,19 @@ def _alike(like: Game, shelf: list[Game], games: list[Game]) -> list[tuple[Game,
     return [(game, shared) for _weight, game, shared in found]
 
 
+def _told(game: Game, q: GameFilters) -> dict[str, Any]:
+    """The game as a search tells it; asked about copies, with those that fit."""
+    if not _asks_of_copies(q):
+        return game.out()
+    return {**game.out(), "matching_copies": [_copy(item) for item in fitting(game, q)]}
+
+
 def search_games(ctx: Context, q: SearchGamesInput) -> dict[str, Any]:
     library = find_library(ctx, q.library)
     if q.similar_to is None:
         found = find_games(library, ctx.user, q)
         page = _sorted(found, q.sort)[q.offset : q.offset + q.limit]
-        return {"library": library.name, "total": len(found), "games": [g.out() for g in page]}
+        return {"library": library.name, "total": len(found), "games": [_told(g, q) for g in page]}
     like, shelf = _like(library, ctx.user, q.similar_to)
     alike = _alike(like, shelf, find_games(library, ctx.user, q, TRAIT_READS))
     shares = {id(game): shared for game, shared in alike}
@@ -345,7 +391,7 @@ def check_titles(ctx: Context, q: CheckTitlesInput) -> dict[str, Any]:
         exact = next((named[key] for key in keys if key in named), [])
         row: dict[str, Any] = {"asked": asked, "in_collection": bool(exact)}
         if exact:
-            row["games"] = [hit.out() for hit in exact]
+            row["matches"] = [hit.out() for hit in exact]
         elif keys:
             # Not the same title, but one holds the other: a subtitle, an edition.
             close = {
@@ -376,6 +422,7 @@ def _copy(item: Item) -> dict[str, Any]:
         "status": item.status,
         "completeness": item.completeness or None,
         "condition": item.condition or None,
+        "age_rating": release.age_rating or None,
         "publisher": release.publisher.name if release.publisher else None,
         "released": release.release_date.isoformat() if release.release_date else None,
         "players_offline": release.players_offline,

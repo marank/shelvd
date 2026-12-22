@@ -17,6 +17,7 @@ from apps.collection.models import Item
 from apps.collection.services.access import get_library
 
 from ...models import ChangeSet, ChangeStatus
+from . import views
 from .entries import Entry, Own, Target, fields_of, load, result
 from .fields import FIELDS, ChangeField, Values, same
 
@@ -29,6 +30,8 @@ class Preview:
     applied_at: Any
     version: str
     entries: list[dict[str, Any]]
+    library_id: UUID | None = None
+    view: dict[str, Any] | None = None  # a saved view it adds (views.shown)
 
 
 def find(user: User, change_set_id: UUID) -> ChangeSet:
@@ -101,11 +104,15 @@ def preview(change_set: ChangeSet) -> Preview:
         ]
     else:
         shown = change_set.applied
+    # The view counts as seen by what it is, not by how much it shows at the moment.
+    seen: Any = shown if change_set.view is None else [shown, change_set.view]
     return Preview(
         id=change_set.pk,
         status=change_set.status,
         library=change_set.library.name,
         applied_at=change_set.applied_at,
-        version=hashlib.sha256(json.dumps(shown, sort_keys=True).encode()).hexdigest()[:32],
+        version=hashlib.sha256(json.dumps(seen, sort_keys=True).encode()).hexdigest()[:32],
         entries=shown,
+        library_id=change_set.library_id,
+        view=views.shown(change_set),
     )

@@ -22,6 +22,7 @@ from apps.play.schemas import PlayStateIn
 from apps.play.services import ratings, states
 
 from ...models import ChangeSet, ChangeStatus
+from . import views
 from .entries import Entry, Target, fields_of, load, result
 from .fields import FIELDS, UNPLAYED, Values
 from .preview import Preview, find, preview
@@ -47,28 +48,38 @@ def discard(user: User, change_set_id: UUID) -> None:
     change_set = _open(user, change_set_id)
     change_set.status = ChangeStatus.DISCARDED
     change_set.entries = []
-    change_set.save(update_fields=["status", "entries", "updated_at"])
+    change_set.view = None
+    change_set.save(update_fields=["status", "entries", "view", "updated_at"])
 
 
 @transaction.atomic
-def apply(user: User, change_set_id: UUID, version: str, skip: Iterable[UUID] = ()) -> Preview:
+def apply(
+    user: User,
+    change_set_id: UUID,
+    version: str,
+    skip: Iterable[UUID] = (),
+    skip_view: bool = False,
+) -> Preview:
     """`version`: what the person was looking at. If anything of it has changed since, it is
-    shown again rather than overwritten unseen (409)."""
+    shown again rather than overwritten unseen (409). `skip`, `skip_view`: what they
+    unticked."""
     change_set = _open(user, change_set_id)
     seen = preview(change_set)
     if seen.version != version:
         raise _stale()
     skipped = {str(pk) for pk in skip}
     lines = [line for line in seen.entries if line["id"] not in skipped]
-    if not lines:
+    takes_view = change_set.view is not None and not skip_view
+    if not lines and not takes_view:
         raise HttpError(400, _("There is nothing to apply."))
     wanted = {line["id"] for line in lines}
     entries: list[Entry] = [entry for entry in change_set.entries if entry["id"] in wanted]
     _save(entries, change_set.library, user)
+    change_set.view = views.add(change_set, user) if takes_view else None
     change_set.status = ChangeStatus.APPLIED
     change_set.applied = lines
     change_set.applied_at = timezone.now()
-    change_set.save(update_fields=["status", "applied", "applied_at", "updated_at"])
+    change_set.save(update_fields=["status", "applied", "applied_at", "view", "updated_at"])
     return preview(change_set)
 
 

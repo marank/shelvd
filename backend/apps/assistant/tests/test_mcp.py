@@ -226,6 +226,7 @@ def test_search_finds_games_not_copies(
         "platforms": sorted([nds.name, zelda.platform.name]),
         "genres": ["Adventure", "RPG"],
         "series": [],
+        "publishers": ["Nintendo"],
         "first_released": 2017,
         "hours_main_story": 50.0,
         "hours_completionist": 190.0,
@@ -293,13 +294,13 @@ def test_details_and_values(
 
     genres = mcp.ask("list_values", field="genres")
     assert genres["values"] == [
-        {"name": "Adventure", "games": 1},
-        {"name": "Platformer", "games": 1},
-        {"name": "Racing", "games": 1},
-        {"name": "RPG", "games": 1},
+        {"name": "Adventure", "count": 1},
+        {"name": "Platformer", "count": 1},
+        {"name": "Racing", "count": 1},
+        {"name": "RPG", "count": 1},
     ]
     statuses = mcp.ask("list_values", field="play_status")["values"]
-    assert statuses == [{"name": "unplayed", "games": 2}, {"name": "finished", "games": 1}]
+    assert statuses == [{"name": "unplayed", "count": 2}, {"name": "finished", "count": 1}]
     assert mcp.call("list_values", field="prices")["isError"] is True
 
 

@@ -35,7 +35,7 @@ def list_upcoming(ctx: Context, q: ListUpcomingInput) -> dict[str, Any]:
     owned = owned_works(ctx.libraries)
     return {
         "total": len(shown),
-        "games": [
+        "entries": [
             {
                 "id": str(entry.release.work_id),
                 "title": entry.release.work.title,
@@ -94,7 +94,7 @@ def my_lists(ctx: Context, q: MyListsInput) -> dict[str, Any]:
     hidden = _elsewhere(ctx, "entries__item__library") if ctx.narrowed else Q(pk__in=[])
     if q.name is None:
         counted = lists.annotate(games=Count("entries", filter=~hidden))
-        return {"lists": [{"name": found.name, "games": found.games} for found in counted]}
+        return {"lists": [{"name": found.name, "count": found.games} for found in counted]}
     found = lists.filter(name__iexact=q.name.strip()).first()
     if found is None:
         names = ", ".join(f'"{name}"' for name in lists.values_list("name", flat=True))
@@ -108,7 +108,7 @@ def my_lists(ctx: Context, q: MyListsInput) -> dict[str, Any]:
     return {
         "name": found.name,
         "total": entries.count(),
-        "games": [
+        "entries": [
             {
                 "id": str(entry.release.work_id),
                 "title": entry.release.work.title,

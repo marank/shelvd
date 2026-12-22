@@ -5010,6 +5010,8 @@ export interface components {
       games: components['schemas']['ChangedGameOut'][]
       /** More Games */
       more_games: number
+      /** View */
+      view: string | null
     }
     /** ChangedGameOut */
     ChangedGameOut: {
@@ -5081,12 +5083,18 @@ export interface components {
       status: 'open' | 'applied' | 'discarded'
       /** Library */
       library: string
+      /**
+       * Library Id
+       * Format: uuid
+       */
+      library_id: string
       /** Applied At */
       applied_at: string | null
       /** Version */
       version: string
       /** Entries */
       entries: components['schemas']['ChangeEntryOut'][]
+      view: components['schemas']['ProposedViewOut'] | null
     }
     /** ChangeValueOut */
     ChangeValueOut: {
@@ -5094,6 +5102,40 @@ export interface components {
       name: string
       /** Is New */
       is_new: boolean
+    }
+    /**
+     * ProposedViewOut
+     * @description A saved view that would be added for the person.
+     */
+    ProposedViewOut: {
+      /** Name */
+      name: string
+      /** Filters */
+      filters: components['schemas']['ViewFilterOut'][]
+      /**
+       * Match
+       * @enum {string}
+       */
+      match: 'all' | 'any'
+      /** Sort */
+      sort: string[]
+      /** Group By */
+      group_by: string[]
+      /** Layout */
+      layout: string
+      /** Count */
+      count: number | null
+      /** Overview Id */
+      overview_id: string | null
+    }
+    /** ViewFilterOut */
+    ViewFilterOut: {
+      /** Field */
+      field: string
+      /** Op */
+      op: string
+      /** Values */
+      values: string[]
     }
     /** ApplyIn */
     ApplyIn: {
@@ -5104,6 +5146,11 @@ export interface components {
        * @default []
        */
       skip?: string[]
+      /**
+       * Skip View
+       * @default false
+       */
+      skip_view?: boolean
     }
     /**
      * ClientOut

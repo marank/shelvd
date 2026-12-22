@@ -20,6 +20,7 @@ VALUE_FIELDS = {
     "modes": "game.modes",
     "perspectives": "game.perspectives",
     "developers": "game.developers",
+    "publishers": "publisher.name",
     "play_status": "play.anywhere",
 }
 
@@ -38,7 +39,7 @@ def list_values(ctx: Context, q: ListValuesInput) -> dict[str, Any]:
     return {
         "library": library.name,
         "field": q.field,
-        "values": [{"name": value.label, "games": len(games[value.key])} for value in listed],
+        "values": [{"name": value.label, "count": len(games[value.key])} for value in listed],
     }
 
 

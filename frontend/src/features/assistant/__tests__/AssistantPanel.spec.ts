@@ -208,8 +208,10 @@ describe('the assistant', () => {
         status: 'open',
         library: library.name,
         applied_at: null,
+        library_id: library.id,
         version: 'v1',
         entries: [],
+        view: null,
       },
     })
     await renderApp(`/l/${library.id}`)

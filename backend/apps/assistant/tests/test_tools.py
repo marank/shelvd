@@ -26,15 +26,17 @@ def ctx(user: User, library: Library) -> Context:
     return Context(user, [library])
 
 
-def titles(result: dict[str, Any], key: str = "games") -> list[str]:
-    return [game["title"] for game in result[key]]
+def titles(result: dict[str, Any]) -> list[str]:
+    """Of a search's games, another tool's entries, or a checked title's matches."""
+    listed = next(result[key] for key in ("games", "entries", "matches") if key in result)
+    return [game["title"] for game in listed]
 
 
 def test_search_by_how_a_game_is_played(
     ctx: Context, library: Library, make_release: Make, switch: Platform
 ) -> None:
-    party = make_release("Party", switch, developers=("Nintendo EPD",))
-    alone = make_release("Alone", switch, developers=("Team Cherry",))
+    party = make_release("Party", switch, developers=("Nintendo EPD",), publisher="Nintendo")
+    alone = make_release("Alone", switch, developers=("Team Cherry",), publisher="Small Box Games")
     plain = make_release("Plain", switch)
     for release in (party, alone, plain):
         Item.objects.create(library=library, release=release)
@@ -54,9 +56,53 @@ def test_search_by_how_a_game_is_played(
     assert found(min_players_online=2) == ["Party"]
     assert found(perspectives=["side"]) == ["Alone"]
     assert found(developers=["cherry"]) == ["Alone"]
+    # The company on the box, which the result names too.
+    assert found(publishers=["small box"]) == ["Alone"]
+    [game] = tools.call(ctx, "search_games", {"publishers": ["nintendo"]})["games"]
+    assert game["publishers"] == ["Nintendo"]
+    listed = tools.call(ctx, "list_values", {"field": "publishers"})["values"]
+    assert listed == [{"name": "Nintendo", "count": 1}, {"name": "Small Box Games", "count": 1}]
     assert found(languages=["german"]) == ["Party"]
     assert found(limit=1, offset=1) == ["Party"]
     assert sorted(found(sort="random")) == ["Alone", "Party", "Plain"]
+
+
+def test_search_by_the_copy_on_the_shelf(
+    ctx: Context, library: Library, make_release: Make, switch: Platform
+) -> None:
+    imported = make_release("Imported", switch)
+    Release.objects.filter(pk=imported.pk).update(region="jp", edition="Collector's Edition")
+    plain = make_release("Plain", switch)
+    Release.objects.filter(pk=plain.pk).update(age_rating="USK 6")
+    loose = Item.objects.create(
+        library=library, release=imported, completeness="loose", condition="good"
+    )
+    Item.objects.create(library=library, release=plain, format="digital")
+    # A second, sealed copy of the plain game – and a sold one from Japan.
+    sealed = Release.objects.create(work=plain.work, platform=switch, region="na")
+    Item.objects.create(library=library, release=sealed, completeness="sealed")
+    Item.objects.create(library=library, release=imported, status="sold", condition="poor")
+    Item.objects.filter(pk=loose.pk).update(created_at="2024-03-05T12:00:00Z")
+
+    def found(**wanted: Any) -> list[str]:
+        return titles(tools.call(ctx, "search_games", wanted))
+
+    assert found(regions=["jp"]) == ["Imported"]
+    assert found(editions=["collector"]) == ["Imported"]
+    assert found(formats=["digital"]) == ["Plain"]
+    assert found(completeness=["sealed", "loose"]) == ["Imported", "Plain"]
+    assert found(age_ratings=["usk 6"]) == ["Plain"]
+    assert found(added_until="2024-12-31") == ["Imported"]
+    assert found(added_from="2025-01-01") == ["Plain"]
+    # One copy must be all of it: the sealed one isn't the digital one.
+    assert found(formats=["digital"], completeness=["sealed"]) == []
+    # A sold copy counts only when asked for.
+    assert found(conditions=["poor"]) == []
+    assert found(conditions=["poor"], include_sold=True) == ["Imported"]
+    # The copies that fit come along.
+    [game] = tools.call(ctx, "search_games", {"completeness": ["sealed"]})["games"]
+    assert [(c["region"], c["completeness"]) for c in game["matching_copies"]] == [("na", "sealed")]
+    assert "matching_copies" not in tools.call(ctx, "search_games", {})["games"][0]
 
 
 def test_a_query_finds_nothing_out_about_people_places_and_notes(
@@ -134,13 +180,14 @@ def test_a_series_with_its_gaps(
 
     result = tools.call(ctx, "series_overview", {"name": " metroid "})
     assert (result["total"], result["owned"]) == (3, 1)
-    assert [(g["title"], g["in_collection"], g["owned_on"]) for g in result["games"]] == [
+    assert [(g["title"], g["in_collection"], g["owned_on"]) for g in result["entries"]] == [
         ("Metroid", False, []),
         ("Metroid Prime", False, []),
         ("Metroid Dread", True, [switch.name]),
     ]
-    assert (result["games"][0]["play_status"], result["games"][0]["my_rating"]) == ("finished", 8)
-    assert result["games"][0]["known_platforms"] == [nds.name]
+    first = result["entries"][0]
+    assert (first["play_status"], first["my_rating"]) == ("finished", 8)
+    assert first["known_platforms"] == [nds.name]
     # A part of the name will do where only one fits.
     assert tools.call(ctx, "series_overview", {"name": "Kart"})["series"] == ["Mario Kart"]
     with pytest.raises(ToolError, match='"Mario Kart", "Mario Party"'):
@@ -161,16 +208,16 @@ def test_the_collection_in_figures(
     PlayRating.objects.create(user=user, work=sonic.work, rating=7)
 
     stats = tools.call(ctx, "collection_stats", {})
-    assert (stats["games"], stats["copies"]) == (3, 3)
+    assert (stats["titles"], stats["copies"]) == (3, 3)
     assert stats["by_play_status"]["unplayed"] == 2
     assert stats["by_play_status"]["finished"] == 1
     # The port was sold: Zelda isn't owned there any more.
-    assert {p["name"]: p["games"] for p in stats["by_platform"]}[nds.name] == 1
+    assert {p["name"]: p["count"] for p in stats["by_platform"]}[nds.name] == 1
     assert stats["my_ratings"] == {"rated": 1, "average": 7.0}
     assert stats["unplayed_hours_main_story"] == {
         "hours": 50.0,
-        "games_with_known_length": 1,
-        "games_without": 1,
+        "with_known_length": 1,
+        "without": 1,
     }
     empty = Library.objects.create(name="Empty", owner=user)
     assert tools.call(Context(user, [empty]), "collection_stats", {})["my_ratings"] == {
@@ -219,7 +266,7 @@ def test_what_is_the_persons_alone(
     wide = Context(user, [library, retro])
     upcoming = tools.call(wide, "list_upcoming", {})
     assert titles(upcoming) == ["Out", "Soon"]
-    assert upcoming["games"][1] == {
+    assert upcoming["entries"][1] == {
         "id": str(soon.work_id),
         "title": "Soon",
         "platform": switch.name,
@@ -233,15 +280,15 @@ def test_what_is_the_persons_alone(
     assert titles(tools.call(wide, "list_upcoming", {"include_released": False})) == ["Soon"]
 
     history = tools.call(wide, "play_history", {})
-    assert titles(history, "entries") == ["Hidden", "Owned", "Soon"]
+    assert titles(history) == ["Hidden", "Owned", "Soon"]
     assert (history["total"], history["entries"][1]["my_rating"]) == (3, 9)
     assert history["entries"][2]["in_collection"] is False
     spring = {"finished_from": "2026-01-01", "finished_until": "2026-04-30"}
-    assert titles(tools.call(wide, "play_history", spring), "entries") == ["Owned"]
+    assert titles(tools.call(wide, "play_history", spring)) == ["Owned"]
     started = tools.call(wide, "play_history", {"play_status": ["started"]})
-    assert titles(started, "entries") == ["Soon"]
+    assert titles(started) == ["Soon"]
 
-    assert tools.call(wide, "my_lists", {}) == {"lists": [{"name": "Top 10", "games": 3}]}
+    assert tools.call(wide, "my_lists", {}) == {"lists": [{"name": "Top 10", "count": 3}]}
     read = tools.call(wide, "my_lists", {"name": "top 10"})
     assert titles(read) == ["Hidden", "Owned", "Soon"]
     with pytest.raises(ToolError, match='"Top 10"'):
@@ -252,8 +299,8 @@ def test_what_is_the_persons_alone(
     # Narrowed to one library, nothing tied to the other shows.
     narrow = Context(user, [library], narrowed=True)
     assert titles(tools.call(narrow, "list_upcoming", {})) == ["Soon"]
-    assert titles(tools.call(narrow, "play_history", {}), "entries") == ["Owned"]
-    assert tools.call(narrow, "my_lists", {})["lists"][0]["games"] == 2
+    assert titles(tools.call(narrow, "play_history", {})) == ["Owned"]
+    assert tools.call(narrow, "my_lists", {})["lists"][0]["count"] == 2
     assert titles(tools.call(narrow, "my_lists", {"name": "Top 10"})) == ["Owned", "Soon"]
 
 
@@ -305,10 +352,10 @@ def test_a_list_of_titles_against_the_collection(
     )
     # "+" counts as a word; what stands in brackets may be left out.
     assert [row["in_collection"] for row in more["titles"]] == [False, True, True, False]
-    assert titles(more["titles"][0], "similar") == ["N++"]
+    assert titles({"games": more["titles"][0]["similar"]}) == ["N++"]
     rows = {row["asked"]: row for row in result["titles"]}
     # Case, punctuation, accents and a leading article don't matter; two copies are one game.
-    assert rows["Postal - Brain Damaged"]["games"] == [
+    assert rows["Postal - Brain Damaged"]["matches"] == [
         {
             "id": str(postal.work_id),
             "title": "POSTAL: Brain Damaged",
@@ -318,14 +365,14 @@ def test_a_list_of_titles_against_the_collection(
         }
     ]
     # Two copies are one game, each named with what it is.
-    assert [len(game["copies"]) for game in rows["The Grime"]["games"]] == [2]
+    assert [len(game["copies"]) for game in rows["The Grime"]["matches"]] == [2]
     assert titles(rows["pokemon pearl"]) == ["Pokémon Pearl"]
     assert titles(rows["The Grime"]) == ["GRIME"]
     # The title a copy carries here finds its game too.
     assert titles(rows["postal 4½"]) == ["POSTAL: Brain Damaged"]
     # An edition or subtitle is offered, not counted; a sold copy isn't owned.
     assert rows["GRIME Definitive Edition"]["in_collection"] is False
-    assert titles(rows["GRIME Definitive Edition"], "similar") == ["GRIME"]
+    assert titles({"games": rows["GRIME Definitive Edition"]["similar"]}) == ["GRIME"]
     assert rows["Sable"] == {"asked": "Sable", "in_collection": False}
     assert rows["?"] == {"asked": "?", "in_collection": False}
 

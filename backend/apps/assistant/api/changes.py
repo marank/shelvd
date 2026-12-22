@@ -40,8 +40,9 @@ def get_changes(request: HttpRequest, change_set_id: UUID) -> service.Preview:
 )
 def apply_changes(request: HttpRequest, change_set_id: UUID, payload: ApplyIn) -> service.Preview:
     """Carry out what was shown (`version`), without the entries in `skip`: all or nothing."""
+    user = current_user(request)
     return service.dressed(
-        service.apply(current_user(request), change_set_id, payload.version, payload.skip)
+        service.apply(user, change_set_id, payload.version, payload.skip, payload.skip_view)
     )
 
 

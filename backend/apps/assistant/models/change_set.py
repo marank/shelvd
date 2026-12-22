@@ -14,8 +14,9 @@ class ChangeStatus(models.TextChoices):
 
 
 class ChangeSet(TimeStampedModel):
-    """Changes to games, releases and copies an AI model proposed on a person's behalf.
-    Nothing is changed until that person, signed in to shelvd, applies them."""
+    """Changes to games, releases and copies – and a saved view to add – an AI model
+    proposed on a person's behalf. Nothing is changed until that person, signed in to
+    shelvd, applies them."""
 
     user = models.ForeignKey(
         settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="change_sets"
@@ -29,6 +30,8 @@ class ChangeSet(TimeStampedModel):
     # What to do, per entry (services.changes.entries.Entry); compared with what is there
     # each time it is shown, so a preview never tells old news.
     entries: models.JSONField[Any, Any] = models.JSONField(default=list)
+    # A saved view to add for the person (services.changes.views), or none.
+    view: models.JSONField[Any, Any] = models.JSONField(null=True, blank=True)
     # What was changed, as it was shown when it was applied.
     applied: models.JSONField[Any, Any] = models.JSONField(default=list, blank=True)
     applied_at = models.DateTimeField(null=True, blank=True)
