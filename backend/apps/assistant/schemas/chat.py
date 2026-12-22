@@ -10,9 +10,13 @@ class ShownGame(Schema):
     title: str = Field(max_length=300)
 
 
+# A question may carry a pasted list ("which of these do I have?"): a few hundred lines.
+MAX_MESSAGE = 40_000
+
+
 class MessageIn(Schema):
     role: Literal["user", "assistant"]
-    text: str = Field(max_length=4000)
+    text: str = Field(max_length=MAX_MESSAGE)
     # An answer's games, so "the second one" still means something in the next question.
     games: list[ShownGame] = Field(default=[], max_length=12)
     changes: list[UUID] = Field(default=[], max_length=12)  # changes proposed with it

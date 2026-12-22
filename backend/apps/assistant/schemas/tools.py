@@ -123,6 +123,13 @@ class CheckTitlesInput(InLibrary):
     platforms: list[str] | None = Field(
         None, description='Only games owned on any of these platforms: name or short name ("PS5").'
     )
+    publishers: list[str] | None = Field(
+        None,
+        description=(
+            "Only copies published by any of these – for a list of one publisher's releases, "
+            "where the same game from another publisher doesn't count."
+        ),
+    )
 
 
 class GetGameInput(InLibrary):

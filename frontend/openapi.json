@@ -19976,7 +19976,7 @@
             "type": "string"
           },
           "text": {
-            "maxLength": 4000,
+            "maxLength": 40000,
             "title": "Text",
             "type": "string"
           },

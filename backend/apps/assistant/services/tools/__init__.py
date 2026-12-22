@@ -150,8 +150,10 @@ TOOLS: dict[str, Tool] = {
             "check_titles",
             "Check a list of titles",
             "Compare a list of game titles with the collection in one call: for each title "
-            "whether the person owns it, on which platforms, and – where no title is the "
-            "same – games whose title holds it or is held by it (a subtitle, an edition). "
+            "whether the person owns it, on which platforms, each copy's publisher and "
+            "edition, and – where no title is the same – games whose title holds it or is "
+            "held by it (a subtitle, an edition). For one publisher's releases pass "
+            "publishers, so another publisher's edition of the game doesn't count. "
             "Use it whenever the person gives several titles ('which of these do I have', "
             "'what am I missing from this list') instead of one search per title.",
             CheckTitlesInput,

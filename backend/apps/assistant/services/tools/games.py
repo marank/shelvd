@@ -46,12 +46,14 @@ class Game:
     short_names: set[str] = dataclass_field(default_factory=set)
     owned_on: set[str] = dataclass_field(default_factory=set)
     titles: set[str] = dataclass_field(default_factory=set)  # the game's and its copies'
+    copies: list[Item] = dataclass_field(default_factory=list)
     added: Any = None
     players_offline: int | None = None  # the most any of its copies allows
     players_online: int | None = None
 
     def add(self, item: Item) -> None:
         platform = item.release.platform
+        self.copies.append(item)
         self.platforms[platform.name] = played(item).status
         self.short_names.add(platform.short_name)
         if item.status == ItemStatus.OWNED:
@@ -203,15 +205,25 @@ def search_games(ctx: Context, q: SearchGamesInput) -> dict[str, Any]:
 
 
 _ARTICLE = re.compile(r"^(?:the|a|an|der|die|das) ")
+_BRACKETS = re.compile(r"[(\[][^)\]]*[)\]]")
 MAX_SIMILAR = 5
 
 
 def _words(title: str) -> str:
-    """A title as it is compared: no case, accents, punctuation or leading article."""
-    plain = unicodedata.normalize("NFKD", title.replace("&", " and ")).casefold()
+    """A title as it is compared: no case, accents, punctuation or leading article. "+"
+    is a word of its own – "N++" would be nothing but "n" without it."""
+    spelled = title.replace("&", " and ").replace("+", " plus ")
+    plain = unicodedata.normalize("NFKD", spelled).casefold()
     plain = "".join(char for char in plain if not unicodedata.combining(char))
-    spaced = " ".join(re.sub(r"[^\w\s]", "", re.sub(r"[-–—:/_+]", " ", plain)).split())
+    spaced = " ".join(re.sub(r"[^\w\s]", "", re.sub(r"[-–—:/_]", " ", plain)).split())
     return _ARTICLE.sub("", spaced)
+
+
+def _keys(asked: str) -> list[str]:
+    """How an asked title may be found: as it is, and without what stands in brackets –
+    lists add "(Complete Edition)" or an abbreviation there."""
+    keys = [_words(asked), _words(_BRACKETS.sub(" ", asked))]
+    return [key for key in dict.fromkeys(keys) if key]
 
 
 def _within(short: str, long: str) -> bool:
@@ -219,40 +231,69 @@ def _within(short: str, long: str) -> bool:
     return len(short) >= 3 and short != long and f" {short} " in f" {long} "
 
 
-def _hit(game: Game) -> dict[str, Any]:
-    return {
-        "id": str(game.item.release.work_id),
-        "title": game.item.release.work.title,
-        "platforms": sorted(game.owned_on),
-        "play_status": played(game.item).anywhere,
-    }
+@dataclass(frozen=True)
+class Hit:
+    """A game of the library with those of its copies a check counts."""
+
+    game: Game
+    copies: list[Item]
+
+    def out(self) -> dict[str, Any]:
+        work = self.game.item.release.work
+        return {
+            "id": str(work.pk),
+            "title": work.title,
+            "platforms": sorted({item.release.platform.name for item in self.copies}),
+            "play_status": played(self.game.item).anywhere,
+            # Which edition it is: the same game comes from several publishers.
+            "copies": [
+                {
+                    "platform": item.release.platform.name,
+                    "publisher": item.shown.publisher.name if item.shown.publisher else None,
+                    "edition": item.shown.edition or None,
+                }
+                for item in self.copies
+            ],
+        }
+
+
+def _counted(game: Game, q: CheckTitlesInput) -> list[Item]:
+    """The game's owned copies on the platforms and from the publishers asked for."""
+    return [
+        item
+        for item in game.copies
+        if item.status == ItemStatus.OWNED
+        and matches(q.platforms, [item.release.platform.name, item.release.platform.short_name])
+        and matches(q.publishers, [item.shown.publisher.name] if item.shown.publisher else [])
+    ]
 
 
 def check_titles(ctx: Context, q: CheckTitlesInput) -> dict[str, Any]:
     """A list of titles against the library, in one go: which the person owns."""
     library = find_library(ctx, q.library)
-    named: dict[str, list[Game]] = {}
+    named: dict[str, list[Hit]] = {}
     for game in games_of(library, ctx.user):
-        if game.owned and matches(q.platforms, [*game.owned_on, *game.short_names]):
+        copies = _counted(game, q)
+        if copies:
             for key in {_words(title) for title in game.titles}:
-                named.setdefault(key, []).append(game)
+                named.setdefault(key, []).append(Hit(game, copies))
     rows = []
     for asked in q.titles:
-        key = _words(asked)
-        exact = named.get(key, []) if key else []
+        keys = _keys(asked)
+        exact = next((named[key] for key in keys if key in named), [])
         row: dict[str, Any] = {"asked": asked, "in_collection": bool(exact)}
         if exact:
-            row["games"] = [_hit(game) for game in exact]
-        elif key:
+            row["games"] = [hit.out() for hit in exact]
+        elif keys:
             # Not the same title, but one holds the other: a subtitle, an edition.
             close = {
-                game.item.release.work_id: game
-                for other, games in named.items()
-                if _within(key, other) or _within(other, key)
-                for game in games
+                hit.game.item.release.work_id: hit
+                for other, hits in named.items()
+                if any(_within(key, other) or _within(other, key) for key in keys)
+                for hit in hits
             }
             if close:
-                row["similar"] = [_hit(game) for game in list(close.values())[:MAX_SIMILAR]]
+                row["similar"] = [hit.out() for hit in list(close.values())[:MAX_SIMILAR]]
         rows.append(row)
     return {
         "library": library.name,

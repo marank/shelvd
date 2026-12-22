@@ -256,9 +256,14 @@ def test_the_conversation_comes_from_the_browser(
         messages[:3],
         [{"role": "user", "text": "  "}],
         [{"role": "system", "text": "x"}],
+        [{"role": "user", "text": "x" * 40_001}],
     ):
         refused = api.post("/assistant/ask", {"library_id": str(library.pk), "messages": bad})
         assert refused.status_code in (400, 422), bad
+    # A pasted list of a few hundred lines is a question like any other.
+    pasted = [{"role": "user", "text": "Which of these do I have?\n" + "A title\n" * 2500}]
+    asked = api.post("/assistant/ask", {"library_id": str(library.pk), "messages": pasted})
+    assert asked.status_code == 200
 
 
 def test_limits_failures_and_other_people(

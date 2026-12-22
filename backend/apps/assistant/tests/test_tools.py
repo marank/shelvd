@@ -274,12 +274,14 @@ def test_a_token_for_some_libraries_is_narrowed(user: User, library: Library, cl
 def test_a_list_of_titles_against_the_collection(
     ctx: Context, library: Library, make_release: Make, switch: Platform, nds: Platform
 ) -> None:
-    postal = make_release("POSTAL: Brain Damaged", switch)
+    postal = make_release("POSTAL: Brain Damaged", switch, publisher="Super Rare Games")
     grime = make_release("GRIME", switch)
+    plus = make_release("N++", switch)
+    echoes = make_release("Chained Echoes", switch)
     pokemon = make_release("Pokémon Pearl", nds)
     sold = make_release("Sable", switch)
     Item.objects.create(library=library, release=postal, title_override="Postal 4½")
-    for release in (grime, pokemon):
+    for release in (grime, pokemon, plus, echoes):
         Item.objects.create(library=library, release=release)
     Item.objects.create(library=library, release=grime)
     Item.objects.create(library=library, release=sold, status="sold")
@@ -287,6 +289,14 @@ def test_a_list_of_titles_against_the_collection(
     asked = ["Postal - Brain Damaged", "GRIME Definitive Edition", "pokemon pearl", "Sable", "?"]
     result = tools.call(ctx, "check_titles", {"titles": [*asked, "The Grime", "postal 4½"]})
     assert (result["asked"], result["in_collection"]) == (7, 4)
+    more = tools.call(
+        ctx,
+        "check_titles",
+        {"titles": ["N++ Ultimate Edition", "n ++", "Chained Echoes (Complete Edition)", "N"]},
+    )
+    # "+" counts as a word; what stands in brackets may be left out.
+    assert [row["in_collection"] for row in more["titles"]] == [False, True, True, False]
+    assert titles(more["titles"][0], "similar") == ["N++"]
     rows = {row["asked"]: row for row in result["titles"]}
     # Case, punctuation, accents and a leading article don't matter; two copies are one game.
     assert rows["Postal - Brain Damaged"]["games"] == [
@@ -295,8 +305,11 @@ def test_a_list_of_titles_against_the_collection(
             "title": "POSTAL: Brain Damaged",
             "platforms": [switch.name],
             "play_status": "unplayed",
+            "copies": [{"platform": switch.name, "publisher": "Super Rare Games", "edition": None}],
         }
     ]
+    # Two copies are one game, each named with what it is.
+    assert [len(game["copies"]) for game in rows["The Grime"]["games"]] == [2]
     assert titles(rows["pokemon pearl"]) == ["Pokémon Pearl"]
     assert titles(rows["The Grime"]) == ["GRIME"]
     # The title a copy carries here finds its game too.
@@ -311,5 +324,11 @@ def test_a_list_of_titles_against_the_collection(
         ctx, "check_titles", {"titles": ["GRIME", "Pokemon Pearl"], "platforms": ["DS"]}
     )
     assert [row["in_collection"] for row in on_nds["titles"]] == [False, True]
+    # One publisher's list: the same game from somebody else doesn't count.
+    rare = {"titles": ["GRIME", "Postal: Brain Damaged"], "publishers": ["super rare"]}
+    assert [row["in_collection"] for row in tools.call(ctx, "check_titles", rare)["titles"]] == [
+        False,
+        True,
+    ]
     with pytest.raises(ToolError):
         tools.call(ctx, "check_titles", {"titles": []})
