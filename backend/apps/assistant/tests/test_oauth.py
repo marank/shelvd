@@ -366,6 +366,60 @@ class Served(oauth_clients.Fetcher):
     """shelvd's fetcher over a document that is handed to it."""
 
 
+def test_a_client_that_names_more_ways_to_sign_in_gets_the_one_offered(
+    api: Any, opened: None, documents: dict[str, dict[str, Any]], library: Library
+) -> None:
+    """claude.ai's document as it is served."""
+    web = "https://claude.ai/oauth/mcp-oauth-client-metadata"
+    back = "https://claude.ai/api/mcp/auth_callback"
+    documents[web] = {
+        "client_id": web,
+        "client_name": "Claude",
+        "client_uri": "https://claude.ai",
+        "redirect_uris": [back],
+        "grant_types": [
+            "authorization_code",
+            "refresh_token",
+            "urn:ietf:params:oauth:grant-type:jwt-bearer",
+        ],
+        "response_types": ["code"],
+        "token_endpoint_auth_method": "none",
+    }
+    asked = api.get(f"/assistant/connect?{request(client_id=web, redirect_uri=back)}")
+    assert asked.status_code == 200, asked.content
+    assert asked.json()["client"] == {
+        "name": "Claude",
+        "host": "claude.ai",
+        "redirect_host": "claude.ai",
+        "local": False,
+    }
+    answer = api.post(
+        f"/assistant/connect?{request(client_id=web, redirect_uri=back)}",
+        {"allow": True, "library_ids": []},
+    )
+    code = parse_qs(urlsplit(answer.json()["redirect"]).query)["code"][0]
+    granted = Client().post(
+        "/api/oauth/token",
+        {
+            "client_id": web,
+            "grant_type": "authorization_code",
+            "code": code,
+            "redirect_uri": back,
+            "code_verifier": VERIFIER,
+        },
+    )
+    assert granted.status_code == 200, granted.content
+    assert libraries_seen(granted.json()["access_token"]) == [library.name]
+    # One that can't do the code flow at all stays out.
+    documents[web] = {**documents[web], "grant_types": ["client_credentials"]}
+    other = "https://claude.ai/oauth/other"
+    documents[other] = {**documents[web], "client_id": other}
+    assert (
+        api.get(f"/assistant/connect?{request(client_id=other, redirect_uri=back)}").status_code
+        == 400
+    )
+
+
 def fetched(monkeypatch: pytest.MonkeyPatch, document: dict[str, Any]) -> dict[str, Any]:
     monkeypatch.setattr(SafeMetadataFetcher, "fetch", lambda self, client_id: (document, 300))
     result: dict[str, Any] = Served().fetch(document["client_id"])[0]

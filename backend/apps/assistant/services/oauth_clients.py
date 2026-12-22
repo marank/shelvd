@@ -42,6 +42,9 @@ class Allowed:
         return cfg.active and host_of(client_id) in allowed_hosts()
 
 
+OFFERED = ("authorization_code", "refresh_token")
+
+
 def _redirects(metadata: dict[str, Any]) -> None:
     addresses = metadata.get("redirect_uris")
     for address in addresses if isinstance(addresses, list) else []:
@@ -62,4 +65,9 @@ class Fetcher(SafeMetadataFetcher):  # type: ignore[misc]  # the library has no 
         supported = metadata.get("token_endpoint_auth_methods_supported")
         if isinstance(supported, list) and "none" in supported:
             metadata = {**metadata, "token_endpoint_auth_method": "none"}
+        # A document lists every way its client can sign in anywhere (claude.ai's names a
+        # third); here it gets the code flow, so the others don't count against it.
+        ways = metadata.get("grant_types")
+        if isinstance(ways, list) and "authorization_code" in ways:
+            metadata = {**metadata, "grant_types": [way for way in ways if way in OFFERED]}
         return metadata, int(max_age)
