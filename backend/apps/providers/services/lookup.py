@@ -5,9 +5,8 @@ from __future__ import annotations
 import logging
 from dataclasses import dataclass, field
 
-from django.utils.translation import get_language
-
 from apps.catalog.models import Barcode, Platform, Release
+from apps.core.services.language import reader_language
 
 from ..sources import GameRecord, ProviderError, metadata_sources
 from . import gtin as gtin_utils
@@ -47,7 +46,7 @@ def search(query: str, platform: Platform | None = None) -> SearchResult:
         platform_id = platform.external_ids.get(source.name) if platform else None
         try:
             records = source.search(
-                query, str(platform_id) if platform_id else None, language=get_language()
+                query, str(platform_id) if platform_id else None, language=reader_language()
             )
         except ProviderError as exc:
             logger.warning("%s", exc)

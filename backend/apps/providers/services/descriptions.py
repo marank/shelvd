@@ -19,7 +19,6 @@ import logging
 from dataclasses import dataclass
 
 from django.core.files.uploadedfile import SimpleUploadedFile
-from django.utils.translation import get_language
 from django.utils.translation import gettext as _
 from ninja.errors import HttpError
 
@@ -35,6 +34,7 @@ from apps.core.services.images import (
     make_icon,
     store_icon,
 )
+from apps.core.services.language import reader_language
 
 from ..sources import ProviderError
 from ..sources.base import (
@@ -95,7 +95,7 @@ def _source(key: str) -> DescriptionSource:
 
 def candidates(kind: str, term: Term, key: str, query: str = "") -> list[DescriptionRecord]:
     try:
-        return _source(key).describe(query.strip() or term.name, kind, get_language())
+        return _source(key).describe(query.strip() or term.name, kind, reader_language())
     except ProviderError as exc:
         raise HttpError(502, _("The source did not answer. Try again later.")) from exc
 
@@ -108,7 +108,7 @@ def apply(term: Term, key: str, external_id: str, image: bool = False) -> Applie
     only."""
     source = _source(key)
     try:
-        record = source.description(external_id, get_language(), kind_of(term))
+        record = source.description(external_id, reader_language(), kind_of(term))
     except ProviderError as exc:
         raise HttpError(502, _("The source did not answer. Try again later.")) from exc
     if record is None or not (
@@ -278,7 +278,7 @@ def images(term: Term) -> list[ImageCandidate]:
         if source is None:
             continue
         try:
-            record = source.description(str(external_id), get_language(), kind)
+            record = source.description(str(external_id), reader_language(), kind)
         except ProviderError as exc:
             logger.warning("No pictures from %s: %s", key, exc)
             continue

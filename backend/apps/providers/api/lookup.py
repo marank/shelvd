@@ -2,7 +2,6 @@ from uuid import UUID
 
 from django.http import HttpRequest
 from django.shortcuts import get_object_or_404
-from django.utils.translation import get_language
 from django.utils.translation import gettext as _
 from ninja import Router, Status
 from ninja.errors import HttpError
@@ -14,6 +13,7 @@ from apps.catalog.schemas import ReleaseOut
 from apps.catalog.services.releases import attach_barcode
 from apps.collection.services.access import require_contributor
 from apps.core.api.errors import ErrorOut
+from apps.core.services.language import reader_language
 
 from ..schemas import (
     BarcodeLookupOut,
@@ -108,7 +108,7 @@ def import_candidate(request: HttpRequest, payload: ImportIn) -> Status[Release]
         record = source.get(
             payload.external_id,
             str(platform_external_id) if platform_external_id else None,
-            language=get_language(),
+            language=reader_language(),
         )
     except ProviderError as exc:
         raise HttpError(502, _("The source did not answer. Try again later.")) from exc
