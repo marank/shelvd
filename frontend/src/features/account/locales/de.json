@@ -1,0 +1,26 @@
+{
+  "account": {
+    "title": "Konto",
+    "profile": "Profil",
+    "username": "Benutzername",
+    "email": "E-Mail",
+    "password": "Passwort",
+    "passwordText": "Leer lassen, um es zu behalten. Andere Geräte werden abgemeldet.",
+    "current": "Aktuelles Passwort",
+    "new": "Neues Passwort",
+    "again": "Wiederholen",
+    "mismatch": "Die beiden neuen Passwörter stimmen nicht überein.",
+    "users": {
+      "title": "Benutzer",
+      "add": "Benutzer anlegen",
+      "admin": "Admin",
+      "adminText": "Pflegt Katalog, Integrationen und Benutzer.",
+      "locked": "Gesperrt",
+      "lockedText": "Kann sich nicht anmelden; Daten bleiben.",
+      "rights": "Rechte",
+      "passwordText": "Leer lassen, um es zu behalten. Ein neues meldet die Person überall ab.",
+      "role": "Rolle",
+      "lastLogin": "Zuletzt angemeldet"
+    }
+  }
+}

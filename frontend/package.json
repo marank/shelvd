@@ -83,7 +83,7 @@
   "packageManager": "pnpm@12.16.1",
   "sizeBudget": {
     "initialJs": 200,
-    "totalJs": 500,
+    "totalJs": 520,
     "css": 21
   }
 }

@@ -143,6 +143,96 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/api/account': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    /** Update */
+    patch: operations['apps_accounts_api_account_update']
+    trace?: never
+  }
+  '/api/account/password': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Password
+     * @description Every other session of the person ends; this one goes on.
+     */
+    post: operations['apps_accounts_api_account_password']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/users': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** List Users */
+    get: operations['apps_accounts_api_users_list_users']
+    put?: never
+    /** Create */
+    post: operations['apps_accounts_api_users_create']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/users/{user_id}': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** Detail */
+    get: operations['apps_accounts_api_users_detail']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    /** Update */
+    patch: operations['apps_accounts_api_users_update']
+    trace?: never
+  }
+  '/api/users/{user_id}/password': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /** Password */
+    post: operations['apps_accounts_api_users_password']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/api/catalog/platforms': {
     parameters: {
       query?: never
@@ -2562,6 +2652,77 @@ export interface components {
        * @default
        */
       email?: string
+      /** Password */
+      password: string
+    }
+    /** AccountPatch */
+    AccountPatch: {
+      /** Username */
+      username?: string | null
+      /** Email */
+      email?: string | null
+    }
+    /** PasswordIn */
+    PasswordIn: {
+      /** Current */
+      current: string
+      /** New */
+      new: string
+    }
+    /**
+     * AccountOut
+     * @description An account as admins see it.
+     */
+    AccountOut: {
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string
+      /** Username */
+      username: string
+      /** Email */
+      email: string
+      /** Is Staff */
+      is_staff: boolean
+      /** Is Active */
+      is_active: boolean
+      /**
+       * Date Joined
+       * Format: date-time
+       */
+      date_joined: string
+      /** Last Login */
+      last_login: string | null
+    }
+    /** AccountIn */
+    AccountIn: {
+      /** Username */
+      username: string
+      /**
+       * Email
+       * @default
+       */
+      email?: string
+      /** Password */
+      password: string
+      /**
+       * Is Staff
+       * @default false
+       */
+      is_staff?: boolean
+    }
+    /** AccountChange */
+    AccountChange: {
+      /** Email */
+      email?: string | null
+      /** Is Staff */
+      is_staff?: boolean | null
+      /** Is Active */
+      is_active?: boolean | null
+    }
+    /** NewPasswordIn */
+    NewPasswordIn: {
       /** Password */
       password: string
     }
@@ -5422,6 +5583,213 @@ export interface operations {
         }
         content: {
           'application/json': components['schemas']['UserOut']
+        }
+      }
+    }
+  }
+  apps_accounts_api_account_update: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['AccountPatch']
+      }
+    }
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['UserOut']
+        }
+      }
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorOut']
+        }
+      }
+    }
+  }
+  apps_accounts_api_account_password: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['PasswordIn']
+      }
+    }
+    responses: {
+      /** @description No Content */
+      204: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorOut']
+        }
+      }
+    }
+  }
+  apps_accounts_api_users_list_users: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['AccountOut'][]
+        }
+      }
+    }
+  }
+  apps_accounts_api_users_create: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['AccountIn']
+      }
+    }
+    responses: {
+      /** @description Created */
+      201: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['AccountOut']
+        }
+      }
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorOut']
+        }
+      }
+    }
+  }
+  apps_accounts_api_users_detail: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        user_id: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['AccountOut']
+        }
+      }
+    }
+  }
+  apps_accounts_api_users_update: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        user_id: string
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['AccountChange']
+      }
+    }
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['AccountOut']
+        }
+      }
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorOut']
+        }
+      }
+    }
+  }
+  apps_accounts_api_users_password: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        user_id: string
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['NewPasswordIn']
+      }
+    }
+    responses: {
+      /** @description No Content */
+      204: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorOut']
         }
       }
     }

@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-22 13:28+0100\n"
+"POT-Creation-Date: 2026-12-22 14:48+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -33,13 +33,29 @@ msgstr "Benutzername oder Passwort ist falsch."
 msgid "Registration is disabled."
 msgstr "Die Registrierung ist deaktiviert."
 
+#: apps/accounts/api/users.py:27
+msgid "Only admins keep the accounts."
+msgstr "Nur Admins verwalten die Konten."
+
 #: apps/accounts/selectors/roles.py:17 apps/catalog/services/review.py:36
 msgid "Only admins can change the catalog."
 msgstr "Nur Admins können den Katalog ändern."
 
-#: apps/accounts/services/registration.py:26
+#: apps/accounts/services/accounts.py:28
 msgid "This username is not available."
 msgstr "Dieser Benutzername ist nicht verfügbar."
+
+#: apps/accounts/services/accounts.py:38
+msgid "This is not an e-mail address."
+msgstr "Das ist keine E-Mail-Adresse."
+
+#: apps/accounts/services/accounts.py:63
+msgid "The current password is wrong."
+msgstr "Das aktuelle Passwort stimmt nicht."
+
+#: apps/accounts/services/users.py:30
+msgid "You can't take this from your own account."
+msgstr "Das kannst du deinem eigenen Konto nicht nehmen."
 
 #: apps/assistant/api/mcp.py:30
 msgid "A valid access token is needed."
@@ -58,8 +74,8 @@ msgstr "Diese Herkunft ist nicht erlaubt."
 msgid "Assistant"
 msgstr "Assistent"
 
-#: apps/assistant/models/change_set.py:38
-#: apps/assistant/models/change_set.py:39
+#: apps/assistant/models/change_set.py:41
+#: apps/assistant/models/change_set.py:42
 msgid "proposed changes"
 msgstr "vorgeschlagene Änderungen"
 
@@ -83,118 +99,118 @@ msgstr "Zugriffstoken"
 msgid "assistant usage"
 msgstr "Assistenten-Nutzung"
 
-#: apps/assistant/services/changes/apply.py:33
+#: apps/assistant/services/changes/apply.py:34
 msgid "Something has changed in the meantime. Check the changes again."
 msgstr "Inzwischen hat sich etwas geändert. Prüf die Änderungen noch einmal."
 
-#: apps/assistant/services/changes/apply.py:41
+#: apps/assistant/services/changes/apply.py:42
 msgid "These changes were already applied or discarded."
 msgstr "Diese Änderungen wurden schon übernommen oder verworfen."
 
-#: apps/assistant/services/changes/apply.py:64
+#: apps/assistant/services/changes/apply.py:74
 msgid "There is nothing to apply."
 msgstr "Es gibt nichts zu übernehmen."
 
-#: apps/assistant/services/changes/apply.py:104
+#: apps/assistant/services/changes/apply.py:115
 msgid "These changes can't be saved."
 msgstr "Diese Änderungen lassen sich nicht speichern."
 
-#: apps/assistant/services/changes/preview.py:38
+#: apps/assistant/services/changes/preview.py:41
 msgid "These changes don't exist (any more)."
 msgstr "Diese Änderungen gibt es nicht (mehr)."
 
-#: apps/assistant/services/chat.py:241
+#: apps/assistant/services/chat.py:251
 msgid "Ask a question."
 msgstr "Stell eine Frage."
 
-#: apps/assistant/services/chat.py:310
+#: apps/assistant/services/chat.py:320
 #, python-format
 msgid "Searching the web: “%(query)s” …"
 msgstr "Sucht im Web: „%(query)s“ …"
 
-#: apps/assistant/services/chat.py:311
+#: apps/assistant/services/chat.py:321
 msgid "Searching the web …"
 msgstr "Sucht im Web …"
 
-#: apps/assistant/services/chat.py:315
+#: apps/assistant/services/chat.py:325
 #, python-format
 msgid "Looking for games like %(title)s …"
 msgstr "Sucht Spiele wie %(title)s …"
 
-#: apps/assistant/services/chat.py:318
+#: apps/assistant/services/chat.py:328
 #, python-format
 msgid "Going through the series %(name)s …"
 msgstr "Geht die Reihe %(name)s durch …"
 
-#: apps/assistant/services/chat.py:321
+#: apps/assistant/services/chat.py:331
 #, python-format
 msgid "Reading up on %(title)s …"
 msgstr "Liest zu %(title)s nach …"
 
-#: apps/assistant/services/chat.py:323
+#: apps/assistant/services/chat.py:333
 msgid "Reading up on a game …"
 msgstr "Liest zu einem Spiel nach …"
 
-#: apps/assistant/services/chat.py:324
+#: apps/assistant/services/chat.py:334
 msgid "Checking what the library holds …"
 msgstr "Sieht nach, was die Bibliothek enthält …"
 
-#: apps/assistant/services/chat.py:325
+#: apps/assistant/services/chat.py:335
 msgid "Counting up your collection …"
 msgstr "Zählt deine Sammlung durch …"
 
-#: apps/assistant/services/chat.py:326
+#: apps/assistant/services/chat.py:336
 msgid "Checking what is coming up …"
 msgstr "Sieht nach, was demnächst kommt …"
 
-#: apps/assistant/services/chat.py:327
+#: apps/assistant/services/chat.py:337
 msgid "Checking what you have played …"
 msgstr "Sieht nach, was du gespielt hast …"
 
-#: apps/assistant/services/chat.py:328
+#: apps/assistant/services/chat.py:338
 msgid "Looking at your lists …"
 msgstr "Sieht deine Listen durch …"
 
-#: apps/assistant/services/chat.py:329
+#: apps/assistant/services/chat.py:339
 msgid "Comparing the titles with your collection …"
 msgstr "Gleicht die Titel mit deiner Sammlung ab …"
 
-#: apps/assistant/services/chat.py:330
+#: apps/assistant/services/chat.py:340
 msgid "Preparing the changes …"
 msgstr "Bereitet die Änderungen vor …"
 
-#: apps/assistant/services/chat.py:332
+#: apps/assistant/services/chat.py:342
 msgid "Looking something up …"
 msgstr "Schlägt etwas nach …"
 
-#: apps/assistant/services/chat.py:338
+#: apps/assistant/services/chat.py:348
 #, python-format
 msgid "“%(query)s”"
 msgstr "„%(query)s“"
 
-#: apps/assistant/services/chat.py:340
+#: apps/assistant/services/chat.py:350
 #, python-format
 msgid "up to %(hours)g h"
 msgstr "bis %(hours)g h"
 
-#: apps/assistant/services/chat.py:342
+#: apps/assistant/services/chat.py:352
 msgid "Looking through your games …"
 msgstr "Durchsucht deine Spiele …"
 
-#: apps/assistant/services/chat.py:343
+#: apps/assistant/services/chat.py:353
 #, python-format
 msgid "Looking through your games: %(what)s …"
 msgstr "Durchsucht deine Spiele: %(what)s …"
 
-#: apps/assistant/services/chat.py:363
+#: apps/assistant/services/chat.py:373
 msgid "The assistant is switched off."
 msgstr "Der Assistent ist ausgeschaltet."
 
-#: apps/assistant/services/chat.py:366
+#: apps/assistant/services/chat.py:376
 msgid "You have used up today's questions. Tomorrow there are new ones."
 msgstr "Deine Fragen für heute sind aufgebraucht. Morgen gibt es neue."
 
-#: apps/assistant/services/chat.py:417
+#: apps/assistant/services/chat.py:427
 msgid "The assistant's answer could not be read."
 msgstr "Die Antwort des Assistenten war nicht lesbar."
 
@@ -456,15 +472,12 @@ msgstr "Eine Firma kann nicht vor ihrer Gründung aufgelöst werden."
 msgid "An entry can't be merged into itself."
 msgstr "Ein Eintrag kann nicht mit sich selbst zusammengeführt werden."
 
-#: apps/collection/api/libraries.py:76 apps/collection/api/overviews.py:64
-#: apps/collection/api/people.py:49 apps/collection/services/libraries.py:17
-#: apps/collection/services/locations.py:29 apps/sharing/api/lists.py:66
+#: apps/collection/api/libraries.py:76 apps/collection/api/people.py:49
+#: apps/collection/services/libraries.py:17
+#: apps/collection/services/locations.py:29
+#: apps/collection/services/overviews.py:48 apps/sharing/api/lists.py:66
 msgid "A name is required."
 msgstr "Ein Name ist erforderlich."
-
-#: apps/collection/api/overviews.py:45
-msgid "Invalid fields."
-msgstr "Ungültige Felder."
 
 #: apps/collection/api/people.py:74
 msgid "This person has loans; they stay in the history."
@@ -622,6 +635,10 @@ msgstr "Diese Ausleihe ist bereits abgeschlossen."
 #: apps/collection/services/locations.py:21
 msgid "A location cannot be placed inside itself."
 msgstr "Ein Ort kann nicht in sich selbst liegen."
+
+#: apps/collection/services/overviews.py:39
+msgid "Invalid fields."
+msgstr "Ungültige Felder."
 
 #: apps/core/api/addons.py:44
 msgid "Add-on file not found."
@@ -817,32 +834,32 @@ msgstr "Claude hat die Antwort darauf abgelehnt."
 msgid "The answer got too long. Ask for less at once."
 msgstr "Die Antwort wurde zu lang. Frag nach weniger auf einmal."
 
-#: apps/providers/sources/igdb.py:290
+#: apps/providers/sources/igdb.py:297
 #: apps/providers/sources/screenscraper.py:132
 #: apps/providers/sources/thegamesdb.py:91
 #: apps/providers/sources/wikipedia.py:308
 msgid "OK"
 msgstr "OK"
 
-#: apps/providers/sources/igdb.py:438
+#: apps/providers/sources/igdb.py:446
 #, python-format
 msgid "Generation %(n)s"
 msgstr "Generation %(n)s"
 
-#: apps/providers/sources/igdb.py:438
+#: apps/providers/sources/igdb.py:446
 msgid "Platform"
 msgstr "Plattform"
 
-#: apps/providers/sources/igdb.py:444 apps/providers/sources/igdb.py:511
+#: apps/providers/sources/igdb.py:452 apps/providers/sources/igdb.py:519
 msgid "Logo"
 msgstr "Logo"
 
-#: apps/providers/sources/igdb.py:503
+#: apps/providers/sources/igdb.py:511
 #, python-format
 msgid "Company, founded %(year)s"
 msgstr "Firma, gegründet %(year)s"
 
-#: apps/providers/sources/igdb.py:505
+#: apps/providers/sources/igdb.py:513
 msgid "Company"
 msgstr "Firma"
 
@@ -934,6 +951,6 @@ msgstr "Vormerkungen"
 msgid "You already track this release."
 msgstr "Diese Veröffentlichung hast du bereits vorgemerkt."
 
-#: config/api.py:52
+#: config/api.py:54
 msgid "This input can't be processed."
 msgstr "Diese Eingabe kann nicht verarbeitet werden."

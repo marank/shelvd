@@ -7,7 +7,9 @@ from django.utils.translation import gettext as _
 from ninja import NinjaAPI
 from ninja.security import django_auth
 
+from apps.accounts.api.account import router as account_router
 from apps.accounts.api.auth import router as auth_router
+from apps.accounts.api.users import router as users_router
 from apps.assistant.api.changes import router as changes_router
 from apps.assistant.api.chat import router as chat_router
 from apps.assistant.api.connections import router as connections_router
@@ -55,6 +57,8 @@ def unstorable(request: HttpRequest, exc: DataError) -> HttpResponse:
 api.add_router("/health", health_router)
 api.add_router("/addons", addons_router)
 api.add_router("/auth", auth_router)
+api.add_router("/account", account_router)
+api.add_router("/users", users_router)
 api.add_router("/catalog", catalog_router)
 api.add_router("/catalog", review_router)
 api.add_router("/catalog", terms_router)

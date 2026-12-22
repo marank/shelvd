@@ -1,0 +1,26 @@
+{
+  "account": {
+    "title": "Account",
+    "profile": "Profile",
+    "username": "Username",
+    "email": "E-mail",
+    "password": "Password",
+    "passwordText": "Leave empty to keep it. Other devices are signed out.",
+    "current": "Current password",
+    "new": "New password",
+    "again": "Repeat",
+    "mismatch": "The two new passwords differ.",
+    "users": {
+      "title": "Users",
+      "add": "Add a user",
+      "admin": "Admin",
+      "adminText": "Keeps the catalog, integrations and users.",
+      "locked": "Locked",
+      "lockedText": "Can't sign in; their data stays.",
+      "rights": "Rights",
+      "passwordText": "Leave empty to keep it. A new one signs the person out everywhere.",
+      "role": "Role",
+      "lastLogin": "Last sign-in"
+    }
+  }
+}

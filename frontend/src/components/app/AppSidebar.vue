@@ -16,6 +16,8 @@ import {
   MapPin,
   Plus,
   Settings,
+  UserCog,
+  UserRound,
   Users,
 } from '@lucide/vue'
 import { LICENSE_NAME, SOURCE_URL } from '@/lib/source'
@@ -257,6 +259,18 @@ const isActive = (link: AddonLink) =>
             </RouterLink>
           </SidebarMenuButton>
         </SidebarMenuItem>
+        <SidebarMenuItem v-if="auth.isAdmin">
+          <SidebarMenuButton
+            as-child
+            size="sm"
+            :is-active="['users', 'user-new', 'user-edit'].includes(String(route.name))"
+          >
+            <RouterLink :to="{ name: 'users' }" data-testid="nav-users">
+              <UserCog class="size-4" />
+              <span>{{ t('nav.users') }}</span>
+            </RouterLink>
+          </SidebarMenuButton>
+        </SidebarMenuItem>
         <SidebarMenuItem>
           <DropdownMenu>
             <DropdownMenuTrigger as-child>
@@ -276,6 +290,11 @@ const isActive = (link: AddonLink) =>
             <DropdownMenuContent side="top" align="start" class="w-56">
               <ThemeMenu />
               <DropdownMenuSeparator />
+              <DropdownMenuItem as-child>
+                <RouterLink :to="{ name: 'account' }" data-testid="nav-account">
+                  <UserRound class="size-4" /> {{ t('nav.account') }}
+                </RouterLink>
+              </DropdownMenuItem>
               <DropdownMenuItem v-for="link in addonAccountMenu" :key="link.route" as-child>
                 <RouterLink :to="{ name: link.route }" :data-testid="link.testid">
                   <component :is="link.icon" class="size-4" /> {{ t(link.label) }}

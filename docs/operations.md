@@ -31,7 +31,9 @@ past ufw/firewalld), no published port at all for a proxy in shelvd's Docker net
 Redirects from http and HSTS are the proxy's job; shelvd sets neither.
 
 Passwords need eight characters, must not be only digits and not resemble the user name;
-there is no list of common passwords to pass. Change a password:
+there is no list of common passwords to pass. Everybody changes their own under *Account* in
+the user menu; admins add people, lock accounts and set a new password under *Users*. No
+mail is sent, so a forgotten password is an admin's to set. If no admin can sign in:
 
 ```bash
 docker compose exec app python manage.py set_password admin
