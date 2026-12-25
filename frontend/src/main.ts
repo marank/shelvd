@@ -9,6 +9,7 @@ import { ensureCsrf } from './api/csrf'
 import { setApiLanguage, setUnauthorizedHandler } from './api/client'
 import App from './App.vue'
 import { i18n, loadLocale } from './i18n'
+import { followViewport, noFocusZoom } from './lib/viewport'
 import router from './router'
 import { useAuthStore } from './stores/auth'
 import { useUiStore } from './stores/ui'
@@ -25,6 +26,8 @@ app.use(VueQueryPlugin, { queryClient })
 setApiLanguage(i18n.global.locale.value)
 document.documentElement.lang = i18n.global.locale.value
 useUiStore().apply()
+followViewport()
+noFocusZoom()
 
 const auth = useAuthStore()
 setUnauthorizedHandler(() => {

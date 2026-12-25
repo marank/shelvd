@@ -170,6 +170,11 @@
       text-align: start;
     }
   }
+  /* The part of a phone's screen that is really visible (lib/viewport.ts keeps it current). */
+  :root {
+    --vv-height: 100dvh;
+    --vv-top: 0px;
+  }
   /* Tabular numbers wherever counts line up in columns. */
   .tabular {
     font-variant-numeric: tabular-nums;

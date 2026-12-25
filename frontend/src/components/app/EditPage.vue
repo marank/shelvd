@@ -34,7 +34,7 @@ const { t } = useI18n()
     <header class="border-b px-4 py-3 md:px-6">
       <RouterLink
         :to="back"
-        class="mb-1 inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground"
+        class="mb-1 inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground pointer-coarse:-mt-2 pointer-coarse:py-2"
         data-testid="edit-back"
       >
         <ArrowLeft class="size-3.5" /> {{ t('actions.back') }}

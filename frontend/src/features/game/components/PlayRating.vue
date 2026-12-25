@@ -15,12 +15,12 @@ const { rating, save } = usePlayRating(() => props.workId)
     data-testid="play-rating"
   >
     <span class="min-w-0 flex-1 text-sm">{{ t('game.play.rating') }}</span>
-    <div class="flex gap-1" role="group" :aria-label="t('game.play.rating')">
+    <div class="flex gap-1 pointer-coarse:w-full" role="group" :aria-label="t('game.play.rating')">
       <button
         v-for="value in 10"
         :key="value"
         type="button"
-        class="tabular size-7 rounded-md border font-mono text-xs transition-colors hover:bg-accent disabled:opacity-50"
+        class="tabular size-7 rounded-md border pointer-coarse:h-9 pointer-coarse:w-auto pointer-coarse:flex-1 font-mono text-xs transition-colors hover:bg-accent disabled:opacity-50"
         :class="
           rating.data.value === value
             ? 'border-foreground bg-foreground text-background hover:bg-foreground'

@@ -19,7 +19,7 @@ function back() {
 <template>
   <button
     type="button"
-    class="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground"
+    class="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground pointer-coarse:-my-2 pointer-coarse:py-2"
     @click="back"
   >
     <ArrowLeft class="size-3.5" /> {{ t('actions.back') }}

@@ -12,6 +12,7 @@ import { SidebarTrigger } from '@/components/ui/sidebar'
 import { canEdit } from '@/features/library/composables/useLibraries'
 import { useCurrentLibrary } from '@/features/library/composables/useCurrentLibrary'
 import { useAssistantAvailable } from '@/features/assistant/composables/useAssistant'
+import { hideKeyboard } from '@/lib/viewport'
 import { useUiStore } from '@/stores/ui'
 
 const { t } = useI18n()
@@ -63,7 +64,7 @@ onKeyStroke('/', (event) => {
     <SidebarTrigger class="-ml-1" />
     <Separator orientation="vertical" class="mr-1 h-5!" />
     <label
-      class="relative flex h-8 max-w-xl min-w-0 flex-1 items-center rounded-md border bg-muted/40 pr-1 pl-8 focus-within:border-ring focus-within:ring-[3px] focus-within:ring-ring/30"
+      class="relative flex h-8 max-w-xl min-w-0 flex-1 pointer-coarse:h-9 items-center rounded-md border bg-muted/40 pr-1 pl-8 focus-within:border-ring focus-within:ring-[3px] focus-within:ring-ring/30"
     >
       <Search class="pointer-events-none absolute left-2.5 size-4 text-muted-foreground" />
       <span class="sr-only">{{ t('actions.search') }}</span>
@@ -71,10 +72,12 @@ onKeyStroke('/', (event) => {
         ref="input"
         v-model="query"
         type="search"
+        enterkeyhint="search"
         data-testid="global-search"
         class="h-full min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-muted-foreground [&::-webkit-search-cancel-button]:hidden"
         :placeholder="t('topbar.searchPlaceholder')"
         @keydown.esc="query = ''"
+        @keydown.enter="hideKeyboard"
       />
       <button
         v-if="query"

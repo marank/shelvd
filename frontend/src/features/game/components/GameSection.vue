@@ -14,7 +14,7 @@ const open = defineModel<boolean>('open', { required: true })
   <Collapsible v-model:open="open" as="section" :data-testid="testid">
     <div class="flex min-h-8 flex-wrap items-center gap-x-3 gap-y-2 border-b pb-2">
       <CollapsibleTrigger
-        class="group flex min-w-0 flex-auto items-center gap-1.5 text-left text-sm font-semibold whitespace-nowrap"
+        class="group flex min-w-0 flex-auto items-center gap-1.5 text-left text-sm font-semibold whitespace-nowrap pointer-coarse:py-2"
         :data-testid="`${testid}-toggle`"
       >
         <ChevronRight

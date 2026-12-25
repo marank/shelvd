@@ -28,7 +28,7 @@ function dot(node: GroupNode, platforms: Platform[]): string | undefined {
     <h2 class="font-mono text-[11px] tracking-wider text-muted-foreground uppercase">
       <button
         type="button"
-        class="group/fold flex items-center gap-1 rounded-sm tracking-wider uppercase hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/40 focus-visible:outline-none"
+        class="group/fold flex items-center gap-1 rounded-sm tracking-wider uppercase pointer-coarse:py-2 hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/40 focus-visible:outline-none"
         :aria-expanded="ui.foldersOpen"
         data-testid="folders-toggle"
         @click="ui.foldersOpen = !ui.foldersOpen"

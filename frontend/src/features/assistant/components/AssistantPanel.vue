@@ -11,6 +11,7 @@ import { Button } from '@/components/ui/button'
 import { Spinner } from '@/components/ui/spinner'
 import { useCurrentLibrary } from '@/features/library/composables/useCurrentLibrary'
 import { useProviders } from '@/features/library/composables/useReference'
+import { hideKeyboard, touchOnly } from '@/lib/viewport'
 import { useUiStore } from '@/stores/ui'
 import ProposedChanges from './ProposedChanges.vue'
 import { useAssistantChat } from '../composables/useAssistant'
@@ -40,6 +41,8 @@ const list = ref<HTMLElement | null>(null)
 async function send(text = draft.value) {
   if (!text.trim() || pending.value) return
   draft.value = ''
+  // On a phone the keyboard covers half the answer.
+  hideKeyboard()
   await ask(libraryId.value, text)
 }
 function onEnter(event: KeyboardEvent) {
@@ -48,7 +51,8 @@ function onEnter(event: KeyboardEvent) {
   void send()
 }
 
-// Keep the newest words in view, and the cursor in the field while the panel is open.
+// Keep the newest words in view, and the cursor in the field while the panel is open –
+// not on a phone, where the keyboard would cover what the panel starts with.
 watch([() => messages.value.length, pending, step, failure], async () => {
   await nextTick()
   if (list.value) list.value.scrollTop = list.value.scrollHeight
@@ -58,7 +62,7 @@ watch(
   async (open) => {
     if (!open) return
     await nextTick()
-    input.value?.focus()
+    if (!touchOnly()) input.value?.focus()
   },
   { immediate: true },
 )
@@ -84,7 +88,7 @@ const label = 'font-mono text-[11px] uppercase tracking-wider text-muted-foregro
 
 <template>
   <aside
-    class="fixed inset-0 z-40 flex flex-col bg-background md:static md:z-auto md:w-96 md:shrink-0 md:border-l"
+    class="flex flex-col bg-background max-md:fixed max-md:inset-x-0 max-md:top-(--vv-top) max-md:z-40 max-md:h-(--vv-height) md:w-96 md:shrink-0 md:border-l"
     data-testid="assistant-panel"
     :aria-label="t('assistant.panel.title')"
   >
@@ -212,7 +216,10 @@ const label = 'font-mono text-[11px] uppercase tracking-wider text-muted-foregro
       </div>
     </div>
 
-    <form class="shrink-0 border-t p-3" @submit.prevent="send()">
+    <form
+      class="shrink-0 border-t p-3 max-md:pb-[max(0.75rem,env(safe-area-inset-bottom))]"
+      @submit.prevent="send()"
+    >
       <div
         class="flex items-end gap-2 rounded-lg border bg-muted/40 p-1.5 focus-within:border-ring focus-within:ring-[3px] focus-within:ring-ring/30"
       >
@@ -221,6 +228,7 @@ const label = 'font-mono text-[11px] uppercase tracking-wider text-muted-foregro
           v-model="draft"
           rows="2"
           maxlength="40000"
+          enterkeyhint="send"
           class="max-h-40 min-h-10 min-w-0 flex-1 resize-none bg-transparent px-1.5 py-1 text-sm outline-none placeholder:text-muted-foreground"
           :placeholder="t('assistant.panel.placeholder')"
           :aria-label="t('assistant.panel.placeholder')"
