@@ -4,6 +4,7 @@ import { computed, nextTick, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { FIELD_KEYS, LEVELS, fieldLevel, useFieldLabel, type ItemFieldKey } from '@/lib/itemFields'
 import { cn } from '@/lib/utils'
+import { keyboard } from '@/lib/keyboard'
 
 /** Pick a field by typing: "serie", "ort.typ", "ausgabe.nummer" – suggestions grouped by
  * level, arrow keys and Enter to choose, Escape to keep the current field. */
@@ -60,6 +61,7 @@ function onInput(value: string) {
 <template>
   <div class="relative min-w-0 flex-1">
     <input
+      v-bind="keyboard.search"
       ref="input"
       :value="open ? query : label(model)"
       :placeholder="open ? label(model) : ''"

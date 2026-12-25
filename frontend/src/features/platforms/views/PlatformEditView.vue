@@ -30,6 +30,7 @@ import {
   type PlatformIn,
 } from '../composables/usePlatforms'
 import { usePlatforms } from '@/features/library/composables/useReference'
+import { keyboard } from '@/lib/keyboard'
 
 /** Create (platform-new) or edit (platform-edit) a platform: names, colour and icon, its
  * page's picture, descriptions and facts. Pictures are saved right away, the rest with
@@ -255,6 +256,7 @@ async function confirmDelete() {
         <div class="grid gap-1.5 sm:col-span-2">
           <Label for="platform-name">{{ t('platforms.edit.name') }}</Label>
           <Input
+            v-bind="keyboard.name"
             id="platform-name"
             v-model="form.name"
             placeholder="Nintendo Switch 2"
@@ -263,11 +265,17 @@ async function confirmDelete() {
         </div>
         <div class="grid gap-1.5">
           <Label for="platform-short">{{ t('platforms.edit.shortName') }}</Label>
-          <Input id="platform-short" v-model="form.short_name" placeholder="Switch 2" />
+          <Input
+            v-bind="keyboard.name"
+            id="platform-short"
+            v-model="form.short_name"
+            placeholder="Switch 2"
+          />
         </div>
         <div class="grid gap-1.5">
           <Label for="platform-maker">{{ t('platforms.edit.manufacturer') }}</Label>
           <Input
+            v-bind="keyboard.name"
             id="platform-maker"
             v-model="form.manufacturer"
             placeholder="Nintendo"
@@ -427,6 +435,7 @@ async function confirmDelete() {
               @input="form.color = ($event.target as HTMLInputElement).value"
             />
             <Input
+              v-bind="keyboard.exact"
               v-model="form.color"
               class="tabular w-32 font-mono"
               placeholder="#e60012"

@@ -12,6 +12,7 @@ import { Spinner } from '@/components/ui/spinner'
 import { useItemById, useItemMutations, useRelease } from '@/features/items/composables/useItem'
 import { useProviders } from '@/features/library/composables/useReference'
 import { backTarget } from '@/features/works/composables/form'
+import { keyboard } from '@/lib/keyboard'
 import {
   coverPreview,
   useApplyCover,
@@ -166,7 +167,13 @@ async function take(token: string) {
       <label class="relative flex flex-1 items-center">
         <Search class="pointer-events-none absolute left-2.5 size-4 text-muted-foreground" />
         <span class="sr-only">{{ t('integrations.facts.search') }}</span>
-        <Input v-model="typed" class="pl-8" :placeholder="title" data-testid="cover-query" />
+        <Input
+          v-bind="keyboard.search"
+          v-model="typed"
+          class="pl-8"
+          :placeholder="title"
+          data-testid="cover-query"
+        />
       </label>
       <Button type="submit" variant="outline">{{ t('integrations.facts.search') }}</Button>
     </form>
@@ -267,6 +274,7 @@ async function take(token: string) {
         <label class="flex-1">
           <span class="sr-only">{{ t('integrations.covers.link.label') }}</span>
           <Input
+            v-bind="keyboard.exact"
             v-model="address"
             type="url"
             inputmode="url"

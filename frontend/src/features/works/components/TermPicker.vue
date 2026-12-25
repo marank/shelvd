@@ -4,6 +4,7 @@ import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { Badge } from '@/components/ui/badge'
 import { cn } from '@/lib/utils'
+import { keyboard } from '@/lib/keyboard'
 import {
   useListbox,
   useSuggestions,
@@ -115,6 +116,7 @@ const listId = computed(() => `${props.id}-suggestions`)
         </button>
       </Badge>
       <input
+        v-bind="keyboard.name"
         :id="id"
         v-model="query"
         role="combobox"

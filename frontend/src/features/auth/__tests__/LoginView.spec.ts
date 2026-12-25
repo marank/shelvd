@@ -19,6 +19,13 @@ describe('login', () => {
     expect(source.textContent).toContain('free software (AGPL-3.0)')
     expect(source.querySelector('a')!.getAttribute('href')).toBe(SOURCE_URL)
 
+    // Phones neither capitalise nor correct a user name.
+    expect(wrapper.find('#username').attributes()).toMatchObject({
+      autocapitalize: 'none',
+      autocorrect: 'off',
+      spellcheck: 'false',
+    })
+
     await wrapper.find('#username').setValue('alice')
     await wrapper.find('#password').setValue('wrong')
     await wrapper.find('form').trigger('submit')

@@ -19,6 +19,7 @@ import DatePrecisionInput from '@/components/app/DatePrecisionInput.vue'
 import { Button } from '@/components/ui/button'
 import { openLibrary, useCurrentLibrary } from '@/features/library/composables/useCurrentLibrary'
 import ConfirmDialog from '@/components/app/ConfirmDialog.vue'
+import { keyboard } from '@/lib/keyboard'
 import ReleaseHeader from '../components/ReleaseHeader.vue'
 import {
   TRACKING_STATUSES,
@@ -311,6 +312,7 @@ async function submit() {
         <div class="grid gap-1.5 sm:col-span-2">
           <Label for="tracking-shop">{{ t('tracking.edit.shop') }}</Label>
           <Input
+            v-bind="keyboard.name"
             id="tracking-shop"
             v-model="form.shop"
             :disabled="readOnly"

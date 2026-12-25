@@ -22,6 +22,7 @@ import { Spinner } from '@/components/ui/spinner'
 import { Switch } from '@/components/ui/switch'
 import { useLocations, usePeople } from '@/features/library/composables/useReference'
 import { useUiStore } from '@/stores/ui'
+import { keyboard } from '@/lib/keyboard'
 import { nextDetails, type ItemDetails } from '../composables/useItemDetails'
 import { entryTitle, useScanRound, type Choice, type ScanEntry } from '../composables/useScanRound'
 import ItemDetailsFields from './ItemDetailsFields.vue'
@@ -232,10 +233,9 @@ const releaseOf = (r: Release): Choice => ({ kind: 'release', release: r })
         @submit.prevent="submitCode"
       >
         <Input
+          v-bind="keyboard.code"
           ref="codeField"
           v-model="code"
-          autocapitalize="characters"
-          spellcheck="false"
           autocomplete="off"
           enterkeyhint="search"
           class="h-10 font-mono tabular-nums"

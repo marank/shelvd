@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Skeleton } from '@/components/ui/skeleton'
 import { KIND_ICONS, describeRoute, describedPage, type DescribedKind } from '@/lib/terms'
+import { keyboard } from '@/lib/keyboard'
 import ImageTile from '../components/ImageTile.vue'
 import {
   useCommonsImages,
@@ -148,6 +149,7 @@ async function take(token: string, target: ImageTarget) {
             <Search class="pointer-events-none absolute left-2.5 size-4 text-muted-foreground" />
             <span class="sr-only">{{ t('terms.search') }}</span>
             <Input
+              v-bind="keyboard.search"
               v-model="typed"
               class="pl-8"
               :placeholder="t('terms.images.commonsPlaceholder', { name: subject?.name ?? '' })"

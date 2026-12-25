@@ -5,6 +5,7 @@ import { useI18n } from 'vue-i18n'
 import CoverImage from '@/components/app/CoverImage.vue'
 import { Input } from '@/components/ui/input'
 import { cn } from '@/lib/utils'
+import { keyboard } from '@/lib/keyboard'
 import { useWorkSearch } from '../composables/useMerge'
 
 /** Search a game by title and pick one (v-model = its id). */
@@ -21,6 +22,7 @@ const results = useWorkSearch(query, () => props.exclude)
       <Search class="pointer-events-none absolute left-2.5 size-4 text-muted-foreground" />
       <span class="sr-only">{{ t('works.searchGame') }}</span>
       <Input
+        v-bind="keyboard.search"
         v-model="query"
         class="pl-8"
         data-testid="work-search"

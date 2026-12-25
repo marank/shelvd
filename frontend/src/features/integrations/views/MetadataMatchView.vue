@@ -5,6 +5,7 @@ import { useI18n } from 'vue-i18n'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
+import { keyboard } from '@/lib/keyboard'
 import { useMetadataCandidates } from '../composables/useFacts'
 import { useMatchPage } from '../composables/useMatchPage'
 import CandidateStates from '../components/CandidateStates.vue'
@@ -109,6 +110,7 @@ const thumb = (url: string) => url.replace('/t_cover_big_2x/', '/t_cover_small/'
         <Search class="pointer-events-none absolute left-2.5 size-4 text-muted-foreground" />
         <span class="sr-only">{{ t('integrations.facts.search') }}</span>
         <Input
+          v-bind="keyboard.search"
           v-model="typed"
           class="pl-8"
           :placeholder="work.data.value?.title"

@@ -10,6 +10,7 @@ import { Label } from '@/components/ui/label'
 import { Spinner } from '@/components/ui/spinner'
 import { useAuthStore } from '@/stores/auth'
 import SourceLink from '@/components/app/SourceLink.vue'
+import { keyboard } from '@/lib/keyboard'
 import { useAuthOptions } from '../composables/useAuthOptions'
 
 const props = defineProps<{ mode?: 'login' | 'register' }>()
@@ -62,8 +63,16 @@ async function submit() {
       <form class="grid gap-4" @submit.prevent="submit">
         <div class="grid gap-2">
           <Label for="username">{{ t('fields.username') }}</Label>
-          <!-- eslint-disable-next-line vuejs-accessibility/no-autofocus -- signing in is the only thing this page is for -->
-          <Input id="username" v-model="username" autocomplete="username" required autofocus />
+          <!-- eslint-disable vuejs-accessibility/no-autofocus -- signing in is the only thing this page is for -->
+          <Input
+            v-bind="keyboard.exact"
+            id="username"
+            v-model="username"
+            autocomplete="username"
+            required
+            autofocus
+          />
+          <!-- eslint-enable vuejs-accessibility/no-autofocus -->
         </div>
         <div v-if="mode === 'register'" class="grid gap-2">
           <Label for="email">

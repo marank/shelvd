@@ -11,6 +11,7 @@ import { Label } from '@/components/ui/label'
 import { errorMessage } from '../../composables/format'
 import { useLibraryMutations } from '../../composables/useLibrarySettings'
 import ConfirmDialog from '@/components/app/ConfirmDialog.vue'
+import { keyboard } from '@/lib/keyboard'
 
 const props = defineProps<{ library: Library }>()
 const { t } = useI18n()
@@ -65,7 +66,13 @@ async function confirm() {
         <Label for="confirm-name">
           {{ t('manage.settings.typeName', { name: library.name }) }}
         </Label>
-        <Input id="confirm-name" v-model="typed" autocomplete="off" data-testid="confirm-name" />
+        <Input
+          v-bind="keyboard.name"
+          id="confirm-name"
+          v-model="typed"
+          autocomplete="off"
+          data-testid="confirm-name"
+        />
       </div>
     </ConfirmDialog>
   </Card>

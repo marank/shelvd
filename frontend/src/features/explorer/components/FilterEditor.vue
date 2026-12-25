@@ -18,6 +18,7 @@ import {
   type Condition,
 } from '@/lib/conditions'
 import type { ItemFieldKey } from '@/lib/itemFields'
+import { keyboard } from '@/lib/keyboard'
 import FieldCombobox from './FieldCombobox.vue'
 import FilterValues from './FilterValues.vue'
 
@@ -128,6 +129,7 @@ const total = useQuery({
         class="flex items-center gap-2"
       >
         <Input
+          v-bind="keyboard.search"
           :model-value="condition.text"
           :type="
             isDateField(condition.field)

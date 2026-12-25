@@ -5,6 +5,7 @@ import { useI18n } from 'vue-i18n'
 import { Input } from '@/components/ui/input'
 import { FIELD_KEYS, LEVELS, fieldsOf, useFieldLabel, type ItemFieldKey } from '@/lib/itemFields'
 import { cn } from '@/lib/utils'
+import { keyboard } from '@/lib/keyboard'
 
 /** Left half of the fields and sort dialogs: every field, grouped by copy / release /
  * game and their objects (Ort › Typ …), as toggles. The search understands paths
@@ -31,6 +32,7 @@ const groups = computed(() => {
       <Search class="pointer-events-none absolute left-2.5 size-4 text-muted-foreground" />
       <span class="sr-only">{{ t('explorer.searchFields') }}</span>
       <Input
+        v-bind="keyboard.search"
         v-model="query"
         class="h-8 pl-8"
         data-testid="field-search"

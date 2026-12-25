@@ -8,6 +8,7 @@ import { Textarea } from '@/components/ui/textarea'
 import ChoiceSelect from '@/features/items/components/ChoiceSelect.vue'
 import { useChoiceOptions } from '@/features/items/components/options'
 import { useLocations, usePeople } from '@/features/library/composables/useReference'
+import { keyboard } from '@/lib/keyboard'
 import { useEditor } from '../composables/useEditor'
 import CoverField from './CoverField.vue'
 import EditorField from './EditorField.vue'
@@ -35,6 +36,7 @@ const inherited = computed(
   <EditorField level="item" name="title" wide explain>
     <div class="flex flex-wrap gap-2">
       <Input
+        v-bind="keyboard.name"
         id="item-title"
         v-model="form.title"
         class="min-w-48 flex-1"
@@ -109,7 +111,12 @@ const inherited = computed(
     />
   </EditorField>
   <EditorField level="item" name="tags">
-    <Input id="item-tags" v-model="form.tags" :placeholder="t('items.tagsHint')" />
+    <Input
+      v-bind="keyboard.name"
+      id="item-tags"
+      v-model="form.tags"
+      :placeholder="t('items.tagsHint')"
+    />
   </EditorField>
   <EditorField level="item" name="notes" wide>
     <Textarea id="item-notes" v-model="form.notes" rows="4" />

@@ -8,6 +8,7 @@ import { Input } from '@/components/ui/input'
 import { useListbox } from '@/features/works/composables/useTerms'
 import { LEVELS } from '@/lib/itemFields'
 import { cn } from '@/lib/utils'
+import { keyboard } from '@/lib/keyboard'
 import { useEditor } from '../composables/useEditor'
 import { EDITOR_FIELDS, labelKey, type EditorFieldRef } from '../fields'
 
@@ -52,6 +53,7 @@ const icon = (field: EditorFieldRef) => LEVELS.find((l) => l.key === field.level
       class="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground"
     />
     <Input
+      v-bind="keyboard.search"
       id="field-finder"
       v-model="query"
       role="combobox"

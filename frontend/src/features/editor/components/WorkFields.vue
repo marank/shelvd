@@ -3,6 +3,7 @@ import { computed } from 'vue'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
 import TermPicker from '@/features/works/components/TermPicker.vue'
+import { keyboard } from '@/lib/keyboard'
 import { useEditor } from '../composables/useEditor'
 import { GAME_MODES, PERSPECTIVES } from '../fields'
 import ChoiceChips from './ChoiceChips.vue'
@@ -17,7 +18,7 @@ const form = computed(() => editor.workForm(editor.workId.value))
 
 <template>
   <EditorField level="work" name="title" wide>
-    <Input id="work-title" v-model="form.title" required />
+    <Input v-bind="keyboard.name" id="work-title" v-model="form.title" required />
   </EditorField>
   <CoverField level="work" />
   <EditorField level="work" name="franchises" explain>

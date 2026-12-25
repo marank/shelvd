@@ -16,6 +16,7 @@ import { Textarea } from '@/components/ui/textarea'
 import { canEdit, useLibrary } from '@/features/library/composables/useLibraries'
 import { usePeople } from '@/features/library/composables/useReference'
 import ConfirmDialog from '@/components/app/ConfirmDialog.vue'
+import { keyboard } from '@/lib/keyboard'
 import { errorMessage, formatDate } from '../composables/format'
 import { useLoans } from '../composables/useLoans'
 import { usePersonMutations } from '../composables/usePersonMutations'
@@ -138,7 +139,13 @@ async function confirmDelete() {
       <EditSection :title="t('manage.people.contact')" :description="t('manage.people.dialogHint')">
         <div class="grid gap-1.5">
           <Label for="person-name">{{ t('fields.name') }}</Label>
-          <Input id="person-name" v-model="form.name" required autocomplete="off" />
+          <Input
+            v-bind="keyboard.name"
+            id="person-name"
+            v-model="form.name"
+            required
+            autocomplete="off"
+          />
         </div>
         <div class="grid gap-1.5">
           <Label for="person-email">

@@ -4,6 +4,7 @@ import { ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { Badge } from '@/components/ui/badge'
 import { Input } from '@/components/ui/input'
+import { keyboard } from '@/lib/keyboard'
 
 /** All barcodes of a release; what is typed counts with Enter or on leaving the field. */
 defineProps<{ id: string }>()
@@ -20,11 +21,10 @@ function add() {
 <template>
   <div class="space-y-2">
     <Input
+      v-bind="keyboard.code"
       :id="id"
       v-model="typed"
-      autocapitalize="characters"
       autocomplete="off"
-      spellcheck="false"
       class="font-mono"
       :placeholder="t('items.addBarcode')"
       @keydown.enter.prevent="add"

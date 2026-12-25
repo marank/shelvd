@@ -22,6 +22,7 @@ import { termRefs, type PickedTerm } from '@/features/works/composables/useTerms
 import { useWork } from '@/features/works/composables/useWork'
 import { editorPage } from '@/lib/editor'
 import type { Precision } from '@/lib/releaseDate'
+import { keyboard } from '@/lib/keyboard'
 import { REGIONS, useCreateRelease, type Region } from '../composables/useAddApi'
 
 const { t } = useI18n()
@@ -120,7 +121,13 @@ function save() {
     <EditSection :title="workId ? t('levels.release') : t('add.manual.game')">
       <div v-if="!workId" class="grid gap-1.5 sm:col-span-2">
         <Label for="manual-title">{{ t('fields.title') }} *</Label>
-        <Input id="manual-title" v-model="form.title" required autocomplete="off" />
+        <Input
+          v-bind="keyboard.name"
+          id="manual-title"
+          v-model="form.title"
+          required
+          autocomplete="off"
+        />
       </div>
       <div class="grid gap-1.5">
         <Label for="manual-platform">{{ t('fields.platform') }} *</Label>
@@ -148,10 +155,9 @@ function save() {
       <div class="grid gap-1.5">
         <Label for="manual-barcode">{{ t('fields.barcode') }}</Label>
         <Input
+          v-bind="keyboard.code"
           id="manual-barcode"
           v-model="form.barcode"
-          autocapitalize="characters"
-          spellcheck="false"
           class="font-mono tabular-nums"
         />
       </div>

@@ -22,6 +22,7 @@ import {
 } from '../../composables/useLibrarySettings'
 import ConfirmDialog from '@/components/app/ConfirmDialog.vue'
 import NativeSelect from '@/components/app/NativeSelect.vue'
+import { keyboard } from '@/lib/keyboard'
 
 const props = defineProps<{ library: Library; isOwner: boolean }>()
 const { t } = useI18n()
@@ -158,6 +159,7 @@ async function confirmRemove() {
         @submit.prevent="submitAdd"
       >
         <Input
+          v-bind="keyboard.exact"
           v-model="username"
           class="min-w-0 flex-1 basis-40"
           autocomplete="off"

@@ -16,6 +16,7 @@ import type { PickedTerm } from '@/features/works/composables/useTerms'
 import { LOCALES } from '@/i18n'
 import { countryName, languageName } from '@/lib/displayNames'
 import { TERM_ICONS, termList, termPage } from '@/lib/terms'
+import { keyboard } from '@/lib/keyboard'
 import { termGames, useDescribers, useTerm, useTermMutations } from '../composables/useTermPages'
 import { useTermRoute } from '../composables/useTermRoute'
 
@@ -180,7 +181,13 @@ const uses = computed(() => termGames(term.data.value).length)
     <EditSection :title="t('terms.about')" :description="t('terms.nameHint')">
       <div class="grid gap-1.5 sm:col-span-2">
         <Label for="term-name">{{ t('terms.name') }}</Label>
-        <Input id="term-name" v-model="form.name" required autocomplete="off" />
+        <Input
+          v-bind="keyboard.name"
+          id="term-name"
+          v-model="form.name"
+          required
+          autocomplete="off"
+        />
       </div>
       <div v-for="code in languages" :key="code" class="grid gap-1.5 sm:col-span-2">
         <Label :for="`term-description-${code}`">
@@ -224,6 +231,7 @@ const uses = computed(() => termGames(term.data.value).length)
       <div class="grid gap-1.5">
         <Label for="company-country">{{ t('terms.details.country') }}</Label>
         <Input
+          v-bind="keyboard.code"
           id="company-country"
           v-model="company.country"
           maxlength="2"
@@ -238,11 +246,22 @@ const uses = computed(() => termGames(term.data.value).length)
       </div>
       <div class="grid gap-1.5">
         <Label for="company-headquarters">{{ t('terms.details.headquarters') }}</Label>
-        <Input id="company-headquarters" v-model="company.headquarters" autocomplete="off" />
+        <Input
+          v-bind="keyboard.name"
+          id="company-headquarters"
+          v-model="company.headquarters"
+          autocomplete="off"
+        />
       </div>
       <div class="grid gap-1.5 sm:col-span-2">
         <Label for="company-website">{{ t('terms.details.website') }}</Label>
-        <Input id="company-website" v-model="company.website" type="url" autocomplete="off" />
+        <Input
+          v-bind="keyboard.exact"
+          id="company-website"
+          v-model="company.website"
+          type="url"
+          autocomplete="off"
+        />
       </div>
       <div class="grid gap-1.5 sm:col-span-2">
         <Label for="company-parent">{{ t('terms.details.parent') }}</Label>

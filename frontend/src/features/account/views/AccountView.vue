@@ -11,6 +11,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { errorMessage } from '@/features/manage/composables/format'
 import { useAuthStore } from '@/stores/auth'
+import { keyboard } from '@/lib/keyboard'
 
 const { t } = useI18n()
 const router = useRouter()
@@ -57,6 +58,7 @@ async function submit() {
       <div class="grid gap-1.5">
         <Label for="account-username">{{ t('account.username') }}</Label>
         <Input
+          v-bind="keyboard.exact"
           id="account-username"
           v-model="form.username"
           maxlength="150"

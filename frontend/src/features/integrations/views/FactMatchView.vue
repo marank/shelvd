@@ -5,6 +5,7 @@ import { useI18n } from 'vue-i18n'
 import { toast } from 'vue-sonner'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { keyboard } from '@/lib/keyboard'
 import { useFactCandidates, usePinFact, useUnpinFact } from '../composables/useFacts'
 import { useMatchPage } from '../composables/useMatchPage'
 import CandidateStates from '../components/CandidateStates.vue'
@@ -78,6 +79,7 @@ const values = (v: Record<string, number>) =>
         <Search class="pointer-events-none absolute left-2.5 size-4 text-muted-foreground" />
         <span class="sr-only">{{ t('integrations.facts.search') }}</span>
         <Input
+          v-bind="keyboard.search"
           v-model="typed"
           class="pl-8"
           :placeholder="work.data.value?.title"

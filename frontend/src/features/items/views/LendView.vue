@@ -10,6 +10,7 @@ import EditSection from '@/components/app/EditSection.vue'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { usePeople } from '@/features/library/composables/useReference'
+import { keyboard } from '@/lib/keyboard'
 import ChoiceSelect from '../components/ChoiceSelect.vue'
 import { useItemById, useItemMutations } from '../composables/useItem'
 
@@ -75,7 +76,7 @@ async function submit() {
       <div v-if="form.borrower === NEW" class="grid gap-1.5">
         <Label for="l-name">{{ t('fields.name') }}</Label>
         <!-- eslint-disable-next-line vuejs-accessibility/no-autofocus -- appears when the user picks a new borrower; the name is the next thing to type -->
-        <Input id="l-name" v-model="form.name" autofocus />
+        <Input v-bind="keyboard.name" id="l-name" v-model="form.name" autofocus />
       </div>
     </EditSection>
     <EditSection :title="t('items.loanDetails')">

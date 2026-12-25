@@ -10,6 +10,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { errorMessage } from '@/features/manage/composables/format'
 import { useAuthStore } from '@/stores/auth'
+import { keyboard } from '@/lib/keyboard'
 import { useUser } from '../composables/useUsers'
 
 const props = defineProps<{ userId?: string }>()
@@ -78,6 +79,7 @@ async function submit() {
       <div class="grid gap-1.5">
         <Label for="user-username">{{ t('account.username') }}</Label>
         <Input
+          v-bind="keyboard.exact"
           id="user-username"
           v-model="form.username"
           maxlength="150"

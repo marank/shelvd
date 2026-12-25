@@ -13,6 +13,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { Spinner } from '@/components/ui/spinner'
 import { languageName } from '@/lib/displayNames'
 import { KIND_ICONS, describeRoute, describedPage, type DescribedKind } from '@/lib/terms'
+import { keyboard } from '@/lib/keyboard'
 import {
   useApplyDescription,
   useDescribers,
@@ -112,6 +113,7 @@ async function take(externalId: string, hasImage: boolean) {
           <Search class="pointer-events-none absolute left-2.5 size-4 text-muted-foreground" />
           <span class="sr-only">{{ t('terms.search') }}</span>
           <Input
+            v-bind="keyboard.search"
             v-model="typed"
             class="pl-8"
             :placeholder="subject?.name"

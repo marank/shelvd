@@ -7,6 +7,7 @@ import { useChoiceOptions } from '@/features/items/components/options'
 import { usePlatforms } from '@/features/library/composables/useReference'
 import EditionInput from '@/features/works/components/EditionInput.vue'
 import TermPicker from '@/features/works/components/TermPicker.vue'
+import { keyboard } from '@/lib/keyboard'
 import { useEditor } from '../composables/useEditor'
 import BarcodesInput from './BarcodesInput.vue'
 import CoverField from './CoverField.vue'
@@ -24,7 +25,12 @@ const inherited = computed(() => editor.workForm(editor.workId.value).title)
 
 <template>
   <EditorField level="release" name="title" wide explain>
-    <Input id="release-title" v-model="form.title" :placeholder="inherited" />
+    <Input
+      v-bind="keyboard.name"
+      id="release-title"
+      v-model="form.title"
+      :placeholder="inherited"
+    />
   </EditorField>
   <CoverField level="release" />
   <EditorField level="release" name="platform_id">
@@ -51,7 +57,12 @@ const inherited = computed(() => editor.workForm(editor.workId.value).title)
     />
   </EditorField>
   <EditorField level="release" name="age_rating">
-    <Input id="release-age_rating" v-model="form.age_rating" placeholder="USK 12" />
+    <Input
+      v-bind="keyboard.code"
+      id="release-age_rating"
+      v-model="form.age_rating"
+      placeholder="USK 12"
+    />
   </EditorField>
   <EditorField level="release" name="players_offline">
     <Input
@@ -73,6 +84,7 @@ const inherited = computed(() => editor.workForm(editor.workId.value).title)
   </EditorField>
   <EditorField level="release" name="product_code">
     <Input
+      v-bind="keyboard.code"
       id="release-product_code"
       v-model="form.product_code"
       class="font-mono"

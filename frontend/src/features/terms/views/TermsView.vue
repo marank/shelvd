@@ -9,6 +9,7 @@ import { countryName } from '@/lib/displayNames'
 import { TERM_ICONS, termPage } from '@/lib/terms'
 import { cn } from '@/lib/utils'
 import { useUiStore, type OverviewSort, type PlatformLayout } from '@/stores/ui'
+import { keyboard } from '@/lib/keyboard'
 import TermMark from '../components/TermMark.vue'
 import { useTermList, type TermListEntry } from '../composables/useTermPages'
 import { useTermRoute } from '../composables/useTermRoute'
@@ -78,6 +79,7 @@ const subline = (term: TermListEntry) =>
           <Search class="pointer-events-none absolute left-2.5 size-4 text-muted-foreground" />
           <span class="sr-only">{{ t('terms.search') }}</span>
           <Input
+            v-bind="keyboard.search"
             v-model="query"
             class="pl-8"
             :placeholder="t('terms.search')"

@@ -11,6 +11,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { useRelease } from '@/features/items/composables/useItem'
 import { cn } from '@/lib/utils'
+import { keyboard } from '@/lib/keyboard'
 import WorkPicker from '../components/WorkPicker.vue'
 import { backTarget } from '../composables/form'
 import { useMoveRelease } from '../composables/useMerge'
@@ -104,7 +105,7 @@ async function submit() {
       </div>
       <div v-else class="grid gap-1.5 sm:col-span-2">
         <Label for="m-title">{{ t('works.newGameTitle') }}</Label>
-        <Input id="m-title" v-model="title" />
+        <Input v-bind="keyboard.name" id="m-title" v-model="title" />
       </div>
     </EditSection>
   </EditPage>

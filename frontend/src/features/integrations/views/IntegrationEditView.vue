@@ -14,6 +14,7 @@ import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { keyboard } from '@/lib/keyboard'
 import {
   useIntegrations,
   useSaveIntegration,
@@ -217,6 +218,7 @@ const toggleRemoved = (name: string) =>
         <div v-else class="grid gap-1.5 sm:col-span-2">
           <Label :for="`i-${f.name}`">{{ t(`integrations.fields.${f.name}`) }}</Label>
           <Input
+            v-bind="keyboard.exact"
             :id="`i-${f.name}`"
             v-model="form.options[f.name]"
             autocomplete="off"

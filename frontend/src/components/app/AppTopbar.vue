@@ -14,6 +14,7 @@ import { useCurrentLibrary } from '@/features/library/composables/useCurrentLibr
 import { useAssistantAvailable } from '@/features/assistant/composables/useAssistant'
 import { hideKeyboard, onPhone } from '@/lib/viewport'
 import { useUiStore } from '@/stores/ui'
+import { keyboard } from '@/lib/keyboard'
 
 const { t } = useI18n()
 const route = useRoute()
@@ -115,6 +116,7 @@ onKeyStroke('/', (event) => {
     >
       <Search class="pointer-events-none absolute left-2.5 size-4 text-muted-foreground" />
       <input
+        v-bind="keyboard.search"
         ref="input"
         v-model="query"
         type="search"

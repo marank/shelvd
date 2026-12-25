@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref, watch } from 'vue'
 import { Input } from '@/components/ui/input'
+import { keyboard } from '@/lib/keyboard'
 import { useListbox, useSuggestions, type Suggestion } from '../composables/useTerms'
 import SuggestionList from './SuggestionList.vue'
 
@@ -31,6 +32,7 @@ function pick(option: Suggestion) {
 <template>
   <div class="relative">
     <Input
+      v-bind="keyboard.name"
       :id="id"
       v-model="value"
       role="combobox"

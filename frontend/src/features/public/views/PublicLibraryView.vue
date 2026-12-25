@@ -22,6 +22,7 @@ import LinkGone from '../components/LinkGone.vue'
 import PublicItemCard from '../components/PublicItemCard.vue'
 import { isGone, usePublicItems, usePublicLibrary, usePublicTree } from '../composables/usePublic'
 import SourceLink from '@/components/app/SourceLink.vue'
+import { keyboard } from '@/lib/keyboard'
 
 const { t } = useI18n()
 const route = useRoute()
@@ -103,6 +104,7 @@ function chip(active: boolean) {
           class="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground"
         />
         <Input
+          v-bind="keyboard.search"
           v-model="q"
           data-testid="title-filter"
           class="pl-8"

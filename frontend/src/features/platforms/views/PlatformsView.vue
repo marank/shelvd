@@ -14,6 +14,7 @@ import { platformPage } from '@/lib/terms'
 import { cn } from '@/lib/utils'
 import { useAuthStore } from '@/stores/auth'
 import { useUiStore, type PlatformLayout } from '@/stores/ui'
+import { keyboard } from '@/lib/keyboard'
 import PlatformMark from '../components/PlatformMark.vue'
 import type { PlatformListEntry } from '../composables/usePlatforms'
 
@@ -70,6 +71,7 @@ const subline = (p: PlatformListEntry) =>
           <Search class="pointer-events-none absolute left-2.5 size-4 text-muted-foreground" />
           <span class="sr-only">{{ t('platforms.search') }}</span>
           <Input
+            v-bind="keyboard.search"
             v-model="query"
             class="pl-8"
             :placeholder="t('platforms.search')"
