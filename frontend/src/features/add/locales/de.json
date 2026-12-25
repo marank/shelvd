@@ -39,7 +39,7 @@
       "toManual": "Selbst eintragen",
       "barcode": "Barcode {code} wird dem Spiel zugeordnet, das du hier auswählst.",
       "barcodeFailed": "Barcode nicht zugeordnet: {message}",
-      "placeholderCode": "Titel oder Barcode, z. B. Mario Kart",
+      "placeholderCode": "Titel oder Barcode",
       "scan": "Scannen",
       "codeHint": "Enter drücken, um nach diesem Barcode zu suchen.",
       "clearBarcode": "Barcode entfernen"

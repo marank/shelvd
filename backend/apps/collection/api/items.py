@@ -18,6 +18,7 @@ from ..selectors.filters import check_fields, parse_filters
 from ..selectors.grouping import Node, Section, build_tree, split_sections
 from ..selectors.items import base_queryset, complete, list_items, mark_played
 from ..selectors.items import get_item as load_item
+from ..selectors.relevance import RELEVANCE, by_relevance
 from ..services import items as service
 from ..services.access import get_library
 from ..services.visibility import Visibility, allowed, allowed_sort, redact, visibility
@@ -55,7 +56,8 @@ def items(
     tree; `where` are a view's conditions (selectors.conditions), all or any of them per
     `match`; `q` searches all fields including barcodes; `work` limits to one game.
     `section` (a grouping field) orders the list by its groups and returns their headings;
-    an item in several groups is listed in each."""
+    an item in several groups is listed in each. `sort=relevance` puts what matches `q`
+    best first: in the title before in anything else."""
     user = current_user(request)
     library = get_library(user, library_id)
     seen = visibility(library, user)
@@ -66,10 +68,12 @@ def items(
         filters=_filters(filters, seen),
         conditions=_conditions(where, seen),
         any_of=match == "any",
-        sort=allowed_sort(sort, seen),
+        sort="" if sort == RELEVANCE else allowed_sort(sort, seen),
         reads=[section],
         user=user,
     )
+    if sort == RELEVANCE:
+        found = by_relevance(found, q)
     if work is not None:
         found = [item for item in found if item.release.work_id == work]
     sections: list[Section] = []

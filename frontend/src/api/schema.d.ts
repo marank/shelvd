@@ -1627,7 +1627,8 @@ export interface paths {
      *     tree; `where` are a view's conditions (selectors.conditions), all or any of them per
      *     `match`; `q` searches all fields including barcodes; `work` limits to one game.
      *     `section` (a grouping field) orders the list by its groups and returns their headings;
-     *     an item in several groups is listed in each.
+     *     an item in several groups is listed in each. `sort=relevance` puts what matches `q`
+     *     best first: in the title before in anything else.
      */
     get: operations['apps_collection_api_items_items']
     put?: never

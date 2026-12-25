@@ -39,7 +39,7 @@
       "toManual": "Enter it manually",
       "barcode": "Barcode {code} will be added to the game you pick here.",
       "barcodeFailed": "Barcode not added: {message}",
-      "placeholderCode": "Title or barcode, e.g. Mario Kart",
+      "placeholderCode": "Title or barcode",
       "scan": "Scan",
       "codeHint": "Press Enter to search for this barcode.",
       "clearBarcode": "Remove barcode"

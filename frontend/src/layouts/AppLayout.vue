@@ -23,6 +23,15 @@ const AssistantPanel = defineAsyncComponent(
   () => import('@/features/assistant/components/AssistantPanel.vue'),
 )
 const assistantLoaded = ref(false)
+// And for the search of its own on phones.
+const SearchPanel = defineAsyncComponent(
+  () => import('@/features/explorer/components/SearchPanel.vue'),
+)
+const searchLoaded = ref(false)
+watch(
+  () => ui.searchOpen,
+  (open) => open && (searchLoaded.value = true),
+)
 watch(
   () => ui.assistantOpen,
   (open) => open && (assistantLoaded.value = true),
@@ -63,6 +72,7 @@ watch(
         <AssistantPanel v-if="assistantLoaded" v-show="ui.assistantOpen" />
       </div>
     </SidebarInset>
+    <SearchPanel v-if="searchLoaded" v-show="ui.searchOpen" />
     <AddItemDialog v-if="addLoaded" />
   </SidebarProvider>
 </template>

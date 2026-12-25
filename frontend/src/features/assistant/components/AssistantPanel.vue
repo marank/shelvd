@@ -88,7 +88,7 @@ const label = 'font-mono text-[11px] uppercase tracking-wider text-muted-foregro
 
 <template>
   <aside
-    class="flex flex-col bg-background max-md:fixed max-md:inset-x-0 max-md:top-(--vv-top) max-md:z-40 max-md:h-(--vv-height) md:w-96 md:shrink-0 md:border-l"
+    class="flex flex-col bg-background max-md:fixed max-md:inset-x-0 max-md:top-(--vv-top) max-md:z-40 max-md:h-(--vv-height) max-md:after:absolute max-md:after:inset-x-0 max-md:after:top-full max-md:after:h-lvh max-md:after:bg-background md:w-96 md:shrink-0 md:border-l"
     data-testid="assistant-panel"
     :aria-label="t('assistant.panel.title')"
   >

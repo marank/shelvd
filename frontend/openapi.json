@@ -7961,7 +7961,7 @@
             }
           }
         },
-        "description": "Items of a library. `filter=field:value` (repeatable) narrows to a group of the\ntree; `where` are a view's conditions (selectors.conditions), all or any of them per\n`match`; `q` searches all fields including barcodes; `work` limits to one game.\n`section` (a grouping field) orders the list by its groups and returns their headings;\nan item in several groups is listed in each.",
+        "description": "Items of a library. `filter=field:value` (repeatable) narrows to a group of the\ntree; `where` are a view's conditions (selectors.conditions), all or any of them per\n`match`; `q` searches all fields including barcodes; `work` limits to one game.\n`section` (a grouping field) orders the list by its groups and returns their headings;\nan item in several groups is listed in each. `sort=relevance` puts what matches `q`\nbest first: in the title before in anything else.",
         "tags": [
           "items"
         ],

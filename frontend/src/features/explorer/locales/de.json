@@ -6,7 +6,7 @@
     "reverse": "Reihenfolge umkehren",
     "saveView": "Ansicht speichern",
     "saveViewHint": "Speichert Gliederung, Sortierung und Darstellung, damit du sie in der Seitenleiste wiederfindest.",
-    "newViewPlaceholder": "z. B. Plattform › Publisher › Jahr",
+    "newViewPlaceholder": "z. B. Plattform › Jahr",
     "viewSaved": "Ansicht gespeichert",
     "viewMenu": "Ansicht",
     "deleteView": "Ansicht löschen",
@@ -99,6 +99,14 @@
     },
     "renameView": "Umbenennen",
     "viewActions": "Aktionen für „{name}“",
-    "path": "Pfad"
+    "path": "Pfad",
+    "search": {
+      "scan": "Barcode scannen",
+      "recent": "Zuletzt gesucht",
+      "hint": "Titel, Plattform, Publisher, Ort oder Barcode in „{library}“.",
+      "none": "Nichts gefunden in „{library}“.",
+      "all": "Alle Treffer anzeigen | Den Treffer in der Sammlung anzeigen | Alle {n} Treffer anzeigen",
+      "others": "Weitere Treffer"
+    }
   }
 }

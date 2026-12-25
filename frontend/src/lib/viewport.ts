@@ -2,7 +2,9 @@
  * What is really visible on a phone. An on-screen keyboard doesn't make iOS's layout
  * viewport smaller: a full-screen panel keeps its height and the page is pushed up behind
  * the keyboard instead. So the visible part is measured and given to CSS as `--vv-height`
- * and `--vv-top`; a full-screen panel takes those and ends above the keyboard.
+ * and `--vv-top`; a full-screen panel takes those and ends above the keyboard. Its background
+ * goes on below it: iOS draws translucent buttons over the keyboard, and the page behind
+ * would show through them.
  */
 export function followViewport(): void {
   const view = window.visualViewport
@@ -29,6 +31,9 @@ export function noFocusZoom(): void {
 
 /** A device without a hardware keyboard at hand: fields aren't focused by themselves there. */
 export const touchOnly = (): boolean => window.matchMedia('(hover: none)').matches
+
+/** A phone: touch only and narrow. */
+export const onPhone = (): boolean => touchOnly() && window.matchMedia('(max-width: 767px)').matches
 
 /** Put the on-screen keyboard away once what was typed is sent. */
 export function hideKeyboard(): void {

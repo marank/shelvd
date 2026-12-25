@@ -185,7 +185,7 @@ function onTracked(entry: Tracking) {
       data-testid="add-dialog"
       @interact-outside="keepForToasts"
       @open-auto-focus="(e: Event) => scanning && e.preventDefault()"
-      class="flex h-dvh max-h-dvh w-full max-w-full flex-col max-sm:top-(--vv-top) max-sm:h-(--vv-height) max-sm:max-h-(--vv-height) max-sm:translate-y-0 gap-0 overflow-hidden rounded-none p-0 sm:h-[min(85dvh,40rem)] sm:max-w-3xl sm:rounded-xl"
+      class="flex h-dvh max-h-dvh w-full max-w-full flex-col max-sm:top-(--vv-top) max-sm:h-(--vv-height) max-sm:max-h-(--vv-height) max-sm:translate-y-0 max-sm:shadow-[0_0_0_100lvh_var(--popover)] gap-0 overflow-hidden rounded-none p-0 sm:h-[min(85dvh,40rem)] sm:max-w-3xl sm:rounded-xl"
     >
       <DialogHeader class="border-b px-4 py-3 pr-12 text-left">
         <DialogTitle class="text-base font-semibold tracking-tight">

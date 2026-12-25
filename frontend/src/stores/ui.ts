@@ -55,6 +55,8 @@ const isBoolean = (v: unknown): v is boolean => typeof v === 'boolean'
 const isGridSize = (v: unknown): v is GridSize => v === 's' || v === 'm' || v === 'l'
 const isPlatformLayout = (v: unknown): v is PlatformLayout => v === 'table' || v === 'tiles'
 const isOverviewSort = (v: unknown): v is OverviewSort => v === 'name' || v === 'uses'
+const isTexts = (v: unknown): v is string[] =>
+  Array.isArray(v) && v.every((entry) => typeof entry === 'string')
 const isStringMap = (v: unknown): v is Record<string, string> =>
   !!v &&
   typeof v === 'object' &&
@@ -86,6 +88,22 @@ export const useUiStore = defineStore('ui', () => {
   const addDestination = ref<AddDestination | null>(null)
   /** The assistant's panel beside the page (a full screen on phones). */
   const assistantOpen = ref(false)
+  /** The search of its own on phones: results under the field, above the keyboard. */
+  const searchOpen = ref(false)
+  /** What that search looks for (the topbar's field writes it, a scan or a recent one too). */
+  const searchQuery = ref('')
+  const searchScanning = ref(false)
+  /** What was searched last, newest first. */
+  const searches = ref(stored('shelvd.searches', [] as string[], isTexts))
+  watch(searches, (v) => persist('shelvd.searches', v))
+  function rememberSearch(text: string): void {
+    const value = text.trim()
+    if (value) searches.value = [value, ...searches.value.filter((s) => s !== value)].slice(0, 8)
+  }
+  function closeSearch(): void {
+    searchOpen.value = false
+    searchScanning.value = false
+  }
   const sidebarWidth = ref(stored('shelvd.sidebar-width', SIDEBAR_DEFAULT, isNumber))
   /** Show a game's details in a third column next to the explorer (desktop). */
   const detailPane = ref(stored('shelvd.detail-pane', false, isBoolean))
@@ -157,6 +175,12 @@ export const useUiStore = defineStore('ui', () => {
     addMode,
     addDestination,
     assistantOpen,
+    searchOpen,
+    searchQuery,
+    searchScanning,
+    searches,
+    rememberSearch,
+    closeSearch,
     sidebarWidth,
     detailPane,
     detailWidth,

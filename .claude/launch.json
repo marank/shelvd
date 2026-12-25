@@ -36,6 +36,19 @@
         "dev"
       ],
       "port": 8080
+    },
+    {
+      "name": "frontend-lan",
+      "runtimeExecutable": "pnpm",
+      "runtimeArgs": [
+        "--dir",
+        "frontend",
+        "dev",
+        "--host",
+        "0.0.0.0"
+      ],
+      "port": 8080,
+      "url": "https://localhost:8080"
     }
   ]
 }

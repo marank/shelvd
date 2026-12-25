@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { useAuthStore } from '@/stores/auth'
 import { onKeyStroke } from '@vueuse/core'
-import { Plus, Search, WandSparkles, X } from '@lucide/vue'
+import { Plus, ScanBarcode, Search, WandSparkles, X } from '@lucide/vue'
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
@@ -12,7 +12,7 @@ import { SidebarTrigger } from '@/components/ui/sidebar'
 import { canEdit } from '@/features/library/composables/useLibraries'
 import { useCurrentLibrary } from '@/features/library/composables/useCurrentLibrary'
 import { useAssistantAvailable } from '@/features/assistant/composables/useAssistant'
-import { hideKeyboard } from '@/lib/viewport'
+import { hideKeyboard, onPhone } from '@/lib/viewport'
 import { useUiStore } from '@/stores/ui'
 
 const { t } = useI18n()
@@ -26,17 +26,61 @@ const assistant = useAssistantAvailable()
 const { id: libraryId, library } = useCurrentLibrary()
 
 const input = ref<HTMLInputElement | null>(null)
-const query = ref(typeof route.query.q === 'string' ? route.query.q : '')
+const asked = () => (typeof route.query.q === 'string' ? route.query.q : '')
+const query = ref(asked())
 watch(
   () => route.query.q,
-  (q) => (query.value = typeof q === 'string' ? q : ''),
+  () => (query.value = asked()),
 )
+
+/** A phone has no room for what can be searched; its own search view says it. */
+const phone = onPhone()
 
 let timer: ReturnType<typeof setTimeout> | undefined
 watch(query, (value) => {
   clearTimeout(timer)
-  timer = setTimeout(() => search(value), 250)
+  if (!ui.searchOpen && value === asked()) return
+  // On a phone the search has a view of its own; the page behind it follows on Enter.
+  timer = setTimeout(() => (ui.searchOpen ? (ui.searchQuery = value) : search(value)), 250)
 })
+// A scanned code or an earlier search, picked in that view.
+watch(
+  () => ui.searchQuery,
+  (value) => (query.value = value),
+)
+function openSearch() {
+  if (ui.searchOpen || !libraryId.value || !onPhone()) return
+  ui.searchQuery = query.value
+  ui.searchOpen = true
+}
+/** The X takes the search back, also the one the page behind the phone's search shows. */
+function clear() {
+  query.value = ''
+  if (asked()) search('')
+  if (ui.searchOpen) input.value?.focus()
+}
+function cancelSearch() {
+  ui.closeSearch()
+  hideKeyboard()
+}
+// Closed, however: the field says again what the page shows.
+watch(
+  () => ui.searchOpen,
+  (open) => open || (query.value = asked()),
+)
+/** Enter: the library, filtered, as on a desktop. */
+function showAll() {
+  hideKeyboard()
+  if (!ui.searchOpen) return
+  clearTimeout(timer)
+  ui.rememberSearch(query.value)
+  ui.closeSearch()
+  search(query.value)
+}
+function scan() {
+  hideKeyboard()
+  ui.searchScanning = !ui.searchScanning
+}
 
 function search(value: string) {
   if (!libraryId.value) return
@@ -61,36 +105,57 @@ onKeyStroke('/', (event) => {
   <header
     class="sticky top-0 z-20 flex h-12 shrink-0 items-center gap-2 border-b bg-background/85 px-3 backdrop-blur"
   >
-    <SidebarTrigger class="-ml-1" />
-    <Separator orientation="vertical" class="mr-1 h-5!" />
-    <label
-      class="relative flex h-8 max-w-xl min-w-0 flex-1 pointer-coarse:h-9 items-center rounded-md border bg-muted/40 pr-1 pl-8 focus-within:border-ring focus-within:ring-[3px] focus-within:ring-ring/30"
+    <template v-if="!ui.searchOpen">
+      <SidebarTrigger class="-ml-1" />
+      <Separator orientation="vertical" class="mr-1 h-5!" />
+    </template>
+    <!-- No <label> around it: iOS passes a tap on the X on to the field, which opens the search. -->
+    <div
+      class="relative flex h-8 max-w-xl min-w-0 flex-1 pointer-coarse:h-9 items-center rounded-md border bg-muted/40 pr-1 focus-within:border-ring focus-within:ring-[3px] focus-within:ring-ring/30"
     >
       <Search class="pointer-events-none absolute left-2.5 size-4 text-muted-foreground" />
-      <span class="sr-only">{{ t('actions.search') }}</span>
       <input
         ref="input"
         v-model="query"
         type="search"
         enterkeyhint="search"
         data-testid="global-search"
-        class="h-full min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-muted-foreground [&::-webkit-search-cancel-button]:hidden"
-        :placeholder="t('topbar.searchPlaceholder')"
+        :aria-label="t('actions.search')"
+        class="h-full min-w-0 flex-1 bg-transparent pl-8 text-sm outline-none placeholder:text-muted-foreground [&::-webkit-search-cancel-button]:hidden"
+        :placeholder="phone ? t('actions.search') : t('topbar.searchPlaceholder')"
         @keydown.esc="query = ''"
-        @keydown.enter="hideKeyboard"
+        @keydown.enter="showAll"
+        @focus="openSearch"
       />
       <button
         v-if="query"
         type="button"
-        class="rounded p-1 text-muted-foreground hover:text-foreground"
+        class="flex items-center justify-center rounded p-1 text-muted-foreground hover:text-foreground pointer-coarse:-mr-1 pointer-coarse:h-full pointer-coarse:w-11 pointer-coarse:shrink-0"
         :aria-label="t('actions.close')"
-        @click="query = ''"
+        data-testid="search-clear"
+        @click.stop.prevent="clear"
       >
         <X class="size-3.5" />
       </button>
       <Kbd v-else class="hidden sm:inline-flex">/</Kbd>
-    </label>
-    <div class="ml-auto flex items-center gap-1.5">
+    </div>
+    <div v-if="ui.searchOpen" class="ml-auto flex items-center gap-1.5">
+      <Button
+        size="icon-sm"
+        variant="outline"
+        :aria-label="t('explorer.search.scan')"
+        :aria-pressed="ui.searchScanning"
+        :class="ui.searchScanning && 'bg-accent'"
+        data-testid="search-scan"
+        @click="scan"
+      >
+        <ScanBarcode class="size-4" />
+      </Button>
+      <Button size="sm" variant="ghost" data-testid="search-cancel" @click="cancelSearch">
+        {{ t('actions.cancel') }}
+      </Button>
+    </div>
+    <div v-else class="ml-auto flex items-center gap-1.5">
       <Button
         v-if="assistant && libraryId"
         size="sm"

@@ -6,7 +6,7 @@
     "reverse": "Reverse order",
     "saveView": "Save view",
     "saveViewHint": "Saves nesting, sorting and layout so you find it again in the sidebar.",
-    "newViewPlaceholder": "e.g. Platform › Publisher › Year",
+    "newViewPlaceholder": "e.g. Platform › Year",
     "viewSaved": "View saved",
     "viewMenu": "View",
     "deleteView": "Delete view",
@@ -99,6 +99,14 @@
     },
     "renameView": "Rename",
     "viewActions": "Actions for “{name}”",
-    "path": "Path"
+    "path": "Path",
+    "search": {
+      "scan": "Scan a barcode",
+      "recent": "Searched last",
+      "hint": "Title, platform, publisher, place or barcode in “{library}”.",
+      "none": "Nothing found in “{library}”.",
+      "all": "Show all results | Show the result in the library | Show all {n} results",
+      "others": "Other matches"
+    }
   }
 }
