@@ -61,6 +61,7 @@ def _told(entry: Tracking, owned: set[UUID]) -> dict[str, Any]:
         "id": str(release.work_id),
         "title": release.work.title,
         "platform": release.platform.name,
+        "region": release.region,
         "edition": release.edition or None,
         # The first day of the period; the precision says how long that is.
         "release_date": release.release_date.isoformat() if release.release_date else None,
@@ -97,10 +98,10 @@ def add_to_wishlist(ctx: Context, q: AddToWishlistInput) -> dict[str, Any]:
     data = TrackingIn(
         release_id=release.pk,
         status=q.status,
-        shop=(q.shop or "").strip(),
+        shop=q.shop or "",
         price=_money(q.price),
         ordered_on=q.ordered_on,
-        notes=(q.note or "").strip(),
+        notes=q.note or "",
     )
     try:
         created = service.create_tracking(ctx.user, data)
@@ -116,7 +117,7 @@ def update_wishlist(ctx: Context, q: UpdateWishlistInput) -> dict[str, Any]:
         raise ToolError("There is no such entry. list_upcoming gives each entry's entry_id.")
     given: dict[str, Any] = {
         "status": q.status,
-        "shop": q.shop.strip() if q.shop else None,
+        "shop": q.shop or None,
         "price": _money(q.price),
         "ordered_on": q.ordered_on,
     }
@@ -125,9 +126,9 @@ def update_wishlist(ctx: Context, q: UpdateWishlistInput) -> dict[str, Any]:
     if both:
         raise ToolError(f"Either set or clear {', '.join(both)}, not both.")
     fields |= {name: "" if name == "shop" else None for name in q.clear}
-    if q.add_note and q.add_note.strip():
+    if q.add_note:
         # Added below what is there: the model can't know what it would replace.
-        fields["notes"] = "\n".join(filter(None, (entry.notes, q.add_note.strip())))
+        fields["notes"] = "\n".join(filter(None, (entry.notes, q.add_note)))
     if not fields:
         raise ToolError("Nothing to change was given.")
     service.update_tracking(entry, TrackingPatch(**fields))
@@ -142,7 +143,7 @@ def _money(value: float | None) -> Decimal | None:
 
 
 def _platform(name: str | None) -> Platform | None:
-    if name is None:
+    if not name:
         return None
     platforms = list(Platform.objects.order_by("name"))
     hits = [p for p in platforms if key(name) in (key(p.name), key(p.short_name))]
@@ -195,8 +196,9 @@ def _in_catalog(title: str, platform: Platform | None, region: str | None) -> li
 
 
 def _offered(candidates: Iterable[lookup.Candidate], present: list[Option]) -> list[Option]:
-    """What the sources have beyond that: no game twice for one platform."""
-    known = {(option.game, option.platform.pk) for option in present}
+    """What the sources have beyond that: no game twice for one platform. A special edition
+    in the catalog doesn't stand for the game: the usual one is still offered."""
+    known = {(option.game, option.platform.pk) for option in present if not option.edition}
     options = []
     for candidate in candidates:
         record, platform = candidate.record, candidate.platform
@@ -219,21 +221,14 @@ def _offered(candidates: Iterable[lookup.Candidate], present: list[Option]) -> l
 
 def _fitting(options: list[Option], title: str) -> list[Option]:
     """Those the title names for sure. Of one game's releases for one platform the usual
-    one is meant: without a special edition, for Europe – as when adding it in the app."""
+    one is meant, the European if there is one; a special edition is never just assumed."""
     exact = [option for option in options if key(option.title) == key(title)]
     if len({(option.game, option.platform.pk) for option in exact}) != 1:
         return exact
-    for usual in (_plain_edition, _european):
-        exact = [option for option in exact if usual(option)] or exact
-    return exact
-
-
-def _plain_edition(option: Option) -> bool:
-    return not option.edition
-
-
-def _european(option: Option) -> bool:
-    return option.region in (None, Region.PAL)
+    plain = [option for option in exact if not option.edition]
+    if not plain:
+        return []
+    return [option for option in plain if option.region in (None, Region.PAL)] or plain
 
 
 def _ask(options: Iterable[Option]) -> dict[str, Any]:

@@ -268,6 +268,7 @@ def test_what_is_the_persons_alone(
     assert titles(upcoming) == ["Out", "Soon"]
     assert upcoming["entries"][1] == {
         "entry_id": str(Tracking.objects.get(release=soon).pk),
+        "region": soon.region,
         "id": str(soon.work_id),
         "title": "Soon",
         "platform": switch.name,

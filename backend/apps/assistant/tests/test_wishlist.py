@@ -116,6 +116,38 @@ def test_brings_in_a_game_the_catalog_lacks(ctx: Context, online: None, switch: 
     assert Work.objects.count() == 1
 
 
+def test_never_assumes_a_special_edition(
+    ctx: Context, online: None, make_release: Make, switch: Platform
+) -> None:
+    special = make_release("Super Mario Odyssey", switch)
+    Release.objects.filter(pk=special.pk).update(edition="Deluxe")
+    # The catalog's game isn't known to be the source's: both are offered.
+    asked = add(ctx, "Super Mario Odyssey")
+    assert [o["edition"] for o in asked["options"]] == ["Deluxe", None]
+    # Once it is, the usual release is meant.
+    Work.objects.update(external_ids={"igdb": str(IGDB_GAME["id"])})
+    assert add(ctx, "Super Mario Odyssey")["entry"]["edition"] is None
+    assert Work.objects.count() == 1
+    # Without a source there is only the special one, which is asked about.
+    save("igdb", enabled=False)
+    make_release("Celeste", switch)
+    Release.objects.filter(work__title="Celeste").update(edition="Deluxe")
+    assert add(ctx, "Celeste")["added"] is False
+
+
+def test_odd_values(ctx: Context, make_release: Make, switch: Platform) -> None:
+    make_release("Celeste", switch)
+    for wrong in ({"title": "   "}, {"title": "Celeste", "price": 999_999.999}):
+        with pytest.raises(ToolError):
+            tools.call(ctx, "add_to_wishlist", wrong)
+    made = add(ctx, " Celeste ", platform=" ", shop="Corner Shop", price=999_999)
+    entry = made["entry"]["entry_id"]
+    with pytest.raises(ToolError, match="Nothing to change"):
+        tools.call(ctx, "update_wishlist", {"entry_id": entry, "shop": "  ", "add_note": " "})
+    assert Tracking.objects.get().shop == "Corner Shop"
+    assert tools.call(ctx, "list_upcoming", {})["total"] == 1
+
+
 def test_only_who_may_add_games_brings_one_in(
     other: User, library: Library, online: None, make_release: Make, switch: Platform
 ) -> None:

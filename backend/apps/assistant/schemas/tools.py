@@ -218,8 +218,10 @@ class ListUpcomingInput(ToolInput):
 
 
 class WishDetails(ToolInput):
+    model_config = ConfigDict(str_strip_whitespace=True)
+
     shop: str | None = Field(None, max_length=200, description="Where it was or will be bought.")
-    price: float | None = Field(None, ge=0, lt=1_000_000, description="What it costs, in euros.")
+    price: float | None = Field(None, ge=0, le=999_999, description="What it costs, in euros.")
     ordered_on: date | None = Field(None, description="The day it was ordered or bought.")
 
 
@@ -231,7 +233,8 @@ class AddToWishlistInput(WishDetails):
         description='For which platform: name or short name ("Switch"). Only what the person said.',
     )
     region: Region | None = Field(
-        None, description="Only if the person wants a particular one; else the European release."
+        None,
+        description="Only if the person wants a particular one; else Europe's, if there is one.",
     )
     choice: str | None = Field(
         None,
