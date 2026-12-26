@@ -105,7 +105,7 @@ const edit = computed(() => ({
 </script>
 
 <template>
-  <div class="flex-1 overflow-y-auto" data-testid="PlatformView">
+  <div data-scroller class="flex-1 overflow-y-auto" data-testid="PlatformView">
     <div class="@container mx-auto max-w-5xl space-y-8 px-4 py-4 md:px-6 md:py-6">
       <BackButton :fallback="{ name: 'platforms' }" />
 

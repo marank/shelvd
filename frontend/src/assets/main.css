@@ -195,7 +195,7 @@
    fades in (`page`, `unfold`, `rise` for tiles, one after the other); a cover flies from its
    tile to the game's page (lib/flyCover.ts). */
 @media (prefers-reduced-motion: no-preference) {
-  html:not([data-flying]) .page > * {
+  .page > * {
     animation: appear 0.2s ease-out;
   }
   .unfold {
@@ -204,7 +204,7 @@
   .pop {
     animation: pop 0.3s ease-out;
   }
-  html:not([data-flying]) .rise > * {
+  .rise > * {
     animation: rise 0.3s ease-out 0.16s backwards;
     &:nth-child(1) {
       animation-delay: 0s;

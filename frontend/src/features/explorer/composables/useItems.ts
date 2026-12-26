@@ -6,6 +6,8 @@ import { keys } from '@/features/library/composables/queryKeys'
 import { firstText } from '@/lib/utils'
 
 const PAGE = 60
+/** Kept while a game's page is open, so going back finds the whole list at once. */
+const KEEP = 30 * 60_000
 
 interface ItemsParams {
   q: string
@@ -46,6 +48,7 @@ export function useItems(
         }),
       )
     },
+    gcTime: KEEP,
     initialPageParam: 0,
     getNextPageParam: (last, pages) => {
       const loaded = pages.reduce((n, page) => n + page.items.length, 0)

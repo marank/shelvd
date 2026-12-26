@@ -2,6 +2,7 @@ import { createRouter, createWebHistory, type RouteRecordRaw, type Router } from
 import { collect } from '@/addons'
 import { loadAddons } from '@/addons/loader'
 import { useAuthStore } from '@/stores/auth'
+import { installReturnPosition } from './returnPosition'
 
 declare module 'vue-router' {
   interface RouteMeta {
@@ -88,5 +89,6 @@ const router = createRouter({
 installAddonLoader(router)
 installGuard(router)
 installChunkReload(router)
+installReturnPosition(router)
 
 export default router

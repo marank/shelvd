@@ -358,7 +358,12 @@ const statusLine = computed(() => {
   <div class="flex min-h-0 flex-1">
     <div class="flex min-w-0 flex-1 flex-col">
       <!-- Head and content scroll together: on the phone only the topbar stays put. -->
-      <div ref="scroller" class="flex-1 overflow-y-auto" data-testid="explorer-scroll">
+      <div
+        ref="scroller"
+        data-scroller
+        class="flex-1 overflow-y-auto"
+        data-testid="explorer-scroll"
+      >
         <header
           class="flex flex-wrap items-end gap-x-4 gap-y-3 border-b px-4 pt-4 pb-3 md:px-6 md:pt-5 md:pb-4"
         >

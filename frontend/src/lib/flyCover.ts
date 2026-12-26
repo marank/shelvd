@@ -1,4 +1,5 @@
 import { nextTick } from 'vue'
+import { skipEntrance } from './motion'
 
 /** The page stands still while it waits for the cover to arrive, so not for long. */
 const PATIENCE = 400
@@ -26,14 +27,13 @@ export async function flyCover(from: Element | null, open: () => Promise<unknown
     await open()
     return
   }
-  const root = document.documentElement
   let target: HTMLElement | null = null
-  root.dataset.flying = ''
   cover.style.viewTransitionName = 'cover'
   const transition = document.startViewTransition(async () => {
     await open()
     cover.style.viewTransitionName = ''
     target = await arrival()
+    skipEntrance()
     if (target) target.style.viewTransitionName = 'cover'
   })
   // A skipped transition (hidden tab, another one started) has opened the page all the same.
@@ -43,6 +43,5 @@ export async function flyCover(from: Element | null, open: () => Promise<unknown
   } finally {
     cover.style.viewTransitionName = ''
     ;(target as HTMLElement | null)?.style.removeProperty('view-transition-name')
-    delete root.dataset.flying
   }
 }

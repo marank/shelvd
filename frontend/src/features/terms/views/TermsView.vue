@@ -64,7 +64,7 @@ const subline = (term: TermListEntry) =>
 </script>
 
 <template>
-  <div class="flex min-w-0 flex-1 flex-col overflow-y-auto" data-testid="TermsView">
+  <div data-scroller class="flex min-w-0 flex-1 flex-col overflow-y-auto" data-testid="TermsView">
     <header class="flex flex-wrap items-center gap-3 border-b px-4 py-3 md:px-6">
       <component :is="TERM_ICONS[kind]" class="size-5 text-muted-foreground" />
       <div class="min-w-0">

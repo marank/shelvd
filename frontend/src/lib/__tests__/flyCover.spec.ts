@@ -37,7 +37,6 @@ describe('a cover flying to its page', () => {
     await flyCover(card(), open)
     expect(seen).toEqual(['cover', '', 'cover'])
     expect(name('[data-fly-to]')).toBe('')
-    expect(document.documentElement.dataset.flying).toBeUndefined()
   })
 
   it('just opens the page without view transitions, a cover or wanted motion', async () => {

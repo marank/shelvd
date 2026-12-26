@@ -19,7 +19,7 @@ const { t } = useI18n()
 </script>
 
 <template>
-  <div class="flex-1 overflow-y-auto">
+  <div data-scroller class="flex-1 overflow-y-auto">
     <div class="@container mx-auto max-w-5xl space-y-6 px-4 py-4 md:px-6 md:py-6">
       <BackButton :library-id="libraryId" data-testid="page-back" />
       <template v-if="loaded">
