@@ -1,41 +1,35 @@
 {
   "tracking": {
-    "title": "Upcoming",
-    "subtitle": "What you're watching, have pre-ordered or bought – until it's in a library.",
+    "title": "Wishlist",
+    "subtitle": "What you'd like to have, pre-ordered or bought – until it's with you.",
     "scope": {
       "label": "Which entries",
       "mine": "Mine only",
       "all": "Others' too"
     },
     "filter": "Filter by status",
-    "groups": {
-      "released": "Out now — ready to take over",
-      "year": "Only roughly dated",
-      "tba": "TBA — no date yet"
-    },
-    "count": "{n} entry | {n} entries",
     "by": "by {user}",
     "for": "Library: {library}",
     "takeOver": "Add to library",
     "statusOf": "Status of “{title}”",
     "statusChanged": "Status changed: {status}",
-    "emptyTitle": "Nothing upcoming yet",
-    "emptyText": "Games that aren't out yet, that you pre-ordered or already bought are listed here like a release calendar until you move them into a library.",
-    "emptyHint": "Use “Add game” at the top right or “Watch” on any game page.",
+    "emptyTitle": "No wishes yet",
+    "emptyText": "Collect games you want to buy some day, and keep an eye on what is still to come out or on its way.",
+    "emptyHint": "Use “Add game” above or “Add to wishlist” on any game page.",
     "noMatch": "No entries with this status.",
     "delete": {
-      "title": "Remove from Upcoming?",
-      "text": "“{title}” is removed from Upcoming. The game stays in the catalog.",
-      "done": "Removed from Upcoming"
+      "title": "Remove from the wishlist?",
+      "text": "“{title}” is removed from the wishlist. The game stays in the catalog.",
+      "done": "Removed from the wishlist"
     },
     "statusHelp": {
-      "watching": "You're keeping an eye on it, nothing bought yet.",
+      "watching": "You'd like to have it; nothing ordered or bought yet.",
       "preordered": "Ordered – it's not out yet or on its way.",
       "bought": "Bought, but it hasn't arrived yet."
     },
     "edit": {
-      "newTitle": "Add to Upcoming",
-      "description": "An entry on Upcoming – not in any library until you take it over.",
+      "newTitle": "Add to the wishlist",
+      "description": "An entry on the wishlist – not in any library until you take it over.",
       "readOnly": "This entry belongs to {user}. You can only look at it.",
       "noRelease": "No release chosen.",
       "status": "Status",
@@ -51,17 +45,16 @@
       "targetLibrary": "Library",
       "noLibrary": "None",
       "notes": "Notes",
-      "created": "“{title}” is now on Upcoming",
+      "created": "“{title}” is now on the wishlist",
       "saved": "Saved",
       "release": "Release date",
-      "releaseText": "Applies to this release in the catalog, so for everyone who has or watches it.",
-      "released": "“{title}” is out.",
-      "takeOver": "Take over into a library",
+      "releaseText": "Applies to this release in the catalog, so for everyone who has or wants it.",
       "owned": "“{title}” is already in {library}. You no longer need this entry.",
-      "viewIn": "View in {library}"
+      "viewIn": "View in {library}",
+      "arrived": "Is “{title}” with you already?"
     },
     "takeOverPage": {
-      "description": "The game is here: it becomes a copy and leaves Upcoming.",
+      "description": "The game is here: it becomes a copy and leaves the wishlist.",
       "target": "Library",
       "targetText": "Which library the copy goes into.",
       "copy": "Copy",
@@ -75,18 +68,34 @@
       "done": "“{title}” is now in {library}"
     },
     "button": {
-      "track": "Watch",
+      "track": "Add to wishlist",
       "details": "Open",
       "edit": "Edit",
-      "stop": "Remove from Upcoming",
-      "stopped": "Removed from Upcoming",
-      "menu": "Upcoming: {status}"
+      "stop": "Remove from the wishlist",
+      "stopped": "Removed from the wishlist",
+      "menu": "Wishlist: {status}"
     },
     "actions": "Actions for “{title}”",
     "changeDate": "Change date",
     "viewGame": "View game",
     "open": "Open",
     "ownedIn": "Already in {library}",
-    "emptyHintWatch": "With “Watch” on any game's page."
+    "emptyHintWatch": "With “Add to wishlist” on any game's page.",
+    "sections": {
+      "onTheWay": {
+        "title": "On the way",
+        "text": "Pre-ordered or bought"
+      },
+      "wanted": {
+        "title": "Want to have",
+        "text": "Out already"
+      },
+      "coming": {
+        "title": "Not out yet",
+        "text": "By date"
+      }
+    },
+    "tba": "No date yet",
+    "arrived": "It's here"
   }
 }

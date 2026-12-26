@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { BookmarkCheck, BookmarkPlus } from '@lucide/vue'
+import { Heart } from '@lucide/vue'
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
@@ -9,7 +9,7 @@ import { Spinner } from '@/components/ui/spinner'
 import { cn } from '@/lib/utils'
 import { useCreateTracking, useMyTrackings, type TrackingStatus } from '../composables/useWatchlist'
 
-/** On the game page, per release: "Watch" puts it on Upcoming; once there, a chip that
+/** On the game page, per release: puts it on the wishlist; once there, a chip that
  * opens the entry – status, date and purchase are changed in one place, there. */
 const props = defineProps<{ releaseId: string }>()
 const { t } = useI18n()
@@ -31,8 +31,8 @@ const tone: Record<TrackingStatus, string> = {
   bought: 'border-success/40 text-success',
 }
 
-function watchRelease() {
-  // No library unless the user picks one on the entry: Upcoming isn't tied to a library.
+function addWish() {
+  // No library unless the user picks one on the entry: the wishlist isn't tied to a library.
   create.mutate(
     { release_id: props.releaseId, status: 'watching', library_id: null },
     {
@@ -56,10 +56,10 @@ function watchRelease() {
     size="sm"
     data-testid="track-button"
     :disabled="mine.isPending.value || create.isPending.value"
-    @click="watchRelease"
+    @click="addWish"
   >
     <Spinner v-if="create.isPending.value" />
-    <BookmarkPlus v-else />
+    <Heart v-else />
     {{ t('tracking.button.track') }}
   </Button>
   <Button
@@ -74,7 +74,7 @@ function watchRelease() {
       :to="openEntry(entry.id)"
       :aria-label="t('tracking.button.menu', { status: t(`choices.tracking.${entry.status}`) })"
     >
-      <BookmarkCheck />
+      <Heart class="fill-current" />
       {{ t(`choices.tracking.${entry.status}`) }}
     </RouterLink>
   </Button>

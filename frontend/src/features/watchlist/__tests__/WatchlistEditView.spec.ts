@@ -37,7 +37,7 @@ describe('WatchlistEditView', () => {
     })
     const invalidate = vi.spyOn(queryClient, 'invalidateQueries')
     await vi.waitFor(() => expect($$('[data-testid="release-header"]')).toHaveLength(1))
-    expect(pageText()).toContain('Add to Upcoming')
+    expect(pageText()).toContain('Add to the wishlist')
     expect($('[data-testid="release-header"]').textContent).toContain('Q1 2027')
     expect(($('#tracking-library') as HTMLSelectElement).value).toBe(LIB)
     expect(($('[data-testid="status-watching"]') as HTMLInputElement).checked).toBe(true)
@@ -63,7 +63,7 @@ describe('WatchlistEditView', () => {
       ordered_on: '2026-10-30',
       notes: 'Steelbook',
     })
-    expect(toast.success).toHaveBeenCalledWith('“Metroid Prime 4” is now on Upcoming')
+    expect(toast.success).toHaveBeenCalledWith('“Metroid Prime 4” is now on the wishlist')
     await vi.waitFor(() => expect(router.currentRoute.value.path).toBe(`/l/${LIB}/works/w-1`))
     expect(
       invalidate.mock.calls.map((c) => (c[0] as { queryKey: unknown }).queryKey),
@@ -81,7 +81,7 @@ describe('WatchlistEditView', () => {
     })
     await vi.waitFor(() => expect($$('[data-testid="release-header"]')).toHaveLength(1))
     expect(($('#tracking-library') as HTMLSelectElement).value).toBe('')
-    expect($('[data-testid="edit-back"]').getAttribute('href')).toBe('/upcoming')
+    expect($('[data-testid="edit-back"]').getAttribute('href')).toBe('/wishlist')
     submitForm()
     await settle()
     expect($('[data-testid="edit-error"]').textContent).toContain('already')
@@ -92,7 +92,7 @@ describe('WatchlistEditView', () => {
     const calls = mockApi({ 'GET /api/libraries': libraries })
     await renderComponent(WatchlistEditView, { url: '/watchlist/new?back=//evil.example' })
     expect($('[data-testid="no-release"]').textContent).toContain('No release chosen.')
-    expect($('[data-testid="edit-back"]').getAttribute('href')).toBe('/upcoming')
+    expect($('[data-testid="edit-back"]').getAttribute('href')).toBe('/wishlist')
     submitForm()
     await settle()
     expect(calls.some((c) => c.method === 'POST')).toBe(false)
@@ -130,7 +130,8 @@ describe('WatchlistEditView', () => {
     await vi.waitFor(() => expect(($('#tracking-shop') as HTMLInputElement).value).toBe('Shop'))
     // The page is about the game; the date can be changed right here.
     expect($('h1').textContent).toContain('Metroid Prime 4')
-    expect($$('[data-testid="released"]')).toHaveLength(0)
+    // Ordered: it may arrive any day, whatever its date.
+    expect($$('[data-testid="arrived"]')).toHaveLength(1)
     $('[data-testid="precision-tba"]').click()
     await nextTick()
     expect(($('#tracking-library') as HTMLSelectElement).value).toBe('lib-3')
@@ -159,7 +160,7 @@ describe('WatchlistEditView', () => {
       release_precision: 'tba',
     })
     expect(toast.success).toHaveBeenCalledWith('Saved')
-    await vi.waitFor(() => expect(router.currentRoute.value.name).toBe('upcoming'))
+    await vi.waitFor(() => expect(router.currentRoute.value.name).toBe('wishlist'))
   })
 
   it('shows entries of others read-only (German)', async () => {
@@ -193,7 +194,7 @@ describe('WatchlistEditView', () => {
     expect(calls.some((c) => c.method === 'PATCH')).toBe(true)
   })
 
-  it('offers taking over once released, the game, and removing', async () => {
+  it('offers taking over once it is out, the game, and removing', async () => {
     const out = tracking({
       id: 't-8',
       release: upcoming({ id: 'r-8', title: 'Out Now', work_id: 'w-8', is_released: true }),
@@ -204,8 +205,8 @@ describe('WatchlistEditView', () => {
       'DELETE /api/watchlist/:id': { status: 204 },
     })
     const { router } = await renderComponent(WatchlistEditView, { url: '/watchlist/t-8/edit' })
-    await vi.waitFor(() => expect($$('[data-testid="released"]')).toHaveLength(1))
-    expect($('[data-testid="released"] a').getAttribute('href')).toBe('/watchlist/t-8/take-over')
+    await vi.waitFor(() => expect($$('[data-testid="arrived"]')).toHaveLength(1))
+    expect($('[data-testid="arrived"] a').getAttribute('href')).toBe('/watchlist/t-8/take-over')
     expect($('[data-testid="take-over-button"]').className).toContain('no-underline!')
     $('[data-testid="remove-entry"]').click()
     await settle()
@@ -213,7 +214,7 @@ describe('WatchlistEditView', () => {
     $('[data-testid="confirm-button"]').click()
     await settle()
     expect(calls.find((c) => c.method === 'DELETE')?.path).toBe('/api/watchlist/t-8')
-    await vi.waitFor(() => expect(router.currentRoute.value.name).toBe('upcoming'))
+    await vi.waitFor(() => expect(router.currentRoute.value.name).toBe('wishlist'))
   })
 
   it('says where a released entry already sits instead of offering to take it over', async () => {
@@ -229,7 +230,7 @@ describe('WatchlistEditView', () => {
     })
     const { router } = await renderComponent(WatchlistEditView, { url: '/watchlist/t-7/edit' })
     await vi.waitFor(() => expect($$('[data-testid="owned"]')).toHaveLength(1))
-    expect($$('[data-testid="released"]')).toHaveLength(0)
+    expect($$('[data-testid="arrived"]')).toHaveLength(0)
     expect($('[data-testid="owned"]').textContent).toContain('“Wolverine” is already in Games.')
     expect($(`[data-testid="owned-${LIB}"]`).getAttribute('href')).toBe('/releases/r-7')
     $('[data-testid="owned-remove"]').click()
@@ -237,7 +238,7 @@ describe('WatchlistEditView', () => {
     $('[data-testid="confirm-button"]').click()
     await settle()
     expect(calls.find((c) => c.method === 'DELETE')?.path).toBe('/api/watchlist/t-7')
-    await vi.waitFor(() => expect(router.currentRoute.value.name).toBe('upcoming'))
+    await vi.waitFor(() => expect(router.currentRoute.value.name).toBe('wishlist'))
   })
 
   it('shows load errors of an entry', async () => {

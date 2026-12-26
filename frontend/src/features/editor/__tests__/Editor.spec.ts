@@ -257,11 +257,11 @@ describe('the editor', () => {
     expect($<HTMLInputElement>('#release-edition')!.value).toBe('Booster ')
 
     await type('#release-edition', 'A')
-    await router.push('/upcoming')
+    await router.push('/wishlist')
     await shown('confirm-dialog')
     expect(router.currentRoute.value.name).toBe('editor')
     await click('confirm-button')
-    await vi.waitFor(() => expect(router.currentRoute.value.path).toBe('/upcoming'))
+    await vi.waitFor(() => expect(router.currentRoute.value.path).toBe('/wishlist'))
     expect(saved(calls)).toBeUndefined()
   })
 

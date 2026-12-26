@@ -60,7 +60,7 @@ def create_tracking(user: User, data: TrackingIn) -> Tracking:
                 user=user, release=release, library=_target(user, data.library_id), **values
             )
     except IntegrityError as exc:
-        raise HttpError(409, _("You already track this release.")) from exc
+        raise HttpError(409, _("This game is already on your wishlist.")) from exc
 
 
 def update_tracking(tracking: Tracking, data: TrackingPatch) -> Tracking:

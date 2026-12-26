@@ -3,7 +3,7 @@ import { useI18n } from 'vue-i18n'
 import NativeSelect from '@/components/app/NativeSelect.vue'
 import type { AddDestination } from '@/stores/ui'
 
-/** Into the library or onto Upcoming; without a library there is only the latter. */
+/** Into the library or onto the wishlist; without a library there is only the latter. */
 defineProps<{ libraryId: string }>()
 const model = defineModel<AddDestination | ''>({ required: true })
 const { t } = useI18n()

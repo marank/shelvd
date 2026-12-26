@@ -6,13 +6,13 @@ from apps.core.models import TimeStampedModel
 
 
 class TrackingStatus(models.TextChoices):
-    WATCHING = "watching"
+    WATCHING = "watching"  # wished for: nothing ordered yet
     PREORDERED = "preordered"
     BOUGHT = "bought"  # paid, not arrived yet
 
 
 class Tracking(TimeStampedModel):
-    """A release one person is waiting for. Not part of any library until it is taken
+    """A release on one person's wishlist. Not part of any library until it is taken
     over; the optional target library lets its members see it (no double purchases)."""
 
     user = models.ForeignKey(

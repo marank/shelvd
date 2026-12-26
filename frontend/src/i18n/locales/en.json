@@ -15,7 +15,6 @@
     "switchLibrary": "Switch library",
     "newLibrary": "New library",
     "manage": "Manage",
-    "upcoming": "Upcoming",
     "account": "Account",
     "users": "Users",
     "integrations": "Integrations",
@@ -30,7 +29,8 @@
     "franchises": "Franchises",
     "assistantAccess": "AI access",
     "assistantChanges": "AI proposals",
-    "assistant": "Assistant"
+    "assistant": "Assistant",
+    "wishlist": "Wishlist"
   },
   "actions": {
     "add": "Add",
@@ -50,7 +50,8 @@
     "confirm": "Confirm",
     "logout": "Log out",
     "hide": "Hide",
-    "remove": "Remove"
+    "remove": "Remove",
+    "undo": "Undo"
   },
   "fields": {
     "title": "Title",
@@ -150,7 +151,7 @@
       "table": "Table"
     },
     "tracking": {
-      "watching": "Watching",
+      "watching": "Wanted",
       "preordered": "Pre-ordered",
       "bought": "Bought"
     },

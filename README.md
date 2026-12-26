@@ -35,10 +35,11 @@ rest. It runs on your own server with Docker, in English and German.
 
 ![A game's page: cover, your copy with place, state and value, the release's details](docs/screenshots/game-page.png)
 
-### Upcoming games
+### Wishlist
 
-- **Watch, pre-order, bought:** release dates as precise as they are known (day, month,
-  "Q3 2026", TBA), and one click takes a game into your library once it has arrived.
+- **Wanted, pre-ordered, bought:** games you want to buy some day beside those still to come
+  out, with release dates as precise as they are known (day, month, "Q3 2026", TBA). One
+  click takes a game into your library once it has arrived.
 
 ### Sharing
 

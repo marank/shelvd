@@ -5,6 +5,7 @@ import {
   ExternalLink,
   PackageCheck,
   Pencil,
+  ShoppingBag,
   Trash2,
 } from '@lucide/vue'
 import { computed } from 'vue'
@@ -33,9 +34,11 @@ import {
   type TrackingStatus,
 } from '../composables/useWatchlist'
 import { formatPrice } from '../lib/format'
+import { sectionOf } from '../lib/groups'
 import StatusBadge from './StatusBadge.vue'
 
-/** One entry on Upcoming: the whole row opens it; everything else is in one menu. */
+/** One entry on the wishlist: the whole row opens it, a button takes the next step –
+ * ordered, bought, arrived –, everything else is in one menu. */
 const props = defineProps<{
   entry: Tracking
   /** The library you're in: "View game" opens the game there (never switches library). */
@@ -52,22 +55,41 @@ const hint = computed(() => relativeHint(release.value, locale.value))
 const price = computed(() => formatPrice(props.entry.price, locale.value))
 const purchase = computed(() => [props.entry.shop, price.value].filter(Boolean).join(' · '))
 const open = computed(() => ({ name: 'tracking-edit', params: { trackingId: props.entry.id } }))
+const takeOver = computed(() => ({
+  name: 'take-over',
+  params: { trackingId: props.entry.id },
+}))
 const workLink = computed(() =>
   props.libraryId ? { name: 'work', params: { workId: release.value.work_id } } : null,
 )
 const dateLink = computed(() => editorPage({ release: release.value }, route.fullPath))
 
-function setStatus(value: unknown) {
-  const status = value as TrackingStatus
-  if (status === props.entry.status) return
-  update.mutate(
-    { id: props.entry.id, body: { status } },
-    {
-      onSuccess: () =>
-        toast.success(t('tracking.statusChanged', { status: t(`choices.tracking.${status}`) })),
-      onError: (error) => toast.error(error.message),
-    },
-  )
+/** Mine and not in a library yet: then there is a next step. */
+const pending = computed(() => props.entry.is_mine && !props.entry.owned_in.length)
+/** What comes after wishing; undefined = it is on its way. */
+const nextStatus = computed<TrackingStatus | undefined>(() => {
+  const section = sectionOf(props.entry)
+  if (section === 'onTheWay') return undefined
+  return section === 'wanted' ? 'bought' : 'preordered'
+})
+
+/** Awaited, not by callbacks: the entry moves to another section, and those of a row that
+ * is gone aren't called. */
+async function send(status: TrackingStatus, action?: { label: string; onClick: () => void }) {
+  try {
+    await update.mutateAsync({ id: props.entry.id, body: { status } })
+    const name = t(`choices.tracking.${status}`)
+    toast.success(t('tracking.statusChanged', { status: name }), { action })
+  } catch (error) {
+    toast.error((error as Error).message)
+  }
+}
+
+/** One tap is enough, so a wrong one can be taken back. */
+function setStatus(status: TrackingStatus) {
+  const before = props.entry.status
+  if (status === before) return
+  void send(status, { label: t('actions.undo'), onClick: () => void send(before) })
 }
 </script>
 
@@ -110,7 +132,8 @@ function setStatus(value: unknown) {
       >
         <PlatformBadge :platform="release.platform" />
         <span class="font-mono text-[11px] uppercase">{{ release.region }}</span>
-        <StatusBadge :status="entry.status" />
+        <!-- What is only wished for says so by its section. -->
+        <StatusBadge v-if="entry.status !== 'watching'" :status="entry.status" />
         <span v-if="purchase" class="truncate" data-testid="purchase">{{ purchase }}</span>
         <span v-if="!entry.is_mine" class="truncate" data-testid="owner">
           {{ t('tracking.by', { user: entry.user }) }}
@@ -131,15 +154,17 @@ function setStatus(value: unknown) {
 
     <div class="relative z-10 flex shrink-0 items-center gap-1 sm:ml-auto">
       <Button
-        v-if="entry.is_mine && release.is_released && !entry.owned_in.length"
-        as-child
+        v-if="pending && nextStatus"
         size="sm"
-        data-testid="take-over"
+        variant="outline"
+        data-testid="next-step"
+        :disabled="update.isPending.value"
+        @click="setStatus(nextStatus)"
       >
-        <RouterLink :to="{ name: 'take-over', params: { trackingId: entry.id } }">
-          <PackageCheck />
-          <span class="hidden md:inline">{{ t('tracking.takeOver') }}</span>
-        </RouterLink>
+        <ShoppingBag /> {{ t(`choices.tracking.${nextStatus}`) }}
+      </Button>
+      <Button v-else-if="pending" as-child size="sm" data-testid="take-over">
+        <RouterLink :to="takeOver"><PackageCheck /> {{ t('tracking.arrived') }}</RouterLink>
       </Button>
       <DropdownMenu>
         <DropdownMenuTrigger as-child>
@@ -157,7 +182,10 @@ function setStatus(value: unknown) {
             <DropdownMenuLabel class="text-xs text-muted-foreground">
               {{ t('fields.status') }}
             </DropdownMenuLabel>
-            <DropdownMenuRadioGroup :model-value="entry.status" @update:model-value="setStatus">
+            <DropdownMenuRadioGroup
+              :model-value="entry.status"
+              @update:model-value="(s) => setStatus(s as TrackingStatus)"
+            >
               <DropdownMenuRadioItem
                 v-for="s in TRACKING_STATUSES"
                 :key="s"
@@ -168,6 +196,11 @@ function setStatus(value: unknown) {
               </DropdownMenuRadioItem>
             </DropdownMenuRadioGroup>
             <DropdownMenuSeparator />
+            <DropdownMenuItem v-if="pending && nextStatus" as-child>
+              <RouterLink :to="takeOver" data-testid="take-over-menu">
+                <PackageCheck class="size-4" /> {{ t('tracking.takeOver') }}
+              </RouterLink>
+            </DropdownMenuItem>
           </template>
           <DropdownMenuItem as-child>
             <RouterLink :to="open" data-testid="edit">

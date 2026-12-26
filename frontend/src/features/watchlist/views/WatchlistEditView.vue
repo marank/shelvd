@@ -21,6 +21,7 @@ import { openLibrary, useCurrentLibrary } from '@/features/library/composables/u
 import ConfirmDialog from '@/components/app/ConfirmDialog.vue'
 import { keyboard } from '@/lib/keyboard'
 import ReleaseHeader from '../components/ReleaseHeader.vue'
+import { sectionOf } from '../lib/groups'
 import {
   TRACKING_STATUSES,
   useCreateTracking,
@@ -76,7 +77,7 @@ const readOnly = computed(() => !isNew.value && tracking.data.value?.is_mine ===
 const back = computed<RouteLocationRaw>(() => {
   // Only paths inside the app ("//host" would leave it).
   const path = query('back')
-  return /^\/(?!\/)/.test(path) ? path : { name: 'upcoming' }
+  return /^\/(?!\/)/.test(path) ? path : { name: 'wishlist' }
 })
 
 const form = reactive<{
@@ -121,7 +122,10 @@ const workLink = computed(() =>
 /** Libraries you can see that already own a copy: then there's nothing to take over. */
 const ownedIn = computed(() => tracking.data.value?.owned_in ?? [])
 const showTakeOver = computed(
-  () => !isNew.value && !readOnly.value && !!release.value?.is_released && !ownedIn.value.length,
+  () =>
+    !!tracking.data.value?.is_mine &&
+    !ownedIn.value.length &&
+    sectionOf(tracking.data.value) !== 'coming',
 )
 
 const error = ref('')
@@ -245,12 +249,12 @@ async function submit() {
           </span>
         </AlertDescription>
       </Alert>
-      <Alert v-if="showTakeOver" class="mb-6" data-testid="released">
+      <Alert v-if="showTakeOver" class="mb-6" data-testid="arrived">
         <AlertDescription class="flex flex-wrap items-center justify-between gap-3">
-          <span>{{ t('tracking.edit.released', { title: release.title }) }}</span>
+          <span>{{ t('tracking.edit.arrived', { title: release.title }) }}</span>
           <Button as-child size="sm" class="no-underline!" data-testid="take-over-button">
             <RouterLink :to="{ name: 'take-over', params: { trackingId } }">
-              <PackageCheck class="size-4" /> {{ t('tracking.edit.takeOver') }}
+              <PackageCheck class="size-4" /> {{ t('tracking.takeOver') }}
             </RouterLink>
           </Button>
         </AlertDescription>

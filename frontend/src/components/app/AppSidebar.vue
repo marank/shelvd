@@ -2,7 +2,7 @@
 import {
   BookMarked,
   ChevronsUpDown,
-  CalendarClock,
+  Heart,
   ClipboardCheck,
   Code,
   Database,
@@ -182,10 +182,10 @@ const isActive = (link: AddonLink) =>
       <SidebarGroup>
         <SidebarMenu>
           <SidebarMenuItem>
-            <SidebarMenuButton as-child :is-active="route.name === 'upcoming'">
-              <RouterLink :to="{ name: 'upcoming' }" data-testid="nav-upcoming">
-                <CalendarClock class="size-4" />
-                <span>{{ t('nav.upcoming') }}</span>
+            <SidebarMenuButton as-child :is-active="route.name === 'wishlist'">
+              <RouterLink :to="{ name: 'wishlist' }" data-testid="nav-wishlist">
+                <Heart class="size-4" />
+                <span>{{ t('nav.wishlist') }}</span>
               </RouterLink>
             </SidebarMenuButton>
           </SidebarMenuItem>

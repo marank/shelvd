@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { useAuthStore } from '@/stores/auth'
 import { onKeyStroke } from '@vueuse/core'
 import { Plus, ScanBarcode, Search, WandSparkles, X } from '@lucide/vue'
 import { computed, ref, watch } from 'vue'
@@ -18,13 +17,14 @@ import { keyboard } from '@/lib/keyboard'
 
 const { t } = useI18n()
 const route = useRoute()
-/** On Upcoming, adding puts the game there; elsewhere the dialog decides by release. */
-const destination = computed(() => (route.name === 'upcoming' ? 'track' : null))
 const router = useRouter()
 const ui = useUiStore()
-const auth = useAuthStore()
 const assistant = useAssistantAvailable()
 const { id: libraryId, library } = useCurrentLibrary()
+/** The wishlist has a button of its own, which adds there. */
+const canAdd = computed(
+  () => route.name !== 'wishlist' && !!libraryId.value && canEdit(library.value?.role),
+)
 
 const input = ref<HTMLInputElement | null>(null)
 const asked = () => (typeof route.query.q === 'string' ? route.query.q : '')
@@ -171,12 +171,7 @@ onKeyStroke('/', (event) => {
         <span class="hidden sm:inline">{{ t('nav.assistant') }}</span>
         <span class="sr-only sm:hidden">{{ t('nav.assistant') }}</span>
       </Button>
-      <Button
-        v-if="destination === 'track' ? auth.canContribute : libraryId && canEdit(library?.role)"
-        size="sm"
-        data-testid="add-button"
-        @click="ui.openAdd(libraryId ?? '', 'search', destination)"
-      >
+      <Button v-if="canAdd" size="sm" data-testid="add-button" @click="ui.openAdd(libraryId ?? '')">
         <Plus class="size-4" />
         <span class="hidden sm:inline">{{ t('actions.addGame') }}</span>
       </Button>

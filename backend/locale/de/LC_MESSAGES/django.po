@@ -970,8 +970,8 @@ msgid "tracked releases"
 msgstr "Vormerkungen"
 
 #: apps/tracking/services/tracking.py:63
-msgid "You already track this release."
-msgstr "Diese Veröffentlichung hast du bereits vorgemerkt."
+msgid "This game is already on your wishlist."
+msgstr "Dieses Spiel steht schon auf deiner Wunschliste."
 
 #: config/api.py:55
 msgid "This input can't be processed."

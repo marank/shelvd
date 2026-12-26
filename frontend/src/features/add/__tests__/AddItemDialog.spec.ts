@@ -759,7 +759,7 @@ describe('details', () => {
     ])
   })
 
-  it('puts a game that is not out yet on Upcoming, unless its box was scanned', async () => {
+  it('puts a game that is not out yet on the wishlist, unless its box was scanned', async () => {
     const upcoming = release({ id: 'r-up', release_date: '2999-01-01', is_released: false })
     const calls = mockApi({
       ...baseRoutes(false),
@@ -773,11 +773,11 @@ describe('details', () => {
     })
     await open()
     await scan()
-    expect((await drafts())[0]).not.toContain('Upcoming')
+    expect((await drafts())[0]).not.toContain('Wishlist')
     await search('metroid')
     click('[data-testid="game-row"]')
     await settle()
-    expect((await drafts())[0]).toContain('Upcoming')
+    expect((await drafts())[0]).toContain('Wishlist')
     await edit()
     type('#track-status', 'preordered')
     await nextTick()
@@ -790,7 +790,7 @@ describe('details', () => {
     expect(posts(calls, ITEMS)).toHaveLength(1)
   })
 
-  it('puts everything on Upcoming when opened from there, also without a library', async () => {
+  it('puts everything on the wishlist when opened from there, also without a library', async () => {
     const calls = mockApi({
       ...baseRoutes(false),
       'GET /api/catalog/releases': [release()],
@@ -800,9 +800,9 @@ describe('details', () => {
       },
     })
     await open({ to: 'track', library: '' })
-    expect($('[data-testid="defaults-summary"]').textContent).toContain('Upcoming')
+    expect($('[data-testid="defaults-summary"]').textContent).toContain('Wishlist')
     await drawer('defaults')
-    expect(pageText()).toContain('Everything goes to Upcoming.')
+    expect(pageText()).toContain('Everything goes to the wishlist.')
     expect($$('#defaults-location')).toHaveLength(0)
     await search('mario')
     click('[data-testid="game-row"]')

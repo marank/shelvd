@@ -12,7 +12,7 @@ const props = defineProps<{
   libraryId: string
   platform: Platform | null
   details: ItemDetails
-  /** Everything goes to Upcoming: there is no copy to describe. */
+  /** Everything goes to the wishlist: there is no copy to describe. */
   upcoming: boolean
 }>()
 const { t } = useI18n()

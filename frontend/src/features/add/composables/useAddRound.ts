@@ -45,7 +45,7 @@ export interface Draft {
   ahead: boolean
   /** '' = see `goesTo`. */
   destination: AddDestination | ''
-  /** On Upcoming. */
+  /** On the wishlist. */
   status: TrackingStatus
   details: ItemDetails
   /** Why it couldn't be saved. */
@@ -62,7 +62,7 @@ export interface Scanned {
   known: Release[]
 }
 
-/** Where saving puts a draft, unless it is set: a game that isn't out yet onto Upcoming –
+/** Where saving puts a draft, unless it is set: a game that isn't out yet onto the wishlist –
  * but not one whose box was scanned, and a date nobody knows doesn't make it one. */
 export function goesTo(draft: Pick<Draft, 'destination' | 'ahead' | 'code'>): AddDestination {
   return draft.destination || (draft.ahead && !draft.code ? 'track' : 'library')

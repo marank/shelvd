@@ -12,7 +12,7 @@ class Draft(TimeStampedModel):
     user = models.ForeignKey(
         settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="drafts"
     )
-    # Where it is meant to go; empty for somebody without a library (onto Upcoming).
+    # Where it is meant to go; empty for somebody without a library (onto the wishlist).
     library = models.ForeignKey(
         "collection.Library", on_delete=models.CASCADE, null=True, blank=True, related_name="drafts"
     )

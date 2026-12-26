@@ -43,7 +43,7 @@ vi.mock('@/addons', async (importOriginal) => {
     nav: [
       {
         route: 'fake',
-        label: 'nav.upcoming',
+        label: 'nav.wishlist',
         icon: Page,
         testid: 'nav-fake',
         activeOn: ['fake-more'],

@@ -2,10 +2,12 @@ import type { RouteRecordRaw } from 'vue-router'
 
 export default [
   {
-    path: '/upcoming',
-    name: 'upcoming',
-    component: () => import('@/features/watchlist/views/UpcomingView.vue'),
+    path: '/wishlist',
+    name: 'wishlist',
+    component: () => import('@/features/watchlist/views/WishlistView.vue'),
   },
+  // Its address before it was a wishlist.
+  { path: '/upcoming', redirect: { name: 'wishlist' } },
   {
     path: '/watchlist/new',
     name: 'tracking-new',

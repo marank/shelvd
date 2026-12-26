@@ -40,7 +40,7 @@ export function useTracking(id: MaybeRefOrGetter<string>) {
   })
 }
 
-/** A catalog release (for "track this release" before an entry exists). */
+/** A catalog release (for a wish before its entry exists). */
 export function useRelease(id: MaybeRefOrGetter<string>) {
   return useQuery({
     queryKey: computed(() => ['releases', toValue(id)]),
@@ -91,7 +91,7 @@ export type ReleaseDateFields = Pick<
   'release_precision' | 'release_date' | 'release_date_end'
 >
 
-/** Change a release's date from its Upcoming entry (it's catalog data: for everyone). */
+/** Change a release's date from its wishlist entry (it's catalog data: for everyone). */
 export function useUpdateReleaseDate() {
   const client = useQueryClient()
   return useMutation({

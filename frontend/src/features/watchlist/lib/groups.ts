@@ -1,24 +1,39 @@
 /**
- * Group tracking entries like a release calendar: out already first, then month by
- * month, coarse dates (quarter, half, year) at the end of their year, TBA last.
+ * The wishlist in three sections: what is on its way, what can be bought, and what isn't
+ * out yet – the latter like a release calendar: month by month, coarse dates (quarter,
+ * half, year) at the end of their year, TBA last.
  */
 import type { Tracking } from '@/api/types'
 
-type GroupKind = 'released' | 'month' | 'year' | 'tba'
+export type SectionKind = 'onTheWay' | 'wanted' | 'coming'
+type GroupKind = 'month' | 'year' | 'tba'
 
-export interface TrackingGroup {
+interface DateGroup {
   key: string
   kind: GroupKind
-  /** Month groups: "November 2026"; year groups: "2027"; '' for released/tba. */
+  /** Month groups: "November 2026"; year groups: "2027"; '' for tba. */
   label: string
   entries: Tracking[]
 }
 
+export interface WishSection {
+  kind: SectionKind
+  entries: Tracking[]
+  /** Of what isn't out yet; empty for the others. */
+  dates: DateGroup[]
+}
+
 const FINE = new Set(['day', 'week', 'month', 'window'])
 
-function placeOf(entry: Tracking): { key: string; kind: GroupKind } {
-  const release = entry.release
-  if (release.is_released) return { key: '0', kind: 'released' }
+/** A date nobody knows doesn't make a game one that isn't out: only TBA says so. */
+export function sectionOf({ status, release }: Tracking): SectionKind {
+  if (status !== 'watching') return 'onTheWay'
+  const coming =
+    release.release_precision === 'tba' || (!!release.release_date && !release.is_released)
+  return coming ? 'coming' : 'wanted'
+}
+
+function placeOf({ release }: Tracking): { key: string; kind: GroupKind } {
   const date = release.release_date
   if (release.release_precision === 'tba' || !date) return { key: '9', kind: 'tba' }
   if (FINE.has(release.release_precision)) {
@@ -39,25 +54,29 @@ function label(kind: GroupKind, key: string, locale: string): string {
   return ''
 }
 
-function byDate(a: Tracking, b: Tracking): number {
-  return (
-    a.release.sort_date.localeCompare(b.release.sort_date) ||
-    a.release.title.localeCompare(b.release.title)
-  )
-}
+const byTitle = (a: Tracking, b: Tracking) => a.release.title.localeCompare(b.release.title)
+const byDate = (a: Tracking, b: Tracking) =>
+  a.release.sort_date.localeCompare(b.release.sort_date) || byTitle(a, b)
 
-export function groupTrackings(entries: Tracking[], locale: string): TrackingGroup[] {
-  const groups = new Map<string, TrackingGroup>()
+function byPeriod(entries: Tracking[], locale: string): DateGroup[] {
+  const groups = new Map<string, DateGroup>()
   for (const entry of entries) {
     const { key, kind } = placeOf(entry)
-    let group = groups.get(key)
-    if (!group) {
-      group = { key, kind, label: label(kind, key, locale), entries: [] }
-      groups.set(key, group)
-    }
+    const group = groups.get(key) ?? { key, kind, label: label(kind, key, locale), entries: [] }
     group.entries.push(entry)
+    groups.set(key, group)
   }
-  return [...groups.values()]
-    .sort((a, b) => a.key.localeCompare(b.key))
-    .map((g) => ({ ...g, entries: [...g.entries].sort(byDate) }))
+  return [...groups.values()].sort((a, b) => a.key.localeCompare(b.key))
+}
+
+/** The sections that have entries. */
+export function wishSections(entries: Tracking[], locale: string): WishSection[] {
+  const of = (kind: SectionKind) => entries.filter((entry) => sectionOf(entry) === kind)
+  const coming = of('coming').sort(byDate)
+  const sections: WishSection[] = [
+    { kind: 'onTheWay', entries: of('onTheWay').sort(byDate), dates: [] },
+    { kind: 'wanted', entries: of('wanted').sort(byTitle), dates: [] },
+    { kind: 'coming', entries: coming, dates: byPeriod(coming, locale) },
+  ]
+  return sections.filter((section) => section.entries.length)
 }

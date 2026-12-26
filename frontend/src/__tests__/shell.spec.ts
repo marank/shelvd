@@ -167,15 +167,16 @@ describe('app shell', () => {
     expect(useAuthStore().user).toBeNull()
   })
 
-  it('adds onto Upcoming when on Upcoming', async () => {
+  it('leaves adding to the wishlist when there, also by its former address', async () => {
     mockApi(routes({ 'GET /api/watchlist': [] }))
-    await renderApp('/upcoming')
+    const { router } = await renderApp('/upcoming')
     await vi.waitFor(() =>
-      expect(document.querySelector('[data-testid="add-button"]')).not.toBeNull(),
+      expect(document.querySelector('[data-testid="add-wish"]')).not.toBeNull(),
     )
-    ;(document.querySelector('[data-testid="add-button"]') as HTMLElement).click()
+    expect(router.currentRoute.value.path).toBe('/wishlist')
+    ;(document.querySelector('[data-testid="add-wish"]') as HTMLElement).click()
     expect(useUiStore().addDestination).toBe('track')
-    expect(document.querySelectorAll('[data-testid="add-button"]')).toHaveLength(1)
+    expect(document.querySelectorAll('[data-testid="add-button"]')).toHaveLength(0)
   })
 
   it('searches from the topbar on any page', async () => {
@@ -207,7 +208,7 @@ describe('app shell', () => {
     input.dispatchEvent(new KeyboardEvent('keydown', { key: '/', bubbles: true }))
     ;(document.querySelector('[data-testid="add-button"]') as HTMLElement).click()
     expect(useUiStore().addMode).toBe('search')
-    // Outside Upcoming the dialog decides by the release itself.
+    // Outside the wishlist the dialog decides by the release itself.
     expect(useUiStore().addDestination).toBeNull()
     vi.useRealTimers()
   })

@@ -15,7 +15,6 @@
     "switchLibrary": "Bibliothek wechseln",
     "newLibrary": "Neue Bibliothek",
     "manage": "Verwalten",
-    "upcoming": "Demnächst",
     "account": "Konto",
     "users": "Benutzer",
     "integrations": "Integrationen",
@@ -30,7 +29,8 @@
     "franchises": "Franchises",
     "assistantAccess": "KI-Zugriff",
     "assistantChanges": "KI-Vorschläge",
-    "assistant": "Assistent"
+    "assistant": "Assistent",
+    "wishlist": "Wunschliste"
   },
   "actions": {
     "add": "Hinzufügen",
@@ -50,7 +50,8 @@
     "confirm": "Bestätigen",
     "logout": "Abmelden",
     "hide": "Ausblenden",
-    "remove": "Entfernen"
+    "remove": "Entfernen",
+    "undo": "Rückgängig"
   },
   "fields": {
     "title": "Titel",
@@ -150,7 +151,7 @@
       "table": "Tabelle"
     },
     "tracking": {
-      "watching": "Beobachtet",
+      "watching": "Gewünscht",
       "preordered": "Vorbestellt",
       "bought": "Gekauft"
     },

@@ -131,7 +131,7 @@ async function submit() {
   <EditPage
     :title="t('tracking.takeOver')"
     :description="t('tracking.takeOverPage.description')"
-    :back="{ name: 'upcoming' }"
+    :back="{ name: 'wishlist' }"
     :busy="takeOver.isPending.value"
     :save-label="t('tracking.takeOverPage.save')"
     :error="error"

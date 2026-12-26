@@ -41,7 +41,7 @@ admins only.
 ## Steps
 
 1. The copy page as above.
-2. The game page in the same layout for games without a copy in this library (Upcoming, search,
+2. The game page in the same layout for games without a copy in this library (wishlist, search,
    other releases): instead of the copy block "Nicht in deiner Sammlung" with watch / add. The
    release page stays for catalog upkeep.
 3. External links: store IGDB's page URL on import and match; TheGamesDB only once its game id

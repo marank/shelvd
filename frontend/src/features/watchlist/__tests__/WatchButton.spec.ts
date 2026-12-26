@@ -22,7 +22,7 @@ describe('WatchButton', () => {
     })
     const { router } = await renderComponent(WatchButton, { props: { releaseId: 'r-1' } })
     expect(calls[0]?.query.get('mine')).toBe('true')
-    expect($('[data-testid="track-button"]').textContent).toContain('Watch')
+    expect($('[data-testid="track-button"]').textContent).toContain('Add to wishlist')
     $('[data-testid="track-button"]').click()
     await settle()
     expect(calls.find((c) => c.method === 'POST')?.body).toEqual({
@@ -33,7 +33,7 @@ describe('WatchButton', () => {
       notes: '',
     })
     const [message, options] = toast.success.mock.calls[0]!
-    expect(message).toBe('“Metroid Prime 4” is now on Upcoming')
+    expect(message).toBe('“Metroid Prime 4” is now on the wishlist')
     expect(options?.action?.label).toBe('Open')
     options!.action!.onClick()
     await vi.waitFor(() => expect(router.currentRoute.value.path).toBe('/watchlist/t-new/edit'))
@@ -62,7 +62,7 @@ describe('WatchButton', () => {
     await settle()
     const chip = $('[data-testid="track-chip"]')
     expect(chip.textContent).toContain('Vorbestellt')
-    expect(chip.getAttribute('aria-label')).toBe('Demnächst: Vorbestellt')
+    expect(chip.getAttribute('aria-label')).toBe('Wunschliste: Vorbestellt')
     expect(chip.getAttribute('href')).toBe('/watchlist/t-1/edit?back=/works/w-1')
   })
 })
