@@ -19280,6 +19280,18 @@
             "title": "External Id",
             "type": "string"
           },
+          "work_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Work Id"
+          },
           "title": {
             "title": "Title",
             "type": "string"
@@ -19368,6 +19380,7 @@
         "required": [
           "provider",
           "external_id",
+          "work_id",
           "title",
           "platform_id",
           "platform_name",

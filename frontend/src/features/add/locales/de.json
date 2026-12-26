@@ -1,15 +1,66 @@
 {
   "add": {
     "title": "Spiel hinzufügen",
-    "description": "Suche nach dem Titel oder scanne den Barcode.",
-    "addedCount": "{n} Spiel in dieser Sitzung hinzugefügt | {n} Spiele in dieser Sitzung hinzugefügt",
-    "added": "„{title}“ hinzugefügt",
+    "description": "Barcode scannen oder Titel eingeben, dann das Spiel auswählen.",
     "choose": "Auswählen …",
-    "sourceErrors": "Gerade nicht erreichbar: {sources}",
+    "barcodeFailed": "{title}: Barcode nicht zugeordnet. {message}",
+    "platform": {
+      "all": "Alle",
+      "more": "Weitere Plattformen",
+      "moreShort": "Mehr",
+      "less": "Weniger",
+      "allPlatforms": "Alle Plattformen"
+    },
+    "field": {
+      "search": "Spiel suchen",
+      "which": "Welches Spiel ist das?",
+      "title": "Titel eingeben",
+      "clear": "Eingabe löschen",
+      "camera": "Kamera",
+      "code": "Barcode oder Artikelnummer",
+      "codeExample": "Scannen oder eintippen"
+    },
+    "scanned": {
+      "title": "Gescannter Barcode",
+      "remove": "Barcode verwerfen",
+      "choose": "Welche Ausgabe ist es?",
+      "next": "Weiter scannen",
+      "another": "Weiteres Exemplar",
+      "listed": "Schon bei den Neuzugängen"
+    },
+    "results": {
+      "searching": "Suche läuft …",
+      "none": "Kein Treffer",
+      "noneOn": "Kein Treffer für {platform}",
+      "everywhere": "Auf allen Plattformen suchen",
+      "owned": "In deiner Sammlung",
+      "platform": "Für welche Plattform?",
+      "release": "Welche Ausgabe ist es?",
+      "other": "Anderes Spiel",
+      "unreachable": "Gerade nicht erreichbar: {sources}",
+      "offline": "Die Online-Suche braucht IGDB-Zugangsdaten.",
+      "offlineLink": "Integrationen einrichten"
+    },
+    "own": {
+      "open": "Spiel selbst eintragen",
+      "for": "„{title}“ selbst eintragen für:",
+      "other": "Andere …",
+      "full": "Mit allen Angaben eintragen"
+    },
+    "settings": {
+      "title": "Vorgaben",
+      "text": "Gilt für alle Spiele, die du ab jetzt hinzufügst.",
+      "destination": "Ziel",
+      "auto": "Sammlung, Unveröffentlichtes auf Demnächst",
+      "library": "Sammlung",
+      "track": "Demnächst",
+      "apply": "Übernehmen",
+      "upcoming": "Alles kommt auf Demnächst.",
+      "more": "Weitere Angaben",
+      "done": "Fertig"
+    },
     "scan": {
-      "cameraOff": "Kamera aus",
       "starting": "Kamera wird gestartet …",
-      "useField": "Du kannst den Code unten eintippen oder einen Barcode-Scanner verwenden.",
       "errors": {
         "insecure": "Die Kamera funktioniert nur über HTTPS (oder auf localhost).",
         "unsupported": "Dieser Browser kann nicht auf eine Kamera zugreifen.",
@@ -17,32 +68,7 @@
         "no-camera": "Keine Kamera gefunden.",
         "failed": "Die Kamera konnte nicht gestartet werden."
       },
-      "codeLabel": "Barcode oder Artikelnummer",
-      "codePlaceholder": "z. B. 0045496472306",
-      "lookup": "Spiel suchen",
-      "looking": "{code} wird nachgeschlagen …"
-    },
-    "search": {
-      "label": "Nach Titel suchen",
-      "placeholder": "Titel, z. B. Mario Kart",
-      "allPlatforms": "Alle Plattformen",
-      "typeMore": "Gib mindestens zwei Zeichen ein.",
-      "known": "Für diesen Barcode schon bekannt",
-      "unknownBarcode": "Zu diesem Barcode kennen wir noch kein Spiel. Gib den Titel ein.",
-      "catalog": "Schon im Katalog",
-      "online": "Online (IGDB)",
-      "noCatalog": "Noch nicht im Katalog.",
-      "noOnline": "Keine Online-Treffer.",
-      "igdbDisabled": "Für die Online-Suche braucht es IGDB-Zugangsdaten.",
-      "igdbLink": "Integrationen einrichten",
-      "notListed": "Nicht dabei?",
-      "toManual": "Selbst eintragen",
-      "barcode": "Barcode {code} wird dem Spiel zugeordnet, das du hier auswählst.",
-      "barcodeFailed": "Barcode nicht zugeordnet: {message}",
-      "placeholderCode": "Titel oder Barcode",
-      "scan": "Scannen",
-      "codeHint": "Enter drücken, um nach diesem Barcode zu suchen.",
-      "clearBarcode": "Barcode entfernen"
+      "useField": "Du kannst die Nummer eintippen oder einen Barcode-Scanner verwenden."
     },
     "manual": {
       "intro": "Nur Titel und Plattform sind Pflicht.",
@@ -53,56 +79,30 @@
       "details": "Weitere Angaben",
       "created": "„{title}“ angelegt"
     },
-    "confirm": {
-      "platformUnknown": "Die Quelle nennt „{name}“, das ist keine unserer Plattformen. Wähl bitte eine aus.",
-      "import": "Übernehmen"
+    "tabs": {
+      "code": "Barcode",
+      "title": "Titel",
+      "label": "Eingabe im Textfeld"
     },
-    "details": {
-      "more": "Weitere Angaben",
-      "add": "Zur Sammlung hinzufügen",
-      "addAndScan": "Hinzufügen und nächstes scannen"
+    "save": "1 Spiel speichern | {n} Spiele speichern",
+    "saving": "Wird gespeichert, noch 1 Spiel | Wird gespeichert, noch {n} Spiele",
+    "saved": "1 Spiel gespeichert | {n} Spiele gespeichert",
+    "list": {
+      "title": "Neuzugänge",
+      "recognised": "automatisch erkannt",
+      "barcode": "mit Barcode",
+      "owned": "Bereits in deiner Sammlung",
+      "edit": "Ändern",
+      "remove": "„{title}“ entfernen",
+      "text": "Wird erst mit dem Speichern angelegt.",
+      "empty": "Noch nichts dabei. Scanne einen Barcode oder gib einen Titel ein.",
+      "added": "Zu den Neuzugängen hinzugefügt",
+      "count": "Noch keine | 1 Spiel | {n} Spiele"
     },
-    "destination": {
-      "label": "Wohin damit?",
-      "library": "In die Bibliothek",
-      "libraryText": "Du hast das Spiel – es wird als Exemplar angelegt.",
-      "track": "Auf Demnächst",
-      "trackText": "Noch nicht erschienen, bestellt oder unterwegs – es landet unter „Demnächst“."
-    },
-    "track": {
-      "submit": "Auf Demnächst setzen",
-      "done": "„{title}“ steht jetzt auf Demnächst"
-    },
-    "mobile": {
-      "sheet": "Entscheidung zum Barcode",
-      "unknown": "Kein Spiel gefunden",
-      "failed": "Nachschlagen fehlgeschlagen",
-      "pick": "{n} Treffer – wähl einen aus",
-      "later": "Später",
-      "search": "Nach Titel suchen",
-      "discard": "Verwerfen",
-      "undo": "Rückgängig",
-      "again": "Noch ein Exemplar",
-      "track": "Vormerken",
-      "add": "Hinzufügen",
-      "other": "Anderes Spiel",
-      "details": "Details",
-      "autoShort": "Auto",
-      "round": "Diese Runde",
-      "count": "{done} von {all} hinzugefügt",
-      "empty": "Halte einen Barcode vor die Kamera.",
-      "code": "Code eintippen",
-      "searchTitle": "Suchen",
-      "defaults": "Für diese Runde",
-      "auto": "Bekannte Barcodes sofort hinzufügen",
-      "autoText": "Gibt es zum Code genau ein Spiel im Katalog, landet es ohne Nachfrage in der Bibliothek. Rückgängig geht über die Meldung oder die Liste.",
-      "defaultsText": "Jedes Exemplar dieser Runde bekommt diese Angaben.",
-      "done": "Fertig",
-      "duplicate": "Hast du schon – noch ein Exemplar?"
-    },
-    "owned": {
-      "release": "Schon {n}× in dieser Bibliothek",
-      "game": "Spiel schon da – in einer anderen Ausgabe"
+    "leave": {
+      "title": "Fenster schließen?",
+      "kept": "1 Spiel unter „Neuzugänge“ ist noch nicht gespeichert. Es bleibt auf diesem Gerät in der Liste. | {n} Spiele unter „Neuzugänge“ sind noch nicht gespeichert. Sie bleiben auf diesem Gerät in der Liste.",
+      "lost": "Die angefangene Eingabe geht verloren."
     }
   }
 }

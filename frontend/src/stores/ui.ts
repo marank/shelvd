@@ -1,8 +1,9 @@
 import { defineStore } from 'pinia'
 import { ref, watch } from 'vue'
+import { persist, stored } from '@/lib/storage'
 
 export type Theme = 'system' | 'light' | 'dark'
-/** Which tab the add dialog opens on. */
+/** Whether the add dialog opens with the camera on (on phones it always does). */
 export type AddMode = 'scan' | 'search'
 export type AddDestination = 'library' | 'track'
 const STORAGE_KEY = 'shelvd.theme'
@@ -27,28 +28,6 @@ export type GridSize = 's' | 'm' | 'l'
 /** How the platforms page and the overviews of companies, genres … list them. */
 export type PlatformLayout = 'table' | 'tiles'
 export type OverviewSort = 'name' | 'uses'
-
-/** A per-browser preference kept in localStorage (falls back silently when blocked). */
-function stored<T>(key: string, fallback: T, valid: (value: unknown) => value is T): T {
-  try {
-    const raw = localStorage.getItem(key)
-    if (raw !== null) {
-      const value: unknown = JSON.parse(raw)
-      if (valid(value)) return value
-    }
-  } catch {
-    // blocked or malformed: use the default
-  }
-  return fallback
-}
-
-function persist(key: string, value: unknown): void {
-  try {
-    localStorage.setItem(key, JSON.stringify(value))
-  } catch {
-    // not remembered, that's all
-  }
-}
 
 const isNumber = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v)
 const isBoolean = (v: unknown): v is boolean => typeof v === 'boolean'
@@ -79,6 +58,10 @@ export const SIDEBAR_DEFAULT = 256
 export const DETAIL_DEFAULT = 480
 
 /** Client-only UI state: theme, layout preferences and whether the add dialog is open. */
+/** What the field for adding games takes. */
+export type AddField = 'code' | 'title'
+const isAddField = (v: unknown): v is AddField => v === 'code' || v === 'title'
+
 export const useUiStore = defineStore('ui', () => {
   const theme = ref<Theme>(readTheme())
   const addOpen = ref(false)
@@ -117,8 +100,6 @@ export const useUiStore = defineStore('ui', () => {
   watch(termLayout, (v) => persist('shelvd.term-layout', v))
   const termSort = ref<OverviewSort>(stored('shelvd.term-sort', 'name', isOverviewSort))
   watch(termSort, (v) => persist('shelvd.term-sort', v))
-  /** Phone scanning: add a barcode we already know without asking. */
-  const scanAutoAdd = ref(stored('shelvd.scan-auto-add', true, isBoolean))
   /** The view last opened in each library (library id → view id): game, release and
    * copy pages show its detail fields, the sidebar marks it. */
   const lastView = ref(stored('shelvd.last-view', {}, isStringMap))
@@ -126,6 +107,12 @@ export const useUiStore = defineStore('ui', () => {
   /** Folded-in section headings of the item list ("library|field" → group keys). */
   const collapsed = ref(stored('shelvd.collapsed-sections', {}, isListMap))
   watch(collapsed, (v) => persist('shelvd.collapsed-sections', v), { deep: true })
+  /** Adding games: whether the camera is on (null: never set, it is on phones) and what is
+   * typed. */
+  const addCamera = ref(stored<boolean | null>('shelvd.add-camera', null, isBoolean))
+  watch(addCamera, (v) => persist('shelvd.add-camera', v))
+  const addField = ref(stored<AddField>('shelvd.add-field', 'title', isAddField))
+  watch(addField, (v) => persist('shelvd.add-field', v))
   /** Whether the explorer shows the folders of a level or only their heading. */
   const foldersOpen = ref(stored('shelvd.folders-open', true, isBoolean))
   watch(foldersOpen, (v) => persist('shelvd.folders-open', v))
@@ -137,7 +124,6 @@ export const useUiStore = defineStore('ui', () => {
   watch(detailPane, (v) => persist('shelvd.detail-pane', v))
   watch(detailWidth, (v) => persist('shelvd.detail-width', v))
   watch(gridSize, (v) => persist('shelvd.grid-size', v))
-  watch(scanAutoAdd, (v) => persist('shelvd.scan-auto-add', v))
 
   function apply(): void {
     const dark = theme.value === 'dark' || (theme.value === 'system' && prefersDark())
@@ -174,6 +160,8 @@ export const useUiStore = defineStore('ui', () => {
     addLibraryId,
     addMode,
     addDestination,
+    addCamera,
+    addField,
     assistantOpen,
     searchOpen,
     searchQuery,
@@ -188,7 +176,6 @@ export const useUiStore = defineStore('ui', () => {
     platformLayout,
     termLayout,
     termSort,
-    scanAutoAdd,
     lastView,
     collapsed,
     gameSections,

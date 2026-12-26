@@ -22,7 +22,7 @@ interface SearchParams {
 }
 
 /** Minimum query length before searching. */
-const MIN_QUERY = 2
+export const MIN_QUERY = 2
 
 /** Remember a scanned code for a release that is already in the catalog. */
 export function attachBarcode(releaseId: string, code: string) {
@@ -32,11 +32,6 @@ export function attachBarcode(releaseId: string, code: string) {
       body: { code },
     }),
   )
-}
-
-/** A barcode or article number rather than a title: "0045496420055", "NTR-IPKD-NOE". */
-export function looksLikeCode(text: string): boolean {
-  return /^(?=.*[\d-])[0-9A-Z./-]{7,32}$/.test(text.replace(/\s+/g, ''))
 }
 
 export function lookupBarcode(code: string) {

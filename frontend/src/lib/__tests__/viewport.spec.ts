@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { followViewport, hideKeyboard, noFocusZoom } from '../viewport'
+import { followViewport, hideKeyboard, noFocusZoom, focusStill, tapStill } from '../viewport'
 
 afterEach(() => vi.unstubAllGlobals())
 
@@ -37,5 +37,44 @@ describe('the visible part of a phone screen', () => {
     touch(true)
     hideKeyboard()
     expect(document.activeElement).not.toBe(field)
+  })
+})
+
+describe('focusing without the page moving', () => {
+  const tap = (target: Element, cancelable = true) => {
+    const event = new Event('touchend', { bubbles: true, cancelable })
+    Object.defineProperty(event, 'target', { value: target })
+    tapStill(event as TouchEvent)
+    return event.defaultPrevented
+  }
+  const scrolled = vi.fn<() => void>()
+  const setup = (ios: boolean) => {
+    vi.stubGlobal('CSS', { supports: () => ios })
+    document.body.innerHTML = '<input id="text"><input id="date" type="date"><button></button>'
+    const field = document.querySelector<HTMLElement>('#text')!
+    field.scrollIntoView = scrolled
+    return field
+  }
+
+  it('focuses a tapped text field itself on iOS', async () => {
+    const field = setup(true)
+    // Scrolling, other controls and the field in use are left alone.
+    expect(tap(field, false)).toBe(false)
+    expect(tap(document.querySelector('#date')!)).toBe(false)
+    expect(tap(document.querySelector('button')!)).toBe(false)
+    expect(tap(field)).toBe(true)
+    expect(document.activeElement).toBe(field)
+    expect(field.style.transform).toContain('translateY')
+    await vi.waitFor(() => expect(field.style.transform).toBe(''))
+    expect(scrolled).toHaveBeenCalled()
+    expect(tap(field)).toBe(false)
+  })
+
+  it('leaves taps to other browsers', () => {
+    const field = setup(false)
+    expect(tap(field)).toBe(false)
+    focusStill(field)
+    expect(document.activeElement).toBe(field)
+    expect(field.style.transform).toBe('')
   })
 })

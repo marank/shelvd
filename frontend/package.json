@@ -84,6 +84,6 @@
   "sizeBudget": {
     "initialJs": 200,
     "totalJs": 520,
-    "css": 21
+    "css": 22
   }
 }

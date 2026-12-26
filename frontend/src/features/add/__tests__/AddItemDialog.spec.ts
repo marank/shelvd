@@ -1,10 +1,17 @@
-import { describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { nextTick } from 'vue'
-import { toast } from 'vue-sonner'
-import { keys } from '@/features/library/composables/queryKeys'
-import { useUiStore, type AddMode } from '@/stores/ui'
-import { mockApi, pageText, renderApp, renderComponent, settle } from '@/test/utils'
+import type { Release } from '@/api/types'
+import { useUiStore, type AddDestination, type AddMode } from '@/stores/ui'
 import { layoutRoutes, makeLibrary } from '@/test/fixtures'
+import {
+  mockApi,
+  pageText,
+  plainUser,
+  renderApp,
+  renderComponent,
+  settle,
+  type ApiCall,
+} from '@/test/utils'
 import AddItemDialog from '../components/AddItemDialog.vue'
 import {
   $,
@@ -18,560 +25,918 @@ import {
   ps5,
   release,
   submit,
+  switchPlatform,
   type,
 } from './fixtures'
 
-async function open(mode: AddMode, locale: 'de' | 'en' = 'en') {
-  const ctx = await renderComponent(AddItemDialog, { url: '/', locale })
-  useUiStore().openAdd(LIB, mode)
+const camera = vi.hoisted(() => ({ detect: null as null | ((code: string) => void) }))
+vi.mock('../components/CameraScanner.vue', async () => {
+  const { defineComponent, h } = await import('vue')
+  return {
+    __esModule: true,
+    default: defineComponent({
+      props: { fill: Boolean },
+      emits: ['detect'],
+      setup(_, { emit }) {
+        camera.detect = (code) => emit('detect', code)
+        return () => h('div', { 'data-testid': 'camera' })
+      },
+    }),
+  }
+})
+
+/** The library's copies as they are created. */
+const saves = (r: Release = release()) => ({
+  'POST /api/catalog/releases/:id/barcodes': r,
+  'POST /api/libraries/:id/items': (call: { body: unknown }) => ({
+    status: 201,
+    body: { ...item(r, `i-${(call.body as { release_id: string }).release_id}`), release: r },
+  }),
+})
+const found = (...candidates: unknown[]) => ({
+  query: 'x',
+  platform_id: null,
+  candidates,
+  errors: [],
+})
+
+function phone() {
+  vi.stubGlobal('matchMedia', (query: string) => ({
+    matches: query.includes('max-width') || query.includes('hover: none'),
+    media: query,
+    addEventListener: () => {},
+    removeEventListener: () => {},
+  }))
+}
+
+async function open(
+  options: { mode?: AddMode; to?: AddDestination; library?: string; user?: typeof plainUser } = {},
+) {
+  const ctx = await renderComponent(AddItemDialog, {
+    url: '/',
+    ...(options.user && { user: options.user }),
+  })
+  useUiStore().openAdd(options.library ?? LIB, options.mode, options.to)
   await settle()
   return ctx
 }
 
-async function lookUp(code: string) {
+async function tab(name: 'code' | 'title') {
+  const trigger = $(`[data-testid="tab-${name}"]`)
+  if (trigger.dataset.state === 'active') return
+  trigger.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, button: 0 }))
+  trigger.click()
+  await settle()
+}
+
+async function scan(code = '0045496420055') {
+  if ($$('[data-testid="add-drawer"][data-up="true"]').length) await closeDrawer()
+  if ($$('[data-testid="page-back"]').length) click('[data-testid="page-back"]')
+  await nextTick()
+  await tab('code')
   type('[data-testid="search-input"]', code)
   await nextTick()
   submit('[data-testid="search-form"]')
   await settle()
 }
 
-describe('AddItemDialog', () => {
-  it('adds a known barcode and opens the new item in the explorer', async () => {
-    const known = release()
+async function search(text: string) {
+  if ($$('[data-testid="add-drawer"][data-up="true"]').length) await closeDrawer()
+  // The second page takes titles only.
+  if (!$$('[data-testid="page-back"]').length) await tab('title')
+  type('[data-testid="search-input"]', text)
+  await nextTick()
+  await vi.waitFor(
+    () => expect($$('[data-testid="own-open"], [data-testid="own-game"]')).toHaveLength(1),
+    { timeout: 2000 },
+  )
+}
+
+/** Opens the drawer unless it is open. */
+async function drawer(name: 'defaults' | 'list') {
+  if ($$('[data-testid="add-drawer"][data-up="true"]').length) return
+  click(`[data-testid="open-${name}"]`)
+  await settle()
+}
+async function closeDrawer() {
+  $(`[data-testid="add-drawer"][data-up="true"] > button`).click()
+  await settle()
+}
+/** What the list holds, looked up in its drawer. */
+async function drafts() {
+  if ($$('[data-testid="add-drawer"][data-up="true"]').length)
+    return $$('[data-testid="draft"]').map((e) => e.textContent)
+  await drawer('list')
+  const texts = $$('[data-testid="draft"]').map((e) => e.textContent)
+  await closeDrawer()
+  return texts
+}
+async function platform(name: string) {
+  await drawer('defaults')
+  click(button(name))
+  await nextTick()
+  await closeDrawer()
+}
+async function edit() {
+  await drawer('list')
+  click($$('[data-testid="draft-edit"]')[0]!)
+  await settle()
+}
+async function save() {
+  await drawer('list')
+  click('[data-testid="save"]')
+  await settle()
+  await settle()
+}
+const posts = (calls: ApiCall[], path: string) =>
+  calls.filter((c) => c.method === 'POST' && c.path === path).map((c) => c.body)
+const button = (text: string) => $$('button').find((b) => b.textContent.trim() === text)!
+const ITEMS = `/api/libraries/${LIB}/items`
+
+beforeEach(() => {
+  localStorage.clear()
+  camera.detect = null
+})
+
+describe('adding games', () => {
+  it('takes an unknown barcode along to the game picked for it, ready for the next', async () => {
+    const imported = release({ id: 'r-2', title: 'Zelda', barcodes: ['4902370550733'] })
     const calls = mockApi({
       ...baseRoutes(),
-      'GET /api/lookup/barcode/:code': lookup({ known: [known] }),
-      'POST /api/libraries/:id/items': (call: { body: unknown }) => ({
-        status: 201,
-        body: { ...item(known, 'i-9'), ...(call.body as object) },
-      }),
-    })
-    const { router, queryClient } = await open('scan')
-    const invalidate = vi.spyOn(queryClient, 'invalidateQueries')
-    expect(pageText()).toContain('Add game')
-    // No secure context in jsdom: the camera explains itself and points to the field.
-    await vi.waitFor(() => expect($('[data-testid="camera-error"]').textContent).toContain('HTTPS'))
-
-    await lookUp(' 0045496420055 ')
-    expect(calls.find((c) => c.path.startsWith('/api/lookup/barcode'))?.path).toBe(
-      '/api/lookup/barcode/0045496420055',
-    )
-    expect(pageText()).toContain('Already known for this barcode')
-    click('[data-testid="release-row"]')
-    await settle()
-
-    expect($('[data-testid="chosen-release"]').textContent).toContain('Mario Kart 8 Deluxe')
-    submit('[data-testid="item-form"]')
-    await settle()
-
-    const post = calls.find((c) => c.method === 'POST')!
-    expect(post.path).toBe(`/api/libraries/${LIB}/items`)
-    expect(post.body).toEqual({
-      release_id: 'r-1',
-      format: 'physical',
-      status: 'owned',
-      condition: null,
-      completeness: null,
-      location_id: null,
-      owner_id: null,
-      acquired_on: null,
-      purchase_price: null,
-      notes: '',
-      title_override: '',
-    })
-    await vi.waitFor(() => expect(router.currentRoute.value.name).toBe('explorer'))
-    expect(router.currentRoute.value.params.libraryId).toBe(LIB)
-    expect(router.currentRoute.value.query.item).toBe('i-9')
-    expect(useUiStore().addOpen).toBe(false)
-    const invalidated = invalidate.mock.calls.map(
-      (c) => (c[0] as { queryKey?: unknown } | undefined)?.queryKey,
-    )
-    expect(invalidated).toEqual(
-      expect.arrayContaining([keys.items(LIB), keys.tree(LIB), keys.libraries]),
-    )
-  })
-
-  it('says when the scanned game is in the library already', async () => {
-    const known = release()
-    const other = release({ id: 'r-other', title: 'Other edition' })
-    mockApi({
-      ...baseRoutes(),
-      'GET /api/lookup/barcode/:code': lookup({ known: [known, other] }),
-      'GET /api/libraries/:id/owned': [{ release_id: known.id, work_id: known.work_id, copies: 2 }],
-    })
-    await open('scan')
-    await lookUp('0045496420055')
-    const rows = $$('[data-testid="release-row"]')
-    expect(rows[0]!.querySelector('[data-testid="owned-hint"]')?.textContent).toContain(
-      'Already in this library (2×)',
-    )
-    // Same game, another release: said differently.
-    expect(rows[1]!.querySelector('[data-testid="owned-hint"]')?.textContent).toContain(
-      'in another release',
-    )
-    click('[data-testid="release-row"]')
-    await settle()
-    expect($('[data-testid="chosen-release"] [data-testid="owned-hint"]')).toBeTruthy()
-  })
-
-  it('imports a candidate with platform and region, then scans the next one', async () => {
-    const imported = release({ id: 'r-2', title: 'Zelda', platform: ps5, region: 'jp' })
-    const calls = mockApi({
-      ...baseRoutes(),
-      'GET /api/lookup/barcode/:code': lookup({
-        code: '4902370550733',
-      }),
+      'GET /api/lookup/barcode/:code': lookup({ code: '4902370550733' }),
       'GET /api/catalog/releases': [],
-      'GET /api/lookup/search': {
-        query: 'zelda',
-        platform_id: null,
-        candidates: [candidate({ platform_id: null, platform_name: 'Arcade', region: 'jp' })],
-        errors: ['wikipedia'],
-      },
+      'GET /api/lookup/search': found(candidate({ title: 'Zelda' })),
       'POST /api/lookup/import': { status: 201, body: imported },
-      'POST /api/libraries/:id/items': { status: 201, body: item(imported) },
+      ...saves(imported),
     })
-    await open('scan')
-    await lookUp('4902370550733')
-    type('[data-testid="search-input"]', 'zelda')
-    await vi.waitFor(() => expect($$('[data-testid="candidate-row"]')).toHaveLength(1))
-    expect(pageText()).toContain('Not reachable right now: wikipedia')
-    click('[data-testid="candidate-row"]')
-    await settle()
+    await open()
+    await scan(' 4902370550733 ')
+    expect($('[data-testid="scanned"]').textContent).toContain('4902370550733')
+    expect(pageText()).toContain('Which game is this?')
+    expect(document.activeElement).toBe($('[data-testid="search-input"]'))
 
-    expect(pageText()).toContain('The source lists “Arcade”')
-    expect(($('[data-testid="import"]') as HTMLButtonElement).disabled).toBe(true)
-    expect(($('#import-region') as HTMLSelectElement).value).toBe('jp')
-    type('#import-platform', ps5.id)
-    type('#import-region', 'asia')
-    await nextTick()
-    submit('[data-testid="candidate-confirm"]')
+    await search('zelda')
+    click('[data-testid="game-row"]')
     await settle()
-    expect(calls.find((c) => c.path === '/api/lookup/import')?.body).toEqual({
-      provider: 'igdb',
-      external_id: '42',
-      platform_id: ps5.id,
-      region: 'asia',
-      barcode: '4902370550733',
-    })
-
-    // Fill a few details; location and owner stay for the next game.
-    click('[data-testid="more-details"]')
-    await settle()
-    type('#item-location', 'loc-1')
-    type('#item-owner', 'per-1')
-    type('#item-condition', 'good')
-    type('#item-completeness', 'complete')
-    type('#item-format', 'digital')
-    type('#item-status', 'sold')
-    type('#item-acquired', '2026-10-31')
-    type('#item-price', ' 19,99 ')
-    type('#item-notes', ' gift ')
-    await nextTick()
-    click('[data-testid="add-next"]')
-    await settle()
-    const body = calls.find((c) => c.path.endsWith('/items'))?.body
-    expect(body).toMatchObject({
-      release_id: 'r-2',
-      location_id: 'loc-1',
-      owner_id: 'per-1',
-      condition: 'good',
-      completeness: 'complete',
-      format: 'digital',
-      status: 'sold',
-      acquired_on: '2026-10-31',
-      purchase_price: '19.99',
-      notes: 'gift',
-    })
-
-    // Still open, back on the scan tab with a fresh field and a counter.
-    expect(useUiStore().addOpen).toBe(true)
-    expect($('[data-testid="added-count"]').textContent).toContain('1 game added')
+    // Nothing is saved before it is asked for, not even in the catalog.
+    expect(calls.filter((c) => c.method !== 'GET')).toHaveLength(0)
+    expect((await drafts())[0]).toContain('with barcode')
+    expect($('[data-testid="list-count"]').textContent).toBe('1')
+    expect($('[data-testid="latest"]').textContent).toContain('Zelda')
+    expect($$('[data-testid="page-back"]')).toHaveLength(0)
     expect(($('[data-testid="search-input"]') as HTMLInputElement).value).toBe('')
-    // The last game's code doesn't stick to the next one picked in the search.
-    expect(document.querySelector('[data-testid="search-barcode"]')).toBeNull()
-    await lookUp('4902370550733')
-    type('[data-testid="search-input"]', 'zelda')
-    await vi.waitFor(() => expect($$('[data-testid="candidate-row"]')).toHaveLength(1))
-    click('[data-testid="candidate-row"]')
-    await settle()
-    type('#import-platform', ps5.id)
-    await nextTick()
-    submit('[data-testid="candidate-confirm"]')
-    await settle()
-    // "More details" stays open during bulk entry.
-    expect(($('#item-location') as HTMLSelectElement).value).toBe('loc-1')
-    expect(($('#item-notes') as HTMLTextAreaElement).value).toBe('')
+    expect($$('[data-testid="scanned"]')).toHaveLength(0)
+    await save()
+    expect(posts(calls, '/api/lookup/import')).toEqual([
+      {
+        provider: 'igdb',
+        external_id: '42',
+        platform_id: switchPlatform.id,
+        region: 'pal',
+        barcode: null,
+      },
+    ])
+    expect(posts(calls, '/api/catalog/releases/r-2/barcodes')).toEqual([{ code: '4902370550733' }])
+    expect(posts(calls, ITEMS)).toMatchObject([{ release_id: 'r-2', format: 'physical' }])
+    expect(useUiStore().addOpen).toBe(false)
   })
 
-  it('offers search and manual entry when nothing is found', async () => {
+  it('asks for the game first, then for its platform', async () => {
+    const calls = mockApi({
+      ...baseRoutes(),
+      'GET /api/catalog/releases': [release()],
+      'GET /api/lookup/search': found(
+        candidate({ work_id: 'w-1', platform_id: ps5.id, region: 'jp' }),
+      ),
+      'POST /api/lookup/import': { status: 201, body: release({ id: 'r-5', platform: ps5 }) },
+      ...saves(),
+    })
+    await open()
+    await search('mario')
+    expect($$('[data-testid="game-row"]')).toHaveLength(1)
+    expect($('[data-testid="game-row"]').textContent).toContain('Switch, PS5')
+    click('[data-testid="game-row"]')
+    await nextTick()
+    expect(pageText()).toContain('For which platform?')
+    click(button('Other game'))
+    await nextTick()
+    click('[data-testid="game-row"]')
+    await nextTick()
+    click($$('[data-testid="game-option"]')[1]!)
+    await settle()
+    await save()
+    expect(posts(calls, '/api/lookup/import')).toMatchObject([
+      { platform_id: ps5.id, region: 'jp', barcode: null },
+    ])
+  })
+
+  it('keeps the chosen platform for the next games', async () => {
+    const calls = mockApi({
+      ...baseRoutes(),
+      'GET /api/libraries/:id/tree': {
+        total: 3,
+        total_value: '0',
+        group_by: ['platform.name'],
+        nodes: [
+          {
+            field: 'platform.name',
+            key: ps5.id,
+            label: 'PlayStation 5',
+            count: 3,
+            value: '0',
+            children: [],
+          },
+        ],
+      },
+      'GET /api/catalog/releases': (call: ApiCall) =>
+        call.query.get('platform') === ps5.id ? [] : [release()],
+      'GET /api/lookup/search': found(candidate({ platform_id: switchPlatform.id })),
+      ...saves(),
+    })
+    await open()
+    // The library's most frequent platform comes first.
+    await drawer('defaults')
+    const platforms = () => $$('[data-testid="platforms"] button').map((b) => b.textContent.trim())
+    expect(platforms()).toEqual(['All', 'PS5', 'Switch', 'More'])
+    await platform('Switch')
+    await search('mario')
+    expect($('[data-testid="pick-platform"]').textContent).toContain('Switch')
+    click('[data-testid="game-row"]')
+    await settle()
+    expect(await drafts()).toHaveLength(1)
+    await drawer('defaults')
+    expect(button('Switch').getAttribute('aria-pressed')).toBe('true')
+
+    // Nothing for that platform: look everywhere.
+    click('[data-testid="platform-more"]')
+    await nextTick()
+    expect($('[data-testid="platform-more"]').getAttribute('aria-expanded')).toBe('true')
+    click(button('PS5'))
+    await nextTick()
+    expect($('[data-testid="platform-more"]').getAttribute('aria-expanded')).toBe('false')
+    await search('mario')
+    expect($('[data-testid="no-hits"]').textContent).toContain('No results for PS5')
+    click('[data-testid="search-everywhere"]')
+    await vi.waitFor(() => expect($$('[data-testid="game-row"]').length).toBeGreaterThan(0))
+    expect(calls.some((c) => c.query.get('platform') === switchPlatform.id)).toBe(true)
+  })
+
+  it('names several releases on one platform by what sets them apart', async () => {
+    const calls = mockApi({
+      ...baseRoutes(false),
+      'GET /api/catalog/releases': [
+        release(),
+        release({ id: 'r-ltd', edition: 'Limited' }),
+        release({ id: 'r-ps5', platform: ps5 }),
+      ],
+      'GET /api/libraries/:id/owned': [{ release_id: 'r-1', work_id: 'w-1', copies: 1 }],
+      ...saves(),
+    })
+    await open()
+    await search('mario')
+    expect($$('[data-testid="owned-hint"]')).toHaveLength(1)
+    click('[data-testid="game-row"]')
+    await nextTick()
+    const labels = $$('[data-testid="game-option"]').map((o) => o.textContent.trim())
+    expect(labels[0]).toMatch(/^Switch · /)
+    expect(labels[1]).toContain('Limited')
+    expect(labels[2]).toBe('PS5')
+    click('[data-testid="page-back"]')
+    await nextTick()
+    await platform('Switch')
+    await search('mario')
+    await vi.waitFor(() => expect($('[data-testid="game-row"]').textContent).not.toContain('PS5'))
+    click('[data-testid="game-row"]')
+    await nextTick()
+    expect(pageText()).toContain('Which release is it?')
+    click($$('[data-testid="game-option"]')[1]!)
+    await settle()
+    await save()
+    expect(posts(calls, ITEMS)).toMatchObject([{ release_id: 'r-ltd' }])
+  })
+
+  it('lists a known barcode at once, and asks before it is in the list twice', async () => {
+    const calls = mockApi({
+      ...baseRoutes(),
+      'GET /api/lookup/barcode/:code': lookup({ known: [release()] }),
+      'GET /api/libraries/:id/owned': [{ release_id: 'r-1', work_id: 'w-1', copies: 1 }],
+      ...saves(),
+    })
+    await open()
+    await scan()
+    expect(await drafts()).toHaveLength(1)
+    expect((await drafts())[0]).toContain('recognised automatically')
+    expect((await drafts())[0]).toContain('Already in your collection')
+    expect($('[data-testid="latest"]').textContent).toContain('Already in your collection')
+
+    await scan()
+    expect($('[data-testid="scanned-known"]').textContent).toContain('Already in New arrivals')
+    // A hand scanner can go on typing.
+    expect(document.activeElement).toBe($('[data-testid="search-input"]'))
+    await scan()
+    click(button('Keep scanning'))
+    await nextTick()
+    expect(await drafts()).toHaveLength(1)
+    await scan()
+    click('[data-testid="add-another"]')
+    await settle()
+    expect(await drafts()).toHaveLength(2)
+    await save()
+    expect(posts(calls, ITEMS)).toHaveLength(2)
+  })
+
+  it('lets you choose when several releases carry the barcode', async () => {
     const calls = mockApi({
       ...baseRoutes(),
       'GET /api/lookup/barcode/:code': lookup({
-        code: '0000000000000',
+        known: [release(), release({ id: 'r-b', platform: ps5 })],
       }),
-      'GET /api/catalog/releases': [],
-      'GET /api/lookup/search': { query: '', platform_id: null, candidates: [], errors: [] },
+      ...saves(),
     })
-    const { router } = await open('scan')
-    await lookUp('0000000000000')
-    expect(pageText()).toContain('No game known for this barcode yet.')
+    await open()
+    await scan()
+    click(button('Discard barcode'))
+    await nextTick()
+    await scan()
+    click($$('[data-testid="known-release"]')[1]!)
+    await settle()
+    await save()
+    expect(posts(calls, ITEMS)).toMatchObject([{ release_id: 'r-b' }])
+  })
 
-    expect(($('[data-testid="search-input"]') as HTMLInputElement).value).toBe('')
-    type('[data-testid="search-input"]', 'Metroid Dread Switch')
-    await vi.waitFor(() => expect(calls.some((c) => c.path === '/api/lookup/search')).toBe(true))
-    expect(calls.find((c) => c.path === '/api/catalog/releases')?.query.get('q')).toBe(
-      'Metroid Dread Switch',
-    )
-    await vi.waitFor(() => expect(pageText()).toContain('No online results.'))
+  it('enters a game no source knows on the spot', async () => {
+    const own = release({ id: 'r-own', title: 'Moon Garden', barcodes: ['4902370550733'] })
+    const calls = mockApi({
+      ...baseRoutes(),
+      'GET /api/lookup/barcode/:code': lookup({ code: '4902370550733' }),
+      'GET /api/catalog/releases': [],
+      'GET /api/lookup/search': found(),
+      'POST /api/catalog/releases': { status: 201, body: own },
+      ...saves(own),
+    })
+    const { router } = await open()
+    await scan('4902370550733')
+    await search('Moon Garden')
+    expect($('[data-testid="no-hits"]').textContent).toContain('No results')
+    click('[data-testid="own-platform"]')
+    await settle()
+    await scan('4902370550733')
+    // Saved together, both are copies of the one game.
+    click('[data-testid="add-another"]')
+    await settle()
+    await search('Moon Garden')
+    type('[data-testid="own-game"] select', ps5.id)
+    await settle()
+    await edit()
+    type('#draft-region', 'jp')
+    type('#draft-edition', 'Deluxe')
+    await nextTick()
+    submit('[data-testid="draft-form"]')
+    await settle()
+    expect((await drafts())[0]).toContain('PS5 · Deluxe')
+    await save()
+    expect(posts(calls, '/api/catalog/releases')).toMatchObject([
+      { title: 'Moon Garden', platform_id: switchPlatform.id },
+      { platform_id: ps5.id, region: 'jp', edition: 'Deluxe' },
+    ])
+    expect(posts(calls, ITEMS)).toHaveLength(3)
+    // A game in hand has no known date, but it is out.
+    expect(posts(calls, '/api/watchlist')).toHaveLength(0)
 
-    // Not listed: on to the form, with title and barcode.
-    click('[data-testid="to-manual"]')
+    useUiStore().openAdd(LIB)
+    await settle()
+    await scan('4902370550733')
+    await search('Moon Garden')
+    click('[data-testid="own-full"]')
     await vi.waitFor(() => expect(router.currentRoute.value.name).toBe('release-new'))
     expect(router.currentRoute.value.query).toEqual({
-      title: 'Metroid Dread Switch',
-      barcode: '0000000000000',
+      title: 'Moon Garden',
+      barcode: '4902370550733',
     })
+  })
+
+  it('offers entering it by hand beside results too', async () => {
+    mockApi({ ...baseRoutes(false), 'GET /api/catalog/releases': [release()] })
+    await open()
+    await platform('Switch')
+    await search('mario')
+    click('[data-testid="own-open"]')
+    await nextTick()
+    // The platform is set already.
+    expect($$('[data-testid="own-platform"]').map((b) => b.textContent.trim())).toEqual(['Switch'])
+    expect($$('[data-testid="own-game"] select')).toHaveLength(0)
+  })
+
+  it('keeps the list until it is saved', async () => {
+    mockApi({
+      ...baseRoutes(),
+      'GET /api/lookup/barcode/:code': lookup({ known: [release()] }),
+    })
+    await open()
+    await scan()
+    click('[data-testid="add-close"]')
+    await settle()
+    expect($('[data-testid="confirm-dialog"]').textContent).toContain(
+      "1 game in New arrivals isn't",
+    )
+    expect(useUiStore().addOpen).toBe(true)
+    click('[data-testid="confirm-button"]')
+    await settle()
+    expect(useUiStore().addOpen).toBe(false)
+    // Another library has a list of its own.
+    useUiStore().openAdd('lib-2')
+    await settle()
+    expect(await drafts()).toHaveLength(0)
+    useUiStore().addOpen = false
+    await settle()
+    useUiStore().openAdd(LIB)
+    await settle()
+    expect(await drafts()).toHaveLength(1)
+    await drawer('list')
+    click('[data-testid="draft-remove"]')
+    await settle()
+    expect(await drafts()).toHaveLength(0)
+    expect($$('[data-testid="list-empty"]')).toHaveLength(1)
+    expect($$('[data-testid="save"]')).toHaveLength(0)
+  })
+
+  it('asks before it closes only with something under way', async () => {
+    mockApi({ ...baseRoutes(), 'GET /api/lookup/barcode/:code': lookup({ code: '4902370550733' }) })
+    await open()
+    await scan('4902370550733')
+    click('[data-testid="add-close"]')
+    await settle()
+    expect($('[data-testid="confirm-dialog"]').textContent).toContain('is lost')
+    click(button('Cancel'))
+    await settle()
+    expect($$('[data-testid="scanned"]')).toHaveLength(1)
+    click('[data-testid="page-back"]')
+    await settle()
+    click('[data-testid="add-close"]')
+    await settle()
     expect(useUiStore().addOpen).toBe(false)
   })
 
-  it('keeps a scanned code that found nothing for the game picked in the search', async () => {
-    const inCatalog = release({ id: 'r-cat', title: 'Disney Classic Games', barcodes: [] })
-    const imported = release({ id: 'r-new', title: 'Disney Classic Games Collection' })
+  it('does without a kept list it cannot read', async () => {
+    mockApi(baseRoutes())
+    const { wrapper } = await open()
+    wrapper.unmount()
+    const key = Object.keys(localStorage).find((k) => k.startsWith('shelvd.add-list'))!
+    localStorage.setItem(key, '[{"id":"x"},null]')
+    await open()
+    expect(await drafts()).toHaveLength(0)
+  })
+
+  it('keeps what fails in the list and imports it only once', async () => {
+    let fail = true
     const calls = mockApi({
       ...baseRoutes(),
-      'GET /api/lookup/barcode/:code': lookup({ code: '3391892020175' }),
-      'GET /api/catalog/releases': [inCatalog],
-      'GET /api/lookup/search': {
-        query: 'disney',
-        platform_id: null,
-        candidates: [candidate({ title: 'Disney Classic Games Collection' })],
-        errors: [],
-      },
-      'POST /api/lookup/import': { status: 201, body: imported },
-      'POST /api/catalog/releases/:id/barcodes': { ...inCatalog, barcodes: ['3391892020175'] },
+      'GET /api/lookup/barcode/:code': lookup({ known: [release({ id: 'r-ok' })] }),
+      'GET /api/catalog/releases': [],
+      'GET /api/lookup/search': found(candidate()),
+      'POST /api/lookup/import': { status: 201, body: release() },
+      'POST /api/libraries/:id/items': (call: ApiCall) =>
+        fail && (call.body as { release_id: string }).release_id === 'r-1'
+          ? { status: 500, body: { detail: 'Try later.' } }
+          : { status: 201, body: item(release()) },
     })
-    await open('scan')
-    await lookUp('3391892020175')
-    expect($('[data-testid="search-barcode"]').textContent).toContain('3391892020175')
-    type('[data-testid="search-input"]', 'disney')
-    await vi.waitFor(() => expect($$('[data-testid="candidate-row"]')).toHaveLength(1))
-
-    // An online hit is imported with the code …
-    click('[data-testid="candidate-row"]')
+    await open()
+    await scan()
+    await search('zelda')
+    click('[data-testid="game-row"]')
     await settle()
-    expect($('[data-testid="candidate-confirm"]').textContent).toContain('3391892020175')
-    type('#import-platform', ps5.id)
-    submit('[data-testid="candidate-confirm"]')
-    await settle()
-    expect(calls.find((c) => c.path === '/api/lookup/import')?.body).toMatchObject({
-      barcode: '3391892020175',
-    })
-    click(
-      $$('[data-testid="item-form"] button[type="button"]').find((b) =>
-        b.textContent.includes('Back'),
-      )!,
-    )
-    await settle()
-
-    // … a catalog entry gets it attached before the copy is added.
-    click('[data-testid="release-row"]')
-    await settle()
-    const attach = calls.find((c) => c.path === '/api/catalog/releases/r-cat/barcodes')
-    expect(attach?.body).toEqual({ code: '3391892020175' })
-    expect($('[data-testid="chosen-release"]').textContent).toContain('Disney Classic Games')
+    await save()
+    expect(await drafts()).toHaveLength(1)
+    expect((await drafts())[0]).toContain('Try later.')
+    expect(useUiStore().addOpen).toBe(true)
+    fail = false
+    await save()
+    expect(useUiStore().addOpen).toBe(false)
+    expect(posts(calls, '/api/lookup/import')).toHaveLength(1)
   })
 
-  it('still offers the catalog entry when attaching the code fails', async () => {
-    const failed = vi.spyOn(toast, 'error')
-    const inCatalog = release({ id: 'r-cat', title: 'Halo', barcodes: [] })
-    mockApi({
-      ...baseRoutes(false),
-      'GET /api/lookup/barcode/:code': lookup({ code: '3391892020175' }),
-      'GET /api/catalog/releases': [inCatalog],
-      'POST /api/catalog/releases/:id/barcodes': {
-        status: 409,
-        body: { detail: 'This barcode already belongs to another release.' },
-      },
-    })
-    await open('scan')
-    await lookUp('3391892020175')
-    type('[data-testid="search-input"]', 'halo')
-    await vi.waitFor(() => expect($$('[data-testid="release-row"]')).toHaveLength(1))
-    click('[data-testid="release-row"]')
-    await settle()
-    expect($('[data-testid="chosen-release"]').textContent).toContain('Halo')
-    expect(failed).toHaveBeenCalledWith(expect.stringContaining('already belongs'))
-  })
-
-  it('shows lookup errors inline', async () => {
+  it('stays open while saving', async () => {
+    let answer: (value: unknown) => void = () => {}
     mockApi({
       ...baseRoutes(),
-      'GET /api/lookup/barcode/:code': {
-        status: 400,
-        body: { detail: 'This is not a valid EAN/UPC barcode.' },
-      },
+      'GET /api/lookup/barcode/:code': lookup({ known: [release()] }),
+      'POST /api/libraries/:id/items': () => new Promise((resolve) => (answer = resolve)),
     })
-    await open('scan')
-    await lookUp('12345678')
-    expect($('[data-testid="scan-error"]').textContent).toContain('not a valid EAN/UPC')
-  })
-
-  it('shows a generic message when the lookup fails without an API error', async () => {
-    mockApi(baseRoutes())
-    await open('scan')
-    vi.stubGlobal(
-      'fetch',
-      vi.fn<() => Promise<Response>>(() => Promise.reject(new TypeError('offline'))),
+    await open()
+    await scan()
+    await save()
+    expect($('[data-testid="save"]').textContent).toContain('Saving')
+    document.activeElement!.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }),
     )
-    await lookUp('12345678')
-    expect($('[data-testid="scan-error"]').textContent).toContain('Something went wrong.')
+    await settle()
+    expect(useUiStore().addOpen).toBe(true)
+    answer(item(release()))
+    await vi.waitFor(() => expect(useUiStore().addOpen).toBe(false))
   })
 
-  it('ignores an empty code and toggles the camera', async () => {
-    const calls = mockApi(baseRoutes())
-    await open('scan')
+  it('saves the game even if its barcode cannot be kept', async () => {
+    mockApi({
+      ...baseRoutes(false),
+      'GET /api/lookup/barcode/:code': lookup({ code: '4902370550733' }),
+      'GET /api/catalog/releases': [release()],
+      ...saves(),
+      'POST /api/catalog/releases/:id/barcodes': { status: 409, body: { detail: 'Taken.' } },
+    })
+    await open()
+    await scan('4902370550733')
+    await search('mario')
+    click('[data-testid="game-row"]')
+    await settle()
+    await save()
+    expect(await drafts()).toHaveLength(0)
+    expect(useUiStore().addOpen).toBe(true)
+    expect($('[data-testid="save-notes"]').textContent).toContain('barcode not added. Taken.')
+  })
+
+  it('drops a misread code but keeps one that just could not be looked up', async () => {
+    let status = 400
+    mockApi({
+      ...baseRoutes(),
+      'GET /api/lookup/barcode/:code': () => ({ status, body: { detail: 'No valid barcode.' } }),
+    })
+    await open()
+    await scan('12345678')
+    expect($('[data-testid="scan-error"]').textContent).toContain('No valid barcode.')
+    expect($$('[data-testid="scanned"]')).toHaveLength(0)
+    status = 500
+    await scan('4902370550733')
+    expect($$('[data-testid="scanned"]')).toHaveLength(1)
+    click('[data-testid="page-back"]')
+    await nextTick()
+    expect($$('[data-testid="scanned"], [data-testid="scan-error"]')).toHaveLength(0)
+  })
+
+  it('shows only the latest barcode, whichever answer comes last', async () => {
+    let answer: (value: unknown) => void = () => {}
+    mockApi({
+      ...baseRoutes(),
+      'GET /api/lookup/barcode/:code': (_: ApiCall, { code }: Record<string, string>) =>
+        code === '11111111'
+          ? new Promise((resolve) => (answer = resolve))
+          : lookup({ code: '4902370550733' }),
+      ...saves(),
+    })
+    await open()
+    await scan('11111111')
+    await scan('4902370550733')
+    answer(lookup({ known: [release()] }))
+    await settle()
+    expect($('[data-testid="scanned"]').textContent).toContain('4902370550733')
+    click('[data-testid="page-back"]')
+    await nextTick()
+    expect(await drafts()).toHaveLength(0)
+  })
+
+  it('adds with Enter only when there is one choice', async () => {
+    mockApi({
+      ...baseRoutes(false),
+      'GET /api/catalog/releases': (call: ApiCall) =>
+        call.query.get('q') === 'kart'
+          ? [release()]
+          : [release(), release({ id: 'r-2', work_id: 'w-2' })],
+      ...saves(),
+    })
+    await open()
+    await search('mario')
     submit('[data-testid="search-form"]')
     await settle()
-    expect(calls.some((c) => c.path.startsWith('/api/lookup/barcode'))).toBe(false)
-    click('[data-testid="scan-toggle"]')
+    expect($$('[data-testid="page-back"]')).toHaveLength(1)
+    type('[data-testid="search-input"]', 'kart')
+    await nextTick()
+    await vi.waitFor(() => expect($$('[data-testid="game-row"]')).toHaveLength(1))
+    submit('[data-testid="search-form"]')
     await settle()
-    expect($$('[data-testid="camera"]')).toHaveLength(0)
-    click('[data-testid="scan-toggle"]')
-    await settle()
-    await vi.waitFor(() => expect($$('[data-testid="camera"]')).toHaveLength(1))
+    expect(await drafts()).toHaveLength(1)
   })
 
-  it('searches the catalog and online sources and picks results from both', async () => {
-    const inCatalog = release({ id: 'r-cat', title: 'Mario Kart 8 Deluxe' })
-    const imported = release({ id: 'r-new', title: 'Mario Kart Live' })
+  it('says what the search could not reach', async () => {
+    mockApi({
+      ...baseRoutes(),
+      'GET /api/catalog/releases': [release()],
+      'GET /api/lookup/search': { ...found(), errors: ['igdb'] },
+    })
+    await open()
+    await search('mario')
+    expect($('[data-testid="search-error"]').textContent).toContain('igdb')
+    expect($$('[data-testid="igdb-off"]')).toHaveLength(0)
+  })
+
+  it('explains that the online search is off, with the way to it for admins only', async () => {
+    mockApi({
+      ...baseRoutes(false),
+      'GET /api/catalog/releases': { status: 500, body: { detail: 'Down.' } },
+    })
+    await open()
+    await search('mario')
+    expect($('[data-testid="search-error"]').textContent).toContain('Down.')
+    expect($$('[data-testid="igdb-off"] a')).toHaveLength(1)
+    click('[data-testid="igdb-off"] a')
+    expect(useUiStore().addOpen).toBe(false)
+  })
+
+  it('hides the way to the integrations from others', async () => {
+    mockApi({ ...baseRoutes(false), 'GET /api/catalog/releases': [] })
+    await open({ user: plainUser })
+    await search('mario')
+    expect($$('[data-testid="igdb-off"]')).toHaveLength(1)
+    expect($$('[data-testid="igdb-off"] a')).toHaveLength(0)
+  })
+})
+
+describe('details', () => {
+  it('gives the settings to every game from then on, and changes one afterwards', async () => {
     const calls = mockApi({
       ...baseRoutes(),
-      'GET /api/catalog/releases': [inCatalog],
-      'GET /api/lookup/search': {
-        query: 'mario',
-        platform_id: null,
-        candidates: [candidate({ title: 'Mario Kart Live', region: 'na' })],
-        errors: ['igdb-slow'],
-      },
-      'POST /api/lookup/import': { status: 201, body: imported },
+      'GET /api/lookup/barcode/:code': lookup({ known: [release()] }),
+      ...saves(),
     })
-    await open('search')
-    expect(pageText()).toContain('Type at least two characters.')
-    type('[data-testid="search-input"]', 'mario')
-    type('[data-testid="search-platform"]', 'p-switch')
-    await vi.waitFor(() => expect($$('[data-testid="candidate-row"]')).toHaveLength(1))
-    expect($('[data-testid="catalog-section"]').textContent).toContain('Mario Kart 8 Deluxe')
-    expect($('[data-testid="provider-section"]').textContent).toContain('Mario Kart Live')
-    expect(pageText()).toContain('igdb-slow')
-    const search = calls.filter((c) => c.path === '/api/lookup/search').at(-1)!
-    expect(search.query.get('platform')).toBe('p-switch')
-    expect($$('[data-testid="igdb-note"]')).toHaveLength(0)
-
-    // Candidate: region falls back to the candidate's own.
-    click('[data-testid="candidate-row"]')
+    await open()
+    await drawer('defaults')
+    type('#defaults-location', 'loc-1')
+    click('[data-testid="defaults-more"]')
     await settle()
-    expect(($('#import-region') as HTMLSelectElement).value).toBe('na')
-    expect(($('#import-platform') as HTMLSelectElement).value).toBe('p-switch')
-    click($$('[data-testid="candidate-confirm"] button[type="button"]')[0]!)
+    expect(($('#item-location') as HTMLSelectElement).value).toBe('loc-1')
+    type('#item-condition', 'good')
+    await nextTick()
+    submit('[data-testid="defaults"]')
     await settle()
-    // Back keeps the search.
-    expect(($('[data-testid="search-input"]') as HTMLInputElement).value).toBe('mario')
-
-    click('[data-testid="release-row"]')
-    await settle()
-    expect($('[data-testid="chosen-release"]').textContent).toContain('Mario Kart 8 Deluxe')
-    click(
-      $$('[data-testid="item-form"] button[type="button"]').find((b) =>
-        b.textContent.includes('Back'),
-      )!,
+    expect($$('[data-testid="add-drawer"][data-up="true"]')).toHaveLength(0)
+    expect($('[data-testid="defaults-summary"]').textContent).toBe(
+      'All platforms · Shelf · Physical',
     )
+    await scan()
+    expect((await drafts())[0]).toContain('Shelf')
+
+    await edit()
+    type('#item-price', ' 19,99 ')
+    await nextTick()
+    // Going back changes nothing.
+    click('[data-testid="panel-back"]')
     await settle()
-    expect($$('[data-testid="item-form"]')).toHaveLength(0)
+    await edit()
+    expect(($('#item-price') as HTMLInputElement).value).toBe('')
+    // A release of the catalog keeps its region.
+    expect($$('#draft-region')).toHaveLength(0)
+    type('#item-price', ' 19,99 ')
+    type('#item-format', 'digital')
+    type('#item-notes', ' gift ')
+    await nextTick()
+    submit('[data-testid="draft-form"]')
+    await settle()
+    expect((await drafts())[0]).toContain('Digital')
+    await save()
+    expect(posts(calls, ITEMS)).toMatchObject([
+      {
+        location_id: 'loc-1',
+        condition: 'good',
+        format: 'digital',
+        purchase_price: '19.99',
+        notes: 'gift',
+      },
+    ])
   })
 
-  it('explains that online search needs IGDB and searches only the catalog', async () => {
+  it('puts a game that is not out yet on Upcoming, unless its box was scanned', async () => {
+    const upcoming = release({ id: 'r-up', release_date: '2999-01-01', is_released: false })
     const calls = mockApi({
       ...baseRoutes(false),
-      'GET /api/catalog/releases': [],
-    })
-    const { router } = await open('search', 'de')
-    expect($('[data-testid="igdb-note"]').textContent).toContain('IGDB-Zugangsdaten')
-    expect($('[data-testid="igdb-note"] a').getAttribute('href')).toBe('/integrations')
-    type('[data-testid="search-input"]', 'zelda')
-    await vi.waitFor(() => expect(pageText()).toContain('Noch nicht im Katalog.'))
-    expect(calls.some((c) => c.path === '/api/lookup/search')).toBe(false)
-    expect($$('[data-testid="provider-section"]')).toHaveLength(0)
-
-    // "Not listed?" → the form with the title.
-    click($$('button').find((b) => b.textContent.includes('Selbst eintragen'))!)
-    await vi.waitFor(() => expect(router.currentRoute.value.query.title).toBe('zelda'))
-  })
-
-  it('shows search errors per section', async () => {
-    mockApi({
-      ...baseRoutes(),
-      'GET /api/catalog/releases': { status: 400, body: { detail: 'Catalog down' } },
-      'GET /api/lookup/search': { status: 502, body: { detail: 'Source down' } },
-    })
-    await open('search')
-    type('[data-testid="search-input"]', 'zelda')
-    await vi.waitFor(() => expect(pageText()).toContain('Source down'))
-    expect(pageText()).toContain('Catalog down')
-  })
-
-  it('shows import errors inline', async () => {
-    mockApi({
-      ...baseRoutes(),
-      'GET /api/catalog/releases': [],
-      'GET /api/lookup/search': {
-        query: 'x',
-        platform_id: null,
-        candidates: [candidate({ region: 'mars' })],
-        errors: [],
+      'GET /api/catalog/releases': [upcoming],
+      'GET /api/lookup/barcode/:code': lookup({ known: [upcoming] }),
+      'POST /api/watchlist': {
+        status: 201,
+        body: { id: 't-1', release: upcoming, status: 'preordered' },
       },
-      'POST /api/lookup/import': { status: 502, body: { detail: 'The source did not answer.' } },
+      ...saves(),
     })
-    await open('search')
-    type('[data-testid="search-input"]', 'zelda')
-    await vi.waitFor(() => expect($$('[data-testid="candidate-row"]')).toHaveLength(1))
-    click('[data-testid="candidate-row"]')
+    await open()
+    await scan()
+    expect((await drafts())[0]).not.toContain('Upcoming')
+    await search('metroid')
+    click('[data-testid="game-row"]')
     await settle()
-    expect(($('#import-region') as HTMLSelectElement).value).toBe('pal')
-    submit('[data-testid="candidate-confirm"]')
+    expect((await drafts())[0]).toContain('Upcoming')
+    await edit()
+    type('#track-status', 'preordered')
+    await nextTick()
+    submit('[data-testid="draft-form"]')
     await settle()
-    expect($('[data-testid="import-error"]').textContent).toContain('did not answer')
+    await save()
+    expect(posts(calls, '/api/watchlist')).toMatchObject([
+      { release_id: 'r-up', status: 'preordered', library_id: LIB },
+    ])
+    expect(posts(calls, ITEMS)).toHaveLength(1)
   })
 
-  it('opens with or without the camera and resets when opened again', async () => {
-    mockApi(baseRoutes())
-    await open('search')
-    expect($$('[data-testid="camera"]')).toHaveLength(0)
-    useUiStore().addOpen = false
+  it('puts everything on Upcoming when opened from there, also without a library', async () => {
+    const calls = mockApi({
+      ...baseRoutes(false),
+      'GET /api/catalog/releases': [release()],
+      'POST /api/watchlist': {
+        status: 201,
+        body: { id: 't-1', release: release(), status: 'watching' },
+      },
+    })
+    await open({ to: 'track', library: '' })
+    expect($('[data-testid="defaults-summary"]').textContent).toContain('Upcoming')
+    await drawer('defaults')
+    expect(pageText()).toContain('Everything goes to Upcoming.')
+    expect($$('#defaults-location')).toHaveLength(0)
+    await search('mario')
+    click('[data-testid="game-row"]')
     await settle()
-    useUiStore().openAdd(LIB, 'scan')
+    await drawer('defaults')
+    click('[data-testid="defaults-more"]')
     await settle()
-    await vi.waitFor(() => expect($$('[data-testid="camera"]')).toHaveLength(1))
+    expect(($('#add-destination') as HTMLSelectElement).disabled).toBe(true)
+    await closeDrawer()
+    await save()
+    expect(posts(calls, '/api/watchlist')).toMatchObject([{ library_id: null }])
+    expect($$('#item-location')).toHaveLength(0)
+  })
+})
+
+describe('the camera', () => {
+  const visible = () => {
+    const el = document.querySelector('[data-testid="camera"]')
+    return !!el && el.closest<HTMLElement>('section')!.style.display !== 'none'
+  }
+
+  it('is on at once on a phone and gives way to the title', async () => {
+    phone()
+    mockApi({
+      ...baseRoutes(false),
+      'GET /api/lookup/barcode/:code': lookup({ code: '4902370550733' }),
+      'GET /api/catalog/releases': [release()],
+      ...saves(),
+    })
+    await open()
+    await vi.waitFor(() => expect(visible()).toBe(true))
+    // No keyboard over the camera.
+    expect(document.activeElement).not.toBe($('[data-testid="search-input"]'))
+    camera.detect!('4902370550733')
+    await settle()
+    expect(visible()).toBe(false)
+    expect(document.activeElement).toBe($('[data-testid="search-input"]'))
+    // Whatever it still reads while the title is typed is not meant.
+    camera.detect!('0045496420055')
+    await settle()
+    expect($('[data-testid="scanned"]').textContent).toContain('4902370550733')
+    await search('mario')
+    click('[data-testid="game-row"]')
+    await settle()
+    expect(await drafts()).toHaveLength(1)
+    expect(visible()).toBe(true)
   })
 
-  it('keeps the bar while a game is picked and returns to the results on typing', async () => {
-    const inCatalog = release({ id: 'r-cat', title: 'Halo' })
-    mockApi({ ...baseRoutes(false), 'GET /api/catalog/releases': [inCatalog] })
-    await open('search')
-    type('[data-testid="search-input"]', 'halo')
-    await vi.waitFor(() => expect($$('[data-testid="release-row"]')).toHaveLength(1))
-    click('[data-testid="release-row"]')
+  it('reads nothing behind a drawer, and Escape closes only that', async () => {
+    phone()
+    const calls = mockApi({ ...baseRoutes(false), 'GET /api/catalog/releases': [release()] })
+    await open()
+    await vi.waitFor(() => expect(visible()).toBe(true))
+    const escape = async () => {
+      document.activeElement!.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }),
+      )
+      await settle()
+    }
+    await drawer('defaults')
+    camera.detect!('4902370550733')
     await settle()
-    expect($('[data-testid="chosen-release"]')).toBeTruthy()
-    expect($$('[data-testid="search-input"]')).toHaveLength(1)
-    expect($$('[data-testid="release-row"]')).toHaveLength(0)
-    type('[data-testid="search-input"]', 'halo 2')
-    await settle()
-    expect($$('[data-testid="chosen-release"]')).toHaveLength(0)
+    expect(calls.some((c) => c.path.includes('/barcode/'))).toBe(false)
+    await escape()
+    expect($$('[data-testid="add-drawer"][data-up="true"]')).toHaveLength(0)
+    // From the second page it leads back to the first.
+    await search('mario')
+    expect(visible()).toBe(false)
+    await escape()
+    expect($$('[data-testid="page-back"]')).toHaveLength(0)
+    expect(useUiStore().addOpen).toBe(true)
+    await escape()
+    expect(useUiStore().addOpen).toBe(false)
   })
 
-  it('takes article numbers and can drop a scanned code again', async () => {
+  it('takes a number typed by hand, in any case', async () => {
+    phone()
     const calls = mockApi({
       ...baseRoutes(false),
       'GET /api/lookup/barcode/:code': lookup({ code: 'NTR-IPKD-NOE' }),
     })
-    await open('search')
-    type('[data-testid="search-input"]', 'NTR-IPKD-NOE')
+    await open()
+    await tab('code')
+    type('[data-testid="search-input"]', 'ntr-ipkd-noe')
     await nextTick()
-    expect($('[data-testid="code-hint"]')).toBeTruthy()
+    expect($$('[data-testid="use-code"]')).toHaveLength(1)
     submit('[data-testid="search-form"]')
     await settle()
     expect(calls.some((c) => c.path === '/api/lookup/barcode/NTR-IPKD-NOE')).toBe(true)
-    click('[data-testid="clear-barcode"]')
-    await settle()
-    expect($$('[data-testid="search-barcode"]')).toHaveLength(0)
+    // Another way of entering is another game.
+    click('[data-testid="page-back"]')
+    await nextTick()
+    await tab('title')
+    expect($$('[data-testid="scanned"]')).toHaveLength(0)
   })
 
-  it('copes with sparse provider data', async () => {
-    const sparse = release({
-      id: 'r-sparse',
-      title: 'Obscure',
-      publisher: null,
-      year: null,
-      edition: 'Limited',
-    })
-    mockApi({
-      ...baseRoutes(),
-      'GET /api/catalog/releases': [sparse],
-      'GET /api/lookup/search': {
-        query: 'x',
-        platform_id: null,
-        candidates: [
-          candidate({
-            platform_id: null,
-            platform_name: '',
-            year: null,
-            publisher: '',
-            summary: '',
-            cover_url: '',
-          }),
-        ],
-        errors: [],
-      },
-      'POST /api/lookup/import': { status: 201, body: sparse },
-    })
-    await open('search')
-    type('[data-testid="search-input"]', 'obscure')
-    await vi.waitFor(() => expect($$('[data-testid="candidate-row"]')).toHaveLength(1))
-    expect($('[data-testid="candidate-row"]').textContent).toContain('Unknown')
-    expect($('[data-testid="release-row"]').textContent).toContain('Limited')
-    click('[data-testid="candidate-row"]')
-    await settle()
-    expect(pageText()).toContain('The source lists “—”')
-    type('#import-platform', 'p-switch')
+  it('is off on a computer until switched on, and stays as it was left', async () => {
+    mockApi(baseRoutes())
+    await open()
+    expect(visible()).toBe(false)
+    expect(document.activeElement).toBe($('[data-testid="search-input"]'))
+    click('[data-testid="camera-toggle"]')
+    await vi.waitFor(() => expect(visible()).toBe(true))
+    await tab('code')
+    expect(visible()).toBe(true)
+    const again = async (...args: [AddMode?, AddDestination?]) => {
+      useUiStore().addOpen = false
+      await settle()
+      useUiStore().openAdd(LIB, ...args)
+      await settle()
+    }
+    await again()
+    await vi.waitFor(() => expect(visible()).toBe(true))
+    expect($('[data-testid="tab-code"]').dataset.state).toBe('active')
+    // What isn't out yet has no box to scan.
+    await again('search', 'track')
+    expect(visible()).toBe(false)
+    expect($('[data-testid="tab-title"]').dataset.state).toBe('active')
+    await again()
+    click('[data-testid="camera-toggle"]')
     await nextTick()
-    submit('[data-testid="candidate-confirm"]')
-    await settle()
-    expect($('[data-testid="chosen-release"]').textContent).toContain('Limited')
+    expect(visible()).toBe(false)
+    await again('scan')
+    await vi.waitFor(() => expect(visible()).toBe(true))
+    expect(useUiStore().addCamera).toBe(false)
   })
 
-  it('keeps the latest lookup only', async () => {
-    let release1!: () => void
-    mockApi({
-      ...baseRoutes(),
-      'GET /api/lookup/barcode/:code': async (_call: unknown, params: Record<string, string>) => {
-        if (params.code === '11111111') await new Promise<void>((r) => (release1 = r))
-        return lookup({ code: params.code })
-      },
+  it('lets the drawers be dragged by their tabs', async () => {
+    mockApi(baseRoutes())
+    await open()
+    // The test page has no layout: a card of 400 px with a tab of 50.
+    vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockImplementation(function (
+      this: HTMLElement,
+    ) {
+      return this.tagName === 'BUTTON' ? 50 : 400
     })
-    vi.stubGlobal('matchMedia', (query: string) => ({
-      matches: query.includes('coarse'),
-      addEventListener: () => {},
-      removeEventListener: () => {},
-    }))
-    await open('scan')
-    // No keyboard popping up over the camera.
-    expect(document.activeElement).not.toBe($('[data-testid="search-input"]'))
-    type('[data-testid="search-input"]', '11111111')
+    HTMLElement.prototype.setPointerCapture = () => {}
+    const tabOf = (name: string) => $(`[data-testid="open-${name}"]`)
+    const up = () => $$('[data-testid="add-drawer"][data-up="true"]').length === 1
+    let time = 0
+    const pointer = (el: Element, type: string, y: number, wait = 500) => {
+      const event = new MouseEvent(type, { bubbles: true, clientY: y })
+      Object.defineProperty(event, 'timeStamp', { value: (time += wait) })
+      el.dispatchEvent(event)
+      return nextTick()
+    }
+    const drag = async (el: HTMLElement, from: number, to: number, wait?: number) => {
+      await pointer(el, 'pointerdown', from)
+      await pointer(el, 'pointermove', to, wait)
+      const { transform } = el.closest('section')!.style
+      await pointer(el, 'pointerup', to)
+      // Browsers send a click after it.
+      el.click()
+      await settle()
+      return transform
+    }
+    for (const name of ['defaults', 'list']) {
+      // Follows the finger and falls back where it wasn't pulled far.
+      expect(await drag(tabOf(name), 700, 600)).toBe('translateY(250px)')
+      expect(up()).toBe(false)
+      expect(await drag(tabOf(name), 700, 450)).toBe('translateY(100px)')
+      expect(up()).toBe(true)
+      // A flick is enough; past the end it stops.
+      expect(await drag(tabOf(name), 300, 340, 20)).toBe('translateY(40px)')
+      expect(up()).toBe(false)
+      expect(await drag(tabOf(name), 700, 100)).toBe('translateY(0px)')
+      expect(up()).toBe(true)
+      tabOf(name).click()
+      await settle()
+      expect(up()).toBe(false)
+    }
+    vi.restoreAllMocks()
+  })
+
+  it('clears the title without leaving the page', async () => {
+    mockApi(baseRoutes())
+    await open()
+    type('[data-testid="search-input"]', 'NBA 2K24')
     await nextTick()
-    submit('[data-testid="search-form"]')
-    await settle(1)
-    await lookUp('22222222')
-    release1()
-    await settle()
-    expect($('[data-testid="search-barcode"]').textContent).toContain('22222222')
+    click('[data-testid="clear-query"]')
+    await nextTick()
     expect(($('[data-testid="search-input"]') as HTMLInputElement).value).toBe('')
+    expect($$('[data-testid="page-back"]')).toHaveLength(1)
   })
 })
 
-describe('AddItemDialog in the layout', () => {
-  it('is loaded only once opened, then stays mounted', async () => {
-    mockApi({ ...layoutRoutes(makeLibrary()), ...baseRoutes() })
-    const { wrapper } = await renderApp('/l/lib-1')
-    const dialog = () => wrapper.findComponent({ name: 'AddItemDialog' })
-    expect(dialog().exists()).toBe(false)
-    useUiStore().openAdd('lib-1', 'scan')
-    await vi.waitFor(() => expect($$('[data-testid="search-input"]')).toHaveLength(1))
-    useUiStore().addOpen = false
-    await settle()
-    expect(dialog().exists()).toBe(true)
-    useUiStore().openAdd('lib-1', 'scan')
-    await settle()
-    expect($$('[data-testid="search-input"]')).toHaveLength(1)
-  })
+it('is loaded with the app only once opened', async () => {
+  const library = makeLibrary({ id: LIB, role: 'owner' })
+  mockApi({ ...layoutRoutes(library), ...baseRoutes(), 'GET /api/lists': [] })
+  await renderApp('/lists')
+  expect($$('[data-testid="add-dialog"]')).toHaveLength(0)
+  useUiStore().openAdd(LIB)
+  await vi.waitFor(() => expect($$('[data-testid="add-dialog"]')).toHaveLength(1))
 })

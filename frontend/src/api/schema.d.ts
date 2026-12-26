@@ -4643,6 +4643,8 @@ export interface components {
       provider: string
       /** External Id */
       external_id: string
+      /** Work Id */
+      work_id: string | null
       /** Title */
       title: string
       /** Platform Id */

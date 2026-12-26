@@ -2,7 +2,7 @@ import type { ItemIn } from '@/api/types'
 
 type Choice<K extends keyof ItemIn> = Exclude<ItemIn[K], null | undefined>
 
-/** Form state of the "copy details" step; '' means "not set". */
+/** A copy's own fields as a form holds them; '' means "not set". */
 export interface ItemDetails {
   format: Choice<'format'>
   status: Choice<'status'>
@@ -29,14 +29,10 @@ export function emptyDetails(): ItemDetails {
   }
 }
 
-/** For bulk entry: keep where/whose/how, forget what is specific to one copy. */
-export function nextDetails(previous: ItemDetails): ItemDetails {
-  return { ...previous, purchase_price: '', notes: '' }
-}
-
 export function toItemIn(releaseId: string, d: ItemDetails): ItemIn {
   return {
     release_id: releaseId,
+    title_override: '',
     format: d.format,
     status: d.status,
     condition: d.condition || null,
@@ -46,6 +42,5 @@ export function toItemIn(releaseId: string, d: ItemDetails): ItemIn {
     acquired_on: d.acquired_on || null,
     purchase_price: d.purchase_price.trim().replace(',', '.') || null,
     notes: d.notes.trim(),
-    title_override: '',
   }
 }

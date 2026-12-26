@@ -12,6 +12,8 @@ class CandidateOut(Schema):
 
     provider: str
     external_id: str
+    # The same game in our catalog (possibly on other platforms only).
+    work_id: UUID | None
     title: str
     platform_id: UUID | None
     platform_name: str

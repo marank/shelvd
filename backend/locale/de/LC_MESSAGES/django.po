@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-22 14:48+0100\n"
+"POT-Creation-Date: 2026-12-26 00:49+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -422,7 +422,7 @@ msgstr "Ein Titel ist erforderlich."
 msgid "Unknown work."
 msgstr "Unbekanntes Werk."
 
-#: apps/catalog/services/releases.py:177 apps/providers/api/lookup.py:78
+#: apps/catalog/services/releases.py:177 apps/providers/api/lookup.py:79
 msgid "This is not a valid barcode."
 msgstr "Das ist kein gültiger Barcode."
 
@@ -726,15 +726,15 @@ msgstr "Unbekannte Integration."
 msgid "Fill in all required fields first."
 msgstr "Bitte zuerst alle Pflichtfelder ausfüllen."
 
-#: apps/providers/api/lookup.py:90
+#: apps/providers/api/lookup.py:91
 msgid "Enter a title to search for."
 msgstr "Gib einen Titel für die Suche ein."
 
-#: apps/providers/api/lookup.py:104
+#: apps/providers/api/lookup.py:105
 msgid "This source is not configured."
 msgstr "Diese Quelle ist nicht eingerichtet."
 
-#: apps/providers/api/lookup.py:114 apps/providers/services/descriptions.py:100
+#: apps/providers/api/lookup.py:115 apps/providers/services/descriptions.py:100
 #: apps/providers/services/descriptions.py:113
 #: apps/providers/services/descriptions.py:317
 #: apps/providers/services/metadata.py:94
@@ -742,7 +742,7 @@ msgstr "Diese Quelle ist nicht eingerichtet."
 msgid "The source did not answer. Try again later."
 msgstr "Die Quelle antwortet nicht. Versuche es später erneut."
 
-#: apps/providers/api/lookup.py:116 apps/providers/services/metadata.py:365
+#: apps/providers/api/lookup.py:117 apps/providers/services/metadata.py:365
 msgid "The source does not know this game."
 msgstr "Die Quelle kennt dieses Spiel nicht."
 
@@ -834,32 +834,32 @@ msgstr "Claude hat die Antwort darauf abgelehnt."
 msgid "The answer got too long. Ask for less at once."
 msgstr "Die Antwort wurde zu lang. Frag nach weniger auf einmal."
 
-#: apps/providers/sources/igdb.py:297
+#: apps/providers/sources/igdb.py:299
 #: apps/providers/sources/screenscraper.py:132
 #: apps/providers/sources/thegamesdb.py:91
 #: apps/providers/sources/wikipedia.py:308
 msgid "OK"
 msgstr "OK"
 
-#: apps/providers/sources/igdb.py:446
+#: apps/providers/sources/igdb.py:461
 #, python-format
 msgid "Generation %(n)s"
 msgstr "Generation %(n)s"
 
-#: apps/providers/sources/igdb.py:446
+#: apps/providers/sources/igdb.py:461
 msgid "Platform"
 msgstr "Plattform"
 
-#: apps/providers/sources/igdb.py:452 apps/providers/sources/igdb.py:519
+#: apps/providers/sources/igdb.py:467 apps/providers/sources/igdb.py:534
 msgid "Logo"
 msgstr "Logo"
 
-#: apps/providers/sources/igdb.py:511
+#: apps/providers/sources/igdb.py:526
 #, python-format
 msgid "Company, founded %(year)s"
 msgstr "Firma, gegründet %(year)s"
 
-#: apps/providers/sources/igdb.py:513
+#: apps/providers/sources/igdb.py:528
 msgid "Company"
 msgstr "Firma"
 

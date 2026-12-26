@@ -37,6 +37,7 @@ def candidate_out(candidate: lookup.Candidate) -> CandidateOut:
     return CandidateOut(
         provider=record.provider,
         external_id=record.external_id,
+        work_id=candidate.work_id,
         title=record.title,
         platform_id=candidate.platform.pk if candidate.platform else None,
         platform_name=candidate.platform.name if candidate.platform else record.platform_name,

@@ -2,7 +2,7 @@ import type { Candidate, Item, Platform, Release } from '@/api/types'
 
 export const LIB = '11111111-1111-1111-1111-111111111111'
 
-const switchPlatform: Platform = {
+export const switchPlatform: Platform = {
   id: 'p-switch',
   name: 'Nintendo Switch',
   short_name: 'Switch',
@@ -78,6 +78,7 @@ export function candidate(overrides: Partial<Candidate> = {}): Candidate {
   return {
     provider: 'igdb',
     external_id: '42',
+    work_id: null,
     title: 'Zelda: Tears of the Kingdom',
     platform_id: switchPlatform.id,
     platform_name: 'Nintendo Switch',

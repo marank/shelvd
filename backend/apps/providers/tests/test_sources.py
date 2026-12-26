@@ -53,7 +53,7 @@ def test_igdb_search_and_get(igdb: list[str]) -> None:
     assert record.release_date is not None
     assert record.release_date.year == 2017
     assert 'search "Mario \\"Odyssey\\""' in igdb[0]
-    assert "where platforms = (130)" in igdb[0]
+    assert "platforms = (130)" in igdb[0]
     assert len(source.search("Mario")) == 2  # one record per platform
     assert source.get("26758", "130") == record
     assert source.get("1") is None

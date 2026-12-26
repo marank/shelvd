@@ -149,6 +149,8 @@ GENRES_DE = {
 TITLE_COMMENTS = {"de": "german"}
 
 # The critics' average and the players', each out of 100.
+# Mods and updates: listed by IGDB as games, but nothing anyone could own a copy of.
+NO_GAMES = "game_type != (5,14)"
 SCORE_FIELDS = "aggregated_rating,aggregated_rating_count,rating"
 FIELDS = (
     "name,alternative_names.name,alternative_names.comment,summary,first_release_date,cover.image_id,genres.name,"
@@ -300,8 +302,21 @@ class IGDBSource(GetFromAll):
     def search(
         self, query: str, platform_external_id: str | None = None, language: str = "en"
     ) -> list[GameRecord]:
-        where = f" where platforms = ({int(platform_external_id)});" if platform_external_id else ""
-        games = self._query("games", f"search {_quote(query)}; fields {FIELDS};{where} limit 15;")
+        where = NO_GAMES
+        if platform_external_id:
+            where += f" & platforms = ({int(platform_external_id)})"
+        games = self._query(
+            "games", f"search {_quote(query)}; fields {FIELDS}; where {where}; limit 15;"
+        )
+        # IGDB's search knows whole words only. A title still being typed is looked up by
+        # its parts, the best known games first.
+        if not games and (words := query.replace("*", " ").split()):
+            parts = " & ".join(f"name ~ *{_quote(word)}*" for word in words)
+            games = self._query(
+                "games",
+                f"fields {FIELDS}; where {parts} & {where}; "
+                "sort total_rating_count desc; limit 15;",
+            )
         records: list[GameRecord] = []
         for game in games:
             records.extend(self._records(game, platform_external_id, language))

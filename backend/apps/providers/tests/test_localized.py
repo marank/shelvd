@@ -104,6 +104,24 @@ def test_igdb_titles_and_genres_in_the_language(db: None) -> None:
     assert source._records(IGDB_GAME, None, "de")[0].title == "Super Mario Odyssey"
 
 
+def test_igdb_finds_titles_still_being_typed(db: None, monkeypatch: pytest.MonkeyPatch) -> None:
+    source = IGDBSource()
+    queries: list[str] = []
+
+    def query(endpoint: str, body: str) -> list[dict[str, Any]]:
+        queries.append(body)
+        return [] if body.startswith("search") else [IGDB_GAME]
+
+    monkeypatch.setattr(source, "_query", query)
+    assert source.search('mario "ody*', "130")[0].title == "Super Mario Odyssey"
+    assert "platforms = (130)" in queries[0]
+    assert 'name ~ *"mario"* & name ~ *"\\"ody"* & ' in queries[1]
+    assert "platforms = (130)" in queries[1]
+    # Nothing to look for.
+    assert source.search("*") == []
+    assert len(queries) == 3
+
+
 def test_wikipedia_finds_games_with_an_article(wikipedia: list[dict[str, Any]]) -> None:
     source = WikipediaSource()
     assert source.catalog is False

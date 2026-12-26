@@ -66,6 +66,7 @@ def test_barcode_scan_to_import(api: Any, online: None, switch: Platform) -> Non
     assert [c["platform_name"] for c in search["candidates"]] == ["Nintendo Switch"]
     candidate = search["candidates"][0]
     assert candidate["year"] == 2017
+    assert candidate["work_id"] is None
 
     imported = api.post(
         "/lookup/import",
@@ -87,6 +88,9 @@ def test_barcode_scan_to_import(api: Any, online: None, switch: Platform) -> Non
     assert release["cover_source"] == ""
     assert Work.objects.get(pk=release["work_id"]).cover
     assert release["barcodes"] == ["0045496590420"]
+    # From now on the search says which game of the catalog it is.
+    again = api.get("/lookup/search", {"q": "Super Mario Odyssey"}).json()["candidates"][0]
+    assert again["work_id"] == release["work_id"]
     # Each region gets its own date from IGDB.
     assert release["release_date"] == "2017-10-27"
     assert release["release_precision"] == "day"

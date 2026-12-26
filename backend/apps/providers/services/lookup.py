@@ -4,8 +4,9 @@ from __future__ import annotations
 
 import logging
 from dataclasses import dataclass, field
+from uuid import UUID
 
-from apps.catalog.models import Barcode, Platform, Release
+from apps.catalog.models import Barcode, Platform, Release, Work
 from apps.core.services.language import reader_language
 
 from ..sources import GameRecord, ProviderError, metadata_sources
@@ -18,6 +19,8 @@ logger = logging.getLogger(__name__)
 class Candidate:
     record: GameRecord
     platform: Platform | None
+    # The game in our catalog, if it came from this very record before.
+    work_id: UUID | None = None
 
 
 @dataclass
@@ -52,11 +55,19 @@ def search(query: str, platform: Platform | None = None) -> SearchResult:
             logger.warning("%s", exc)
             result.errors.append(source.name)
             continue
+        works = {
+            str(external_id): pk
+            for pk, external_id in Work.objects.filter(
+                **{f"external_ids__{source.name}__in": sorted({r.external_id for r in records})}
+            ).values_list("pk", f"external_ids__{source.name}")
+        }
         for record in records:
             mapped = known_platforms.get(record.platform_external_id or "")
             # Platforms we don't track (arcade, mobile, …) are just noise in the picker.
             if mapped is not None:
-                result.candidates.append(Candidate(record=record, platform=mapped))
+                result.candidates.append(
+                    Candidate(record, mapped, work_id=works.get(record.external_id))
+                )
     return result
 
 

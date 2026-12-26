@@ -18,7 +18,7 @@ export const PRECISIONS = allValues<Precision>({
   tba: true,
 })
 
-type Dated = Pick<Release, 'release_date' | 'release_date_end' | 'release_precision'>
+export type Dated = Pick<Release, 'release_date' | 'release_date_end' | 'release_precision'>
 
 function parse(value: string | null | undefined): Date | null {
   if (!value) return null
