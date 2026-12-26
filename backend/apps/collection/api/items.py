@@ -119,8 +119,9 @@ def tree(
         reads=group_by or [],
         user=user,
     )
-    nodes = build_tree(found, check_fields(allowed(group_by or [], seen)))
+    # First: the folders add up the copies' values.
     redact(found, seen)
+    nodes = build_tree(found, check_fields(allowed(group_by or [], seen)))
     return TreeOut(
         total=len(found),
         total_value=sum((item.current_value or Decimal(0) for item in found), Decimal(0)),

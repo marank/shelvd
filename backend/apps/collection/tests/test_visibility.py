@@ -49,6 +49,8 @@ def test_viewers_see_no_money_contacts_or_borrowers(
     # Grouping, sorting and filtering by hidden fields is ignored, not answered.
     tree = other_api.get(f"{lib}/tree", {"group_by": ["loan.to", "release.year"]}).json()
     assert [n["field"] for n in tree["nodes"]] == ["release.year", "release.year"]
+    # Nor do the folders give their value away.
+    assert {float(n["value"]) for n in tree["nodes"]} == {0.0}
     assert other_api.get(f"{lib}/items", {"where": "copy.price>=40"}).json()["count"] == 3
     assert other_api.get(f"{lib}/items", {"filter": "loan.to:x"}).json()["count"] == 3
     assert other_api.get(f"{lib}/items", {"sort": "-copy.value"}).status_code == 200
