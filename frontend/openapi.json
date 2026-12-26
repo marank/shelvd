@@ -18204,6 +18204,8 @@
           "purchase_price": {
             "anyOf": [
               {
+                "maximum": 999999.99,
+                "minimum": -999999.99,
                 "type": "number"
               },
               {
@@ -18218,6 +18220,8 @@
           "current_value": {
             "anyOf": [
               {
+                "maximum": 99999999.99,
+                "minimum": -99999999.99,
                 "type": "number"
               },
               {
@@ -18422,6 +18426,8 @@
           "purchase_price": {
             "anyOf": [
               {
+                "maximum": 999999.99,
+                "minimum": -999999.99,
                 "type": "number"
               },
               {
@@ -18436,6 +18442,8 @@
           "current_value": {
             "anyOf": [
               {
+                "maximum": 99999999.99,
+                "minimum": -99999999.99,
                 "type": "number"
               },
               {
@@ -19372,6 +19380,8 @@
           "purchase_price": {
             "anyOf": [
               {
+                "maximum": 999999.99,
+                "minimum": -999999.99,
                 "type": "number"
               },
               {
@@ -19386,6 +19396,8 @@
           "current_value": {
             "anyOf": [
               {
+                "maximum": 99999999.99,
+                "minimum": -99999999.99,
                 "type": "number"
               },
               {
@@ -20392,6 +20404,8 @@
           "price": {
             "anyOf": [
               {
+                "maximum": 999999.99,
+                "minimum": -999999.99,
                 "type": "number"
               },
               {
@@ -20465,6 +20479,8 @@
           "price": {
             "anyOf": [
               {
+                "maximum": 999999.99,
+                "minimum": -999999.99,
                 "type": "number"
               },
               {

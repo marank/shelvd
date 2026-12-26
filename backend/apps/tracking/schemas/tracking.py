@@ -6,6 +6,7 @@ from ninja import Schema
 
 from apps.catalog.schemas import ReleaseOut
 from apps.collection.models import Completeness, Condition, ItemFormat
+from apps.core.api.money import Price
 
 from ..models import Tracking, TrackingStatus
 
@@ -40,7 +41,7 @@ class TrackingIn(Schema):
     status: TrackingStatus = TrackingStatus.WATCHING
     library_id: UUID | None = None
     shop: str = ""
-    price: Decimal | None = None
+    price: Price | None = None
     ordered_on: date | None = None
     notes: str = ""
 
@@ -49,7 +50,7 @@ class TrackingPatch(Schema):
     status: TrackingStatus | None = None
     library_id: UUID | None = None
     shop: str | None = None
-    price: Decimal | None = None
+    price: Price | None = None
     ordered_on: date | None = None
     notes: str | None = None
 

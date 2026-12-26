@@ -6,6 +6,7 @@ from uuid import UUID
 from ninja import Schema
 
 from apps.catalog.schemas import ReleaseOut
+from apps.core.api.money import Price, Worth
 from apps.play.models import PlayStatus
 from apps.play.selectors.states import Played
 
@@ -135,8 +136,8 @@ class ItemIn(Schema):
     location_id: UUID | None = None
     owner_id: UUID | None = None
     acquired_on: date | None = None
-    purchase_price: Decimal | None = None
-    current_value: Decimal | None = None
+    purchase_price: Price | None = None
+    current_value: Worth | None = None
     tags: list[str] = []
     notes: str = ""
     title_override: str = ""
@@ -151,8 +152,8 @@ class ItemPatch(Schema):
     location_id: UUID | None = None
     owner_id: UUID | None = None
     acquired_on: date | None = None
-    purchase_price: Decimal | None = None
-    current_value: Decimal | None = None
+    purchase_price: Price | None = None
+    current_value: Worth | None = None
     tags: list[str] | None = None
     notes: str | None = None
     # "" shows the release's title again.
