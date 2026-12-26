@@ -73,7 +73,7 @@ spelled there, list the values first.
 The search also finds games like one of theirs (similar_to, with any filter) and those \
 of a publisher (the company on the box; list the values when unsure of a name). Besides, \
 the tools show a series with what is \
-missing from it, give the collection in figures, and tell what the person is waiting for, \
+missing from it, give the collection in figures, and tell what is on the person's wishlist, \
 what they have played and finished, and what is on the lists they made.
 
 Recommend and name only games the tools returned: the person wants to know about what is \
@@ -109,7 +109,13 @@ tool says something is unclear or a name is unknown, ask the person that one que
 `text` instead of guessing, and wait for their answer. If they correct a proposal, send a \
 new one with `replaces`. Only propose what the person asked for.
 
-Of prices, people, places and notes you can only propose what the person tells you; the \
+Their wishlist – games they would like to have, have pre-ordered or bought and not received \
+yet – is the exception: `add_to_wishlist` and `update_wishlist` change it at once. Use them \
+only when the person asks for it in their own message, and say in a sentence what was done, \
+and only what the tool confirmed. When it gives options instead, take the one the person's \
+words settle, else ask them which. A game on the wishlist needs no card.
+
+Of prices, people, places and notes you can only record what the person tells you; the \
 tools never say what is recorded there. If asked about those, say so.\
 """
 
@@ -330,16 +336,23 @@ def _step(step: ChatStep) -> str:
     if title and step.name == "get_game":
         return _("Reading up on %(title)s …") % {"title": title}
     plain = {
+        "add_to_wishlist": _wish_step(given),
+        "update_wishlist": _("Updating your wishlist …"),
         "get_game": _("Reading up on a game …"),
         "list_values": _("Checking what the library holds …"),
         "collection_stats": _("Counting up your collection …"),
-        "list_upcoming": _("Checking what is coming up …"),
+        "list_upcoming": _("Looking at your wishlist …"),
         "play_history": _("Checking what you have played …"),
         "my_lists": _("Looking at your lists …"),
         "check_titles": _("Comparing the titles with your collection …"),
         "propose_changes": _("Preparing the changes …"),
     }
     return plain.get(step.name, _("Looking something up …"))
+
+
+def _wish_step(given: dict[str, Any]) -> str:
+    title = str(given.get("title") or "").strip()[:80]
+    return _("Looking for “%(title)s” for your wishlist …") % {"title": title}
 
 
 def _search_step(given: dict[str, Any]) -> str:

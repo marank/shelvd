@@ -29,12 +29,14 @@ HEADER_MISMATCH, UNSUPPORTED_VERSION = -32020, -32022
 INSTRUCTIONS = (
     "shelvd is a person's video game collection. These tools read it: the games they own, "
     "on which platforms, how long each takes, how it was rated and how far the person is "
-    "with it; also what they are waiting for, have played, and keep on lists of their own. "
-    "Recommend only games the tools returned, say so when one is not in the collection "
+    "with it; also their wishlist, what they have played, and what they keep on lists of "
+    "their own. Recommend only games the tools returned, say so when one is not in the collection "
     "(in_collection), and say which library you looked in "
     "when there are several. propose_changes prepares changes the person asked for: nothing is "
     "changed until they open review_at, check it and apply it, so give them that link and "
-    "never say it is done. Ask them whenever a tool says something is unclear."
+    "never say it is done. Only the person's wishlist is changed at once, by add_to_wishlist "
+    "and update_wishlist: use them when the person asks for it. "
+    "Ask them whenever a tool says something is unclear."
 )
 
 
@@ -115,7 +117,7 @@ def tool_list() -> list[dict[str, Any]]:
             "inputSchema": tool.input.model_json_schema(),
             "annotations": {
                 "readOnlyHint": tool.read_only,
-                "destructiveHint": False,
+                "destructiveHint": tool.destructive,
                 "openWorldHint": False,
             },
         }

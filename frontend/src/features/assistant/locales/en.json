@@ -1,7 +1,7 @@
 {
   "assistant": {
     "title": "AI access",
-    "subtitle": "Let an AI assistant read your collection and propose changes – through the Model Context Protocol (MCP).",
+    "subtitle": "Let an AI assistant read your collection, propose changes and keep your wishlist – through the Model Context Protocol (MCP).",
     "add": "New token",
     "closed": "Access for AI assistants is switched off. An admin can switch it on under Integrations.",
     "address": "Address",
@@ -9,7 +9,7 @@
     "addressSignIn": "Enter this address in the AI client as an MCP server. Clients that sign in (Claude, ChatGPT) then ask for your permission here; for all others you make a token.",
     "tokens": "Your tokens",
     "emptyTitle": "No token yet",
-    "emptyHint": "With a token an AI client reads your collection and proposes changes – with your rights.",
+    "emptyHint": "With a token an AI client reads your collection, proposes changes and keeps your wishlist – with your rights.",
     "allLibraries": "All your libraries",
     "lastUsed": "last used {time}",
     "neverUsed": "never used",
@@ -22,7 +22,7 @@
     "commandText": "For Claude Code this command is enough:",
     "copy": "Copy",
     "copyFailed": "Couldn't copy",
-    "whatItReads": "A client reads your games, platforms, play times, scores and your play status. shelvd doesn't give out prices, people, places or notes. A client can only propose changes; they are made once you confirm them in shelvd.",
+    "whatItReads": "A client reads your games, platforms, play times, scores and your play status. shelvd doesn't give out prices, people, places or notes. A client can only propose changes to the collection; they are made once you confirm them in shelvd. Only your wishlist it changes directly: it can add games and update entries, but not remove any.",
     "connections": {
       "title": "Connected apps",
       "empty": "No app connected yet.",
@@ -34,7 +34,7 @@
     },
     "connect": {
       "title": "Connect {name}?",
-      "text": "The app reads your games, platforms, play times, scores and your play status and can propose changes. It never gets prices, people, places or notes.",
+      "text": "The app reads your games, platforms, play times, scores and your play status and can propose changes. On your wishlist it can add games and update entries directly. It never gets prices, people, places or notes.",
       "from": "App from",
       "backTo": "Back to",
       "thisComputer": "A program on this computer",
@@ -54,7 +54,7 @@
     },
     "panel": {
       "title": "Assistant",
-      "about": "Ask something about “{library}”, or say what should be changed.",
+      "about": "Ask something about “{library}”, or say what should be changed or go on your wishlist.",
       "privacy": "Your question and the game data for it go to {provider}. Recorded prices, people, places and notes are not part of that. The conversation isn't stored.",
       "placeholder": "Question or change",
       "send": "Ask",

@@ -13,7 +13,6 @@ from apps.catalog.schemas import ReleaseOut
 from apps.catalog.services.releases import attach_barcode
 from apps.collection.services.access import require_contributor
 from apps.core.api.errors import ErrorOut
-from apps.core.services.language import reader_language
 
 from ..schemas import (
     BarcodeLookupOut,
@@ -23,9 +22,8 @@ from ..schemas import (
     SearchOut,
 )
 from ..services import gtin, lookup
-from ..services.importer import import_record
+from ..services.importer import bring_in
 from ..services.integrations import DEFINITIONS, config
-from ..sources import ProviderError, metadata_source
 
 router = Router(tags=["lookup"])
 ERRORS = {400: ErrorOut, 404: ErrorOut, 409: ErrorOut, 502: ErrorOut}
@@ -100,22 +98,8 @@ def import_candidate(request: HttpRequest, payload: ImportIn) -> Status[Release]
     barcode waits for an admin's review)."""
     user = current_user(request)
     require_contributor(user)
-    source = metadata_source(payload.provider, catalog=True)
-    if source is None:
-        raise HttpError(400, _("This source is not configured."))
     platform = get_object_or_404(Platform, pk=payload.platform_id)
-    platform_external_id = platform.external_ids.get(source.name)
-    try:
-        record = source.get(
-            payload.external_id,
-            str(platform_external_id) if platform_external_id else None,
-            language=reader_language(),
-        )
-    except ProviderError as exc:
-        raise HttpError(502, _("The source did not answer. Try again later.")) from exc
-    if record is None:
-        raise HttpError(404, _("The source does not know this game."))
-    release = import_record(record, platform, payload.region, user)
+    release = bring_in(user, payload.provider, payload.external_id, platform, payload.region)
     if payload.barcode:
         attach_barcode(release, payload.barcode, user, source="scan")
     return Status(201, releases().get(pk=release.pk))

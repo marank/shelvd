@@ -168,7 +168,7 @@ ADDONS_INTERNAL_URLS: dict[str, Path] = (
 OAUTH_SCOPE = "collection"
 OAUTH2_PROVIDER_APPLICATION_MODEL = "oauth2_provider.Application"  # Connection points at it
 OAUTH2_PROVIDER = {
-    "SCOPES": {OAUTH_SCOPE: "Read your collection and propose changes to it"},
+    "SCOPES": {OAUTH_SCOPE: "Read your collection, propose changes to it and keep your wishlist"},
     "DEFAULT_SCOPES": [OAUTH_SCOPE],
     "PKCE_REQUIRED": True,
     "ACCESS_TOKEN_EXPIRE_SECONDS": 60 * 60,

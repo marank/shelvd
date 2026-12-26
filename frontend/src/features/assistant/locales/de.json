@@ -1,7 +1,7 @@
 {
   "assistant": {
     "title": "KI-Zugriff",
-    "subtitle": "Lass einen KI-Assistenten deine Sammlung lesen und Änderungen vorschlagen – über das Model Context Protocol (MCP).",
+    "subtitle": "Lass einen KI-Assistenten deine Sammlung lesen, Änderungen vorschlagen und deine Wunschliste pflegen – über das Model Context Protocol (MCP).",
     "add": "Neues Token",
     "closed": "Der Zugriff für KI-Assistenten ist ausgeschaltet. Ein Admin kann ihn unter Integrationen einschalten.",
     "address": "Adresse",
@@ -9,7 +9,7 @@
     "addressSignIn": "Trag diese Adresse im KI-Client als MCP-Server ein. Clients mit Anmeldung (Claude, ChatGPT) fragen dich dann hier um Erlaubnis; für alle anderen legst du ein Token an.",
     "tokens": "Deine Token",
     "emptyTitle": "Noch kein Token",
-    "emptyHint": "Mit einem Token liest ein KI-Client deine Sammlung und schlägt Änderungen vor – mit deinen Rechten.",
+    "emptyHint": "Mit einem Token liest ein KI-Client deine Sammlung, schlägt Änderungen vor und pflegt deine Wunschliste – mit deinen Rechten.",
     "allLibraries": "Alle deine Bibliotheken",
     "lastUsed": "zuletzt benutzt {time}",
     "neverUsed": "noch nie benutzt",
@@ -22,7 +22,7 @@
     "commandText": "Für Claude Code reicht dieser Befehl:",
     "copy": "Kopieren",
     "copyFailed": "Kopieren nicht möglich",
-    "whatItReads": "Ein Client liest damit deine Spiele, Plattformen, Spielzeiten, Wertungen und deinen Spielstatus. Preise, Personen, Orte und Notizen gibt shelvd nicht heraus. Änderungen kann ein Client nur vorschlagen; übernommen werden sie erst, wenn du sie in shelvd bestätigst.",
+    "whatItReads": "Ein Client liest damit deine Spiele, Plattformen, Spielzeiten, Wertungen und deinen Spielstatus. Preise, Personen, Orte und Notizen gibt shelvd nicht heraus. Änderungen an der Sammlung kann ein Client nur vorschlagen; übernommen werden sie erst, wenn du sie in shelvd bestätigst. Nur deine Wunschliste ändert er direkt: Er kann Spiele eintragen und Einträge aktualisieren, aber keine entfernen.",
     "connections": {
       "title": "Verbundene Apps",
       "empty": "Noch keine App verbunden.",
@@ -34,7 +34,7 @@
     },
     "connect": {
       "title": "{name} verbinden?",
-      "text": "Die App liest deine Spiele, Plattformen, Spielzeiten, Wertungen und deinen Spielstatus und kann Änderungen vorschlagen. Preise, Personen, Orte und Notizen bekommt sie nicht.",
+      "text": "Die App liest deine Spiele, Plattformen, Spielzeiten, Wertungen und deinen Spielstatus und kann Änderungen vorschlagen. In deine Wunschliste kann sie direkt Spiele eintragen und Einträge dort aktualisieren. Preise, Personen, Orte und Notizen bekommt sie nicht.",
       "from": "App von",
       "backTo": "Zurück zu",
       "thisComputer": "Programm auf diesem Computer",
@@ -54,7 +54,7 @@
     },
     "panel": {
       "title": "Assistent",
-      "about": "Frag etwas zu „{library}“ oder sag, was geändert werden soll.",
+      "about": "Frag etwas zu „{library}“ oder sag, was geändert werden oder auf deine Wunschliste soll.",
       "privacy": "Deine Frage und die Spieldaten dazu gehen an {provider}. Gespeicherte Preise, Personen, Orte und Notizen gehören nicht dazu. Das Gespräch wird nicht gespeichert.",
       "placeholder": "Frage oder Änderung",
       "send": "Fragen",

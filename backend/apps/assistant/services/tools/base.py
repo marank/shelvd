@@ -8,11 +8,15 @@ from decimal import Decimal
 from typing import Any
 from uuid import UUID
 
+from django.db.models import Q
+
 from apps.accounts.models import User
 from apps.collection.models import Item, ItemStatus, Library
 from apps.collection.selectors.grouping import FIELDS, NONE_KEY
 
 from ...schemas import ToolInput
+
+MAX_ENTRIES = 100
 
 
 class ToolError(Exception):
@@ -24,7 +28,7 @@ class Context:
     user: User
     libraries: list[Library]  # what this call may read
     # The person let this access see some of their libraries only: then nothing that belongs
-    # to another one shows, not even in what is theirs alone (lists, upcoming, history).
+    # to another one shows, not even in what is theirs alone (lists, wishlist, history).
     narrowed: bool = False
     # Where shelvd is reached, for links to it; "" where the answer needs none.
     base_url: str = ""
@@ -38,6 +42,8 @@ class Tool:
     input: type[ToolInput]
     run: Callable[[Context, Any], dict[str, Any]]
     read_only: bool = True
+    # Replaces what was there (a client may want to ask the person first).
+    destructive: bool = False
 
 
 def find_library(ctx: Context, wanted: str | None) -> Library:
@@ -69,6 +75,11 @@ def matches(wanted: Iterable[str] | None, have: Iterable[str]) -> bool:
 
 def number(value: Decimal | None) -> float | None:
     return float(value) if value is not None else None
+
+
+def elsewhere(ctx: Context, field: str) -> Q:
+    """Entries tied to a library a narrowed access may not see."""
+    return Q(**{f"{field}__isnull": False}) & ~Q(**{f"{field}__in": ctx.libraries})
 
 
 def owned_works(libraries: Iterable[Library]) -> set[UUID]:

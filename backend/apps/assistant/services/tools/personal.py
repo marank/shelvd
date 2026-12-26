@@ -1,4 +1,4 @@
-"""What is the person's alone, in no library: upcoming games, play history, lists."""
+"""What is the person's alone, in no library: play history, lists."""
 
 from __future__ import annotations
 
@@ -10,49 +10,9 @@ from django.db.models import Count, F, Q
 from apps.play.models import PlayState, PlayStatus
 from apps.play.selectors.ratings import ratings_of
 from apps.sharing.models import CustomList, ListEntry
-from apps.tracking.models import Tracking
 
-from ...schemas import ListUpcomingInput, MyListsInput, PlayHistoryInput
-from .base import Context, ToolError, owned_works
-
-MAX_ENTRIES = 100
-
-
-def _elsewhere(ctx: Context, field: str) -> Q:
-    """Entries tied to a library a narrowed access may not see."""
-    return Q(**{f"{field}__isnull": False}) & ~Q(**{f"{field}__in": ctx.libraries})
-
-
-def list_upcoming(ctx: Context, q: ListUpcomingInput) -> dict[str, Any]:
-    entries = (
-        Tracking.objects.filter(user=ctx.user)
-        .select_related("release__work", "release__platform")
-        .order_by("release__sort_date", "created_at")
-    )
-    if ctx.narrowed:
-        entries = entries.exclude(_elsewhere(ctx, "library"))
-    shown = [entry for entry in entries if q.include_released or not entry.release.is_released]
-    owned = owned_works(ctx.libraries)
-    return {
-        "total": len(shown),
-        "entries": [
-            {
-                "id": str(entry.release.work_id),
-                "title": entry.release.work.title,
-                "platform": entry.release.platform.name,
-                "edition": entry.release.edition or None,
-                # The first day of the period; the precision says how long that is.
-                "release_date": entry.release.release_date.isoformat()
-                if entry.release.release_date
-                else None,
-                "release_date_precision": entry.release.release_precision,
-                "is_released": entry.release.is_released,
-                "status": entry.status,
-                "in_collection": entry.release.work_id in owned,
-            }
-            for entry in shown[:MAX_ENTRIES]
-        ],
-    }
+from ...schemas import MyListsInput, PlayHistoryInput
+from .base import MAX_ENTRIES, Context, ToolError, elsewhere, owned_works
 
 
 def play_history(ctx: Context, q: PlayHistoryInput) -> dict[str, Any]:
@@ -91,7 +51,7 @@ def play_history(ctx: Context, q: PlayHistoryInput) -> dict[str, Any]:
 
 def my_lists(ctx: Context, q: MyListsInput) -> dict[str, Any]:
     lists = CustomList.objects.filter(owner=ctx.user).order_by("name")
-    hidden = _elsewhere(ctx, "entries__item__library") if ctx.narrowed else Q(pk__in=[])
+    hidden = elsewhere(ctx, "entries__item__library") if ctx.narrowed else Q(pk__in=[])
     if q.name is None:
         counted = lists.annotate(games=Count("entries", filter=~hidden))
         return {"lists": [{"name": found.name, "count": found.games} for found in counted]}
@@ -103,7 +63,7 @@ def my_lists(ctx: Context, q: MyListsInput) -> dict[str, Any]:
         "release__work", "release__platform"
     )
     if ctx.narrowed:
-        entries = entries.exclude(_elsewhere(ctx, "item__library"))
+        entries = entries.exclude(elsewhere(ctx, "item__library"))
     owned: set[UUID] = owned_works(ctx.libraries)
     return {
         "name": found.name,

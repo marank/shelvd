@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-26 18:31+0100\n"
+"POT-Creation-Date: 2026-12-26 20:48+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -129,102 +129,111 @@ msgstr "Diese Änderungen lassen sich nicht speichern."
 msgid "These changes don't exist (any more)."
 msgstr "Diese Änderungen gibt es nicht (mehr)."
 
-#: apps/assistant/services/chat.py:251
+#: apps/assistant/services/chat.py:257
 msgid "Ask a question."
 msgstr "Stell eine Frage."
 
-#: apps/assistant/services/chat.py:320
+#: apps/assistant/services/chat.py:326
 #, python-format
 msgid "Searching the web: “%(query)s” …"
 msgstr "Sucht im Web: „%(query)s“ …"
 
-#: apps/assistant/services/chat.py:321
+#: apps/assistant/services/chat.py:327
 msgid "Searching the web …"
 msgstr "Sucht im Web …"
 
-#: apps/assistant/services/chat.py:325
+#: apps/assistant/services/chat.py:331
 #, python-format
 msgid "Looking for games like %(title)s …"
 msgstr "Sucht Spiele wie %(title)s …"
 
-#: apps/assistant/services/chat.py:328
+#: apps/assistant/services/chat.py:334
 #, python-format
 msgid "Going through the series %(name)s …"
 msgstr "Geht die Reihe %(name)s durch …"
 
-#: apps/assistant/services/chat.py:331
+#: apps/assistant/services/chat.py:337
 #, python-format
 msgid "Reading up on %(title)s …"
 msgstr "Liest zu %(title)s nach …"
 
-#: apps/assistant/services/chat.py:333
+#: apps/assistant/services/chat.py:340
+msgid "Updating your wishlist …"
+msgstr "Aktualisiert deine Wunschliste …"
+
+#: apps/assistant/services/chat.py:341
 msgid "Reading up on a game …"
 msgstr "Liest zu einem Spiel nach …"
 
-#: apps/assistant/services/chat.py:334
+#: apps/assistant/services/chat.py:342
 msgid "Checking what the library holds …"
 msgstr "Sieht nach, was die Bibliothek enthält …"
 
-#: apps/assistant/services/chat.py:335
+#: apps/assistant/services/chat.py:343
 msgid "Counting up your collection …"
 msgstr "Zählt deine Sammlung durch …"
 
-#: apps/assistant/services/chat.py:336
-msgid "Checking what is coming up …"
-msgstr "Sieht nach, was demnächst kommt …"
+#: apps/assistant/services/chat.py:344
+msgid "Looking at your wishlist …"
+msgstr "Sieht auf deiner Wunschliste nach …"
 
-#: apps/assistant/services/chat.py:337
+#: apps/assistant/services/chat.py:345
 msgid "Checking what you have played …"
 msgstr "Sieht nach, was du gespielt hast …"
 
-#: apps/assistant/services/chat.py:338
+#: apps/assistant/services/chat.py:346
 msgid "Looking at your lists …"
 msgstr "Sieht deine Listen durch …"
 
-#: apps/assistant/services/chat.py:339
+#: apps/assistant/services/chat.py:347
 msgid "Comparing the titles with your collection …"
 msgstr "Gleicht die Titel mit deiner Sammlung ab …"
 
-#: apps/assistant/services/chat.py:340
+#: apps/assistant/services/chat.py:348
 msgid "Preparing the changes …"
 msgstr "Bereitet die Änderungen vor …"
 
-#: apps/assistant/services/chat.py:342
+#: apps/assistant/services/chat.py:350
 msgid "Looking something up …"
 msgstr "Schlägt etwas nach …"
 
-#: apps/assistant/services/chat.py:348
+#: apps/assistant/services/chat.py:355
+#, python-format
+msgid "Looking for “%(title)s” for your wishlist …"
+msgstr "Sucht „%(title)s“ für deine Wunschliste …"
+
+#: apps/assistant/services/chat.py:361
 #, python-format
 msgid "“%(query)s”"
 msgstr "„%(query)s“"
 
-#: apps/assistant/services/chat.py:350
+#: apps/assistant/services/chat.py:363
 #, python-format
 msgid "up to %(hours)g h"
 msgstr "bis %(hours)g h"
 
-#: apps/assistant/services/chat.py:352
+#: apps/assistant/services/chat.py:365
 msgid "Looking through your games …"
 msgstr "Durchsucht deine Spiele …"
 
-#: apps/assistant/services/chat.py:353
+#: apps/assistant/services/chat.py:366
 #, python-format
 msgid "Looking through your games: %(what)s …"
 msgstr "Durchsucht deine Spiele: %(what)s …"
 
-#: apps/assistant/services/chat.py:373
+#: apps/assistant/services/chat.py:386
 msgid "The assistant is switched off."
 msgstr "Der Assistent ist ausgeschaltet."
 
-#: apps/assistant/services/chat.py:376
+#: apps/assistant/services/chat.py:389
 msgid "You have used up today's questions. Tomorrow there are new ones."
 msgstr "Deine Fragen für heute sind aufgebraucht. Morgen gibt es neue."
 
-#: apps/assistant/services/chat.py:427
+#: apps/assistant/services/chat.py:440
 msgid "The assistant's answer could not be read."
 msgstr "Die Antwort des Assistenten war nicht lesbar."
 
-#: apps/assistant/services/mcp.py:193
+#: apps/assistant/services/mcp.py:195
 #, python-format
 msgid "The endpoint offers %(count)d tool."
 msgid_plural "The endpoint offers %(count)d tools."
@@ -432,7 +441,7 @@ msgstr "Ein Titel ist erforderlich."
 msgid "Unknown work."
 msgstr "Unbekanntes Werk."
 
-#: apps/catalog/services/releases.py:177 apps/providers/api/lookup.py:79
+#: apps/catalog/services/releases.py:177 apps/providers/api/lookup.py:77
 msgid "This is not a valid barcode."
 msgstr "Das ist kein gültiger Barcode."
 
@@ -748,25 +757,9 @@ msgstr "Unbekannte Integration."
 msgid "Fill in all required fields first."
 msgstr "Bitte zuerst alle Pflichtfelder ausfüllen."
 
-#: apps/providers/api/lookup.py:91
+#: apps/providers/api/lookup.py:89
 msgid "Enter a title to search for."
 msgstr "Gib einen Titel für die Suche ein."
-
-#: apps/providers/api/lookup.py:105
-msgid "This source is not configured."
-msgstr "Diese Quelle ist nicht eingerichtet."
-
-#: apps/providers/api/lookup.py:115 apps/providers/services/descriptions.py:101
-#: apps/providers/services/descriptions.py:114
-#: apps/providers/services/descriptions.py:319
-#: apps/providers/services/metadata.py:94
-#: apps/providers/services/metadata.py:363
-msgid "The source did not answer. Try again later."
-msgstr "Die Quelle antwortet nicht. Versuche es später erneut."
-
-#: apps/providers/api/lookup.py:117 apps/providers/services/metadata.py:365
-msgid "The source does not know this game."
-msgstr "Die Quelle kennt dieses Spiel nicht."
 
 #: apps/providers/apps.py:10
 msgid "Providers"
@@ -794,6 +787,15 @@ msgstr "Das Cover konnte nicht geladen werden."
 msgid "This integration is switched off."
 msgstr "Diese Integration ist ausgeschaltet."
 
+#: apps/providers/services/descriptions.py:101
+#: apps/providers/services/descriptions.py:114
+#: apps/providers/services/descriptions.py:319
+#: apps/providers/services/importer.py:61
+#: apps/providers/services/metadata.py:94
+#: apps/providers/services/metadata.py:363
+msgid "The source did not answer. Try again later."
+msgstr "Die Quelle antwortet nicht. Versuche es später erneut."
+
 #: apps/providers/services/descriptions.py:118
 msgid "The source has no text for this entry."
 msgstr "Die Quelle hat keinen Text zu diesem Eintrag."
@@ -806,6 +808,15 @@ msgstr "Unbekanntes Bild."
 #: apps/providers/services/facts.py:216
 msgid "The source doesn't know this entry."
 msgstr "Die Quelle kennt diesen Eintrag nicht."
+
+#: apps/providers/services/importer.py:54
+msgid "This source is not configured."
+msgstr "Diese Quelle ist nicht eingerichtet."
+
+#: apps/providers/services/importer.py:63
+#: apps/providers/services/metadata.py:365
+msgid "The source does not know this game."
+msgstr "Die Quelle kennt dieses Spiel nicht."
 
 #: apps/providers/services/integrations.py:235
 #, python-format

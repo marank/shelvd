@@ -267,6 +267,7 @@ def test_what_is_the_persons_alone(
     upcoming = tools.call(wide, "list_upcoming", {})
     assert titles(upcoming) == ["Out", "Soon"]
     assert upcoming["entries"][1] == {
+        "entry_id": str(Tracking.objects.get(release=soon).pk),
         "id": str(soon.work_id),
         "title": "Soon",
         "platform": switch.name,

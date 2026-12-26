@@ -187,6 +187,21 @@ describe('the assistant', () => {
     expect(exists('assistant-answer')).toBe(false)
   })
 
+  it('shows what an answer changed on the wishlist', async () => {
+    const calls = routes([provider('claude', true)], {
+      'GET /api/watchlist': [],
+      'POST /api/assistant/ask': () =>
+        ndjson({ type: 'answer', text: 'It is on your wishlist.', games: [], remaining: 9 }),
+    })
+    await renderApp('/wishlist')
+    await open()
+    const read = () => calls.filter((c) => c.path === '/api/watchlist').length
+    const before = read()
+    await $('assistant-input').setValue('Put Hades on my wishlist')
+    await $('assistant-input').trigger('keydown', { key: 'Enter' })
+    await vi.waitFor(() => expect(read()).toBe(before + 1))
+  })
+
   it('counts a connection that ends without an answer as failed', async () => {
     routes([provider('claude', true)], {
       'POST /api/assistant/ask': () => ndjson({ type: 'step', text: 'Looking …' }),

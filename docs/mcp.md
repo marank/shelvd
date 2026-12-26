@@ -4,7 +4,8 @@ shelvd can let an AI assistant read a person's collection through the
 [Model Context Protocol](https://modelcontextprotocol.io): "what should I play next",
 "something short with a good score", "what haven't I started on the Switch".
 The model runs wherever the person uses it (their own subscription); shelvd only
-answers its questions and keeps the changes it proposes until the person applies them.
+answers its questions, keeps the changes it proposes until the person applies them, and
+lets it keep the person's wishlist.
 Nothing is sent anywhere by shelvd itself.
 
 ## Switching it on
@@ -52,7 +53,7 @@ PKCE).
 
 ## What a client can do
 
-Read, and propose changes, with the rights of the token's person, through these tools:
+Read, propose changes, and keep the wishlist, with the rights of the token's person, through these tools:
 
 | Tool | Answers |
 |---|---|
@@ -62,16 +63,18 @@ Read, and propose changes, with the rights of the token's person, through these 
 | `list_libraries` | the libraries the token may read |
 | `series_overview` | the games of a series or franchise in order of release: owned, missing, play status. Only games shelvd's catalog knows |
 | `collection_stats` | the library in figures: play status, platforms, genres, series, decades, own ratings, hours the unplayed games would take |
-| `list_upcoming` | what the person watches, has preordered or bought but not received |
+| `list_upcoming` | the wishlist: what the person wants, has preordered or bought but not received |
 | `play_history` | what the person started, paused, finished or dropped, and when they finished it |
 | `my_lists` | the names of the person's own lists, or the games on one |
 | `check_titles` | a list of titles (up to 300) against a library in one call: which are owned, on which platforms and from which publisher and edition (optionally only copies on some platforms or from some publishers); where no title is the same, games whose title holds the asked one or is held by it |
 | `propose_changes` | nothing yet: it prepares changes for the person to apply, see below |
+| `add_to_wishlist` | puts a game on the wishlist, see below |
+| `update_wishlist` | changes an entry of the wishlist, see below |
 
 Never given out, whatever the person's role: prices and values, people (owners, borrowers),
 places, loans and notes – a search doesn't look at them either, so its hits give nothing
-away. For upcoming games that includes shop, price and order date. Play status, ratings,
-upcoming games and lists are the token's person's own. A token narrowed to some libraries
+away. For the wishlist that includes shop, price and order date. Play status, ratings,
+wishlist and lists are the token's person's own. A token narrowed to some libraries
 leaves out entries that belong to another one, and of the play history every game that is
 not in its libraries.
 
@@ -114,6 +117,21 @@ appears below the answer.
   Everything ticked is applied, or nothing. Proposals are dropped after 30 days, when the
   person next proposes something.
 
+### Keeping the wishlist
+
+"I'd like to have Hades for the Switch", "I pre-ordered it at the shop for 40 euros": the
+wishlist is changed at once, without a proposal, since it is the person's alone and touches
+neither a library nor what the catalog says about a game.
+
+- **Adding** finds the game by its title, in the catalog and – for those who may add games –
+  at IGDB, from where it is brought into the catalog as when adding it in the app. If
+  several games, platforms or editions fit, nothing is added and the tool gives the options
+  to choose from. The entry belongs to no library.
+- **Updating** sets status, shop, price and day of the order, or adds a note below those
+  there. None of these is ever told, only the status.
+- **Not:** release dates and other game data, removing entries, moving one to the collection.
+- Every token and connected app can do this, also those made before these tools existed.
+
 ## The assistant in the app
 
 The same tools serve an assistant inside shelvd: a wand in the top bar opens a panel in
@@ -133,7 +151,7 @@ as cards. Here shelvd calls the model itself, so it needs a key:
 
 What leaves the server: the question, the conversation so far, and what the tools return
 for it (titles, platforms, genres, play times, scores, the asking person's play status, ratings,
-upcoming games and the names and games of their lists).
+wishlist and the names and games of their lists).
 Never prices, people, places, loans or notes. With web searches on, the model's search
 queries go to the search as well; it writes them itself, from what it was given, so a
 query can name games of the collection. shelvd stores no conversation – it lives in
@@ -158,7 +176,7 @@ nginx passes that path on unbuffered.
   `TOOLS` in `__init__.py`), their parameters in `schemas/tools.py`. A new tool = a pydantic input model, a function `(Context, input) -> dict`
   and an entry in `TOOLS`; it appears in `tools/list` and in the
   app's assistant by itself – give it words for the waiting person in `chat._step`. None of them
-  changes the collection – `propose_changes` only stores a `ChangeSet` (`services/changes/`:
+  changes the collection (only `wishlist.py` writes: the person's own wishlist) – `propose_changes` only stores a `ChangeSet` (`services/changes/`:
   fields, names, preview, apply; a new field is an entry in `FIELDS` and in
   `schemas/changes.NewValues`). Keep them free of private fields, and treat names and parameters as a public interface.
 - `services/mcp.py` speaks the protocol (no SDK: shelvd is a WSGI app and needs neither

@@ -10,6 +10,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from apps.catalog.models import Region
 from apps.collection.models import Completeness, Condition, ItemFormat
 from apps.play.models import PlayStatus
+from apps.tracking.models import TrackingStatus
 
 Sort = Literal[
     "title", "shortest", "longest", "best_rated", "my_favourites", "newest", "oldest",
@@ -213,6 +214,48 @@ class CollectionStatsInput(InLibrary):
 class ListUpcomingInput(ToolInput):
     include_released: bool = Field(
         True, description="Also games that are out already but not in the collection yet."
+    )
+
+
+class WishDetails(ToolInput):
+    shop: str | None = Field(None, max_length=200, description="Where it was or will be bought.")
+    price: float | None = Field(None, ge=0, lt=1_000_000, description="What it costs, in euros.")
+    ordered_on: date | None = Field(None, description="The day it was ordered or bought.")
+
+
+class AddToWishlistInput(WishDetails):
+    title: str = Field(min_length=2, max_length=200, description="The game's title.")
+    platform: str | None = Field(
+        None,
+        max_length=100,
+        description='For which platform: name or short name ("Switch"). Only what the person said.',
+    )
+    region: Region | None = Field(
+        None, description="Only if the person wants a particular one; else the European release."
+    )
+    choice: str | None = Field(
+        None,
+        max_length=200,
+        description="One of the options an earlier call gave, exactly as it was given.",
+    )
+    status: TrackingStatus = Field(
+        TrackingStatus.WATCHING,
+        description="watching = would like to have it; preordered; bought = paid, not here yet.",
+    )
+    note: str | None = Field(None, max_length=2000, description="A note for the person.")
+
+
+class UpdateWishlistInput(WishDetails):
+    entry_id: UUID = Field(description="The entry_id of an entry from list_upcoming.")
+    status: TrackingStatus | None = Field(
+        None,
+        description="watching = would like to have it; preordered; bought = paid, not here yet.",
+    )
+    add_note: str | None = Field(
+        None, max_length=2000, description="Added below the notes that are there."
+    )
+    clear: list[Literal["shop", "price", "ordered_on"]] = Field(
+        [], max_length=3, description="Details to remove."
     )
 
 

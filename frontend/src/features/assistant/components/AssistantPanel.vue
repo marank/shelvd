@@ -3,6 +3,7 @@
 // and over it on a phone. An answer is a few sentences and the games it is about as cards
 // (our own data – the model only names them); a card opens the game's page.
 import { ArrowUp, RotateCcw, WandSparkles, X } from '@lucide/vue'
+import { useQueryClient } from '@tanstack/vue-query'
 import { computed, nextTick, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute } from 'vue-router'
@@ -10,6 +11,7 @@ import CoverImage from '@/components/app/CoverImage.vue'
 import { Button } from '@/components/ui/button'
 import { Spinner } from '@/components/ui/spinner'
 import { useCurrentLibrary } from '@/features/library/composables/useCurrentLibrary'
+import { keys } from '@/features/library/composables/queryKeys'
 import { useProviders } from '@/features/library/composables/useReference'
 import { hideKeyboard, touchOnly } from '@/lib/viewport'
 import { useUiStore } from '@/stores/ui'
@@ -20,7 +22,11 @@ const { t, n } = useI18n()
 const ui = useUiStore()
 const route = useRoute()
 const { id: libraryId, library } = useCurrentLibrary()
-const { messages, pending, step, failure, remaining, ask, retry, reset } = useAssistantChat()
+const client = useQueryClient()
+// It may have changed the wishlist, also where the answer failed afterwards.
+const { messages, pending, step, failure, remaining, ask, retry, reset } = useAssistantChat(
+  () => void client.invalidateQueries({ queryKey: keys.trackings }),
+)
 const providers = useProviders()
 const provider = computed(
   () =>

@@ -10,6 +10,7 @@ from .chat import AskEvent, AskIn, AssistantStatusOut, GameCard, MessageIn, WebS
 from .connections import ClientOut, ConnectIn, ConnectionOut, ConnectOut, RedirectOut
 from .tokens import TokenCreatedOut, TokenIn, TokenOut, TokensOut
 from .tools import (
+    AddToWishlistInput,
     CheckTitlesInput,
     CollectionStatsInput,
     GameFilters,
@@ -23,9 +24,11 @@ from .tools import (
     SearchGamesInput,
     SeriesOverviewInput,
     ToolInput,
+    UpdateWishlistInput,
 )
 
 __all__ = [
+    "AddToWishlistInput",
     "ApplyIn",
     "AskEvent",
     "AskIn",
@@ -59,5 +62,6 @@ __all__ = [
     "TokenOut",
     "TokensOut",
     "ToolInput",
+    "UpdateWishlistInput",
     "WebSource",
 ]

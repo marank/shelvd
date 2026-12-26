@@ -208,6 +208,8 @@ def test_steps_say_what_is_looked_up_in_the_persons_language(
         run_tool("search_games", {"similar_to": str(zelda.pk)})
         run_tool("series_overview", {"name": "Zelda"})
         run_tool("play_history", {})
+        run_tool("add_to_wishlist", {"title": "Hades"})
+        run_tool("update_wishlist", {"entry_id": "nonsense"})
         return {"text": "ok", "games": []}
 
     assistant(script)
@@ -224,6 +226,10 @@ def test_steps_say_what_is_looked_up_in_the_persons_language(
         f"Sucht Spiele wie {zelda.title} …",
         "Geht die Reihe Zelda durch …",
         "Sieht nach, was du gespielt hast …",
+    ]
+    assert told[8:10] == [
+        "Sucht „Hades“ für deine Wunschliste …",
+        "Aktualisiert deine Wunschliste …",
     ]
 
 

@@ -8,6 +8,8 @@ import httpx
 from django.conf import settings
 from django.db import transaction
 from django.utils import timezone
+from django.utils.translation import gettext as _
+from ninja.errors import HttpError
 
 from apps.accounts.models import User
 from apps.catalog.models import (
@@ -24,8 +26,9 @@ from apps.catalog.models import (
 from apps.catalog.services import terms
 from apps.catalog.services.review import stamp
 from apps.core.services.images import replace_file
+from apps.core.services.language import reader_language
 
-from ..sources import GameRecord
+from ..sources import GameRecord, ProviderError, metadata_source
 from .covers import take_platform_cover
 
 logger = logging.getLogger(__name__)
@@ -39,6 +42,26 @@ def platform_for(record: GameRecord) -> Platform | None:
     return Platform.objects.filter(
         **{f"external_ids__{record.provider}": int(record.platform_external_id)}
     ).first()
+
+
+def bring_in(
+    user: User, provider: str, external_id: str, platform: Platform, region: str
+) -> Release:
+    """A game a source knows, into the catalog. It is read from the source again, so what
+    a client or model says about it doesn't count. For contributors only: the caller checks."""
+    source = metadata_source(provider, catalog=True)
+    if source is None:
+        raise HttpError(400, _("This source is not configured."))
+    platform_id = platform.external_ids.get(source.name)
+    try:
+        record = source.get(
+            external_id, str(platform_id) if platform_id else None, language=reader_language()
+        )
+    except ProviderError as exc:
+        raise HttpError(502, _("The source did not answer. Try again later.")) from exc
+    if record is None:
+        raise HttpError(404, _("The source does not know this game."))
+    return import_record(record, platform, region, user)
 
 
 def import_record(

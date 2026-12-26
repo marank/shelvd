@@ -1,5 +1,6 @@
 """The tools an AI model has for a person's collection: looking, and proposing changes
 the person applies themselves (`propose_changes`) – no tool ever changes the collection.
+Only the person's wishlist, which is in no library, is changed at once (`wishlist.py`).
 
 One list for every way in – the MCP endpoint for outside models and the assistant in the
 app. A tool takes described parameters (`schemas.tools`), runs as the person with the
@@ -17,6 +18,7 @@ from pydantic import ValidationError
 from apps.play.models import PlayStatus
 
 from ...schemas import (
+    AddToWishlistInput,
     CheckTitlesInput,
     CollectionStatsInput,
     GetGameInput,
@@ -28,13 +30,15 @@ from ...schemas import (
     ProposeChangesInput,
     SearchGamesInput,
     SeriesOverviewInput,
+    UpdateWishlistInput,
 )
 from .base import Context, Tool, ToolError
 from .changes import propose_changes
 from .games import check_titles, get_game, search_games
 from .overview import collection_stats, series_overview
-from .personal import list_upcoming, my_lists, play_history
+from .personal import my_lists, play_history
 from .values import list_libraries, list_values
+from .wishlist import add_to_wishlist, list_upcoming, update_wishlist
 
 
 def call(ctx: Context, name: str, arguments: dict[str, Any]) -> dict[str, Any]:
@@ -117,9 +121,10 @@ TOOLS: dict[str, Tool] = {
         ),
         Tool(
             "list_upcoming",
-            "Upcoming games",
-            "The games the person is waiting for – watched, preordered, or bought and not "
-            "arrived yet – by release date. They are not in the collection yet.",
+            "Wishlist and upcoming games",
+            "The person's wishlist by release date: games they would like to have (status "
+            "watching, out already or not), have preordered, or bought and not received yet. "
+            "They are not in the collection yet.",
             ListUpcomingInput,
             list_upcoming,
         ),
@@ -171,6 +176,31 @@ TOOLS: dict[str, Tool] = {
             ProposeChangesInput,
             propose_changes,
             read_only=False,
+        ),
+        Tool(
+            "add_to_wishlist",
+            "Add to the wishlist",
+            "Put a game on the person's wishlist – 'I'd like to have …', 'I pre-ordered …' –, "
+            "at once, without a proposal. Only when they ask for it. It finds the game by its "
+            "title, also one that isn't in the collection. If several fit it adds nothing "
+            "and gives the options: call again with the choice the person's words settle, "
+            "or ask them. One game per call; it says when the game is there already.",
+            AddToWishlistInput,
+            add_to_wishlist,
+            read_only=False,
+        ),
+        Tool(
+            "update_wishlist",
+            "Update the wishlist",
+            "Change an entry of the person's wishlist at once: its status ('it's pre-ordered "
+            "now', 'I bought it'), shop, price, day of the order, or add a note. Only what "
+            "the person says. Find the entry with list_upcoming. What the game itself says, "
+            "like its release date, can't be changed here, nor can entries be removed or "
+            "moved to the collection: the person does that in shelvd.",
+            UpdateWishlistInput,
+            update_wishlist,
+            read_only=False,
+            destructive=True,
         ),
     )
 }

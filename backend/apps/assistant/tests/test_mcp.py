@@ -129,10 +129,14 @@ def test_older_clients_shake_hands(mcp: Mcp) -> None:
         "my_lists",
         "check_titles",
         "propose_changes",
+        "add_to_wishlist",
+        "update_wishlist",
     ]
+    writing = {"propose_changes", "add_to_wishlist", "update_wishlist"}
     for tool in listed["tools"]:
         assert tool["inputSchema"]["type"] == "object"
-        assert tool["annotations"]["readOnlyHint"] is (tool["name"] != "propose_changes")
+        assert tool["annotations"]["readOnlyHint"] is (tool["name"] not in writing)
+        assert tool["annotations"]["destructiveHint"] is (tool["name"] == "update_wishlist")
     unknown = mcp.request("resources/list")
     assert (unknown.status_code, unknown.json()["error"]["code"]) == (200, -32601)
     assert mcp.request("tools/call", {"name": "delete_all"}).json()["error"]["code"] == -32602

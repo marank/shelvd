@@ -68,7 +68,8 @@ async function* events(stream: ReadableStream<Uint8Array>): AsyncGenerator<Assis
   }
 }
 
-export function useAssistantChat() {
+/** `settled` is called once a question is through, answered or not. */
+export function useAssistantChat(settled?: () => void) {
   function reset() {
     messages.value = []
     failure.value = null
@@ -112,6 +113,7 @@ export function useAssistantChat() {
       failure.value = e instanceof ApiError ? e.message : ''
     } finally {
       pending.value = false
+      settled?.()
     }
   }
 
