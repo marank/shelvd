@@ -41,9 +41,11 @@ docker compose exec app python manage.py set_password admin
 
 ## First start and integrations
 
-`ensure_admin` creates the user from `ADMIN_USERNAME` / `ADMIN_PASSWORD` (user names are
-case-insensitive). External services (IGDB, OpenCritic, TheGamesDB,
-ScreenScraper) are set up by an admin in the app under **Integrations**; all are off at first.
+`ensure_admin` creates the first admin from `ADMIN_USERNAME` / `ADMIN_PASSWORD` (user names
+are case-insensitive). As soon as there is an admin, whatever their name, both are ignored:
+changing them in `.env` changes no account, and `ADMIN_PASSWORD` can be emptied.
+
+External services (IGDB, OpenCritic, TheGamesDB, ScreenScraper) are set up by an admin in the app under **Integrations**; all are off at first.
 Their keys are stored encrypted with a key derived from `SECRET_KEY` – change `SECRET_KEY` and
 they have to be entered again. Without IGDB everything but the online search works; games can
 then be entered by hand.

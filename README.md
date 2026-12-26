@@ -81,7 +81,7 @@ You need Docker with the Compose plugin. shelvd runs from the published image
    | Variable | Value |
    | --- | --- |
    | `SECRET_KEY` | A random string of at least 40 characters. shelvd does not start with the placeholder. |
-   | `ADMIN_PASSWORD` | Password of the first administrator (user `admin`). |
+   | `ADMIN_PASSWORD` | Password of the first administrator (user `admin`). Only used on the first start; change it later in the app under *Account*. |
    | `DB_PASSWORD` | Password of the database, used only between the containers. |
    | `APP_URLS` | The address users open, e.g. `http://shelvd.example.com:8080`. Keep `http://localhost:8080` to try it on your own machine. |
 

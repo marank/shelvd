@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-26 14:14+0100\n"
+"POT-Creation-Date: 2026-12-26 18:31+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -702,7 +702,7 @@ msgid "This address isn't allowed."
 msgstr "Diese Adresse ist nicht erlaubt."
 
 #: apps/core/services/remote.py:98 apps/core/services/remote.py:107
-#: apps/providers/services/descriptions.py:305
+#: apps/providers/services/descriptions.py:307
 msgid "The picture couldn't be loaded."
 msgstr "Das Bild konnte nicht geladen werden."
 
@@ -756,9 +756,9 @@ msgstr "Gib einen Titel für die Suche ein."
 msgid "This source is not configured."
 msgstr "Diese Quelle ist nicht eingerichtet."
 
-#: apps/providers/api/lookup.py:115 apps/providers/services/descriptions.py:100
-#: apps/providers/services/descriptions.py:113
-#: apps/providers/services/descriptions.py:317
+#: apps/providers/api/lookup.py:115 apps/providers/services/descriptions.py:101
+#: apps/providers/services/descriptions.py:114
+#: apps/providers/services/descriptions.py:319
 #: apps/providers/services/metadata.py:94
 #: apps/providers/services/metadata.py:363
 msgid "The source did not answer. Try again later."
@@ -788,18 +788,18 @@ msgstr "Unbekanntes Cover."
 msgid "The cover couldn't be loaded."
 msgstr "Das Cover konnte nicht geladen werden."
 
-#: apps/providers/services/descriptions.py:92
+#: apps/providers/services/descriptions.py:93
 #: apps/providers/services/facts.py:196 apps/providers/services/facts.py:209
 #: apps/providers/services/metadata.py:85
 msgid "This integration is switched off."
 msgstr "Diese Integration ist ausgeschaltet."
 
-#: apps/providers/services/descriptions.py:117
+#: apps/providers/services/descriptions.py:118
 msgid "The source has no text for this entry."
 msgstr "Die Quelle hat keinen Text zu diesem Eintrag."
 
-#: apps/providers/services/descriptions.py:300
-#: apps/providers/services/descriptions.py:334
+#: apps/providers/services/descriptions.py:302
+#: apps/providers/services/descriptions.py:336
 msgid "Unknown picture."
 msgstr "Unbekanntes Bild."
 

@@ -1,7 +1,9 @@
-"""Create the first administrator from ADMIN_* env vars if that user does not exist yet.
+"""Create the first administrator from ADMIN_* env vars if there is no administrator yet.
 
 Runs on every container start; it never touches an existing user, so changing
-ADMIN_PASSWORD later has no effect (use `manage.py set_password <username>`).
+ADMIN_PASSWORD later has no effect (change it in the app, or if no admin can sign in
+with `manage.py set_password <username>`). Any admin counts, whatever their name: one
+who renamed themselves must not come back under the old name with the old password.
 """
 
 import os
@@ -24,9 +26,18 @@ class Command(BaseCommand):
             return
 
         User = get_user_model()
+        if User.objects.filter(is_staff=True, is_active=True).exists():
+            self.stdout.write(
+                "An administrator already exists, ignoring ADMIN_USERNAME and ADMIN_PASSWORD. "
+                "Change passwords in the app or with: python manage.py set_password <username>"
+            )
+            return
+
         # Usernames are case-insensitive (apps.accounts.backends): "Admin" is "admin".
         if User.objects.filter(**{f"{User.USERNAME_FIELD}__iexact": username}).exists():
-            self.stdout.write(f"Admin user {username!r} already exists.")
+            self.stdout.write(
+                f"No administrator created: {username!r} already exists but is locked or no admin."
+            )
             return
 
         password = os.environ.get("ADMIN_PASSWORD", "")

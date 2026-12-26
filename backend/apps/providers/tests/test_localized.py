@@ -6,6 +6,7 @@ from typing import Any
 import httpx
 import pytest
 from django.core.cache import cache
+from django.utils import translation
 
 from apps.catalog.models import Platform, Release, Work
 from apps.providers.services.integrations import save
@@ -527,6 +528,22 @@ def test_unusable_logo_keeps_text(
     nintendo.refresh_from_db()
     assert nintendo.descriptions["de"].startswith("Ein Unternehmen.")
     assert not nintendo.image
+
+
+def test_unusable_logo_is_logged_in_english(
+    api: Any,
+    described: list[dict[str, Any]],
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    from apps.catalog.models import Company
+
+    nintendo = Company.objects.create(name="Nintendo")
+    _commons(monkeypatch, b"<svg><script>alert(1)</script></svg>")
+    url = f"/catalog/companies/{nintendo.pk}/description/wikipedia"
+    with translation.override("de"):
+        api.post(url, {"external_id": "Q11", "image": True})
+    assert "This SVG contains scripts or links" in caplog.text
 
 
 def test_logo_only_from_commons(db: None, monkeypatch: pytest.MonkeyPatch) -> None:

@@ -27,7 +27,32 @@ def test_ensure_admin(monkeypatch: pytest.MonkeyPatch, settings: Any) -> None:
     call_command("ensure_admin", stdout=out)
     assert User.objects.get(username="root").is_superuser
     call_command("ensure_admin", stdout=out)
-    assert "already exists" in out.getvalue()
+    assert "ignoring ADMIN_USERNAME and ADMIN_PASSWORD" in out.getvalue()
+
+
+@pytest.mark.django_db
+def test_ensure_admin_leaves_a_renamed_admin_alone(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("ADMIN_USERNAME", "root")
+    monkeypatch.setenv("ADMIN_PASSWORD", "a-real-password-42")
+    call_command("ensure_admin", stdout=io.StringIO())
+    admin = User.objects.get(username="root")
+    admin.username = "keeper"
+    admin.set_password("another-password-42")
+    admin.save()
+
+    call_command("ensure_admin", stdout=io.StringIO())
+    assert list(User.objects.values_list("username", flat=True)) == ["keeper"]
+    admin.refresh_from_db()
+    assert admin.check_password("another-password-42")
+
+
+@pytest.mark.django_db
+def test_ensure_admin_beside_other_users(monkeypatch: pytest.MonkeyPatch, other: User) -> None:
+    """Somebody who is no admin doesn't keep the first one from being created."""
+    monkeypatch.setenv("ADMIN_USERNAME", "root")
+    monkeypatch.setenv("ADMIN_PASSWORD", "a-real-password-42")
+    call_command("ensure_admin", stdout=io.StringIO())
+    assert User.objects.get(username="root").is_staff
 
 
 @pytest.mark.django_db

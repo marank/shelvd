@@ -19,6 +19,7 @@ import logging
 from dataclasses import dataclass
 
 from django.core.files.uploadedfile import SimpleUploadedFile
+from django.utils import translation
 from django.utils.translation import gettext as _
 from ninja.errors import HttpError
 
@@ -138,7 +139,8 @@ def _take_logo(term: Term, source: DescriptionSource, record: DescriptionRecord)
         return False
     try:
         data = fit_picture(source.image(record.image_url))
-        store_icon(term.image, SimpleUploadedFile("logo", data), max_kb=2048, logo=True)
+        with translation.override("en"):  # the reason only goes to the log
+            store_icon(term.image, SimpleUploadedFile("logo", data), max_kb=2048, logo=True)
     except (ProviderError, HttpError) as exc:
         logger.warning("Logo %s not taken: %s", record.image_url, exc)
         return False
