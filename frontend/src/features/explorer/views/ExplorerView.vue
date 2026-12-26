@@ -373,7 +373,9 @@ const statusLine = computed(() => {
               :aria-label="t('explorer.path')"
               class="flex min-w-0 items-center gap-1 font-mono text-[11px] tracking-wider text-muted-foreground uppercase"
             >
-              <span class="max-w-[40%] shrink-0 truncate">{{ library.data.value?.name }}</span>
+              <span class="min-w-0 truncate" data-testid="crumb-library">{{
+                library.data.value?.name
+              }}</span>
               <template v-if="state.path.value.length">
                 <ChevronRight class="size-3 shrink-0" />
                 <button
@@ -451,12 +453,6 @@ const statusLine = computed(() => {
           />
 
           <section>
-            <h2
-              v-if="folders.length"
-              class="mb-2 font-mono text-[11px] tracking-wider text-muted-foreground uppercase"
-            >
-              {{ t('explorer.itemsHere', { n: total }) }}
-            </h2>
             <div v-if="items.isPending.value" class="flex flex-wrap gap-3">
               <Skeleton
                 v-for="slot in 12"

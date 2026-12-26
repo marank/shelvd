@@ -113,7 +113,11 @@ describe('explorer', () => {
       'Platform · Publisher',
     )
     expect(document.querySelector('[data-testid="status-bar"]')?.textContent).toContain('€120.00')
-    expect(document.querySelector('[data-testid="folder"]')?.textContent).toContain('€120.00')
+    // Only how many copies are in it – and the platform's own mark.
+    const folder = document.querySelector('[data-testid="folder"]')!
+    expect(folder.textContent).toMatch(/Nintendo Switch\s*\d+/)
+    expect(folder.textContent).not.toContain('€')
+    expect(folder.querySelector('[data-testid^="platform-"]')).not.toBeNull()
 
     ;(document.querySelector('[data-testid="folder"]') as HTMLElement).click()
     await settle()

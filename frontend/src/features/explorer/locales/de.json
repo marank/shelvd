@@ -11,8 +11,6 @@
     "viewMenu": "Ansicht",
     "deleteView": "Ansicht löschen",
     "folders": "{n} Ordner",
-    "subfolders": "{n} Ordner | {n} Ordner",
-    "itemsHere": "Alle Exemplare hier ({n})",
     "lentTo": "Verliehen an {name}",
     "emptyTitle": "Noch keine Spiele",
     "emptyHint": "Scanne den Barcode einer Hülle oder suche nach einem Titel.",

@@ -11,8 +11,6 @@
     "viewMenu": "View",
     "deleteView": "Delete view",
     "folders": "{n} folders",
-    "subfolders": "{n} folder | {n} folders",
-    "itemsHere": "All items here ({n})",
     "lentTo": "Lent to {name}",
     "emptyTitle": "No games yet",
     "emptyHint": "Scan the barcode on a case or search for a title.",
