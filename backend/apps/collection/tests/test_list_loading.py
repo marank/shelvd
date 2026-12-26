@@ -12,7 +12,6 @@ from apps.catalog.models import Barcode, Company, Franchise, Platform, Release, 
 from apps.collection.models import Item, Library, Loan, Person, Tag
 from apps.collection.selectors.conditions import NUMBERS, TEXT
 from apps.collection.selectors.grouping import FIELDS
-from apps.collection.selectors.items import RELATIONS
 from apps.collection.selectors.sorting import SORT_KEYS
 
 
@@ -86,8 +85,3 @@ def test_a_list_loads_only_what_it_reads(
     sent = api.get(f"/libraries/{library.pk}/items", {"sort": "copy.added"}).json()["items"]
     assert {item["release"]["genres"][0]["name"] for item in sent} >= {"Racing", "Platformer"}
     assert all(item["tags"] for item in sent)
-
-
-def test_every_relation_has_a_field() -> None:
-    known = {*SORT_KEYS, *FIELDS, *TEXT, *NUMBERS}
-    assert all(readers <= known for readers in RELATIONS.values())

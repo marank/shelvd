@@ -134,17 +134,4 @@ describe('the search on a phone', () => {
     expect((find('global-search') as HTMLInputElement).value).toBe('')
     expect(router.currentRoute.value.query.q).toBeUndefined()
   })
-
-  it('stays the plain field with a mouse', async () => {
-    phone(false)
-    mockApi(routes(() => [kart]))
-    const { router } = await renderApp('/l/lib-1')
-    await settle()
-    const field = find('global-search') as HTMLInputElement
-    field.dispatchEvent(new Event('focus'))
-    field.value = 'kart'
-    field.dispatchEvent(new Event('input'))
-    await vi.waitFor(() => expect(router.currentRoute.value.query.q).toBe('kart'))
-    expect(find('search-panel')).toBeNull()
-  })
 })

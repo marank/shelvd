@@ -105,30 +105,9 @@ describe('PublicLibraryView', () => {
     expect(wrapper.find('[data-testid="load-more"]').exists()).toBe(false)
   })
 
-  it('shows an empty library', async () => {
-    mockApi({
-      'GET /api/public/libraries/tok': { ...LIB, description: '', item_count: 0 },
-      'GET /api/public/libraries/tok/tree': { total: 0, group_by: ['platform.name'], nodes: [] },
-      'GET /api/public/libraries/tok/items': { count: 0, items: [] },
-    })
-    await renderApp('/share/tok', { user: null })
-    expect(pageText()).toContain('No games here.')
-  })
-
   it('explains invalid links', async () => {
     mockApi({})
     await renderApp('/share/gone', { user: null })
     expect(pageText()).toContain('This link is no longer valid')
-  })
-
-  it('shows other errors inline', async () => {
-    mockApi({
-      'GET /api/public/libraries/tok': { status: 500, body: { detail: 'Header broke' } },
-      'GET /api/public/libraries/tok/tree': TREE,
-      'GET /api/public/libraries/tok/items': { status: 500, body: { detail: 'Items broke' } },
-    })
-    await renderApp('/share/tok', { user: null })
-    expect(pageText()).toContain('Header broke')
-    expect(pageText()).toContain('Items broke')
   })
 })

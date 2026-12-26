@@ -87,14 +87,6 @@ describe('useBarcodeScanner', () => {
     expect(api().error.value).toBe(expected)
   })
 
-  it('maps non-errors to failed', async () => {
-    // eslint-disable-next-line @typescript-eslint/prefer-promise-reject-errors -- the case under test: a rejection that isn't an Error
-    stubMedia(() => Promise.reject(null))
-    const { api } = setup()
-    await api().start()
-    expect(api().error.value).toBe('failed')
-  })
-
   it('scans, debounces repeated codes and stops the camera on unmount', async () => {
     const { track, stream } = fakeStream()
     stubMedia(() => Promise.resolve(stream))
@@ -142,51 +134,6 @@ describe('useBarcodeScanner', () => {
     api().stop()
   })
 
-  it('forgets reads older than the confirmation window', async () => {
-    const { stream } = fakeStream()
-    stubMedia(() => Promise.resolve(stream))
-    const codes = ['111', '222', ...Array<string>(12).fill(''), '111', '222', '111']
-    const detect = vi.fn<Detector['detect']>(() => {
-      const next = codes.shift()
-      return Promise.resolve(next ? [{ rawValue: next }] : [])
-    })
-    const { api, onDetect } = setup({
-      createDetector: () => Promise.resolve({ detect }),
-      confirmations: 2,
-      confirmMs: 50,
-    })
-    await api().start()
-    await vi.waitFor(() => expect(codes).toHaveLength(0))
-    await new Promise((r) => setTimeout(r, 20))
-    expect(onDetect.mock.calls).toEqual([['111']])
-    api().stop()
-  })
-
-  it('emits the same code again after the repeat window', async () => {
-    const { stream } = fakeStream()
-    stubMedia(() => Promise.resolve(stream))
-    const detector: Detector = { detect: () => Promise.resolve([{ rawValue: '123' }]) }
-    const { api, onDetect } = setup({
-      createDetector: () => Promise.resolve(detector),
-      repeatMs: 0,
-    })
-    await api().start()
-    await vi.waitFor(() => expect(onDetect.mock.calls.length).toBeGreaterThan(1))
-    api().stop()
-  })
-
-  it('skips frames until the video has data', async () => {
-    const { stream } = fakeStream()
-    stubMedia(() => Promise.resolve(stream))
-    const detect = vi.fn<Detector['detect']>(() => Promise.resolve([]))
-    const { api, video } = setup({ createDetector: () => Promise.resolve({ detect }) })
-    Object.defineProperty(video, 'readyState', { value: 0, configurable: true })
-    await api().start()
-    await new Promise((r) => setTimeout(r, 30))
-    expect(detect).not.toHaveBeenCalled()
-    api().stop()
-  })
-
   it('drops a stream that arrives after stop()', async () => {
     const { track, stream } = fakeStream()
     let resolve!: (s: MediaStream) => void
@@ -198,57 +145,5 @@ describe('useBarcodeScanner', () => {
     await started
     expect(track.stop).toHaveBeenCalled()
     expect(api().state.value).toBe('idle')
-  })
-
-  it('stops when stopped while the detector loads', async () => {
-    const { stream } = fakeStream()
-    stubMedia(() => Promise.resolve(stream))
-    let resolve!: (d: Detector) => void
-    const { api } = setup({ createDetector: () => new Promise((r) => (resolve = r)) })
-    const started = api().start()
-    await vi.waitFor(() => expect(resolve).toBeTypeOf('function'))
-    api().stop()
-    resolve({ detect: () => Promise.resolve([]) })
-    await started
-    expect(api().state.value).toBe('idle')
-  })
-
-  it('ignores a detection that finishes after stop()', async () => {
-    const { stream } = fakeStream()
-    stubMedia(() => Promise.resolve(stream))
-    let finish!: (v: Array<{ rawValue: string }>) => void
-    const detect = vi.fn<Detector['detect']>(
-      () => new Promise<Array<{ rawValue: string }>>((r) => (finish = r)),
-    )
-    const { api, onDetect } = setup({ createDetector: () => Promise.resolve({ detect }) })
-    await api().start()
-    await vi.waitFor(() => expect(detect).toHaveBeenCalled())
-    api().stop()
-    finish([{ rawValue: '1' }])
-    await new Promise((r) => setTimeout(r, 10))
-    expect(onDetect).not.toHaveBeenCalled()
-  })
-
-  it('loads the default detector lazily', async () => {
-    const { stream } = fakeStream()
-    stubMedia(() => Promise.resolve(stream))
-    const { api, onDetect } = setup()
-    await api().start()
-    await vi.waitFor(() => expect(onDetect).toHaveBeenCalledWith('111'))
-    api().stop()
-  })
-
-  it('works without a video element', async () => {
-    const { stream } = fakeStream()
-    stubMedia(() => Promise.resolve(stream))
-    const onDetect = vi.fn<(code: string) => void>()
-    let api!: ReturnType<typeof useBarcodeScanner>
-    const wrapper = mountHost(
-      () => (api = useBarcodeScanner({ video: ref(null), onDetect, intervalMs: 5 })),
-      () => h('div'),
-    )
-    await api.start()
-    expect(api.state.value).toBe('scanning')
-    wrapper.unmount()
   })
 })

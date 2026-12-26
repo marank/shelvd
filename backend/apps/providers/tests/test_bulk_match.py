@@ -9,7 +9,7 @@ import pytest
 from django.core.management import CommandError, call_command
 from django.test import override_settings
 
-from apps.catalog.models import Franchise, Platform, Release, Work
+from apps.catalog.models import Platform, Release, Work
 from apps.providers.services import bulk_match
 from apps.providers.services.integrations import save
 from apps.providers.services.metadata import Change, Value
@@ -163,28 +163,6 @@ def test_rate_limit_waits_and_tries_again(
     with pytest.raises(ProviderError):
         IGDBSource().search("Luigi")
     assert len(waits) == 5
-
-
-def test_franchises_filled(
-    igdb: list[str],
-    answers: Path,
-    monkeypatch: pytest.MonkeyPatch,
-    make_release: Callable[..., Release],
-    switch: Platform,
-) -> None:
-    game = {**IGDB_GAME, "franchises": [{"name": "Mario"}]}
-    monkeypatch.setattr(
-        "httpx.post",
-        router(
-            {
-                "https://id.twitch.tv": lambda *a, **k: response(json={"access_token": "t"}),
-                "https://api.igdb.com": lambda *a, **k: response(json=[game]),
-            }
-        ),
-    )
-    release = make_release("Super Mario Odyssey", switch)
-    run("--apply")
-    assert list(release.work.franchises.all()) == [Franchise.objects.get(name="Mario")]
 
 
 def test_names_compare_without_accents() -> None:

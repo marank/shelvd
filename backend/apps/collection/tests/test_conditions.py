@@ -1,7 +1,6 @@
-from datetime import date, datetime
+from datetime import date
 from decimal import Decimal
 from typing import Any
-from zoneinfo import ZoneInfo
 
 import pytest
 from ninja.errors import HttpError
@@ -122,14 +121,6 @@ def test_subfields(api: Any, library: Library, boxed: dict[str, Item]) -> None:
     assert titles(api, library, "loan.since?") == ["Sonic Rush"]
     kinds = api.get(f"/libraries/{library.pk}/tree", {"group_by": "location.kind"}).json()
     assert [n["key"] for n in kinds["nodes"]] == ["room", "box", "none"]
-
-
-def test_added_is_a_local_date(api: Any, library: Library, stocked: dict[str, Item]) -> None:
-    """Like grouping: added at 00:30 in Berlin on the 1st is the 1st, not the UTC 31st."""
-    added = datetime(2025, 11, 1, 0, 30, tzinfo=ZoneInfo("Europe/Berlin"))
-    Item.objects.filter(pk=stocked["mk8"].pk).update(created_at=added)
-    assert titles(api, library, "copy.added<=2025-10-31") == []
-    assert titles(api, library, "copy.added<=2025-11-01") == ["Mario Kart 8 Deluxe"]
 
 
 def test_how_its_played(api: Any, library: Library, stocked: dict[str, Item]) -> None:

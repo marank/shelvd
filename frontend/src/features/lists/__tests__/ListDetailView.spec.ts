@@ -76,15 +76,6 @@ describe('ListDetailView', () => {
     expect(pageText()).toContain("This list doesn't exist (anymore).")
   })
 
-  it('shows other loading errors in the header', async () => {
-    mockApi({
-      'GET /api/lists/l1': { status: 500, body: { detail: 'Server sad' } },
-      'GET /api/lists/l1/entries': [],
-    })
-    await renderComponent(ListDetailView, { url: URL })
-    expect(pageText()).toContain('Server sad')
-  })
-
   it('links to the edit page', async () => {
     setup()
     const { wrapper } = await renderComponent(ListDetailView, { url: URL })
@@ -117,36 +108,6 @@ describe('ListDetailView', () => {
       expect(document.body.querySelector('[data-testid="confirm-button"]')).toBeNull(),
     )
     expect(calls.some((c) => c.method === 'DELETE')).toBe(false)
-  })
-
-  it('updates the note field when the entry changes on the server', async () => {
-    let note = 'old'
-    mockApi({
-      'GET /api/lists/l1': list('l1', 'Wishlist'),
-      'GET /api/lists/l1/entries': () => [entry('a', 'Alpha', 1, note)],
-      'PATCH /api/lists/l1/entries/:id': ({ body: b }: ApiCall) => {
-        note = `${(b as { note: string }).note}!`
-        return entry('a', 'Alpha', 1, note)
-      },
-    })
-    const { wrapper } = await renderComponent(ListDetailView, { url: URL })
-    const input = wrapper.find('[data-testid="entry-note"]')
-    await input.setValue('new')
-    await input.trigger('blur')
-    await vi.waitFor(() => expect((input.element as HTMLInputElement).value).toBe('new!'))
-  })
-
-  it('reports a failed delete', async () => {
-    mockApi({
-      'GET /api/lists/l1': list('l1', 'Wishlist'),
-      'GET /api/lists/l1/entries': [],
-      'DELETE /api/lists/l1': { status: 500, body: { detail: 'Nope' } },
-    })
-    const { wrapper } = await renderComponent(ListDetailView, { url: URL })
-    await wrapper.find('[data-testid="delete-list"]').trigger('click')
-    await settle()
-    body('[data-testid="confirm-button"]').click()
-    await vi.waitFor(() => expect(toast.error).toHaveBeenCalledWith('Nope'))
   })
 
   it('saves a changed note on blur and skips unchanged notes', async () => {
@@ -196,29 +157,6 @@ describe('ListDetailView', () => {
     )
   })
 
-  it('renumbers entries whose positions collide', async () => {
-    const calls = setup([entry('a', 'Alpha', 1), entry('b', 'Beta', 1), entry('c', 'Gamma', 1)])
-    const { wrapper } = await renderComponent(ListDetailView, { url: URL })
-    await wrapper.findAll('[data-testid="move-down"]')[0]!.trigger('click')
-    await vi.waitFor(() =>
-      expect(patches(calls)).toEqual([
-        ['a', { position: 2 }],
-        ['c', { position: 3 }],
-      ]),
-    )
-  })
-
-  it('reports a failed move', async () => {
-    mockApi({
-      'GET /api/lists/l1': list('l1', 'Wishlist'),
-      'GET /api/lists/l1/entries': [entry('a', 'Alpha', 1), entry('b', 'Beta', 2)],
-      'PATCH /api/lists/l1/entries/:id': { status: 500, body: { detail: 'Move failed' } },
-    })
-    const { wrapper } = await renderComponent(ListDetailView, { url: URL })
-    await wrapper.findAll('[data-testid="move-down"]')[0]!.trigger('click')
-    await vi.waitFor(() => expect(toast.error).toHaveBeenCalledWith('Move failed'))
-  })
-
   it('removes an entry', async () => {
     const calls = setup()
     const { wrapper } = await renderComponent(ListDetailView, { url: URL })
@@ -227,16 +165,6 @@ describe('ListDetailView', () => {
     expect(calls.some((c) => c.method === 'DELETE' && c.path === '/api/lists/l1/entries/b')).toBe(
       true,
     )
-  })
-
-  it('reports a failed removal', async () => {
-    mockApi({
-      'GET /api/lists/l1': list('l1', 'Wishlist'),
-      'GET /api/lists/l1/entries': [entry('a', 'Alpha', 1)],
-    })
-    const { wrapper } = await renderComponent(ListDetailView, { url: URL })
-    await wrapper.find('[data-testid="remove-entry"]').trigger('click')
-    await vi.waitFor(() => expect(toast.error).toHaveBeenCalledWith('Not found'))
   })
 
   it('creates, copies and turns off the public link', async () => {

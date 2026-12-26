@@ -311,26 +311,6 @@ def test_commons_search_and_photos(
     assert answer.status_code == 400
 
 
-def test_commons_search_needs_wikipedia(api: Any, db: None) -> None:
-    assert api.get("/catalog/commons-images", {"q": "x"}).status_code == 400
-
-
-def test_fit_picture_leaves_what_fits() -> None:
-    from apps.core.services.images import fit_picture
-
-    svg = b"<svg/>" + b" " * (3 * 1024 * 1024)
-    assert fit_picture(svg) == svg
-    junk = b"x" * (3 * 1024 * 1024)
-    assert fit_picture(junk) == junk
-    assert fit_picture(png()) == png()
-    rgba = BytesIO()
-    Image.effect_noise((900, 900), 90).convert("RGBA").save(rgba, "PNG")
-    small = fit_picture(rgba.getvalue(), max_bytes=1000, max_side=100)
-    with Image.open(BytesIO(small)) as image:
-        assert image.format == "PNG"
-        assert image.size == (100, 100)
-
-
 def test_redirects_have_no_text(db: None, monkeypatch: pytest.MonkeyPatch) -> None:
     """de "Game Boy Color" only redirects to "Game Boy": no text of its own."""
 

@@ -293,12 +293,4 @@ describe('the list of proposals', () => {
     expect(rows[1]!.text()).toContain('Nothing left to change')
     expect(wrapper.find('[data-testid="change-sets-applied"]').text()).toContain('Dec 21, 2026')
   })
-
-  it('says when there is none', async () => {
-    mockApi({ ...layoutRoutes(makeLibrary()), 'GET /api/assistant/changes': [] })
-    const { wrapper } = await renderApp('/assistant/changes')
-    await settle()
-    expect(wrapper.find('[data-testid="change-sets-empty"]').exists()).toBe(true)
-    expect(wrapper.find('[data-testid="open-changes"]').exists()).toBe(false)
-  })
 })

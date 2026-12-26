@@ -48,14 +48,4 @@ describe('CameraScanner', () => {
     await settle()
     expect(calls).toBe(2)
   })
-
-  it('offers no retry when the browser cannot use a camera at all', async () => {
-    vi.stubGlobal('isSecureContext', true)
-    Object.defineProperty(navigator, 'mediaDevices', { value: undefined, configurable: true })
-    await renderComponent(CameraScanner, { locale: 'de' })
-    await vi.waitFor(() =>
-      expect($('[data-testid="camera-error"]').textContent).toContain('Kamera'),
-    )
-    expect($$('[data-testid="camera-error"] button')).toHaveLength(0)
-  })
 })

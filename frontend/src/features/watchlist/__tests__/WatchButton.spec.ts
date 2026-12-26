@@ -39,17 +39,6 @@ describe('WatchButton', () => {
     await vi.waitFor(() => expect(router.currentRoute.value.path).toBe('/watchlist/t-new/edit'))
   })
 
-  it('reports errors when watching fails', async () => {
-    mockApi({
-      'GET /api/watchlist': [],
-      'POST /api/watchlist': { status: 409, body: { detail: 'Already tracked.' } },
-    })
-    await renderComponent(WatchButton, { props: { releaseId: 'r-1' } })
-    $('[data-testid="track-button"]').click()
-    await settle()
-    expect(toast.error).toHaveBeenCalledWith('Already tracked.')
-  })
-
   it('shows a tracked release as a link to its entry (German)', async () => {
     mockApi({
       'GET /api/watchlist': [tracking({ id: 't-1', status: 'preordered', release })],

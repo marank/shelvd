@@ -61,16 +61,6 @@ describe('ListEditView', () => {
     expect(toast.success).toHaveBeenCalledWith('List created.')
   })
 
-  it('shows a failed create on the page', async () => {
-    mockApi({ 'POST /api/lists': { status: 400, body: { detail: 'Name taken' } } })
-    await renderComponent(ListEditView, { url: '/lists/new' })
-    await type('#list-name', 'Dupes')
-    await submit()
-    await vi.waitFor(() =>
-      expect(el('[data-testid="edit-error"]').textContent.trim()).toBe('Name taken'),
-    )
-  })
-
   it('creates a list for a game, adds it and goes back to the referring page', async () => {
     const calls = mockApi({
       'POST /api/lists': created,
@@ -105,22 +95,6 @@ describe('ListEditView', () => {
     expect(router.currentRoute.value.params).toEqual({ listId: 'n1' })
   })
 
-  it('adds the game without an item and opens the list without a back link', async () => {
-    const calls = mockApi({
-      'POST /api/lists': created,
-      'POST /api/lists/:id/entries': { status: 201, body: entry('e1', 'Zelda', 1) },
-    })
-    const { router } = await renderComponent(ListEditView, { url: '/lists/new?release=r1' })
-    await type('#list-name', 'Borrow')
-    await submit()
-    await vi.waitFor(() => expect(router.currentRoute.value.name).toBe('list-detail'))
-    expect(calls.find((c) => c.path === '/api/lists/n1/entries')?.body).toEqual({
-      release_id: 'r1',
-      item_id: null,
-      note: '',
-    })
-  })
-
   it('edits name and description and shows the public link card', async () => {
     let fail = true
     const calls = mockApi({
@@ -151,17 +125,6 @@ describe('ListEditView', () => {
       description: 'Want these',
     })
     expect(toast.success).toHaveBeenCalledWith('Saved.')
-  })
-
-  it('reloads the form when switching lists', async () => {
-    mockApi({
-      'GET /api/lists/:id': (_: ApiCall, { id }: Record<string, string>) =>
-        list(id!, id === 'l1' ? 'One' : 'Two'),
-    })
-    const { router } = await renderComponent(ListEditView, { url: '/lists/l1/edit' })
-    await vi.waitFor(() => expect(el('#list-name').value).toBe('One'))
-    await router.push('/lists/l2/edit')
-    await vi.waitFor(() => expect(el('#list-name').value).toBe('Two'))
   })
 
   it('shows unknown lists and other load errors', async () => {

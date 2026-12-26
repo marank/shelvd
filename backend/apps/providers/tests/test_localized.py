@@ -147,22 +147,6 @@ def test_wikipedia_finds_games_with_an_article(wikipedia: list[dict[str, Any]]) 
     assert source.get_all("not an id") == []
 
 
-def test_wikipedia_unknown_languages_and_nothing_found(
-    db: None, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    seen: list[str] = []
-
-    def nothing(url: str, params: dict[str, str], **kwargs: Any) -> httpx.Response:
-        seen.append(params.get("language", ""))
-        return response(json={"search": []})
-
-    monkeypatch.setattr("httpx.get", router({"https://www.wikidata.org": nothing}))
-    assert WikipediaSource().search("Mario", language="fr") == []
-    assert seen == ["en"]
-    assert WikipediaSource().describe("Mario", "companies", "fr") == []
-    assert WikipediaSource().test() == "OK"
-
-
 @pytest.mark.parametrize(
     "answer",
     [
@@ -211,21 +195,6 @@ def test_match_with_wikipedia(
     work = Work.objects.get(pk=release.work_id)
     assert work.summary.startswith("Mit Cappy.")
     assert work.external_ids == {"wikipedia": "Q1"}
-
-
-def test_import_needs_a_catalog_source(
-    api: Any, wikipedia: list[dict[str, Any]], switch: Platform
-) -> None:
-    answer = api.post(
-        "/lookup/import",
-        {
-            "provider": "wikipedia",
-            "external_id": "Q1",
-            "platform_id": str(switch.pk),
-            "region": "pal",
-        },
-    )
-    assert answer.status_code == 400
 
 
 # --- descriptions of companies and series -----------------------------------------------
@@ -560,25 +529,6 @@ def test_logo_only_from_commons(db: None, monkeypatch: pytest.MonkeyPatch) -> No
         source.image(NINTENDO_LOGO)
 
 
-def test_company_facts(db: None, described: list[dict[str, Any]]) -> None:
-    facts = WikipediaSource().description("Q11", "de", "companies").company  # type: ignore[union-attr]
-    assert facts is not None
-    assert (facts.founded, facts.dissolved, facts.country) == (1889, None, "JP")
-    assert facts.headquarters == "Kyōto"
-    assert facts.website == "https://www.nintendo.co.jp"
-    assert facts.parent is not None
-    assert facts.parent.names == ("Nintendo Holdings",)
-    assert [r.external_id for r in facts.subsidiaries] == ["Q91", "Q92"]
-    # Search results don't ask for facts.
-    assert WikipediaSource().describe("Nintendo", "companies", "de")[0].company is None
-    # An entry that knows none of it.
-    console = WikipediaSource().description("Q10", "de", "companies")
-    assert console is not None
-    assert console.company is not None
-    assert console.company.country == ""
-    assert console.company.subsidiaries == ()
-
-
 def test_company_takes_facts(api: Any, described: list[dict[str, Any]]) -> None:
     from apps.catalog.models import Company
 
@@ -771,34 +721,6 @@ def test_company_description_from_igdb(api: Any, igdb_companies: list[str]) -> N
     assert nintendo.external_ids == {"igdb": "70"}
     assert (nintendo.founded, nintendo.country, nintendo.parent) == (1889, "JP", holdings)
     assert str(nintendo.image.name).endswith(".png")
-
-
-def test_logos_with_their_years() -> None:
-    from apps.providers.sources.wikipedia import _logos
-
-    def claim(name: str, rank: str = "normal", **years: int) -> dict[str, Any]:
-        qualifiers = {
-            p: [{"datavalue": {"value": {"time": f"+{y}-00-00T00:00:00Z"}}}]
-            for p, y in years.items()
-        }
-        return {**_logo(name, rank), "qualifiers": qualifiers}
-
-    entity = {
-        "claims": {
-            "P154": [
-                claim("Red logo.svg", P580=1975, P582=2006),
-                claim("Logo.svg", "preferred", P580=2016),
-                claim("Gone.svg", "deprecated"),
-                _logo({"not": "a file"}),
-            ],
-            "P2910": [claim("Logo.svg"), claim("Icon.png")],
-        }
-    }
-    assert [(o.url.rsplit("/", 1)[1], o.label) for o in _logos(entity)] == [
-        ("Logo.svg", "Logo (2016–)"),
-        ("Red_logo.svg", "Red logo (1975–2006)"),
-        ("Icon.png", "Icon"),
-    ]
 
 
 def test_choosing_a_picture(

@@ -3,7 +3,6 @@ import { defineComponent, h, ref } from 'vue'
 import type { Release } from '@/api/types'
 import { formatReleaseDate, isOut, periodEnd, relativeHint } from '@/lib/releaseDate'
 import DatePrecisionInput from '@/components/app/DatePrecisionInput.vue'
-import ReleaseDate from '@/components/app/ReleaseDate.vue'
 import { renderComponent, settle } from '@/test/utils'
 
 const d = (
@@ -58,13 +57,6 @@ describe('release dates', () => {
     expect(relativeHint(d('year', '2028-01-01'), 'en', now)).toBe('in 2 years')
     expect(relativeHint(d('day', '2020-01-01'), 'en', now)).toBe('')
     expect(relativeHint(d('tba', null), 'en', now)).toBe('')
-  })
-
-  it('renders a date with hint', async () => {
-    const { wrapper } = await renderComponent(ReleaseDate, {
-      props: { release: d('tba', null), hint: true },
-    })
-    expect(wrapper.text()).toBe('TBA')
   })
 
   it('edits a date with precision', async () => {

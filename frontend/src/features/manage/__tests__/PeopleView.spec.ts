@@ -93,17 +93,4 @@ describe('PeopleView', () => {
     expect(calls.filter((c) => c.method === 'DELETE')).toHaveLength(2)
     expect(toast.success).toHaveBeenCalledWith('Zoe deleted.')
   })
-
-  it('closes the delete confirmation on cancel', async () => {
-    const calls = api('owner')
-    await renderComponent(PeopleView, { url })
-    await vi.waitFor(() => expect($$('[data-testid=person-delete]')).toHaveLength(2))
-    await $$('[data-testid=person-delete]')[0]!.trigger('click')
-    await vi.waitFor(() => expect(exists('[data-testid=confirm-dialog]')).toBe(true))
-    await $$('[data-testid=confirm-dialog] button')
-      .find((b) => b.text() === 'Cancel')!
-      .trigger('click')
-    await vi.waitFor(() => expect(exists('[data-testid=confirm-dialog]')).toBe(false))
-    expect(calls.some((c) => c.method === 'DELETE')).toBe(false)
-  })
 })

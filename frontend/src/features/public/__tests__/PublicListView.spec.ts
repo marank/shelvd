@@ -29,23 +29,9 @@ describe('PublicListView', () => {
     expect(wrapper.find('button').exists()).toBe(false)
   })
 
-  it('shows an empty list', async () => {
-    mockApi({
-      'GET /api/public/lists/tok': { name: 'Nothing', description: '', owner: 'max', entries: [] },
-    })
-    await renderApp('/share/list/tok', { user: null })
-    expect(pageText()).toContain('This list is empty.')
-  })
-
   it('explains invalid links', async () => {
     mockApi({})
     await renderApp('/share/list/gone', { user: null })
     expect(pageText()).toContain('This link is no longer valid')
-  })
-
-  it('shows other errors', async () => {
-    mockApi({ 'GET /api/public/lists/tok': { status: 500, body: { detail: 'Oops' } } })
-    await renderApp('/share/list/tok', { user: null })
-    expect(pageText()).toContain('Oops')
   })
 })

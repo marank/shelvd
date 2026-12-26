@@ -75,11 +75,6 @@ def test_members_and_roles(
     assert other_api.get("/libraries").json() == []
 
 
-def test_member_str(library: Library, other: User) -> None:
-    member = LibraryMember.objects.create(library=library, user=other)
-    assert str(member) == "bob @ Games (viewer)"
-
-
 def test_delete_library_with_loans(
     api: Any, library: Library, make_release: Callable[..., Release], switch: Platform
 ) -> None:

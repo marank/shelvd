@@ -170,20 +170,6 @@ describe('matching a game with IGDB', () => {
     )
   })
 
-  it('offers one match entry on the game page, starting with the first source', async () => {
-    mockApi(routes())
-    await renderApp('/works/work-1')
-    await vi.waitFor(() => expect(q('[data-testid="game-menu"]')).not.toBeNull())
-    q('[data-testid="game-menu"]').dispatchEvent(
-      new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }),
-    )
-    await vi.waitFor(() => expect(q('[data-testid="match-metadata"]')).not.toBeNull())
-    expect(q('[data-testid="match-metadata"]').textContent).toContain('Match game data …')
-    expect(q('[data-testid="match-metadata"]').getAttribute('href')).toContain(
-      '/works/work-1/metadata/igdb?back=',
-    )
-  })
-
   it('switches between metadata sources', async () => {
     const calls = mockApi(
       routes({

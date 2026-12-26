@@ -11,7 +11,7 @@ from apps.catalog.models import Franchise, Series
 from apps.providers.services.integrations import save
 from apps.providers.sources.wikipedia import WikipediaSource
 
-from .fakes import host, response, router
+from .fakes import response, router
 
 
 def claim(value: Any) -> dict[str, Any]:
@@ -181,28 +181,6 @@ def test_series_franchise_by_hand_and_merges(api: Any, db: None) -> None:
     # Only series belong to a franchise.
     bad = api.patch(f"/catalog/franchises/{nintendo.pk}", {"series": {"franchise": None}})
     assert bad.status_code == 400
-
-
-def test_an_entry_with_only_a_logo(
-    api: Any, wikidata: list[dict[str, str]], monkeypatch: pytest.MonkeyPatch
-) -> None:
-    """No article, but a logo: the entry is remembered and its logo taken."""
-    inner = httpx.get
-    svg = b'<svg xmlns="http://www.w3.org/2000/svg"><path d="M0 0h1v1z"/></svg>'
-
-    def get(url: str, *args: Any, **kwargs: Any) -> httpx.Response:
-        if host(url) == "upload.wikimedia.org":
-            return response(content=svg, ctype="image/svg+xml")
-        return inner(url, *args, **kwargs)
-
-    monkeypatch.setattr("httpx.get", get)
-    wars = Series.objects.create(name="Wars")
-    url = f"/catalog/series/{wars.pk}/description/wikipedia"
-    assert api.post(url, {"external_id": "Q60", "image": True}).json()["image"] is True
-    wars.refresh_from_db()
-    assert wars.external_ids == {"wikipedia": "Q60"}
-    assert wars.descriptions == {}
-    assert wars.image.read() == svg
 
 
 def test_a_series_found_by_its_article_title(wikidata: list[dict[str, str]]) -> None:

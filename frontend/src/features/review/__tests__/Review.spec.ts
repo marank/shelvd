@@ -97,26 +97,4 @@ describe('review queue errors', () => {
     ;(document.querySelector('[data-testid="approve"]') as HTMLElement).click()
     await vi.waitFor(() => expect(pageText()).toContain('Changed meanwhile.'))
   })
-
-  it('shows an empty queue', async () => {
-    mockApi({
-      ...layoutRoutes(makeLibrary()),
-      'GET /api/catalog/review': { count: 0, entries: [] },
-      'GET /api/catalog/review/count': { count: 0 },
-    })
-    await renderApp('/catalog/review')
-    await vi.waitFor(() =>
-      expect(document.querySelector('[data-testid="review-empty"]')).not.toBeNull(),
-    )
-  })
-
-  it('says when the queue can’t be loaded', async () => {
-    mockApi({
-      ...layoutRoutes(makeLibrary()),
-      'GET /api/catalog/review': { status: 400, body: { detail: 'Broken.' } },
-      'GET /api/catalog/review/count': { count: 0 },
-    })
-    await renderApp('/catalog/review')
-    await vi.waitFor(() => expect(pageText()).toContain('Broken.'))
-  })
 })

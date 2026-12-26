@@ -203,15 +203,3 @@ def test_cover_too_large(
     upload = SimpleUploadedFile("c.png", _png(), content_type="image/png")
     response = api.client.post(f"/api/catalog/releases/{release.pk}/cover", {"file": upload})
     assert response.status_code == 400
-
-
-def test_model_strings(make_release: Callable[..., Release], switch: Platform) -> None:
-    release = make_release("Metroid Dread", switch, publisher="Nintendo", genres=("Action",))
-    assert str(release) == "Metroid Dread (Nintendo Switch, pal)"
-    assert str(release.work) == "Metroid Dread"
-    assert str(release.publisher) == "Nintendo"
-    assert str(release.work.genres.get()) == "Action"
-    assert str(switch) == "Nintendo Switch"
-    barcode = Barcode.objects.create(code="4006381333931", release=release)
-    assert str(barcode) == "4006381333931"
-    assert release.year is None

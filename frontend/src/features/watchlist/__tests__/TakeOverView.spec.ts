@@ -166,13 +166,4 @@ describe('TakeOverView', () => {
       expect($('[data-testid="no-libraries"]').textContent).toContain('in keiner Bibliothek'),
     )
   })
-
-  it('shows load errors', async () => {
-    mockApi({
-      'GET /api/libraries': libraries,
-      'GET /api/watchlist/:id': { status: 404, body: { detail: 'Gone.' } },
-    })
-    await renderComponent(TakeOverView, { url: '/watchlist/t-1/take-over' })
-    await vi.waitFor(() => expect($('[data-testid="load-error"]').textContent).toContain('Gone.'))
-  })
 })

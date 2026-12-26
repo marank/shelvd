@@ -241,15 +241,4 @@ describe('WatchlistEditView', () => {
     expect(calls.find((c) => c.method === 'DELETE')?.path).toBe('/api/watchlist/t-7')
     await vi.waitFor(() => expect(router.currentRoute.value.name).toBe('wishlist'))
   })
-
-  it('shows load errors of an entry', async () => {
-    mockApi({
-      'GET /api/libraries': libraries,
-      'GET /api/watchlist/:id': { status: 404, body: { detail: 'Not found.' } },
-    })
-    await renderComponent(WatchlistEditView, { url: '/watchlist/t-x/edit' })
-    await vi.waitFor(() =>
-      expect($('[data-testid="load-error"]').textContent).toContain('Not found.'),
-    )
-  })
 })

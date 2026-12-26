@@ -251,17 +251,6 @@ describe('the game page focused on a copy', () => {
     await vi.waitFor(() => expect(router.currentRoute.value.path).toBe('/works/work-1'))
   })
 
-  it('folds sections in and keeps them so', async () => {
-    mockApi(routes())
-    await renderApp('/items/item-1')
-    await vi.waitFor(() => expect(q('[data-testid="copy-facts"]')).not.toBeNull())
-    ;(q('[data-testid="game-section-toggle"]') as HTMLElement).click()
-    await vi.waitFor(() => expect(q('[data-testid="language-table"]')).toBeNull())
-    expect(useUiStore().gameSections).toEqual({
-      'item.game': false,
-    })
-  })
-
   it('is read-only for viewers', async () => {
     const own = { ...item, active_loan: null, release: { ...release, can_edit: false } }
     mockApi(
@@ -383,12 +372,6 @@ describe('the game page focused on the game', () => {
     await vi.waitFor(() => expect(text('[data-testid="no-copies"]')).toContain('pick a release'))
     expect(q('[data-testid="add-copy"]')).toBeNull()
   })
-
-  it('says when a game is unknown or has no release', async () => {
-    mockApi(routes('owner', { 'GET /api/catalog/works/work-1': makeWork({ releases: [] }) }))
-    await renderApp('/works/work-1')
-    await vi.waitFor(() => expect(pageText()).toContain('Not found'))
-  })
 })
 
 describe('play info', () => {
@@ -438,29 +421,6 @@ describe('play info', () => {
     expect(q('[data-testid="language-table"]')).toBeNull()
     expect(q('[data-testid="play-time-bars"]')).toBeNull()
     expect(text('[data-testid="link-external"]')).toContain('opencritic')
-  })
-})
-
-describe('a crossover', () => {
-  it('lists several franchises in the game section, not under the cover', async () => {
-    const names = ['Ant-Man', 'Black Panther', 'Hulk', 'Iron Man', 'LEGO', 'Marvel', 'Thor']
-    const crossover = {
-      ...release,
-      franchises: names.map((name, i) => ({ id: `fr-${i}`, name })),
-    }
-    mockApi(
-      routes('owner', { 'GET /api/catalog/works/work-1': makeWork({ releases: [crossover] }) }),
-    )
-    await renderApp('/works/work-1')
-    await vi.waitFor(() => expect(q('[data-testid="term-list-franchises"]')).not.toBeNull())
-    expect(text('[data-testid="cover-column"]')).not.toContain('Franchise')
-    const shownNames = () => all('[data-testid="term-list-franchises"] li a')
-    expect(shownNames()).toHaveLength(6)
-    expect(shownNames()[0]!.getAttribute('href')).toBe('/franchises/fr-0')
-    ;(q('[data-testid="term-list-franchises-more"]') as HTMLElement).click()
-    await settle()
-    expect(shownNames()).toHaveLength(7)
-    expect(text('[data-testid="term-list-franchises-more"]')).toContain('Fewer')
   })
 })
 

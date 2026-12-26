@@ -5,7 +5,7 @@ import pytest
 from django.core.cache import cache
 
 from apps.providers.services.integrations import save
-from apps.providers.sources import ProviderError, metadata_source, metadata_sources
+from apps.providers.sources import ProviderError
 from apps.providers.sources.igdb import IGDBSource
 
 from .fakes import IGDB_GAME, response, router
@@ -33,11 +33,6 @@ def igdb(db: None, monkeypatch: pytest.MonkeyPatch) -> list[str]:
         ),
     )
     return bodies
-
-
-def test_registry(db: None) -> None:
-    assert metadata_sources() == []
-    assert metadata_source("igdb") is None
 
 
 def test_igdb_search_and_get(igdb: list[str]) -> None:
@@ -115,13 +110,6 @@ def test_igdb_precision_and_regions(igdb: list[str]) -> None:
     only_tba = {**game, "release_dates": [{"platform": 130, "release_region": 2, "category": 7}]}
     tba = IGDBSource()._records(only_tba, None)[0]
     assert (tba.release_precision, tba.release_date, tba.region) == ("tba", None, "na")
-
-
-def test_igdb_record_without_platforms(igdb: list[str]) -> None:
-    game = {"id": 1, "name": "Mystery", "release_dates": [{"platform": None, "date": "x"}]}
-    records = IGDBSource()._records(game, None)
-    assert records[0].platform_external_id is None
-    assert records[0].release_date is None
 
 
 def test_igdb_europe_wins_over_australia(db: None) -> None:

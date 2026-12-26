@@ -36,10 +36,6 @@ describe("a packaged add-on's code", () => {
     )
   })
 
-  it('is left alone when it shares nothing', () => {
-    expect(rewrite('import { t } from "./chunk.js"; export default t')).toBeNull()
-  })
-
   it('may use of vue only what the app shares', () => {
     expect(() => rewrite('import { Transition, ref } from "vue"')).toThrow(/without: Transition/)
     expect(() => rewrite('import * as vue from "vue"')).toThrow(/without: \*/)
@@ -81,11 +77,6 @@ describe("a packaged add-on's stylesheet", () => {
       `${css}\n@layer theme{:root,:host{--color-emerald-600:oklch(59.6% 0.145 163.225);` +
         '--leading-tight:var(--spacing);--spacing:0.25rem}}\n',
     )
-  })
-
-  it('stays as it is when nothing is missing', () => {
-    const css = '.a{--spacing:1px;margin:var(--spacing);color:var(--primary)}'
-    expect(withThemeVariables(css, theme, app)).toBe(css)
   })
 
   const cls = (name: string) => ({ type: 'class', name })

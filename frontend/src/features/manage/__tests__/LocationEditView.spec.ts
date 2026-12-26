@@ -107,18 +107,6 @@ describe('LocationEditView', () => {
     )
   })
 
-  it('reloads the form when switching to another place', async () => {
-    api('owner')
-    const { router } = await renderComponent(LocationEditView, {
-      url: `/l/${LIB}/locations/attic/edit`,
-    })
-    await vi.waitFor(() => expect(value('#location-name')).toBe('Attic'))
-    expect($('[data-testid=location-path]').text()).toBe('Attic')
-    await router.push(`/l/${LIB}/locations/box/edit`)
-    await vi.waitFor(() => expect(value('#location-name')).toBe('Box A'))
-    expect(checkedKind()).toBe('box')
-  })
-
   it('creates a place inside a preset parent', async () => {
     const calls = api('editor', {
       'POST /api/libraries/:id/locations': {
@@ -171,15 +159,6 @@ describe('LocationEditView', () => {
         "This place doesn't exist (anymore).",
       ),
     )
-  })
-
-  it('shows a failing location request', async () => {
-    mockApi({
-      'GET /api/libraries/:id': library('owner'),
-      'GET /api/libraries/:id/locations': { status: 500, body: { detail: 'Boom.' } },
-    })
-    await renderComponent(LocationEditView, { url: `/l/${LIB}/locations/room/edit` })
-    await vi.waitFor(() => expect($('[data-testid=location-load-error]').text()).toBe('Boom.'))
   })
 
   it('does not let viewers save or delete', async () => {

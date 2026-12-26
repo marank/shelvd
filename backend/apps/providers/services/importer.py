@@ -167,19 +167,6 @@ def fetch_image(url: str, owner: object, follow_redirects: bool = True) -> tuple
     return response.content, extension
 
 
-def download_cover(
-    release: Release, url: str, source: str, *, follow_redirects: bool = True
-) -> bool:
-    """Store the cover locally (providers' image hosts are not meant for hotlinking)."""
-    image = fetch_image(url, release, follow_redirects)
-    if image is None:
-        return False
-    replace_file(release.cover, f"cover.{image[1]}", image[0])
-    release.cover_source = source
-    release.save(update_fields=[*COVER_FIELDS, "cover_source", "updated_at"])
-    return True
-
-
 def download_work_cover(work: Work, url: str) -> bool:
     """Store the game's general cover locally."""
     image = fetch_image(url, work)

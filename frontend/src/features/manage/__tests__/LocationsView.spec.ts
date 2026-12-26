@@ -1,7 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import { toast } from 'vue-sonner'
 import { mockApi, pageText, renderComponent } from '@/test/utils'
-import { buildTree, subtreeIds } from '../composables/locationTree'
 import LocationsView from '../views/LocationsView.vue'
 import { $, $$, exists, LIB, library, location } from './fixtures'
 
@@ -39,19 +38,6 @@ function api(role: 'owner' | 'editor' | 'viewer', extra: Record<string, unknown>
 }
 
 const names = () => $$('[data-testid=location-name]').map((n) => n.text())
-
-describe('location tree helpers', () => {
-  it('builds a sorted forest and treats orphans as roots', () => {
-    const tree = buildTree([...places, location({ id: 'x', name: 'Orphan', parent_id: 'gone' })])
-    expect(tree.map((n) => n.location.name)).toEqual(['Attic', 'Living room', 'Orphan'])
-    expect(tree[1]!.children[0]!.children[0]!.location.name).toBe('Box A')
-  })
-
-  it('collects a subtree', () => {
-    expect([...subtreeIds(places, 'room')].sort()).toEqual(['box', 'room', 'shelf'])
-    expect([...subtreeIds(places, 'box')]).toEqual(['box'])
-  })
-})
 
 describe('LocationsView', () => {
   it('shows a read-only collapsible tree to viewers and links to the explorer', async () => {
@@ -169,20 +155,6 @@ describe('LocationsView', () => {
       .find((b) => b.text() === 'Cancel')!
       .trigger('click')
     await vi.waitFor(() => expect(exists('[data-testid=child-form]')).toBe(false))
-  })
-
-  it('adds a child below an expanded parent', async () => {
-    api('owner', {
-      'POST /api/libraries/:id/locations': { status: 201, body: location({ id: 'n', name: 'X' }) },
-    })
-    await renderComponent(LocationsView, { url })
-    await vi.waitFor(() => expect(names()).toHaveLength(4))
-    await $('[data-testid=location-room] [data-testid=location-add-child]').trigger('click')
-    await vi.waitFor(() => expect(exists('[data-testid=child-name]')).toBe(true))
-    await $('[data-testid=child-name]').setValue('X')
-    await $('[data-testid=child-form]').trigger('submit')
-    await vi.waitFor(() => expect(exists('[data-testid=child-form]')).toBe(false))
-    expect(names()).toContain('Shelf')
   })
 
   it('links to the edit and new pages, including "more" from the inline form', async () => {

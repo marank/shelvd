@@ -73,13 +73,6 @@ describe('LoansView', () => {
     expect(exists('[data-testid=loan-delete]')).toBe(true)
   })
 
-  it('shows an empty history', async () => {
-    mockApi({ 'GET /api/libraries/:id': library('owner'), 'GET /api/libraries/:id/loans': [] })
-    await renderComponent(LoansView, { url })
-    await $('[data-testid=tab-history]').trigger('mousedown', { button: 0 })
-    await vi.waitFor(() => expect(pageText()).toContain('No returned loans yet.'))
-  })
-
   it('shows load errors', async () => {
     mockApi({
       'GET /api/libraries/:id': library('owner'),

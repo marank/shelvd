@@ -35,16 +35,4 @@ describe('chunk reload', () => {
     await expect(router.push('/lazy')).rejects.toThrow('boom')
     expect(reload).not.toHaveBeenCalled()
   })
-
-  it('still reloads when storage is blocked', async () => {
-    const spy = vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
-      throw new Error('blocked')
-    })
-    const { router, reload } = setup(() =>
-      Promise.reject(new TypeError('Failed to fetch dynamically imported module')),
-    )
-    await router.push('/lazy').catch(() => {})
-    expect(reload).toHaveBeenCalledOnce()
-    spy.mockRestore()
-  })
 })

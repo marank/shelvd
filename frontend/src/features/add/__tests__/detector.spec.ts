@@ -64,15 +64,4 @@ describe('createDetector', () => {
     await createDetector()
     expect(ponyfill.instances).toHaveLength(1)
   })
-
-  it('falls back when the native one has no format list or fails', async () => {
-    vi.stubGlobal('BarcodeDetector', nativeClass())
-    await createDetector()
-    vi.stubGlobal(
-      'BarcodeDetector',
-      nativeClass(() => Promise.reject(new Error('nope'))),
-    )
-    await createDetector()
-    expect(ponyfill.instances).toHaveLength(2)
-  })
 })

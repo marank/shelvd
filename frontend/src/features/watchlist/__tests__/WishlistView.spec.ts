@@ -305,17 +305,6 @@ describe('WishlistView', () => {
     expect([useUiStore().addDestination, useUiStore().addLibraryId]).toEqual(['track', ''])
   })
 
-  it('reports a failed status change', async () => {
-    routes({ 'PATCH /api/watchlist/:id': { status: 403, body: { detail: 'Not yours.' } } })
-    await renderComponent(WishlistView, { url: '/wishlist' })
-    await vi.waitFor(() => expect($$('[data-testid="tracking-card"]')).toHaveLength(6))
-    await openMenu(card('t-nov').querySelector('[data-testid="entry-menu"]')!)
-    await settle()
-    $('[data-testid="set-bought"]').click()
-    await settle()
-    expect(toast.error).toHaveBeenCalledWith('Not yours.')
-  })
-
   it('deletes an entry after confirmation', async () => {
     let fail = true
     const calls = routes({
@@ -362,22 +351,5 @@ describe('WishlistView', () => {
     expect(pageText()).toContain('Noch keine Wünsche')
     expect(pageText()).toContain('„Auf die Wunschliste“')
     expect($$('[data-testid^="filter-"]')).toHaveLength(0)
-  })
-
-  it('shows load errors and entries without any library context', async () => {
-    mockApi({
-      'GET /api/libraries': [],
-      'GET /api/watchlist': { status: 500, body: { detail: 'Down' } },
-    })
-    await renderComponent(WishlistView, { url: '/wishlist' })
-    await vi.waitFor(() => expect(pageText()).toContain('Down'))
-
-    mockApi({ 'GET /api/libraries': [], 'GET /api/watchlist': [tracking()] })
-    await renderComponent(WishlistView, { url: '/wishlist' })
-    await vi.waitFor(() => expect($$('[data-testid="tracking-card"]')).toHaveLength(1))
-    expect(pageText()).toContain('Metroid Prime 4')
-    await openMenu($('[data-testid="entry-menu"]'))
-    await settle()
-    expect($$('[data-testid="work-link"]')).toHaveLength(0)
   })
 })

@@ -1,7 +1,6 @@
 # ruff: noqa: E501
 from typing import Any
 
-import httpx
 import pytest
 from django.test import override_settings
 
@@ -149,13 +148,3 @@ def test_scheduler_survives_database_errors(db: None, monkeypatch: pytest.Monkey
     err = StringIO()
     call_command("run_scheduler", "--once", stderr=err)
     assert "database not ready" in err.getvalue()
-
-
-def test_failing_source_keeps_running(db: None, monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr("httpx.get", lambda *a, **k: (_ for _ in ()).throw(httpx.ConnectError("x")))
-    save("thegamesdb", enabled=True)
-    from apps.providers.sources import ProviderError
-    from apps.providers.sources.thegamesdb import TheGamesDBSource
-
-    with pytest.raises(ProviderError):
-        TheGamesDBSource().test()

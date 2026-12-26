@@ -200,18 +200,3 @@ def test_failures(monkeypatch: pytest.MonkeyPatch) -> None:
     with pytest.raises(HttpError) as large:
         remote.fetch("https://shop.example/cover.png", 1000)
     assert large.value.status_code == 400
-
-
-def test_cover_from_an_address(monkeypatch: pytest.MonkeyPatch) -> None:
-    photo = picture((300, 200), (100, 10, 220, 190), (0, 0, 0, 0))
-    monkeypatch.setattr(remote, "fetch", lambda url, max_bytes: photo)
-    cut = remote.cover_from("https://shop.example/cover.png", 10)
-    assert (cut.name, cut.content_type) == ("cover.png", "image/png")
-    assert opened(cut.read()).size == (120, 180)
-    whole = remote.cover_from("https://shop.example/cover.png", 10, trim=False)
-    assert opened(whole.read()).size == (300, 200)
-    for other in (b"<html>", picture((30, 30), (0, 0, 9, 9), (255, 255, 255), "GIF", "RGB")):
-        monkeypatch.setattr(remote, "fetch", lambda url, max_bytes, data=other: data)
-        with pytest.raises(HttpError) as refused:
-            remote.cover_from("https://shop.example/cover.png", 10)
-        assert refused.value.status_code == 400

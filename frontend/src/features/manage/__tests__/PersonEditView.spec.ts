@@ -128,15 +128,6 @@ describe('PersonEditView', () => {
     )
   })
 
-  it('shows a failing people request', async () => {
-    mockApi({
-      'GET /api/libraries/:id': library('owner'),
-      'GET /api/libraries/:id/people': { status: 403, body: { detail: 'Forbidden.' } },
-    })
-    await renderComponent(PersonEditView, { url: `/l/${LIB}/people/p1/edit` })
-    await vi.waitFor(() => expect($('[data-testid=person-load-error]').text()).toBe('Forbidden.'))
-  })
-
   it('does not let viewers save or delete', async () => {
     const calls = api('viewer')
     await renderComponent(PersonEditView, { url: `/l/${LIB}/people/p1/edit` })

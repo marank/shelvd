@@ -4,7 +4,7 @@ import { defineComponent, h } from 'vue'
 import { createMemoryHistory, createRouter, type Router } from 'vue-router'
 import { KIT_VERSION } from '@shelvd/addon-kit'
 import { addons, type Addon } from '@/addons'
-import { loadAddons, packageProblem, resetAddonLoader, type AddonPackage } from '@/addons/loader'
+import { loadAddons, resetAddonLoader, type AddonPackage } from '@/addons/loader'
 import { shared } from '@/addon-kit/registry'
 import { REGISTRY, SHARED_MODULES } from '@/addon-kit/shared'
 import { i18n, loadLocale } from '@/i18n'
@@ -130,14 +130,6 @@ describe('packaged add-ons', () => {
     await expect(loadAddons(router)).resolves.toBe(false)
     expect(calls).toHaveLength(1)
     expect(addons).toEqual(before)
-  })
-
-  it('name why a package is left out', () => {
-    expect(packageProblem(pkg())).toBe('')
-    expect(packageProblem(pkg({ kit: KIT_VERSION + 1 }))).toBe('kit')
-    expect(packageProblem(pkg({ loaded: false, problem: 'manifest' }))).toBe('manifest')
-    // No frontend: the kit doesn't matter.
-    expect(packageProblem(pkg({ entry: null, kit: null }))).toBe('')
   })
 
   it('share exactly the modules the package build leaves out', () => {

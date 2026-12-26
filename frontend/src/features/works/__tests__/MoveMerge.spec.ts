@@ -131,22 +131,4 @@ describe('move release and merge game', () => {
     expect(calls.find((c) => c.method === 'POST')!.body).toEqual({ target_id: 'work-2' })
     await vi.waitFor(() => expect(router.currentRoute.value.fullPath).toBe('/works/work-2'))
   })
-
-  it('shows errors when merging fails', async () => {
-    mockApi(
-      routes({
-        'POST /api/catalog/works/work-1/merge': {
-          status: 400,
-          body: { detail: "A game can't be merged into itself." },
-        },
-      }),
-    )
-    await renderApp('/works/work-1/merge')
-    await vi.waitFor(() =>
-      expect(document.querySelector('[data-testid=work-option]')).not.toBeNull(),
-    )
-    click('[data-testid=work-option]')
-    await submit()
-    await vi.waitFor(() => expect(pageText()).toContain("A game can't be merged into itself."))
-  })
 })

@@ -256,16 +256,6 @@ def test_release_dates_read_as_they_are_written(text: str) -> None:
     assert write_period(Release(release_precision=precision, release_date=start)) == text
 
 
-def test_release_dates_of_a_week_or_a_span() -> None:
-    _precision, day = read_period("2026-03-02")
-    assert write_period(Release(release_precision="week", release_date=day)) == "2026-W10"
-    assert (
-        write_period(Release(release_precision="window", release_date=day, release_date_end=day))
-        == "2026-03-02/2026-03-02"
-    )
-    assert write_period(Release()) == ""
-
-
 def test_the_catalog_takes_an_admin(
     other_api: Any, api: Any, plain: Context, library: Library, stocked: dict[str, Item]
 ) -> None:

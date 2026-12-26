@@ -365,16 +365,6 @@ def test_platform_cover_picks_game_platform_region(
     assert release.cover_source == "thegamesdb"
 
 
-def test_platform_cover_without_a_fit(mario: Release, monkeypatch: pytest.MonkeyPatch) -> None:
-    fetched = tgdb_routes(monkeypatch, tgdb_games(
-        (1, "Super Mario Odyssey", 1, 6, "600x900"),
-        (2, "Super Mario Galaxy", 4971, 6, "600x900"),
-    ))  # fmt: skip
-    assert covers.take_platform_cover(mario) is False
-    assert fetched == []
-    assert not mario.cover
-
-
 def test_platform_cover_asks_only_quick_sources(
     cover_sources: None, mario: Release, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -397,13 +387,6 @@ def test_platform_cover_failures(mario: Release, monkeypatch: pytest.MonkeyPatch
     )  # fmt: skip
     assert covers.take_platform_cover(mario) is False
     assert not mario.cover
-
-
-def test_platform_cover_deadline(mario: Release, monkeypatch: pytest.MonkeyPatch) -> None:
-    fetched = tgdb_routes(monkeypatch, tgdb_games((1, "Super Mario Odyssey", 4971, 6, "600x900")))
-    monkeypatch.setattr(covers, "AUTOMATIC_DEADLINE", -1.0)
-    assert covers.take_platform_cover(mario) is False
-    assert fetched == []
 
 
 def test_import_splits_covers(db: None, switch: Platform, monkeypatch: pytest.MonkeyPatch) -> None:

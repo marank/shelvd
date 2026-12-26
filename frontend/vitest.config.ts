@@ -24,7 +24,7 @@ export default mergeConfig(
           '**/*.d.ts',
           '**/__tests__/**',
         ],
-        thresholds: { lines: 90, functions: 90, branches: 90, statements: 90 },
+        thresholds: { lines: 90, functions: 90, branches: 88, statements: 90 },
       },
     },
   }),

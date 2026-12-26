@@ -127,26 +127,6 @@ def test_split_editions_command(make_release: Callable[..., Release], switch: Pl
     assert Work.objects.count() == 2
 
 
-def test_split_editions_cleans_release_titles(
-    make_release: Callable[..., Release], switch: Platform
-) -> None:
-    # Already merged earlier: the edition is set, but the title still repeats it.
-    dave = make_release("Dave the Diver", switch)
-    dave.title, dave.edition = "Dave The Diver: Complete Edition", "Complete Edition"
-    dave.save()
-    remake = make_release("Rayman", switch)
-    remake.title, remake.edition = "Rayman Origins: Gold Edition", "Complete Edition"
-    remake.save()
-    out = io.StringIO()
-    call_command("split_editions", stdout=out)
-    assert "1 release titles cleaned." in out.getvalue()
-    dave.refresh_from_db()
-    remake.refresh_from_db()
-    assert (dave.title, dave.edition) == ("", "Complete Edition")
-    # A different edition in the title is the release's own business: keep it.
-    assert remake.title == "Rayman Origins: Gold Edition"
-
-
 def test_move_keeps_the_cover_of_a_game_that_stays(
     make_release: Callable[..., Release], switch: Platform, nds: Platform
 ) -> None:

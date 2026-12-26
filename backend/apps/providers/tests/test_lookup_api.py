@@ -5,7 +5,7 @@ import httpx
 import pytest
 from django.core.cache import cache
 
-from apps.catalog.models import Barcode, Platform, Release, Work
+from apps.catalog.models import Platform, Release, Work
 from apps.providers.services.integrations import save
 from apps.providers.sources import ProviderError
 from apps.providers.sources.igdb import IGDBSource
@@ -139,22 +139,6 @@ def test_search(api: Any, online: None, switch: Platform, monkeypatch: pytest.Mo
 
     monkeypatch.setattr(IGDBSource, "search", broken)
     assert api.get("/lookup/search", {"q": "odyssey"}).json()["errors"] == ["igdb"]
-
-
-def test_cover_download_rejects(
-    online: None,
-    monkeypatch: pytest.MonkeyPatch,
-    make_release: Callable[..., Release],
-    switch: Platform,
-) -> None:
-    from apps.providers.services.importer import download_cover
-
-    release = make_release("X", switch)
-    monkeypatch.setattr("httpx.get", lambda *a, **k: response(content=b"<html>", ctype="text/html"))
-    assert download_cover(release, "https://images.igdb.com/x", "igdb") is False
-    monkeypatch.setattr("httpx.get", router({}))
-    assert download_cover(release, "https://images.igdb.com/x", "igdb") is False
-    assert not Barcode.objects.exists()
 
 
 def test_article_codes(

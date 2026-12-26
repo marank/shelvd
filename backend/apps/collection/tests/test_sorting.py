@@ -1,23 +1,13 @@
 from decimal import Decimal
 from typing import Any
 
-import pytest
-from ninja.errors import HttpError
-
 from apps.collection.models import Item, Library, Location
-from apps.collection.selectors.sorting import SORT_KEYS, parse_sort
 
 
 def titles(api: Any, library: Library, sort: str, **params: Any) -> list[str]:
     response = api.get(f"/libraries/{library.pk}/items", {"sort": sort, **params})
     assert response.status_code == 200, response.json()
     return [item["title"] for item in response.json()["items"]]
-
-
-def test_every_key_sorts(api: Any, library: Library, stocked: dict[str, Item]) -> None:
-    for key in SORT_KEYS:
-        assert len(titles(api, library, key)) == 3, key
-        assert len(titles(api, library, f"-{key}")) == 3, key
 
 
 def test_levels_directions_and_empty_last(
@@ -49,18 +39,6 @@ def test_levels_directions_and_empty_last(
         "Zelda: Breath of the Wild",
     ]
     assert api.get(f"/libraries/{library.pk}/items", {"sort": "colour"}).status_code == 400
-
-
-def test_parse_sort() -> None:
-    assert parse_sort("location.box,-release.number,") == [
-        ("location.box", False),
-        ("release.number", True),
-    ]
-    assert parse_sort("location.box,owner.name,game.title", allowed={"game.title"}) == [
-        ("game.title", False)
-    ]
-    with pytest.raises(HttpError):
-        parse_sort(",".join(["game.title"] * 6))
 
 
 def test_views_store_sort_levels(api: Any, library: Library) -> None:

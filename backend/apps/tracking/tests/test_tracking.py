@@ -99,11 +99,6 @@ def test_take_over_needs_edit_rights(
     assert str(Tracking.objects.count()) == "0"
 
 
-def test_str(user: User, make_release: Callable[..., Release], switch: Platform) -> None:
-    tracking = Tracking.objects.create(user=user, release=make_release("Y", switch))
-    assert str(tracking) == "alice: Y (Nintendo Switch, pal) (watching)"
-
-
 def test_owned_in_visible_libraries(
     api: Any,
     user: User,

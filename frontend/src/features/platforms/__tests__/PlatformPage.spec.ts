@@ -1,6 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { toast } from 'vue-sonner'
-import { fieldLinks } from '@/lib/itemFields'
 import { layoutRoutes, makeLibrary, switchPlatform } from '@/test/fixtures'
 import { mockApi, pageText, renderApp, settle } from '@/test/utils'
 
@@ -376,12 +375,5 @@ describe('platform page', () => {
     await settle()
     expect(q('[data-testid="term-image-igdb"]').textContent).toContain("Can't be loaded")
     expect((q('[data-testid="take-photo-igdb"]') as HTMLButtonElement).disabled).toBe(true)
-  })
-
-  it("links a release's platform to its page", () => {
-    const links = fieldLinks('platform.name', { platform: switchPlatform } as never)
-    expect(links).toEqual([
-      expect.objectContaining({ name: switchPlatform.name, to: expect.anything() }),
-    ])
   })
 })

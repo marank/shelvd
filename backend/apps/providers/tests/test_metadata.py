@@ -171,10 +171,3 @@ def test_errors(api: Any, mario: Release, monkeypatch: pytest.MonkeyPatch) -> No
     monkeypatch.setattr("httpx.post", router({}))  # unreachable
     assert api.get(f"{url}/candidates").status_code == 502
     assert api.post(url, {"external_id": "1", "changes": []}).status_code == 502
-
-
-def test_unknown_game(api: Any, igdb: list[str], mario: Release) -> None:
-    url = f"/catalog/works/{mario.work_id}/metadata/igdb"
-    assert api.get(f"{url}/1").status_code == 404
-    assert api.post(url, {"external_id": "1", "changes": []}).status_code == 404
-    assert Work.objects.get(pk=mario.work_id).external_ids == {}

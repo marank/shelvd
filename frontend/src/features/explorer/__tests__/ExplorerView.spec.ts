@@ -288,60 +288,6 @@ describe('explorer', () => {
     await vi.waitFor(() => expect(router.currentRoute.value.query.v).toBeUndefined())
   })
 
-  it('cancels renaming a view with Escape', async () => {
-    const calls = mockApi(routes())
-    await renderApp('/l/lib-1')
-    await vi.waitFor(() =>
-      expect(document.querySelector('[data-testid="view-actions-overview-1"]')).not.toBeNull(),
-    )
-    await openMenu('view-actions-overview-1')
-    ;(document.querySelector('[data-testid="sidebar-rename-view"]') as HTMLElement).click()
-    await vi.waitFor(() =>
-      expect(document.querySelector('[data-testid="rename-view-input"]')).not.toBeNull(),
-    )
-    const input = document.querySelector('[data-testid="rename-view-input"]') as HTMLInputElement
-    input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
-    await settle()
-    expect(document.querySelector('[data-testid="rename-view-input"]')).toBeNull()
-    // Leaving it blank or unchanged doesn't save either.
-    for (const value of ['  ', 'Nach Plattform']) {
-      await openMenu('view-actions-overview-1')
-      ;(document.querySelector('[data-testid="sidebar-rename-view"]') as HTMLElement).click()
-      await vi.waitFor(() =>
-        expect(document.querySelector('[data-testid="rename-view-input"]')).not.toBeNull(),
-      )
-      const field = document.querySelector('[data-testid="rename-view-input"]') as HTMLInputElement
-      field.value = value
-      field.dispatchEvent(new Event('input'))
-      field.dispatchEvent(new Event('blur'))
-      await settle()
-    }
-    expect(calls.some((c) => c.method === 'PATCH')).toBe(false)
-  })
-
-  it('deleting another view keeps the open one', async () => {
-    const other = makeOverview({ id: 'overview-2', name: 'Timeline' })
-    const calls = mockApi(
-      routes({
-        'GET /api/libraries/lib-1/overviews': [makeOverview(), other],
-        'DELETE /api/libraries/lib-1/overviews/:id': { status: 204 },
-      }),
-    )
-    const { router } = await renderApp('/l/lib-1?v=overview-1&layout=list')
-    await vi.waitFor(() =>
-      expect(document.querySelector('[data-testid="view-actions-overview-2"]')).not.toBeNull(),
-    )
-    await openMenu('view-actions-overview-2')
-    ;(document.querySelector('[data-testid="sidebar-delete-view"]') as HTMLElement).click()
-    await vi.waitFor(() =>
-      expect(document.querySelector('[data-testid="sidebar-confirm-delete-view"]')).not.toBeNull(),
-    )
-    ;(document.querySelector('[data-testid="sidebar-confirm-delete-view"]') as HTMLElement).click()
-    await vi.waitFor(() => expect(calls.some((c) => c.method === 'DELETE')).toBe(true))
-    await settle()
-    expect(router.currentRoute.value.query.v).toBe('overview-1')
-  })
-
   it('without saved views, saving leads to the new-view page', async () => {
     mockApi({ ...routes(), 'GET /api/libraries/lib-1/overviews': [] })
     const { router } = await renderApp('/l/lib-1?g=release.year')

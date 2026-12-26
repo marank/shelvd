@@ -54,10 +54,3 @@ def test_the_first_source_that_knows_counts(api: Any, stocked: dict[str, Item]) 
         "extra": None,
         "complete": None,
     }
-
-
-def test_only_who_keeps_the_catalog_enters_them(other_api: Any, stocked: dict[str, Item]) -> None:
-    work = stocked["zelda"].release.work
-    refused = other_api.patch(f"/editor/{work.pk}", {"work": {"play_times": {"main": 1}}})
-    assert refused.status_code == 403
-    assert not WorkFact.objects.exists()

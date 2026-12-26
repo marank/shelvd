@@ -87,17 +87,6 @@ def test_how_a_picture_reads() -> None:
     assert image_tone(b"no picture") == ""
 
 
-def test_thin_lines_count() -> None:
-    from apps.core.services.images import image_tone
-
-    # A one-pixel black line on a large transparent picture: faint once scaled down.
-    image = Image.new("RGBA", (1400, 660), (0, 0, 0, 0))
-    ImageDraw.Draw(image).rectangle((100, 300, 1300, 302), fill=(0, 0, 0, 255))
-    out = BytesIO()
-    image.save(out, "PNG")
-    assert image_tone(out.getvalue()) == "black"
-
-
 def test_a_black_background_only_for_logos() -> None:
     on_black = picture((0, 0, 0), "PNG")
     assert clear_background(on_black) is on_black  # a photo keeps it

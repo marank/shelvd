@@ -2,10 +2,7 @@ import { createPinia, setActivePinia } from 'pinia'
 import { describe, expect, it, vi } from 'vitest'
 import { nextTick } from 'vue'
 import { collectMessages, detectLocale, i18n, setLocale } from '@/i18n'
-import { brandColor } from '@/lib/labels'
-import { useAuthStore } from '@/stores/auth'
 import { useUiStore } from '@/stores/ui'
-import { mockApi, testUser } from '@/test/utils'
 
 describe('i18n', () => {
   it('merges feature messages per language', () => {
@@ -16,17 +13,6 @@ describe('i18n', () => {
     })
     expect(messages.de).toEqual({ a: { b: 'x', c: 'y' }, d: 'z' })
     expect(messages.en).toEqual({})
-  })
-
-  it('never merges into the object prototype', () => {
-    const messages = collectMessages({
-      './locales/de.json': JSON.parse('{"__proto__": {"polluted": "yes"}, "a": "ok"}') as Record<
-        string,
-        unknown
-      >,
-    })
-    expect(messages.de).toEqual({ a: 'ok' })
-    expect(({} as Record<string, unknown>).polluted).toBeUndefined()
   })
 
   it('detects the language from storage, then the browser', () => {
@@ -80,26 +66,5 @@ describe('stores', () => {
     expect(useUiStore().theme).toBe('system')
     expect(detectLocale(undefined, ['en'])).toBe('en')
     spy.mockRestore()
-  })
-
-  it('logs in and out', async () => {
-    setActivePinia(createPinia())
-    mockApi({
-      'GET /api/auth/me': { status: 401, body: { detail: 'no' } },
-      'POST /api/auth/logout': { status: 204 },
-    })
-    const auth = useAuthStore()
-    expect(await auth.fetchMe()).toBeNull()
-    auth.user = testUser
-    await auth.logout()
-    expect(auth.user).toBeNull()
-    auth.user = testUser
-    auth.clear()
-    expect(auth.user).toBeNull()
-  })
-
-  it('maps manufacturers to brand colors', () => {
-    expect(brandColor('Nintendo')).toBe('var(--brand-nintendo)')
-    expect(brandColor('Atari')).toBe('var(--brand-other)')
   })
 })

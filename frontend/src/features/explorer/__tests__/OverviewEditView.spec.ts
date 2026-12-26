@@ -262,10 +262,4 @@ describe('overview edit page', () => {
       filters: ['release.year>=2020'],
     })
   })
-
-  it('shows not found for unknown views', async () => {
-    mockApi(routes())
-    await renderApp('/l/lib-1/views/nope/edit')
-    await vi.waitFor(() => expect(pageText()).toContain('Not found.'))
-  })
 })

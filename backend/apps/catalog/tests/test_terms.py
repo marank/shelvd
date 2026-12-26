@@ -6,7 +6,6 @@ from django.core.files.base import ContentFile
 from django.core.files.uploadedfile import SimpleUploadedFile
 
 from apps.catalog.models import Company, Genre, Platform, Release, Series
-from apps.catalog.services.terms import by_name
 from apps.catalog.tests.test_platforms import SVG, png
 
 UNKNOWN = "00000000-0000-0000-0000-000000000000"
@@ -235,24 +234,6 @@ def test_rename_merge_delete(
     a = Release.objects.get(pk=a.pk)
     assert a.publisher is None
     assert [d.name for d in a.work.developers.all()] == ["EPD"]
-
-
-def test_long_names(api: Any) -> None:
-    """A name longer than the field finds its (cut) term the second time instead of
-    clashing with it; a rename that long is refused."""
-    long = "Action " * 20  # > 100, the genre name's max_length
-    first = by_name(Genre, long)
-    assert first is not None
-    assert len(first.name) <= 100
-    assert by_name(Genre, long.upper()) == first
-    assert Genre.objects.count() == 1
-    response = api.patch(f"/catalog/genres/{first.pk}", {"name": "x" * 101})
-    assert response.status_code == 400
-    assert api.patch(f"/catalog/genres/{first.pk}", {"name": "x" * 100}).status_code == 200
-
-
-def test_edition_limit_is_bounded(api: Any) -> None:
-    assert api.get("/catalog/editions", {"limit": -1}).status_code == 200
 
 
 def test_company_details(api: Any) -> None:

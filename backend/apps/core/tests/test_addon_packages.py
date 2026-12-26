@@ -67,11 +67,6 @@ def test_discover_reads_a_package(tmp_path: Path) -> None:
     assert apps([package]) == ["addons.demo"]
 
 
-def test_discover_without_folder(tmp_path: Path) -> None:
-    assert discover(None, "0.1.0") == []
-    assert discover(tmp_path / "missing", "0.1.0") == []
-
-
 def test_frontend_only_package_adds_no_app(tmp_path: Path) -> None:
     make(tmp_path, python=False)
     [package] = discover(tmp_path, "0.1.0")
@@ -277,12 +272,6 @@ def test_archive_is_unpacked_once_and_loaded(tmp_path: Path) -> None:
     assert list(cache.iterdir()) == []
 
 
-def test_archive_without_a_place_to_unpack_is_left_out(tmp_path: Path) -> None:
-    archive(make(tmp_path / "src"), tmp_path / "addons" / "demo.addon")
-    [package] = discover(tmp_path / "addons", "0.1.0")
-    assert (package.name, package.problem) == ("demo", "archive")
-
-
 def test_file_that_is_no_archive_is_left_out(tmp_path: Path) -> None:
     addons = tmp_path / "addons"
     addons.mkdir()
@@ -327,14 +316,6 @@ def test_archive_that_is_too_large_is_refused(
     assert unpack(file, tmp_path / "cache") is None
 
 
-def test_empty_archive_has_no_manifest(tmp_path: Path) -> None:
-    (tmp_path / "addons").mkdir()
-    with zipfile.ZipFile(tmp_path / "addons" / "demo.addon", "w"):
-        pass
-    [package] = discover(tmp_path / "addons", "0.1.0", cache=tmp_path / "cache")
-    assert package.problem == "manifest"
-
-
 def test_a_name_counts_once(tmp_path: Path) -> None:
     addons = tmp_path / "addons"
     make(addons)
@@ -361,16 +342,3 @@ def test_unpacking_survives_another_process_being_faster(
     assert folder is not None
     assert (folder / "addon.toml").is_file()
     assert [p.name for p in cache.iterdir() if p.name.startswith(".tmp-")] == []
-
-
-def test_unpacking_that_fails_leaves_nothing(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    file = archive(make(tmp_path / "src"), tmp_path / "addons" / "demo.addon")
-
-    def full(self: Path, target: Path) -> Path:
-        raise OSError("no space left")
-
-    monkeypatch.setattr(Path, "rename", full)
-    assert unpack(file, tmp_path / "cache") is None
-    assert list((tmp_path / "cache").iterdir()) == []

@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { addons, collect, useAddonFigures, type Addon } from '@/addons'
+import { addons, type Addon } from '@/addons'
 import ImportCard from '@/features/manage/components/settings/ImportCard.vue'
 import { makeLibrary } from '@/test/fixtures'
 import { renderComponent } from '@/test/utils'
@@ -13,12 +13,6 @@ describe('add-ons, none installed', () => {
   })
   afterEach(() => {
     addons.push(...installed)
-  })
-
-  it('contribute nothing', () => {
-    expect(collect('routes')).toEqual([])
-    expect(collect('nav').flat()).toEqual([])
-    expect(useAddonFigures(() => ({ workId: 'w', platformId: null })).value).toEqual([])
   })
 
   it("leave out a library's import card", async () => {

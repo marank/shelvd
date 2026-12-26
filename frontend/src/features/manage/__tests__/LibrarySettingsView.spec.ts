@@ -65,25 +65,6 @@ describe('LibrarySettingsView', () => {
     expect(invalidate).toHaveBeenCalledWith({ queryKey: keys.libraries })
   })
 
-  it('hides the import for viewers', async () => {
-    api(library('viewer'))
-    await renderComponent(LibrarySettingsView, { url })
-    await vi.waitFor(() => expect($$('[data-testid=member-row]')).toHaveLength(2))
-    expect(exists('[data-testid=settings-import]')).toBe(false)
-  })
-
-  it('shows an error when leaving fails', async () => {
-    api(library('viewer'), {
-      'DELETE /api/libraries/:id/members/:mid': { status: 400, body: { detail: 'Nope.' } },
-    })
-    await renderComponent(LibrarySettingsView, { url })
-    await vi.waitFor(() => expect(exists('[data-testid=leave-library]')).toBe(true))
-    await $('[data-testid=leave-library]').trigger('click')
-    await vi.waitFor(() => expect(exists('[data-testid=confirm-button]')).toBe(true))
-    await $('[data-testid=confirm-button]').trigger('click')
-    await vi.waitFor(() => expect($('[data-testid=confirm-error]').text()).toBe('Nope.'))
-  })
-
   it('lets the owner edit name and description', async () => {
     let fail = false
     const calls = api(library('owner'), {

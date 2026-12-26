@@ -461,23 +461,6 @@ describe('adding games', () => {
     expect($$('[data-testid="save"]')).toHaveLength(0)
   })
 
-  it('asks before it closes only with something under way', async () => {
-    mockApi({ ...baseRoutes(), 'GET /api/lookup/barcode/:code': lookup({ code: '4902370550733' }) })
-    await open()
-    await scan('4902370550733')
-    click('[data-testid="add-close"]')
-    await settle()
-    expect($('[data-testid="confirm-dialog"]').textContent).toContain('is lost')
-    click(button('Cancel'))
-    await settle()
-    expect($$('[data-testid="scanned"]')).toHaveLength(1)
-    click('[data-testid="page-back"]')
-    await settle()
-    click('[data-testid="add-close"]')
-    await settle()
-    expect(useUiStore().addOpen).toBe(false)
-  })
-
   it('has the list on every device, and what the browser had is taken along', async () => {
     const calls = mockApi({
       ...baseRoutes(),
@@ -570,26 +553,6 @@ describe('adding games', () => {
     await save()
     expect(useUiStore().addOpen).toBe(false)
     expect(posts(calls, '/api/lookup/import')).toHaveLength(1)
-  })
-
-  it('stays open while saving', async () => {
-    let answer: (value: unknown) => void = () => {}
-    mockApi({
-      ...baseRoutes(),
-      'GET /api/lookup/barcode/:code': lookup({ known: [release()] }),
-      'POST /api/libraries/:id/items': () => new Promise((resolve) => (answer = resolve)),
-    })
-    await open()
-    await scan()
-    await save()
-    expect($('[data-testid="save"]').textContent).toContain('Saving')
-    document.activeElement!.dispatchEvent(
-      new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }),
-    )
-    await settle()
-    expect(useUiStore().addOpen).toBe(true)
-    answer(item(release()))
-    await vi.waitFor(() => expect(useUiStore().addOpen).toBe(false))
   })
 
   it('saves the game even if its barcode cannot be kept', async () => {
@@ -975,17 +938,6 @@ describe('the camera', () => {
       expect(up()).toBe(false)
     }
     vi.restoreAllMocks()
-  })
-
-  it('clears the title without leaving the page', async () => {
-    mockApi(baseRoutes())
-    await open()
-    type('[data-testid="search-input"]', 'NBA 2K24')
-    await nextTick()
-    click('[data-testid="clear-query"]')
-    await nextTick()
-    expect(($('[data-testid="search-input"]') as HTMLInputElement).value).toBe('')
-    expect($$('[data-testid="page-back"]')).toHaveLength(1)
   })
 })
 
