@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { layoutRoutes, makeLibrary } from '@/test/fixtures'
+import { useUiStore } from '@/stores/ui'
 import { mockApi, plainUser, renderApp, settle, testUser } from '@/test/utils'
 
 const base = () => layoutRoutes(makeLibrary())
@@ -23,26 +24,78 @@ describe('the own account', () => {
     })
     const { wrapper } = await renderApp('/account')
     await settle()
+    expect(wrapper.find('[data-testid="save-profile"]').attributes('disabled')).toBeDefined()
     await wrapper.find('#account-username').setValue('Kim')
-    await wrapper.find('#account-current').setValue('old-secret')
-    await wrapper.find('#account-new').setValue('a-new-secret-77')
-    await wrapper.find('#account-again').setValue('something else')
-    await wrapper.find('form').trigger('submit')
-    await settle()
-    expect(wrapper.text()).toContain('The two new passwords differ.')
-    expect(calls.some((c) => c.method !== 'GET')).toBe(false)
-
-    await wrapper.find('#account-again').setValue('a-new-secret-77')
-    await wrapper.find('form').trigger('submit')
+    await wrapper.find('[data-testid="profile-form"]').trigger('submit')
     await settle()
     expect(calls.find((c) => c.method === 'PATCH')!.body).toEqual({
       username: 'Kim',
       email: testUser.email,
     })
+    expect(wrapper.find('h1').text()).toBe('Kim')
+
+    await wrapper.find('#account-current').setValue('old-secret')
+    await wrapper.find('#account-new').setValue('a-new-secret-77')
+    await wrapper.find('#account-again').setValue('something else')
+    await wrapper.find('[data-testid="password-form"]').trigger('submit')
+    await settle()
+    expect(wrapper.text()).toContain('The two new passwords differ.')
+    expect(calls.some((c) => c.method === 'POST')).toBe(false)
+
+    await wrapper.find('#account-again').setValue('a-new-secret-77')
+    await wrapper.find('[data-testid="password-form"]').trigger('submit')
+    await settle()
     expect(calls.find((c) => c.path.endsWith('/password'))!.body).toEqual({
       current: 'old-secret',
       new: 'a-new-secret-77',
     })
+    expect((wrapper.find('#account-new').element as HTMLInputElement).value).toBe('')
+  })
+
+  it('has a tab for each subject, kept in the address', async () => {
+    mockApi(base())
+    const { wrapper, router } = await renderApp('/account?tab=security')
+    await settle()
+    const active = () => wrapper.find('[role="tab"][data-state="active"]').text()
+    expect(active()).toBe('Security')
+    await wrapper.find('[data-testid="tab-settings"]').trigger('mousedown', { button: 0 })
+    await settle()
+    expect(router.currentRoute.value.query.tab).toBe('settings')
+    expect(active()).toBe('Settings')
+    await router.replace('/account?tab=nonsense')
+    await settle()
+    expect(active()).toBe('General')
+  })
+
+  it('says why something could not be saved', async () => {
+    mockApi({
+      ...base(),
+      'PATCH /api/account': { status: 409, body: { detail: 'This name is taken.' } },
+      'POST /api/account/password': { status: 400, body: { detail: 'Wrong password.' } },
+    })
+    const { wrapper } = await renderApp('/account')
+    await settle()
+    await wrapper.find('#account-username').setValue('Kim')
+    await wrapper.find('[data-testid="profile-form"]').trigger('submit')
+    await wrapper.find('#account-current').setValue('wrong')
+    await wrapper.find('#account-new').setValue('a-new-secret-77')
+    await wrapper.find('#account-again').setValue('a-new-secret-77')
+    await wrapper.find('[data-testid="password-form"]').trigger('submit')
+    await settle()
+    expect(wrapper.text()).toContain('This name is taken.')
+    expect(wrapper.text()).toContain('Wrong password.')
+  })
+
+  it('changes how the app looks at once', async () => {
+    mockApi({ ...base(), 'PATCH /api/account/preferences': { status: 204 } })
+    const { wrapper } = await renderApp('/account')
+    await settle()
+    const ui = useUiStore()
+    await wrapper.find('[data-testid="cover-badges"]').trigger('click')
+    expect(ui.coverBadges).toBe(false)
+    await wrapper.find('[data-testid="theme-dark"]').trigger('click')
+    expect(ui.theme).toBe('dark')
+    ui.setTheme('system')
   })
 
   it('is in the user menu; the users only for admins', async () => {

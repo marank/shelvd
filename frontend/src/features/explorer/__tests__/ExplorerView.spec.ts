@@ -570,6 +570,17 @@ describe('explorer', () => {
     await settle()
     expect(rowHeight()).toBe(String(small))
   })
+  it('leaves the platform off the covers if wanted', async () => {
+    const find = (id: string) => document.querySelector<HTMLElement>(`[data-testid="${id}"]`)
+    mockApi(routes())
+    await renderApp('/l/lib-1')
+    await vi.waitFor(() => expect(find('cover-badge')).not.toBeNull())
+    useUiStore().coverBadges = false
+    await settle()
+    expect(find('item-card')).not.toBeNull()
+    expect(find('cover-badge')).toBeNull()
+  })
+
   it('splits the list into collapsible sections and saves the choice', async () => {
     const sections = [
       { field: 'copy.added', key: '2026-03', label: '2026-03', count: 2, value: '50.00', start: 0 },

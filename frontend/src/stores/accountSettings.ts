@@ -25,17 +25,17 @@ export function accountSettings(user: () => User | null) {
     timer = setTimeout(() => void save(), DELAY)
   }
 
-  /** One setting. `oldKey` is where the browser had it. */
+  /** One setting. `oldKey` is where the browser had it; null = never there. */
   function setting<K extends keyof Preferences>(
     name: K,
     fallback: () => Value<K>,
-    oldKey: string,
+    oldKey: string | null,
     valid: (value: unknown) => value is Value<K>,
   ): Ref<Value<K>> {
     const value = ref(fallback()) as Ref<Value<K>>
-    oldKeys.push(oldKey)
+    if (oldKey) oldKeys.push(oldKey)
     restorers.push((kept) => {
-      const old = stored<Value<K> | null>(oldKey, null, valid)
+      const old = oldKey ? stored<Value<K> | null>(oldKey, null, valid) : null
       const known = kept[name] as Value<K> | null | undefined
       value.value = known ?? old ?? fallback()
       if (known == null && old !== null) keep({ [name]: old })

@@ -1,103 +1,116 @@
 <script setup lang="ts">
-// The signed-in person's own account: name, e-mail address, password.
-import { reactive, ref } from 'vue'
+// The signed-in person's own account. Each card saves by itself, so nothing here waits for
+// a button at the end of the page.
+import { SlidersHorizontal, ShieldCheck, UserRound } from '@lucide/vue'
+import { TabsList, TabsTrigger } from 'reka-ui'
+import { computed, nextTick, useTemplateRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { useRouter } from 'vue-router'
-import { api } from '@/api/client'
-import { unwrap } from '@/api/errors'
-import EditPage from '@/components/app/EditPage.vue'
-import EditSection from '@/components/app/EditSection.vue'
-import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
-import { errorMessage } from '@/features/manage/composables/format'
+import { useRoute, useRouter } from 'vue-router'
+import { Badge } from '@/components/ui/badge'
+import { Tabs, TabsContent } from '@/components/ui/tabs'
+import TermMark from '@/features/terms/components/TermMark.vue'
+import { slide } from '@/lib/slide'
 import { useAuthStore } from '@/stores/auth'
-import { keyboard } from '@/lib/keyboard'
+import DisplayCard from '../components/DisplayCard.vue'
+import PasswordCard from '../components/PasswordCard.vue'
+import ProfileCard from '../components/ProfileCard.vue'
 
 const { t } = useI18n()
-const router = useRouter()
 const auth = useAuthStore()
-const back = { name: 'home' }
+const route = useRoute()
+const router = useRouter()
 
-const form = reactive({
-  username: auth.user?.username ?? '',
-  email: auth.user?.email ?? '',
-  current: '',
-  password: '',
-  again: '',
+const TABS = [
+  { name: 'general', icon: UserRound },
+  { name: 'settings', icon: SlidersHorizontal },
+  { name: 'security', icon: ShieldCheck },
+] as const
+type Tab = (typeof TABS)[number]['name']
+const CARDS = { general: ProfileCard, settings: DisplayCard, security: PasswordCard }
+/** In the address, so a reload or a link opens the same one. */
+const tab = computed<Tab>({
+  get: () => TABS.find(({ name }) => name === route.query.tab)?.name ?? 'general',
+  set: (name) => void router.replace({ query: { ...route.query, tab: name } }),
 })
-const error = ref('')
-const busy = ref(false)
 
-async function submit() {
-  error.value = ''
-  if (form.password !== form.again) {
-    error.value = t('account.mismatch')
-    return
+const root = useTemplateRef<HTMLElement>('root')
+const find = (selector: string) => root.value?.querySelector<HTMLElement>(selector)
+const place = (name: Tab) => TABS.findIndex((entry) => entry.name === name)
+/** The mark glides to the open tab, whose content comes in from the side it is on. */
+watch(tab, async (now, before) => {
+  const old = find('[data-mark]')?.getBoundingClientRect()
+  await nextTick()
+  const mark = find('[data-mark]')
+  const here = mark?.getBoundingClientRect()
+  if (old && here?.width) {
+    const move = `translateX(${old.x - here.x}px) scaleX(${old.width / here.width})`
+    slide(mark, { transform: move }, 250)
   }
-  busy.value = true
-  try {
-    auth.user = await unwrap(
-      api.PATCH('/api/account', { body: { username: form.username, email: form.email } }),
-    )
-    if (form.password)
-      await unwrap(
-        api.POST('/api/account/password', { body: { current: form.current, new: form.password } }),
-      )
-    await router.push(back)
-  } catch (e) {
-    error.value = errorMessage(e, t('errors.generic'))
-  } finally {
-    busy.value = false
-  }
-}
+  const side = place(now) > place(before) ? '3rem' : '-3rem'
+  slide(find(`[data-card=${now}]`), { transform: `translateX(${side})`, opacity: 0 }, 250)
+})
 </script>
 
 <template>
-  <EditPage :title="t('account.title')" :back="back" :busy="busy" :error="error" @submit="submit">
-    <EditSection :title="t('account.profile')">
-      <div class="grid gap-1.5">
-        <Label for="account-username">{{ t('account.username') }}</Label>
-        <Input
-          v-bind="keyboard.exact"
-          id="account-username"
-          v-model="form.username"
-          maxlength="150"
-          autocomplete="username"
-        />
+  <!-- Hidden, not gone: what is typed in one tab is still there after a look at another. -->
+  <Tabs
+    v-model="tab"
+    :unmount-on-hide="false"
+    class="min-w-0 flex-1 flex-col gap-0"
+    data-testid="AccountView"
+  >
+    <div ref="root">
+      <header class="border-b">
+        <div class="mx-auto max-w-3xl px-4 pt-6 md:px-6">
+          <div class="flex items-center gap-4">
+            <TermMark
+              :name="auth.user?.username ?? ''"
+              :image-url="null"
+              class="size-16 shrink-0"
+            />
+            <div class="min-w-0 flex-1">
+              <p class="font-mono text-[11px] tracking-wider text-muted-foreground uppercase">
+                {{ t('account.title') }}
+              </p>
+              <div class="flex flex-wrap items-center gap-2">
+                <h1 class="min-w-0 truncate text-2xl font-semibold tracking-tight">
+                  {{ auth.user?.username }}
+                </h1>
+                <Badge v-if="auth.isAdmin" variant="secondary">{{
+                  t('account.users.admin')
+                }}</Badge>
+              </div>
+              <p v-if="auth.user?.email" class="truncate text-sm text-muted-foreground">
+                {{ auth.user.email }}
+              </p>
+            </div>
+          </div>
+          <!-- They stand on the head's line; the mark slides along it to the open one. -->
+          <TabsList class="-mx-2 mt-4 -mb-px flex justify-between sm:justify-start sm:gap-2">
+            <TabsTrigger
+              v-for="{ name, icon } in TABS"
+              :key="name"
+              :value="name"
+              class="relative flex items-center gap-2 rounded-sm px-2 py-3 text-sm font-medium transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none"
+              :class="tab === name ? 'text-foreground' : 'text-muted-foreground'"
+              :data-testid="`tab-${name}`"
+            >
+              <component :is="icon" class="size-4" :class="tab === name && 'text-primary'" />
+              {{ t(`account.tabs.${name}`) }}
+              <span
+                v-if="tab === name"
+                class="absolute inset-x-0 bottom-0 h-0.5 origin-left bg-primary"
+                data-mark
+              />
+            </TabsTrigger>
+          </TabsList>
+        </div>
+      </header>
+      <div class="mx-auto w-full max-w-3xl overflow-x-clip p-4 md:p-6">
+        <TabsContent v-for="(card, name) in CARDS" :key="name" :value="name" :data-card="name">
+          <component :is="card" />
+        </TabsContent>
       </div>
-      <div class="grid gap-1.5">
-        <Label for="account-email">{{ t('account.email') }}</Label>
-        <Input id="account-email" v-model="form.email" type="email" autocomplete="email" />
-      </div>
-    </EditSection>
-    <EditSection :title="t('account.password')" :description="t('account.passwordText')">
-      <div class="grid gap-1.5 sm:col-span-2">
-        <Label for="account-current">{{ t('account.current') }}</Label>
-        <Input
-          id="account-current"
-          v-model="form.current"
-          type="password"
-          autocomplete="current-password"
-        />
-      </div>
-      <div class="grid gap-1.5">
-        <Label for="account-new">{{ t('account.new') }}</Label>
-        <Input
-          id="account-new"
-          v-model="form.password"
-          type="password"
-          autocomplete="new-password"
-        />
-      </div>
-      <div class="grid gap-1.5">
-        <Label for="account-again">{{ t('account.again') }}</Label>
-        <Input
-          id="account-again"
-          v-model="form.again"
-          type="password"
-          autocomplete="new-password"
-        />
-      </div>
-    </EditSection>
-  </EditPage>
+    </div>
+  </Tabs>
 </template>

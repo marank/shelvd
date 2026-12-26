@@ -2686,6 +2686,8 @@ export interface components {
       searches?: string[] | null
       /** Grid Size */
       grid_size?: ('s' | 'm' | 'l') | null
+      /** Cover Badges */
+      cover_badges?: boolean | null
       /** Platform Layout */
       platform_layout?: ('table' | 'tiles') | null
       /** Term Layout */
@@ -2728,6 +2730,7 @@ export interface components {
        * @default {
        *       "searches": null,
        *       "grid_size": null,
+       *       "cover_badges": null,
        *       "platform_layout": null,
        *       "term_layout": null,
        *       "term_sort": null,

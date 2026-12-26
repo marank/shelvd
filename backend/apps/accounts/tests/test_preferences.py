@@ -8,10 +8,11 @@ def test_preferences_come_with_the_account(other_api: Any, api: Any) -> None:
     saved = {"grid_size": "l", "searches": ["kart", "zelda"]}
     assert other_api.patch("/account/preferences", saved).status_code == 204
     # Another setting leaves the first ones as they are; None takes one back.
-    changed = {"folders_open": False, "searches": None}
+    changed = {"folders_open": False, "cover_badges": False, "searches": None}
     assert other_api.patch("/account/preferences", changed).status_code == 204
     kept = other_api.get("/auth/me").json()["preferences"]
     assert (kept["grid_size"], kept["folders_open"], kept["searches"]) == ("l", False, None)
+    assert kept["cover_badges"] is False
     # They are nobody else's.
     assert api.get("/auth/me").json()["preferences"]["grid_size"] is None
 

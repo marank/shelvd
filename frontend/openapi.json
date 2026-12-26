@@ -13523,6 +13523,17 @@
             ],
             "title": "Grid Size"
           },
+          "cover_badges": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cover Badges"
+          },
           "platform_layout": {
             "anyOf": [
               {
@@ -13683,6 +13694,7 @@
             "default": {
               "searches": null,
               "grid_size": null,
+              "cover_badges": null,
               "platform_layout": null,
               "term_layout": null,
               "term_sort": null,

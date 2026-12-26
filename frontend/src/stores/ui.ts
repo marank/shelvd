@@ -98,6 +98,8 @@ export const useUiStore = defineStore('ui', () => {
   const detailPane = ref(stored('shelvd.detail-pane', false, isBoolean))
   const detailWidth = ref(stored('shelvd.detail-width', DETAIL_DEFAULT, isNumber))
   const gridSize = account.setting('grid_size', () => 'm', 'shelvd.grid-size', isGridSize)
+  /** The platform's badge on the covers of the explorer's grid. */
+  const coverBadges = account.setting('cover_badges', () => true, null, isBoolean)
   const platformLayout = account.setting(
     'platform_layout',
     () => 'table',
@@ -195,6 +197,7 @@ export const useUiStore = defineStore('ui', () => {
     collapsed,
     gameSections,
     foldersOpen,
+    coverBadges,
     setTheme,
     openAdd,
     apply,

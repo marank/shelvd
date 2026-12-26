@@ -13,6 +13,8 @@ class PreferencesValues(Schema):
     # What was searched last, newest first.
     searches: Annotated[list[Text], Field(max_length=8)] | None = None
     grid_size: Literal["s", "m", "l"] | None = None
+    # The platform's badge on the covers of the grid.
+    cover_badges: bool | None = None
     platform_layout: Tiles | None = None
     term_layout: Tiles | None = None
     term_sort: Literal["name", "uses"] | None = None

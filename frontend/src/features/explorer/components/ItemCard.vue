@@ -12,6 +12,8 @@ const props = defineProps<{
   fields: ItemFieldKey[]
   selected?: boolean
   width: number
+  /** Leaves out the platform's badge: many boxes show it themselves. */
+  plain?: boolean
 }>()
 const value = useFieldValue()
 const meta = computed(() =>
@@ -46,7 +48,7 @@ const { t } = useI18n()
         :manufacturer="item.release.platform.manufacturer"
         class="w-full shadow-sm transition group-hover/card:-translate-y-0.5 group-hover/card:shadow-md"
       />
-      <span class="absolute bottom-1.5 left-1.5">
+      <span v-if="!plain" class="absolute bottom-1.5 left-1.5" data-testid="cover-badge">
         <PlatformBadge :platform="item.release.platform" />
       </span>
       <span

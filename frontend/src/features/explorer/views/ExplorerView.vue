@@ -531,6 +531,7 @@ const statusLine = computed(() => {
                     :data-row-height="rowHeight"
                   >
                     <ItemCard
+                      :plain="!ui.coverBadges"
                       v-for="(item, index) in group.items"
                       :key="item.id"
                       :item="item"
