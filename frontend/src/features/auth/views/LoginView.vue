@@ -10,6 +10,7 @@ import { Label } from '@/components/ui/label'
 import { Spinner } from '@/components/ui/spinner'
 import { useAuthStore } from '@/stores/auth'
 import SourceLink from '@/components/app/SourceLink.vue'
+import { browser } from '@/lib/browser'
 import { keyboard } from '@/lib/keyboard'
 import { useAuthOptions } from '../composables/useAuthOptions'
 
@@ -39,6 +40,10 @@ async function submit() {
   try {
     if (props.mode === 'register') await auth.register(username.value, password.value, email.value)
     else await auth.login(username.value, password.value)
+    if (auth.isAnother()) {
+      browser.go(router.resolve({ name: 'home' }).href)
+      return
+    }
     const next = typeof route.query.next === 'string' && route.query.next.startsWith('/')
     await router.replace(next ? String(route.query.next) : { name: 'home' })
   } catch (e) {

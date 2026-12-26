@@ -56,11 +56,6 @@ function isReply(value: unknown): value is { status?: number; body?: unknown } {
   )
 }
 
-/**
- * Fake the backend. Keys are "METHOD /api/path/:param"; values are a response body,
- * `{status, body}`, or a function returning either. Unmatched requests answer 404.
- * Returns the list of calls for assertions.
- */
 function respond(result: Reply): Response {
   // A handler may answer with a response of its own (a stream, another type).
   if (result instanceof Response) return result
@@ -79,6 +74,13 @@ export function ndjson(...lines: unknown[]): Response {
   })
 }
 
+const SETTINGS = '/api/account/preferences'
+
+/**
+ * Fake the backend. Keys are "METHOD /api/path/:param"; values are a response body,
+ * `{status, body}`, or a function returning either. Unmatched requests answer 404.
+ * Returns the list of calls for assertions.
+ */
 export function mockApi(routes: Record<string, unknown>): ApiCall[] {
   const calls: ApiCall[] = []
   const table = Object.entries(routes).map(([key, handler]) => {
@@ -109,6 +111,8 @@ export function mockApi(routes: Record<string, unknown>): ApiCall[] {
         query: url.searchParams,
         body,
       }
+      // Settings are sent along by the way: only a test that answers them sees them.
+      if (call.path === SETTINGS && !routes[`PATCH ${SETTINGS}`]) return respond({ status: 204 })
       calls.push(call)
       for (const route of table) {
         const match = route.method === request.method && route.regex.exec(url.pathname)

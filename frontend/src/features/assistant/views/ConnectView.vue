@@ -14,7 +14,8 @@ import { Checkbox } from '@/components/ui/checkbox'
 import { Spinner } from '@/components/ui/spinner'
 import { useLibraries } from '@/features/library/composables/useLibraries'
 import { errorMessage } from '@/features/manage/composables/format'
-import { browser, useConnect } from '../composables/useConnections'
+import { browser } from '@/lib/browser'
+import { useConnect } from '../composables/useConnections'
 
 const { t } = useI18n()
 const { fullPath } = useRoute()

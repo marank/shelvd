@@ -76,26 +76,18 @@ describe('resize handle', () => {
 })
 
 describe('layout preferences', () => {
-  it('remembers widths, detail column and cover size', async () => {
+  it('remembers widths and the detail column', async () => {
     setActivePinia(createPinia())
     const ui = useUiStore()
     ui.sidebarWidth = 320
     ui.detailPane = true
     ui.detailWidth = 600
-    ui.gridSize = 'l'
     await nextTick()
     setActivePinia(createPinia())
     const again = useUiStore()
-    expect([again.sidebarWidth, again.detailPane, again.detailWidth, again.gridSize]).toEqual([
-      320,
-      true,
-      600,
-      'l',
-    ])
-    localStorage.setItem('shelvd.grid-size', '"xl"')
+    expect([again.sidebarWidth, again.detailPane, again.detailWidth]).toEqual([320, true, 600])
     localStorage.setItem('shelvd.sidebar-width', 'not json')
     setActivePinia(createPinia())
-    expect(useUiStore().gridSize).toBe('m')
     expect(useUiStore().sidebarWidth).toBe(256)
   })
 })

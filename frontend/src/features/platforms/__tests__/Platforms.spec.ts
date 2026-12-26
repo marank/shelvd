@@ -4,6 +4,7 @@ import PlatformBadge from '@/components/app/PlatformBadge.vue'
 import type { Platform } from '@/api/types'
 import { layoutRoutes, makeLibrary } from '@/test/fixtures'
 import { mount } from '@vue/test-utils'
+import { useUiStore } from '@/stores/ui'
 import { mockApi, pageText, renderApp, settle } from '@/test/utils'
 
 vi.mock('vue-sonner', () => ({
@@ -123,7 +124,7 @@ describe('platforms', () => {
     expect(qa('[data-testid="platform-tile"]')).toHaveLength(2)
     expect(q('[data-testid="platform-tile-photo"]').getAttribute('src')).toBe('/p.jpg')
     expect(q('[data-testid="maker-Analogue"]').textContent).toContain('3 games')
-    expect(localStorage.getItem('shelvd.platform-layout')).toBe('"tiles"')
+    expect(useUiStore().platformLayout).toBe('tiles')
     q('[data-testid="platform-layout-table"]').click()
     await settle()
     expect(qa('[data-testid="platform-row"]')).toHaveLength(2)

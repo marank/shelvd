@@ -10,6 +10,7 @@ import {
   renderApp,
   renderComponent,
   settle,
+  testUser,
   type ApiCall,
 } from '@/test/utils'
 import AddItemDialog from '../components/AddItemDialog.vue'
@@ -178,8 +179,8 @@ describe('adding games', () => {
     await search('zelda')
     click('[data-testid="game-row"]')
     await settle()
-    // Nothing is saved before it is asked for, not even in the catalog.
-    expect(calls.filter((c) => c.method !== 'GET')).toHaveLength(0)
+    // Only the list is kept: nothing is saved before it is asked for, not even in the catalog.
+    expect(calls.filter((c) => c.method !== 'GET').map((c) => c.method)).toEqual(['PUT'])
     expect((await drafts())[0]).toContain('with barcode')
     expect($('[data-testid="list-count"]').textContent).toBe('1')
     expect($('[data-testid="latest"]').textContent).toContain('Zelda')
@@ -477,14 +478,70 @@ describe('adding games', () => {
     expect(useUiStore().addOpen).toBe(false)
   })
 
-  it('does without a kept list it cannot read', async () => {
-    mockApi(baseRoutes())
-    const { wrapper } = await open()
-    wrapper.unmount()
-    const key = Object.keys(localStorage).find((k) => k.startsWith('shelvd.add-list'))!
+  it('has the list on every device, and what the browser had is taken along', async () => {
+    const calls = mockApi({
+      ...baseRoutes(),
+      'GET /api/lookup/barcode/:code': lookup({ known: [release()] }),
+    })
+    const first = await open()
+    await scan()
+    const { payload } = calls.find((c) => c.method === 'PUT')!.body as { payload: object }
+    first.wrapper.unmount()
+    // What the server gives isn't trusted blindly, nor what lies in the browser.
+    const key = `shelvd.add-list.v1.${testUser.id}.${LIB}`
+    localStorage.setItem(key, JSON.stringify([{ ...payload, id: 'old', title: 'Kept here' }]))
+    const second = await open()
+    expect(await drafts()).toHaveLength(2)
+    expect(localStorage.getItem(key)).toBeNull()
+    second.wrapper.unmount()
     localStorage.setItem(key, '[{"id":"x"},null]')
     await open()
+    expect((await drafts()).join()).toContain('Kept here')
+    expect(await drafts()).toHaveLength(2)
+  })
+
+  it('does not save again what another device has saved', async () => {
+    const routes = baseRoutes()
+    const calls = mockApi({
+      ...routes,
+      ...saves(),
+      'GET /api/lookup/barcode/:code': lookup({ known: [release()] }),
+    })
+    await open()
+    await scan()
+    const { path } = calls.find((c) => c.method === 'PUT')!
+    await fetch(`http://localhost${path}`, { method: 'DELETE' })
+    await save()
+    expect(posts(calls, ITEMS)).toHaveLength(0)
     expect(await drafts()).toHaveLength(0)
+  })
+
+  it('says when the list could not be kept, and keeps it on screen', async () => {
+    let down = true
+    const routes = baseRoutes()
+    const put = routes['PUT /api/drafts/:key'] as (...args: unknown[]) => unknown
+    mockApi({
+      ...routes,
+      'PUT /api/drafts/:key': (...args: unknown[]) =>
+        down ? { status: 503, body: { detail: 'Down.' } } : put(...args),
+      'GET /api/lookup/barcode/:code': lookup({ known: [release()] }),
+    })
+    await open()
+    await scan()
+    await drawer('list')
+    expect($('[data-testid="list-error"]').textContent).toContain('Down.')
+    await closeDrawer()
+    click('[data-testid="add-close"]')
+    await settle()
+    expect($('[data-testid="confirm-dialog"]').textContent).toContain('1 game is lost')
+    click('[data-testid="confirm-button"]')
+    await settle()
+    // Opened again it is sent once more.
+    down = false
+    useUiStore().openAdd(LIB)
+    await settle()
+    expect(await drafts()).toHaveLength(1)
+    expect($$('[data-testid="list-error"]')).toHaveLength(0)
   })
 
   it('keeps what fails in the list and imports it only once', async () => {

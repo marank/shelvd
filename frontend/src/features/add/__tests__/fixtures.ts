@@ -1,3 +1,4 @@
+import type { ApiCall } from '@/test/utils'
 import type { Candidate, Item, Platform, Release } from '@/api/types'
 
 export const LIB = '11111111-1111-1111-1111-111111111111'
@@ -138,8 +139,29 @@ export function lookup(overrides: Record<string, unknown> = {}) {
 }
 
 /** Reference data every dialog test needs. */
+/** The server's lists of new arrivals. */
+function draftRoutes(): Record<string, unknown> {
+  const rows = new Map<string, { library_id: string | null; payload: unknown }>()
+  return {
+    'GET /api/drafts': ({ query }: ApiCall) =>
+      [...rows]
+        .filter(([, row]) => row.library_id === query.get('library_id'))
+        .map(([key, { payload }]) => ({ key, payload }))
+        .reverse(),
+    'PUT /api/drafts/:key': ({ body }: ApiCall, { key }: Record<string, string>) => {
+      rows.set(key!, body as { library_id: string | null; payload: unknown })
+      return { key, payload: (body as { payload: unknown }).payload }
+    },
+    'DELETE /api/drafts/:key': (_: ApiCall, { key }: Record<string, string>) => {
+      rows.delete(key!)
+      return { status: 204 }
+    },
+  }
+}
+
 export function baseRoutes(igdb = true): Record<string, unknown> {
   return {
+    ...draftRoutes(),
     'GET /api/catalog/platforms': [switchPlatform, ps5],
     'GET /api/lookup/providers': [{ name: 'igdb', kind: 'metadata', enabled: igdb }],
     'GET /api/libraries/:id/locations': [

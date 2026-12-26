@@ -2,7 +2,7 @@ import { DOMWrapper } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { makeLibrary } from '@/test/fixtures'
 import { mockApi, renderApp, settle } from '@/test/utils'
-import { browser } from '../composables/useConnections'
+import { browser } from '@/lib/browser'
 
 const games = makeLibrary()
 const films = makeLibrary({ id: 'library-2', name: 'Films' })

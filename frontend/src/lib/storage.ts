@@ -20,3 +20,11 @@ export function persist(key: string, value: unknown): void {
     // not remembered, that's all
   }
 }
+
+export function forget(key: string): void {
+  try {
+    localStorage.removeItem(key)
+  } catch {
+    // blocked: there is nothing
+  }
+}

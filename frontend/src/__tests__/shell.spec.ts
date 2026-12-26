@@ -1,7 +1,8 @@
 import { describe, expect, it, vi } from 'vitest'
+import { browser } from '@/lib/browser'
 import CoverImage from '@/components/app/CoverImage.vue'
 import { layoutRoutes, makeLibrary, makeOverview } from '@/test/fixtures'
-import { mockApi, pageText, renderApp, renderComponent, settle } from '@/test/utils'
+import { mockApi, pageText, renderApp, renderComponent, settle, testUser } from '@/test/utils'
 import { useAuthStore } from '@/stores/auth'
 import { useUiStore } from '@/stores/ui'
 
@@ -122,10 +123,12 @@ describe('app shell', () => {
     menuItem('English').click()
     await settle()
 
+    const go = vi.spyOn(browser, 'go').mockImplementation(() => {})
     openMenu('user-menu')
     await settle()
     menuItem('Log out').click()
-    await vi.waitFor(() => expect(router.currentRoute.value.name).toBe('login'))
+    // The sign-in page is loaded afresh, so the tab forgets everything.
+    await vi.waitFor(() => expect(go).toHaveBeenCalledWith('/login'))
     expect(useAuthStore().user).toBeNull()
   })
 
@@ -199,8 +202,9 @@ describe('app shell', () => {
 
   it('redirects home to the remembered library and shows 404s', async () => {
     mockApi(routes())
-    localStorage.setItem('shelvd.library', 'lib-1')
-    const { router } = await renderApp('/')
+    const { router } = await renderApp('/', {
+      user: { ...testUser, preferences: { library: 'lib-1' } },
+    })
     await vi.waitFor(() => expect(router.currentRoute.value.name).toBe('explorer'))
     await router.push('/does/not/exist')
     await vi.waitFor(() => expect(pageText()).toContain('404'))

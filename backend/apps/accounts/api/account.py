@@ -7,8 +7,8 @@ from ninja import Router, Status
 from apps.core.api.errors import ErrorOut
 
 from ..models import User
-from ..schemas import AccountPatch, PasswordIn, UserOut
-from ..services import AccountError, change_password, update_profile
+from ..schemas import AccountPatch, PasswordIn, PreferencesValues, UserOut
+from ..services import AccountError, change_password, save_preferences, update_profile
 from .auth import current_user
 
 router = Router(tags=["account"])
@@ -21,6 +21,16 @@ def update(request: HttpRequest, payload: AccountPatch) -> Status[User | dict[st
     except AccountError as exc:
         return Status(400, {"detail": exc.message})
     return Status(200, user)
+
+
+@router.patch("preferences", response={204: None, 400: ErrorOut})
+def preferences(request: HttpRequest, payload: PreferencesValues) -> Status[dict[str, str] | None]:
+    """Only what is sent changes. `GET /api/auth/me` gives them back."""
+    try:
+        save_preferences(current_user(request), payload.dict(exclude_unset=True))
+    except AccountError as exc:
+        return Status(400, {"detail": exc.message})
+    return Status(204, None)
 
 
 @router.post("password", response={204: None, 400: ErrorOut})

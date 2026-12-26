@@ -6,6 +6,7 @@ type S = components['schemas']
 export type Schemas = S
 
 export type User = S['UserOut']
+export type Preferences = S['PreferencesValues']
 export type AccountIn = S['AccountIn']
 export type AccountChange = S['AccountChange']
 export type Platform = S['PlatformOut']

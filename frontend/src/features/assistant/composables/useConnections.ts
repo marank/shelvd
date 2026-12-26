@@ -4,9 +4,6 @@ import { unwrap } from '@/api/errors'
 
 const KEY = ['assistant', 'connections']
 
-/** Leaving the app for the client's address; an object, so tests can watch it. */
-export const browser = { go: (url: string) => window.location.assign(url) }
-
 /** AI clients you let in by signing in, and the way to put one out again. */
 export function useConnections() {
   const client = useQueryClient()

@@ -1,4 +1,4 @@
-import { computed, ref, toValue, watch, type MaybeRefOrGetter, type Ref } from 'vue'
+import { computed, ref, toValue, type MaybeRefOrGetter, type Ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { ApiError } from '@/api/errors'
 import type { Platform, Release } from '@/api/types'
@@ -8,7 +8,6 @@ import {
   type TrackingStatus,
 } from '@/features/watchlist/composables/useWatchlist'
 import { isOut, type Dated, type Precision } from '@/lib/releaseDate'
-import { persist, stored } from '@/lib/storage'
 import type { AddDestination } from '@/stores/ui'
 import { releaseOption, type GameOption } from '../lib/games'
 import {
@@ -21,6 +20,7 @@ import {
   type Region,
 } from './useAddApi'
 import { toItemIn, type ItemDetails } from './useItemDetails'
+import { useKeptDrafts } from './useKeptDrafts'
 
 /** What a draft becomes a copy of: a release of the catalog, a game a source knows, or one
  * entered by hand. The latter two reach the catalog only when the draft is saved. */
@@ -75,15 +75,8 @@ export const isOwned = ({ source }: Draft, owned?: Owned): boolean =>
 const isAhead = (dated: Dated) =>
   dated.release_precision === 'tba' || (!!dated.release_date && !isOut(dated))
 
-const isDrafts = (value: unknown): value is Draft[] =>
-  Array.isArray(value) &&
-  value.every(
-    (d: Partial<Draft> | null) =>
-      !!d && !!d.id && !!d.platform?.id && !!d.source?.kind && !!d.details?.format,
-  )
-
-/** Games are collected first and saved together. Until then they are kept in this browser
- * (per person and library), so closing the dialog or a reloaded page loses none. */
+/** Games are collected first and saved together. Until then the server
+ * keeps the list (`useKeptDrafts`), so closing the dialog or changing the device loses none. */
 export function useAddRound(options: {
   libraryId: MaybeRefOrGetter<string>
   userId: MaybeRefOrGetter<string>
@@ -91,7 +84,8 @@ export function useAddRound(options: {
   destination: MaybeRefOrGetter<AddDestination | ''>
 }) {
   const { t } = useI18n()
-  const drafts = ref<Draft[]>([])
+  const list = useKeptDrafts()
+  const { drafts, unkept } = list
   const scanned = ref<Scanned | null>(null)
   const scanError = ref('')
   /** The draft collected last, to say so. */
@@ -99,14 +93,14 @@ export function useAddRound(options: {
   const latest = computed(() => drafts.value.find((d) => d.id === latestId.value))
   /** The draft being saved. */
   const savingId = ref('')
-  const saving = computed(() => !!savingId.value)
+  const busy = ref(false)
+  const saving = computed(() => busy.value || !!savingId.value)
   /** Barcodes that couldn't be kept, though their games were saved. */
   const notes = ref<string[]>([])
   const creator = useCreateItem(options.libraryId)
   const importer = useImportCandidate()
   const maker = useCreateRelease()
   const tracker = useCreateTracking()
-  let storageKey = ''
   let count = 0
   let lookup = 0
 
@@ -118,11 +112,8 @@ export function useAddRound(options: {
     if (saving.value) return
     notes.value = []
     latestId.value = ''
-    // v1: the shape of Draft; a list of another shape isn't read.
-    storageKey = `shelvd.add-list.v1.${toValue(options.userId)}.${toValue(options.libraryId)}`
-    drafts.value = stored<Draft[]>(storageKey, [], isDrafts)
+    void list.open(toValue(options.userId), toValue(options.libraryId))
   }
-  watch(drafts, (list) => storageKey && persist(storageKey, list), { deep: true })
 
   function dropCode() {
     lookup++
@@ -137,7 +128,7 @@ export function useAddRound(options: {
     drafts.value.unshift({
       recognised: false,
       ...draft,
-      id: `${Date.now()}-${count++}`,
+      id: `${Date.now()}-${count++}-${Math.random().toString(36).slice(2, 8)}`,
       code: scanned.value?.code ?? '',
       // As they are now: what is changed later is for the next games.
       details: { ...options.details.value },
@@ -305,7 +296,10 @@ export function useAddRound(options: {
   /** Save what is in the list, one after another. What fails stays there and says why. */
   async function save(): Promise<number> {
     if (saving.value) return 0
+    busy.value = true
     notes.value = []
+    // Another device may have saved some of them already.
+    await list.refresh()
     const libraryId = toValue(options.libraryId)
     let saved = 0
     // Oldest first, as they were collected.
@@ -330,11 +324,16 @@ export function useAddRound(options: {
       }
     }
     savingId.value = ''
+    busy.value = false
     return saved
   }
 
+  /** The list as it is here couldn't be kept on the server: why. */
+  const listError = computed(() => (unkept.value ? message(list.problem.value) : ''))
+
   return {
     drafts,
+    listError,
     latest,
     scanned,
     scanError,

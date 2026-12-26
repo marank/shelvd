@@ -52,7 +52,9 @@ import AppWordmark from '@/components/app/AppWordmark.vue'
 import ThemeMenu from '@/components/app/ThemeMenu.vue'
 import { useCurrentLibrary } from '@/features/library/composables/useCurrentLibrary'
 import SidebarViews from '@/features/explorer/components/SidebarViews.vue'
+import { browser } from '@/lib/browser'
 import { useAuthStore } from '@/stores/auth'
+import { useUiStore } from '@/stores/ui'
 import { canEdit } from '@/features/library/composables/useLibraries'
 import { useOpenChanges } from '@/features/assistant/composables/useChangeSet'
 import { useReviewCount } from '@/features/review/composables/useReview'
@@ -61,10 +63,13 @@ const { t } = useI18n()
 const route = useRoute()
 const router = useRouter()
 const auth = useAuthStore()
+const ui = useUiStore()
 const { id: libraryId, library, libraries } = useCurrentLibrary()
 async function logout() {
+  await ui.saveSettings()
   await auth.logout()
-  void router.push({ name: 'login' })
+  // Loaded afresh: nothing of the person stays in the tab's memory.
+  browser.go(router.resolve({ name: 'login' }).href)
 }
 
 const reviewCount = useReviewCount()

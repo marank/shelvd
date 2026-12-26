@@ -295,6 +295,47 @@
         ]
       }
     },
+    "/api/account/preferences": {
+      "patch": {
+        "operationId": "apps_accounts_api_account_preferences",
+        "summary": "Preferences",
+        "parameters": [],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        },
+        "description": "Only what is sent changes. `GET /api/auth/me` gives them back.",
+        "tags": [
+          "account"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PreferencesValues"
+              }
+            }
+          },
+          "required": true
+        },
+        "security": [
+          {
+            "SessionAuth": []
+          }
+        ]
+      }
+    },
     "/api/account/password": {
       "post": {
         "operationId": "apps_accounts_api_account_password",
@@ -10320,6 +10361,152 @@
         ]
       }
     },
+    "/api/drafts": {
+      "get": {
+        "operationId": "apps_collection_api_drafts_list_drafts",
+        "summary": "List Drafts",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "library_id",
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Library Id"
+            },
+            "required": false
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/DraftOut"
+                  },
+                  "title": "Response",
+                  "type": "array"
+                }
+              }
+            }
+          }
+        },
+        "description": "One's own for a library, newest first.",
+        "tags": [
+          "drafts"
+        ],
+        "security": [
+          {
+            "SessionAuth": []
+          }
+        ]
+      }
+    },
+    "/api/drafts/{key}": {
+      "put": {
+        "operationId": "apps_collection_api_drafts_keep_draft",
+        "summary": "Keep Draft",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "key",
+            "schema": {
+              "title": "Key",
+              "type": "string"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DraftOut"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        },
+        "description": "Adds it, or changes the one of that key.",
+        "tags": [
+          "drafts"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DraftIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "security": [
+          {
+            "SessionAuth": []
+          }
+        ]
+      },
+      "delete": {
+        "operationId": "apps_collection_api_drafts_drop_draft",
+        "summary": "Drop Draft",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "key",
+            "schema": {
+              "title": "Key",
+              "type": "string"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        },
+        "tags": [
+          "drafts"
+        ],
+        "security": [
+          {
+            "SessionAuth": []
+          }
+        ]
+      }
+    },
     "/api/editor/{work_id}": {
       "patch": {
         "operationId": "apps_collection_api_editor_save",
@@ -13300,6 +13487,169 @@
         "title": "AuthOptionsOut",
         "type": "object"
       },
+      "PreferencesValues": {
+        "description": "Every setting a person's account keeps; None = as the app has it.",
+        "properties": {
+          "searches": {
+            "anyOf": [
+              {
+                "items": {
+                  "maxLength": 300,
+                  "type": "string"
+                },
+                "maxItems": 8,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Searches"
+          },
+          "grid_size": {
+            "anyOf": [
+              {
+                "enum": [
+                  "s",
+                  "m",
+                  "l"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Grid Size"
+          },
+          "platform_layout": {
+            "anyOf": [
+              {
+                "enum": [
+                  "table",
+                  "tiles"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Platform Layout"
+          },
+          "term_layout": {
+            "anyOf": [
+              {
+                "enum": [
+                  "table",
+                  "tiles"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Term Layout"
+          },
+          "term_sort": {
+            "anyOf": [
+              {
+                "enum": [
+                  "name",
+                  "uses"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Term Sort"
+          },
+          "library": {
+            "anyOf": [
+              {
+                "maxLength": 300,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Library"
+          },
+          "last_view": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "maxLength": 300,
+                  "type": "string"
+                },
+                "propertyNames": {
+                  "maxLength": 300
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last View"
+          },
+          "collapsed": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "items": {
+                    "maxLength": 300,
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
+                "propertyNames": {
+                  "maxLength": 300
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Collapsed"
+          },
+          "folders_open": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Folders Open"
+          },
+          "game_sections": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "type": "boolean"
+                },
+                "propertyNames": {
+                  "maxLength": 300
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Game Sections"
+          }
+        },
+        "title": "PreferencesValues",
+        "type": "object"
+      },
       "UserOut": {
         "properties": {
           "id": {
@@ -13322,6 +13672,25 @@
           "can_contribute": {
             "title": "Can Contribute",
             "type": "boolean"
+          },
+          "preferences": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PreferencesValues"
+              }
+            ],
+            "default": {
+              "searches": null,
+              "grid_size": null,
+              "platform_layout": null,
+              "term_layout": null,
+              "term_sort": null,
+              "library": null,
+              "last_view": null,
+              "collapsed": null,
+              "folders_open": null,
+              "game_sections": null
+            }
           }
         },
         "required": [
@@ -18830,6 +19199,51 @@
           "copies"
         ],
         "title": "OwnedReleaseOut",
+        "type": "object"
+      },
+      "DraftOut": {
+        "properties": {
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "payload": {
+            "additionalProperties": true,
+            "title": "Payload",
+            "type": "object"
+          }
+        },
+        "required": [
+          "key",
+          "payload"
+        ],
+        "title": "DraftOut",
+        "type": "object"
+      },
+      "DraftIn": {
+        "properties": {
+          "library_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Library Id"
+          },
+          "payload": {
+            "additionalProperties": true,
+            "title": "Payload",
+            "type": "object"
+          }
+        },
+        "required": [
+          "payload"
+        ],
+        "title": "DraftIn",
         "type": "object"
       },
       "EditorIn": {

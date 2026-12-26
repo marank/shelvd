@@ -97,12 +97,14 @@
       "text": "Nothing is created until you save.",
       "empty": "Nothing here yet. Scan a barcode or enter a title.",
       "added": "Added to New arrivals",
-      "count": "None yet | 1 game | {n} games"
+      "count": "None yet | 1 game | {n} games",
+      "unkept": "The list couldn't be kept."
     },
     "leave": {
       "title": "Close the window?",
-      "kept": "1 game in New arrivals isn't saved yet. It stays in the list on this device. | {n} games in New arrivals aren't saved yet. They stay in the list on this device.",
-      "lost": "The game you are entering is lost."
+      "kept": "1 game in New arrivals isn't saved yet. It stays in the list, on your other devices too. | {n} games in New arrivals aren't saved yet. They stay in the list, on your other devices too.",
+      "lost": "The game you are entering is lost.",
+      "unkept": "The list couldn't be kept. 1 game is lost if you reload or close the page. | The list couldn't be kept. {n} games are lost if you reload or close the page."
     }
   }
 }

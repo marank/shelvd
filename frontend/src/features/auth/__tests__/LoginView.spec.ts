@@ -1,5 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
+import { browser } from '@/lib/browser'
 import { SOURCE_URL } from '@/lib/source'
+import { useAuthStore } from '@/stores/auth'
 import { mockApi, pageText, renderApp, settle, testUser } from '@/test/utils'
 
 describe('login', () => {
@@ -36,6 +38,21 @@ describe('login', () => {
     await wrapper.find('form').trigger('submit')
     await vi.waitFor(() => expect(router.currentRoute.value.fullPath).toBe('/lists'))
     expect(calls.filter((c) => c.path === '/api/auth/login')).toHaveLength(2)
+  })
+
+  it('starts afresh when somebody else signs in after a session ended', async () => {
+    const other = { ...testUser, id: '00000000-0000-0000-0000-000000000002' }
+    mockApi({ 'POST /api/auth/login': other, 'GET /api/libraries': [] })
+    const go = vi.spyOn(browser, 'go').mockImplementation(() => {})
+    const { router, wrapper } = await renderApp('/lists')
+    useAuthStore().clear()
+    await router.push('/login?next=/lists')
+    await settle()
+    await wrapper.find('#username').setValue('bob')
+    await wrapper.find('#password').setValue('right')
+    await wrapper.find('form').trigger('submit')
+    await vi.waitFor(() => expect(go).toHaveBeenCalledWith('/'))
+    expect(router.currentRoute.value.name).toBe('login')
   })
 
   it('offers registering only where the server allows it', async () => {

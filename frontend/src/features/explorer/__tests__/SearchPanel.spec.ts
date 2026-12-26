@@ -1,7 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { h } from 'vue'
 import { layoutRoutes, makeItem, makeLibrary, makeRelease } from '@/test/fixtures'
-import { type ApiCall, mockApi, renderApp, settle } from '@/test/utils'
+import { useUiStore } from '@/stores/ui'
+import { type ApiCall, mockApi, renderApp, settle, testUser } from '@/test/utils'
 
 vi.mock('@/features/add/components/CameraScanner.vue', () => ({
   __esModule: true,
@@ -64,14 +65,15 @@ describe('the search on a phone', () => {
     await vi.waitFor(() => expect(router.currentRoute.value.name).toBe('item'))
     await settle()
     expect(find('search-panel')!.style.display).toBe('none')
-    expect(JSON.parse(localStorage.getItem('shelvd.searches')!)).toEqual(['kart'])
+    expect(useUiStore().searches).toEqual(['kart'])
   })
 
   it('shows the library, filtered, on Enter and offers earlier searches', async () => {
     phone(true)
-    localStorage.setItem('shelvd.searches', JSON.stringify(['zelda']))
     mockApi(routes(() => [kart]))
-    const { router } = await renderApp('/l/lib-1')
+    const { router } = await renderApp('/l/lib-1', {
+      user: { ...testUser, preferences: { searches: ['zelda'] } },
+    })
     await settle()
     await type('')
     find('search-recent')!.click()

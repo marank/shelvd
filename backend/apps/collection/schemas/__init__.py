@@ -1,3 +1,4 @@
+from .draft import DraftIn, DraftOut
 from .editor import EditorIn, ItemEdit, ReleaseEdit
 from .item import ItemIn, ItemOut, ItemPatch, PublicItemOut
 from .item_page import ItemPageOut
@@ -10,6 +11,8 @@ from .person import PersonIn, PersonOut, PersonPatch
 from .tree import GroupNodeOut, SectionOut, TreeOut
 
 __all__ = [
+    "DraftIn",
+    "DraftOut",
     "EditorIn",
     "GroupNodeOut",
     "ItemEdit",

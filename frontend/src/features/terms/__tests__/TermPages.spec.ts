@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import { toast } from 'vue-sonner'
 import { layoutRoutes, makeLibrary, switchPlatform } from '@/test/fixtures'
+import { useUiStore } from '@/stores/ui'
 import { mockApi, pageText, pickTerm, renderApp, settle } from '@/test/utils'
 
 vi.mock('vue-sonner', () => ({
@@ -111,8 +112,8 @@ describe('term pages', () => {
     await settle()
     expect(qa('[data-testid="term-tile"]')).toHaveLength(4)
     expect(q('[data-testid="term-tile"]').textContent).toContain('Used 4×')
-    expect(localStorage.getItem('shelvd.term-layout')).toBe('"tiles"')
-    expect(localStorage.getItem('shelvd.term-sort')).toBe('"uses"')
+    expect(useUiStore().termLayout).toBe('tiles')
+    expect(useUiStore().termSort).toBe('uses')
     q('[data-testid="term-layout-table"]').click()
     q('[data-testid="term-overview-sort-name"]').click()
     await settle()

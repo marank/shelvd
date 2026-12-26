@@ -37,6 +37,11 @@ setUnauthorizedHandler(() => {
   if (!current.meta.public) void router.push({ name: 'login', query: { next: current.fullPath } })
 })
 
+// The browser may bring a page back as it was, even after signing out.
+window.addEventListener('pageshow', (event) => {
+  if (event.persisted && !auth.user) window.location.reload()
+})
+
 await Promise.all([loadLocale(i18n.global.locale.value), ensureCsrf()])
 await auth.fetchMe().catch(() => null)
 // Before the first page: the sidebar and the pages read the add-ons when they are set up.

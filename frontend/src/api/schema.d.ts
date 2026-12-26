@@ -160,6 +160,26 @@ export interface paths {
     patch: operations['apps_accounts_api_account_update']
     trace?: never
   }
+  '/api/account/preferences': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    /**
+     * Preferences
+     * @description Only what is sent changes. `GET /api/auth/me` gives them back.
+     */
+    patch: operations['apps_accounts_api_account_preferences']
+    trace?: never
+  }
   '/api/account/password': {
     parameters: {
       query?: never
@@ -1958,6 +1978,47 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/api/drafts': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * List Drafts
+     * @description One's own for a library, newest first.
+     */
+    get: operations['apps_collection_api_drafts_list_drafts']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/drafts/{key}': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    /**
+     * Keep Draft
+     * @description Adds it, or changes the one of that key.
+     */
+    put: operations['apps_collection_api_drafts_keep_draft']
+    post?: never
+    /** Drop Draft */
+    delete: operations['apps_collection_api_drafts_drop_draft']
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/api/editor/{work_id}': {
     parameters: {
       query?: never
@@ -2613,6 +2674,38 @@ export interface components {
       /** Registration */
       registration: boolean
     }
+    /**
+     * PreferencesValues
+     * @description Every setting a person's account keeps; None = as the app has it.
+     */
+    PreferencesValues: {
+      /** Searches */
+      searches?: string[] | null
+      /** Grid Size */
+      grid_size?: ('s' | 'm' | 'l') | null
+      /** Platform Layout */
+      platform_layout?: ('table' | 'tiles') | null
+      /** Term Layout */
+      term_layout?: ('table' | 'tiles') | null
+      /** Term Sort */
+      term_sort?: ('name' | 'uses') | null
+      /** Library */
+      library?: string | null
+      /** Last View */
+      last_view?: {
+        [key: string]: string
+      } | null
+      /** Collapsed */
+      collapsed?: {
+        [key: string]: string[]
+      } | null
+      /** Folders Open */
+      folders_open?: boolean | null
+      /** Game Sections */
+      game_sections?: {
+        [key: string]: boolean
+      } | null
+    }
     /** UserOut */
     UserOut: {
       /**
@@ -2628,6 +2721,21 @@ export interface components {
       is_staff: boolean
       /** Can Contribute */
       can_contribute: boolean
+      /**
+       * @default {
+       *       "searches": null,
+       *       "grid_size": null,
+       *       "platform_layout": null,
+       *       "term_layout": null,
+       *       "term_sort": null,
+       *       "library": null,
+       *       "last_view": null,
+       *       "collapsed": null,
+       *       "folders_open": null,
+       *       "game_sections": null
+       *     }
+       */
+      preferences?: components['schemas']['PreferencesValues']
     }
     /**
      * ErrorOut
@@ -4534,6 +4642,24 @@ export interface components {
       /** Copies */
       copies: number
     }
+    /** DraftOut */
+    DraftOut: {
+      /** Key */
+      key: string
+      /** Payload */
+      payload: {
+        [key: string]: unknown
+      }
+    }
+    /** DraftIn */
+    DraftIn: {
+      /** Library Id */
+      library_id?: string | null
+      /** Payload */
+      payload: {
+        [key: string]: unknown
+      }
+    }
     /**
      * EditorIn
      * @description What the editor of a game changed, on every level at once. Only what is sent changes.
@@ -5611,6 +5737,37 @@ export interface operations {
         content: {
           'application/json': components['schemas']['UserOut']
         }
+      }
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorOut']
+        }
+      }
+    }
+  }
+  apps_accounts_api_account_preferences: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['PreferencesValues']
+      }
+    }
+    responses: {
+      /** @description No Content */
+      204: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
       }
       /** @description Bad Request */
       400: {
@@ -12158,6 +12315,92 @@ export interface operations {
         content: {
           'application/json': components['schemas']['ErrorOut']
         }
+      }
+    }
+  }
+  apps_collection_api_drafts_list_drafts: {
+    parameters: {
+      query?: {
+        library_id?: string | null
+      }
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['DraftOut'][]
+        }
+      }
+    }
+  }
+  apps_collection_api_drafts_keep_draft: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        key: string
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['DraftIn']
+      }
+    }
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['DraftOut']
+        }
+      }
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorOut']
+        }
+      }
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorOut']
+        }
+      }
+    }
+  }
+  apps_collection_api_drafts_drop_draft: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        key: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description No Content */
+      204: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
       }
     }
   }

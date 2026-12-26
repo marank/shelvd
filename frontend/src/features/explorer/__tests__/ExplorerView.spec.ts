@@ -95,7 +95,7 @@ describe('explorer', () => {
     expect(document.querySelectorAll('[data-testid="folder"]')).toHaveLength(0)
     expect(toggle.getAttribute('aria-expanded')).toBe('false')
     expect(document.querySelectorAll('[data-testid="item-card"]')).toHaveLength(3)
-    expect(localStorage.getItem('shelvd.folders-open')).toBe('false')
+    expect(useUiStore().foldersOpen).toBe(false)
     toggle.click()
     await settle()
     expect(document.querySelectorAll('[data-testid="folder"]')).toHaveLength(1)

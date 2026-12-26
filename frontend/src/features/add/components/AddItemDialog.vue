@@ -67,7 +67,7 @@ const round = useAddRound({
   details,
   destination,
 })
-const { drafts, latest, scanned, scanError, saving, savingId, notes } = round
+const { drafts, listError, latest, scanned, scanError, saving, savingId, notes } = round
 const owned = useOwned(libraryId)
 
 const platformList = usePlatforms()
@@ -222,9 +222,8 @@ const leaving = ref(false)
 const unfinished = computed(() => page.value === 'pick' || !!scanned.value)
 const leavingText = computed(() => {
   const n = drafts.value.length
-  return [n && t('add.leave.kept', { n }, n), unfinished.value && t('add.leave.lost')]
-    .filter(Boolean)
-    .join(' ')
+  const list = listError.value ? 'add.leave.unkept' : 'add.leave.kept'
+  return [n && t(list, { n }, n), unfinished.value && t('add.leave.lost')].filter(Boolean).join(' ')
 })
 
 function close() {
@@ -243,7 +242,7 @@ async function save() {
   hideKeyboard()
   const n = await round.save()
   if (n) toast.success(t('add.saved', { n }, n))
-  if (!drafts.value.length && !notes.value.length) ui.addOpen = false
+  if (n && !drafts.value.length && !notes.value.length) ui.addOpen = false
 }
 
 function change(draft: Draft) {
@@ -661,6 +660,9 @@ function toFullForm() {
         />
         <template v-else>
           <div class="add-scroll mt-2 min-h-24 overflow-y-auto px-4 sm:px-6">
+            <Alert v-if="listError" variant="destructive" class="mb-2" data-testid="list-error">
+              <AlertDescription>{{ t('add.list.unkept') }} {{ listError }}</AlertDescription>
+            </Alert>
             <DraftList
               v-if="drafts.length"
               :drafts="drafts"

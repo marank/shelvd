@@ -1,18 +1,10 @@
 import { computed, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
+import { useUiStore } from '@/stores/ui'
 import { useLibraries } from './useLibraries'
 
-const STORAGE_KEY = 'shelvd.library'
-
-function remembered(): string | null {
-  try {
-    return localStorage.getItem(STORAGE_KEY)
-  } catch {
-    return null
-  }
-}
-
-/** The library last opened: by its URL (/l/…) or by opening one of its copies. */
+/** The library last opened in this tab: by its URL (/l/…) or by opening one of its copies.
+ * The account keeps it for the next visit. */
 const last = ref<string | null>(null)
 
 /** A copy's page makes its library the current one (the copy belongs there). */
@@ -24,12 +16,13 @@ export function openLibrary(id: string): void {
  * release pages show this library's copies. */
 export function useCurrentLibrary() {
   const route = useRoute()
+  const ui = useUiStore()
   const libraries = useLibraries()
   const id = computed(() => {
     const fromRoute = route.params.libraryId
     if (typeof fromRoute === 'string' && fromRoute) return fromRoute
     const all = libraries.data.value ?? []
-    const wanted = last.value ?? remembered()
+    const wanted = last.value ?? ui.library
     return all.find((l) => l.id === wanted)?.id ?? all[0]?.id ?? ''
   })
   const library = computed(() => libraries.data.value?.find((l) => l.id === id.value))
@@ -38,11 +31,7 @@ export function useCurrentLibrary() {
     (value) => {
       if (!value) return
       last.value = value
-      try {
-        localStorage.setItem(STORAGE_KEY, value)
-      } catch {
-        // not remembered, that's all
-      }
+      ui.library = value
     },
     { immediate: true },
   )

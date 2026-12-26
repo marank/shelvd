@@ -97,12 +97,14 @@
       "text": "Wird erst mit dem Speichern angelegt.",
       "empty": "Noch nichts dabei. Scanne einen Barcode oder gib einen Titel ein.",
       "added": "Zu den Neuzugängen hinzugefügt",
-      "count": "Noch keine | 1 Spiel | {n} Spiele"
+      "count": "Noch keine | 1 Spiel | {n} Spiele",
+      "unkept": "Die Liste konnte nicht gesichert werden."
     },
     "leave": {
       "title": "Fenster schließen?",
-      "kept": "1 Spiel unter „Neuzugänge“ ist noch nicht gespeichert. Es bleibt auf diesem Gerät in der Liste. | {n} Spiele unter „Neuzugänge“ sind noch nicht gespeichert. Sie bleiben auf diesem Gerät in der Liste.",
-      "lost": "Die angefangene Eingabe geht verloren."
+      "kept": "1 Spiel unter „Neuzugänge“ ist noch nicht gespeichert. Es bleibt in der Liste, auch auf deinen anderen Geräten. | {n} Spiele unter „Neuzugänge“ sind noch nicht gespeichert. Sie bleiben in der Liste, auch auf deinen anderen Geräten.",
+      "lost": "Die angefangene Eingabe geht verloren.",
+      "unkept": "Die Liste konnte nicht gesichert werden. 1 Spiel geht verloren, wenn du die Seite neu lädst oder schließt. | Die Liste konnte nicht gesichert werden. {n} Spiele gehen verloren, wenn du die Seite neu lädst oder schließt."
     }
   }
 }

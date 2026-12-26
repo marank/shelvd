@@ -8,6 +8,7 @@ from .choices import (
     Role,
     ViewerLoans,
 )
+from .draft import Draft
 from .item import Item
 from .library import Library, LibraryMember
 from .loan import Loan
@@ -19,6 +20,7 @@ from .tag import Tag
 __all__ = [
     "Completeness",
     "Condition",
+    "Draft",
     "Item",
     "ItemFormat",
     "ItemStatus",

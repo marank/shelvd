@@ -6,6 +6,8 @@ import type { User } from '@/api/types'
 
 export const useAuthStore = defineStore('auth', () => {
   const user = ref<User | null>(null)
+  /** Whose session ended in this tab. */
+  let before = ''
   /** Keeps the shared catalog (and the review queue, integrations). */
   const isAdmin = computed(() => !!user.value?.is_staff)
   /** May add games to the catalog (unreviewed until an admin approves them). */
@@ -35,8 +37,12 @@ export const useAuthStore = defineStore('auth', () => {
   }
 
   function clear(): void {
+    before = user.value?.id ?? before
     user.value = null
   }
 
-  return { user, isAdmin, canContribute, fetchMe, login, register, logout, clear }
+  /** Somebody else signed in after a session ended: what the tab still holds isn't theirs. */
+  const isAnother = () => !!before && !!user.value && user.value.id !== before
+
+  return { user, isAdmin, canContribute, fetchMe, login, register, logout, clear, isAnother }
 })

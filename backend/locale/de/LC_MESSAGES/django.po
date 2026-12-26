@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-26 00:49+0100\n"
+"POT-Creation-Date: 2026-12-26 14:14+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -37,6 +37,11 @@ msgstr "Die Registrierung ist deaktiviert."
 msgid "Only admins keep the accounts."
 msgstr "Nur Admins verwalten die Konten."
 
+#: apps/accounts/models/preferences.py:19
+#: apps/accounts/models/preferences.py:20
+msgid "preferences"
+msgstr "Einstellungen"
+
 #: apps/accounts/selectors/roles.py:17 apps/catalog/services/review.py:36
 msgid "Only admins can change the catalog."
 msgstr "Nur Admins können den Katalog ändern."
@@ -52,6 +57,11 @@ msgstr "Das ist keine E-Mail-Adresse."
 #: apps/accounts/services/accounts.py:63
 msgid "The current password is wrong."
 msgstr "Das aktuelle Passwort stimmt nicht."
+
+#: apps/accounts/services/preferences.py:21
+#: apps/collection/services/drafts.py:21
+msgid "That is too much to keep."
+msgstr "Das ist zu viel, um es zu speichern."
 
 #: apps/accounts/services/users.py:30
 msgid "You can't take this from your own account."
@@ -495,6 +505,14 @@ msgstr "nichts"
 msgid "only whether a copy is lent"
 msgstr "nur ob ein Exemplar verliehen ist"
 
+#: apps/collection/models/draft.py:29
+msgid "new arrival"
+msgstr "Neuzugang"
+
+#: apps/collection/models/draft.py:30
+msgid "new arrivals"
+msgstr "Neuzugänge"
+
 #: apps/collection/models/item.py:80
 msgid "item"
 msgstr "Exemplar"
@@ -584,6 +602,10 @@ msgstr "Das darfst du in dieser Bibliothek nicht."
 #: apps/collection/services/access.py:57
 msgid "Only editors of a library can add games."
 msgstr "Nur wer eine Bibliothek bearbeitet, kann Spiele hinzufügen."
+
+#: apps/collection/services/drafts.py:25
+msgid "The list of new arrivals is full. Save it first."
+msgstr "Die Liste der Neuzugänge ist voll. Speichere sie zuerst."
 
 #: apps/collection/services/editor.py:36 apps/collection/services/items.py:25
 #: apps/sharing/services/lists.py:20 apps/tracking/services/tracking.py:55
@@ -951,6 +973,6 @@ msgstr "Vormerkungen"
 msgid "You already track this release."
 msgstr "Diese Veröffentlichung hast du bereits vorgemerkt."
 
-#: config/api.py:54
+#: config/api.py:55
 msgid "This input can't be processed."
 msgstr "Diese Eingabe kann nicht verarbeitet werden."

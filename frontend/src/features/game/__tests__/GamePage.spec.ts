@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { defineComponent } from 'vue'
 import { useGroupLabel } from '@/lib/labels'
 import { layoutRoutes, makeItem, makeLibrary, makeRelease, makeWork } from '@/test/fixtures'
+import { useUiStore } from '@/stores/ui'
 import { mockApi, pageText, plainUser, renderApp, renderComponent, settle } from '@/test/utils'
 
 const n64 = {
@@ -215,7 +216,7 @@ describe('the game page focused on a copy', () => {
     expect(rows[1]!.hasAttribute('data-current')).toBe(true)
     expect(rows[0]!.textContent).toContain('1 copy')
     expect(all('[data-testid="timeline-dot"]')).toHaveLength(2)
-    expect(JSON.parse(localStorage.getItem('shelvd.game-sections')!)).toEqual({
+    expect(useUiStore().gameSections).toEqual({
       'item.releases': true,
     })
 
@@ -256,7 +257,7 @@ describe('the game page focused on a copy', () => {
     await vi.waitFor(() => expect(q('[data-testid="copy-facts"]')).not.toBeNull())
     ;(q('[data-testid="game-section-toggle"]') as HTMLElement).click()
     await vi.waitFor(() => expect(q('[data-testid="language-table"]')).toBeNull())
-    expect(JSON.parse(localStorage.getItem('shelvd.game-sections')!)).toEqual({
+    expect(useUiStore().gameSections).toEqual({
       'item.game': false,
     })
   })

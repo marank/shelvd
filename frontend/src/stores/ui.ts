@@ -1,6 +1,8 @@
 import { defineStore } from 'pinia'
 import { ref, watch } from 'vue'
 import { persist, stored } from '@/lib/storage'
+import { accountSettings } from './accountSettings'
+import { useAuthStore } from './auth'
 
 export type Theme = 'system' | 'light' | 'dark'
 /** Whether the add dialog opens with the camera on (on phones it always does). */
@@ -34,6 +36,8 @@ const isBoolean = (v: unknown): v is boolean => typeof v === 'boolean'
 const isGridSize = (v: unknown): v is GridSize => v === 's' || v === 'm' || v === 'l'
 const isPlatformLayout = (v: unknown): v is PlatformLayout => v === 'table' || v === 'tiles'
 const isOverviewSort = (v: unknown): v is OverviewSort => v === 'name' || v === 'uses'
+// Older browsers kept the library's id bare, not as JSON: then it is just not taken along.
+const isText = (v: unknown): v is string => typeof v === 'string'
 const isTexts = (v: unknown): v is string[] =>
   Array.isArray(v) && v.every((entry) => typeof entry === 'string')
 const isStringMap = (v: unknown): v is Record<string, string> =>
@@ -57,12 +61,15 @@ const isBooleanMap = (v: unknown): v is Record<string, boolean> =>
 export const SIDEBAR_DEFAULT = 256
 export const DETAIL_DEFAULT = 480
 
-/** Client-only UI state: theme, layout preferences and whether the add dialog is open. */
 /** What the field for adding games takes. */
 export type AddField = 'code' | 'title'
 const isAddField = (v: unknown): v is AddField => v === 'code' || v === 'title'
 
+/** How the app looks and what is open. What fits a device – theme, widths, camera – stays in
+ * its browser, the other settings are the account's (`accountSettings`). */
 export const useUiStore = defineStore('ui', () => {
+  const auth = useAuthStore()
+  const account = accountSettings(() => auth.user)
   const theme = ref<Theme>(readTheme())
   const addOpen = ref(false)
   const addLibraryId = ref<string | null>(null)
@@ -77,8 +84,7 @@ export const useUiStore = defineStore('ui', () => {
   const searchQuery = ref('')
   const searchScanning = ref(false)
   /** What was searched last, newest first. */
-  const searches = ref(stored('shelvd.searches', [] as string[], isTexts))
-  watch(searches, (v) => persist('shelvd.searches', v))
+  const searches = account.setting('searches', () => [], 'shelvd.searches', isTexts)
   function rememberSearch(text: string): void {
     const value = text.trim()
     if (value) searches.value = [value, ...searches.value.filter((s) => s !== value)].slice(0, 8)
@@ -91,22 +97,27 @@ export const useUiStore = defineStore('ui', () => {
   /** Show a game's details in a third column next to the explorer (desktop). */
   const detailPane = ref(stored('shelvd.detail-pane', false, isBoolean))
   const detailWidth = ref(stored('shelvd.detail-width', DETAIL_DEFAULT, isNumber))
-  const gridSize = ref<GridSize>(stored('shelvd.grid-size', 'm', isGridSize))
-  const platformLayout = ref<PlatformLayout>(
-    stored('shelvd.platform-layout', 'table', isPlatformLayout),
+  const gridSize = account.setting('grid_size', () => 'm', 'shelvd.grid-size', isGridSize)
+  const platformLayout = account.setting(
+    'platform_layout',
+    () => 'table',
+    'shelvd.platform-layout',
+    isPlatformLayout,
   )
-  watch(platformLayout, (v) => persist('shelvd.platform-layout', v))
-  const termLayout = ref<PlatformLayout>(stored('shelvd.term-layout', 'table', isPlatformLayout))
-  watch(termLayout, (v) => persist('shelvd.term-layout', v))
-  const termSort = ref<OverviewSort>(stored('shelvd.term-sort', 'name', isOverviewSort))
-  watch(termSort, (v) => persist('shelvd.term-sort', v))
+  const termLayout = account.setting(
+    'term_layout',
+    () => 'table',
+    'shelvd.term-layout',
+    isPlatformLayout,
+  )
+  const termSort = account.setting('term_sort', () => 'name', 'shelvd.term-sort', isOverviewSort)
+  /** The library last opened (`useCurrentLibrary`). */
+  const library = account.setting('library', () => '', 'shelvd.library', isText)
   /** The view last opened in each library (library id → view id): game, release and
    * copy pages show its detail fields, the sidebar marks it. */
-  const lastView = ref(stored('shelvd.last-view', {}, isStringMap))
-  watch(lastView, (v) => persist('shelvd.last-view', v), { deep: true })
+  const lastView = account.setting('last_view', () => ({}), 'shelvd.last-view', isStringMap)
   /** Folded-in section headings of the item list ("library|field" → group keys). */
-  const collapsed = ref(stored('shelvd.collapsed-sections', {}, isListMap))
-  watch(collapsed, (v) => persist('shelvd.collapsed-sections', v), { deep: true })
+  const collapsed = account.setting('collapsed', () => ({}), 'shelvd.collapsed-sections', isListMap)
   /** Adding games: whether the camera is on (null: never set, it is on phones) and what is
    * typed. */
   const addCamera = ref(stored<boolean | null>('shelvd.add-camera', null, isBoolean))
@@ -114,16 +125,19 @@ export const useUiStore = defineStore('ui', () => {
   const addField = ref(stored<AddField>('shelvd.add-field', 'title', isAddField))
   watch(addField, (v) => persist('shelvd.add-field', v))
   /** Whether the explorer shows the folders of a level or only their heading. */
-  const foldersOpen = ref(stored('shelvd.folders-open', true, isBoolean))
-  watch(foldersOpen, (v) => persist('shelvd.folders-open', v))
+  const foldersOpen = account.setting('folders_open', () => true, 'shelvd.folders-open', isBoolean)
   /** Sections of the game page opened or closed by hand ("<focus>.<section>" → open);
    * the others follow the page's defaults. */
-  const gameSections = ref(stored('shelvd.game-sections', {}, isBooleanMap))
-  watch(gameSections, (v) => persist('shelvd.game-sections', v), { deep: true })
+  const gameSections = account.setting(
+    'game_sections',
+    () => ({}),
+    'shelvd.game-sections',
+    isBooleanMap,
+  )
+  account.follow()
   watch(sidebarWidth, (v) => persist('shelvd.sidebar-width', v))
   watch(detailPane, (v) => persist('shelvd.detail-pane', v))
   watch(detailWidth, (v) => persist('shelvd.detail-width', v))
-  watch(gridSize, (v) => persist('shelvd.grid-size', v))
 
   function apply(): void {
     const dark = theme.value === 'dark' || (theme.value === 'system' && prefersDark())
@@ -176,6 +190,7 @@ export const useUiStore = defineStore('ui', () => {
     platformLayout,
     termLayout,
     termSort,
+    library,
     lastView,
     collapsed,
     gameSections,
@@ -183,5 +198,7 @@ export const useUiStore = defineStore('ui', () => {
     setTheme,
     openAdd,
     apply,
+    /** Sends the account's settings now instead of in a moment. */
+    saveSettings: () => account.save(),
   }
 })
