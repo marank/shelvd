@@ -126,7 +126,9 @@ neither a library nor what the catalog says about a game.
 - **Adding** finds the game by its title, in the catalog and – for those who may add games –
   at IGDB, from where it is brought into the catalog as when adding it in the app. If
   several games, platforms or editions fit, nothing is added and the tool gives the options
-  to choose from. The entry belongs to no library.
+  to choose from. A game no source knows yet is entered by hand with title and platform,
+  and when it comes out if the person said so; unless an admin did, it waits for review.
+  The entry belongs to no library.
 - **Updating** sets status, shop, price and day of the order, or adds a note below those
   there. None of these is ever told, only the status.
 - **Not:** release dates and other game data, removing entries, moving one to the collection.

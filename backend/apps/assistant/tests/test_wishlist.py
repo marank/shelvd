@@ -13,8 +13,8 @@ from django.core.cache import cache
 from apps.accounts.models import User
 from apps.assistant.services import tools
 from apps.assistant.services.tools import Context, ToolError
-from apps.catalog.models import Platform, Release, Work
-from apps.collection.models import Item, Library
+from apps.catalog.models import Platform, Release, ReviewStatus, Work
+from apps.collection.models import Item, Library, LibraryMember, Role
 from apps.providers.services.integrations import save
 from apps.providers.tests.fakes import IGDB_GAME, response, router
 from apps.tracking.models import Tracking
@@ -66,8 +66,6 @@ def test_adds_a_game_of_the_catalog(
         add(ctx, "Pokémon Rubin")
     with pytest.raises(ToolError, match="No platform is called"):
         add(ctx, "Pokémon Rubin", platform="Toaster")
-    with pytest.raises(ToolError, match="was found"):
-        add(ctx, "Nothing like it")
 
 
 def test_gives_options_instead_of_guessing(
@@ -135,6 +133,60 @@ def test_never_assumes_a_special_edition(
     assert add(ctx, "Celeste")["added"] is False
 
 
+def test_enters_a_game_no_source_knows(
+    ctx: Context, make_release: Make, switch: Platform, nds: Platform
+) -> None:
+    asked = add(ctx, "Skyward Tale", platform="Switch")
+    assert (asked["added"], asked["options"]) == (False, [])
+    assert "enter_by_hand" in asked["next"]
+    assert not Work.objects.exists()
+
+    with pytest.raises(ToolError, match="which platform"):
+        add(ctx, "Skyward Tale", enter_by_hand=True)
+    with pytest.raises(ToolError, match="not a date"):
+        add(ctx, "Skyward Tale", platform="Switch", enter_by_hand=True, release_date="soon")
+    with pytest.raises(ToolError, match="only for a game entered by hand"):
+        add(ctx, "Skyward Tale", platform="Switch", release_date="2999")
+    assert not Work.objects.exists()
+
+    wanted = {"platform": "Switch", "enter_by_hand": True, "release_date": "2999-H1"}
+    made = add(ctx, "Skyward Tale", **wanted)["entry"]
+    assert (made["title"], made["platform"], made["region"]) == ("Skyward Tale", switch.name, "pal")
+    assert (made["release_date"], made["release_date_precision"]) == ("2999-01-01", "half")
+    # Once more: the same game, not another one.
+    with pytest.raises(ToolError, match="on the wishlist already"):
+        add(ctx, "skyward tale", **wanted)
+    assert Release.objects.count() == 1
+
+    # On another platform it is the same game only if that was chosen.
+    elsewhere = add(ctx, "Skyward Tale", platform=nds.name)
+    [option] = elsewhere["options"]
+    assert option["platform"] == switch.name
+    other = {"platform": nds.name, "enter_by_hand": True, "choice": option["choice"]}
+    assert add(ctx, "Skyward Tale", **other)["entry"]["id"] == made["id"]
+    assert Work.objects.count() == 1
+
+
+def test_a_game_entered_by_hand_waits_for_review(
+    other: User, user: User, library: Library, switch: Platform
+) -> None:
+    LibraryMember.objects.create(library=library, user=other, role=Role.EDITOR)
+    ctx = Context(other, [library])
+    add(ctx, "Skyward Tale", platform="Switch", enter_by_hand=True, release_date="tba")
+    release = Release.objects.get()
+    assert (release.created_by, release.review_status) == (other, ReviewStatus.PENDING)
+    assert release.release_precision == "tba"
+
+
+def test_finds_a_renamed_game_by_its_other_name(
+    ctx: Context, online: None, monkeypatch: pytest.MonkeyPatch, switch: Platform
+) -> None:
+    monkeypatch.setitem(IGDB_GAME, "alternative_names", [{"name": "Cappy's Journey"}])
+    assert add(ctx, "Cappys Journey")["entry"]["title"] == "Super Mario Odyssey"
+    asked = add(ctx, "Something else")
+    assert [o["also_called"] for o in asked["options"]] == [["Cappy's Journey"]]
+
+
 def test_odd_values(ctx: Context, make_release: Make, switch: Platform) -> None:
     make_release("Celeste", switch)
     for wrong in ({"title": "   "}, {"title": "Celeste", "price": 999_999.999}):
@@ -152,8 +204,10 @@ def test_only_who_may_add_games_brings_one_in(
     other: User, library: Library, online: None, make_release: Make, switch: Platform
 ) -> None:
     ctx = Context(other, [])
-    with pytest.raises(ToolError, match="was found"):
+    with pytest.raises(ToolError, match="may not add"):
         add(ctx, "Super Mario Odyssey")
+    with pytest.raises(ToolError, match="may not add"):
+        add(ctx, "Super Mario Odyssey", platform="Switch", enter_by_hand=True)
     with pytest.raises(ToolError, match="may not add"):
         add(ctx, "Super Mario Odyssey", choice=f"igdb:26758:{switch.pk}")
     assert not Work.objects.exists()

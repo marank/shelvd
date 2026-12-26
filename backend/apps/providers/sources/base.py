@@ -57,6 +57,8 @@ class GameRecord:
     # What critics and players think, out of 100, and how many critics that is:
     # {"score": 84.3, "critics": 12, "user_score": 80.1}.
     scores: dict[str, float] = field(default_factory=dict)
+    # Whatever else it is or was called.
+    other_names: list[str] = field(default_factory=list)
 
 
 # What a metadata source can fill in when matching (see MetadataSource.fields).

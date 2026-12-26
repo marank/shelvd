@@ -241,6 +241,17 @@ class AddToWishlistInput(WishDetails):
         max_length=200,
         description="One of the options an earlier call gave, exactly as it was given.",
     )
+    enter_by_hand: bool = Field(
+        False,
+        description="Enter the game as given, with title and platform. Only after a call "
+        "without it found nothing, or the person said it is none of the options.",
+    )
+    release_date: str | None = Field(
+        None,
+        max_length=20,
+        description="Only with enter_by_hand, if the person said when it comes out: "
+        "2017-04-28, 2017-04, 2017-Q2, 2017-H1, 2017, or tba = announced without a date.",
+    )
     status: TrackingStatus = Field(
         TrackingStatus.WATCHING,
         description="watching = would like to have it; preordered; bought = paid, not here yet.",

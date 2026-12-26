@@ -632,6 +632,7 @@ class IGDBSource(GetFromAll):
                     provider=self.name,
                     external_id=str(game["id"]),
                     title=self._title(game, language),
+                    other_names=names("alternative_names"),
                     platform_external_id=platform_id,
                     platform_name=str(platform.get("name", "")),
                     region=region,

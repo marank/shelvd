@@ -184,7 +184,9 @@ TOOLS: dict[str, Tool] = {
             "at once, without a proposal. Only when they ask for it. It finds the game by its "
             "title, also one that isn't in the collection. If several fit it adds nothing "
             "and gives the options: call again with the choice the person's words settle, "
-            "or ask them. One game per call; it says when the game is there already.",
+            "or ask them. A game no source knows yet is entered by hand (enter_by_hand): never "
+            "refuse one for not being found. One game per call; it says when the game "
+            "is there already.",
             AddToWishlistInput,
             add_to_wishlist,
             read_only=False,

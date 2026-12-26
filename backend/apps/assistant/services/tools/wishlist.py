@@ -2,14 +2,16 @@
 
 The only thing a tool changes by itself: it is the person's alone, in no library, and
 nothing but their own entry is touched – never what the catalog says about a game. A game
-the catalog doesn't have yet is brought in from a source, as when adding one in the app.
+the catalog doesn't have yet is brought in from a source, or entered by hand if none knows
+it, as when adding one in the app.
 Shop, price, day of the order and notes can be set, but are never told.
 """
 
 from __future__ import annotations
 
 from collections.abc import Iterable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
+from datetime import date
 from decimal import Decimal
 from typing import Any
 from uuid import UUID
@@ -18,7 +20,9 @@ from django.core.exceptions import ObjectDoesNotExist
 from django.db.models import Model, Q, QuerySet
 from ninja.errors import HttpError
 
-from apps.catalog.models import Platform, Region, Release
+from apps.catalog.models import DatePrecision, Platform, Region, Release
+from apps.catalog.schemas import ReleaseIn
+from apps.catalog.services.releases import create_release
 from apps.collection.services.access import can_contribute
 from apps.providers.services import importer, lookup
 from apps.tracking.models import Tracking
@@ -26,10 +30,12 @@ from apps.tracking.schemas import TrackingIn, TrackingPatch
 from apps.tracking.services import tracking as service
 
 from ...schemas import AddToWishlistInput, ListUpcomingInput, UpdateWishlistInput
+from ..changes.fields import read_period
 from ..changes.names import key
 from .base import MAX_ENTRIES, Context, ToolError, elsewhere, owned_works
 
 MAX_OPTIONS = 12
+MAX_NAMES = 6
 
 
 @dataclass(frozen=True)
@@ -43,6 +49,7 @@ class Option:
     region: str | None = None
     edition: str = ""
     year: int | None = None
+    also: tuple[str, ...] = ()  # other names a source has for the game
 
 
 def _entries(ctx: Context) -> QuerySet[Tracking]:
@@ -79,16 +86,29 @@ def list_upcoming(ctx: Context, q: ListUpcomingInput) -> dict[str, Any]:
     return {"total": len(shown), "entries": [_told(entry, owned) for entry in shown[:MAX_ENTRIES]]}
 
 
-def add_to_wishlist(ctx: Context, q: AddToWishlistInput) -> dict[str, Any]:
+def _wanted(ctx: Context, q: AddToWishlistInput) -> Release | dict[str, Any]:
+    """The release that is wished for, or what to ask first."""
     region = q.region.value if q.region else None
+    if q.enter_by_hand:
+        return _entered(ctx, q, region or Region.PAL)
+    if q.release_date:
+        raise ToolError("release_date is only for a game entered by hand (enter_by_hand).")
     if q.choice:
-        release = _chosen(ctx, q.choice, region)
-    else:
-        options = _options(ctx, q.title, _platform(q.platform), region)
-        fitting = _fitting(options, q.title)
-        if len(fitting) != 1:
-            return _ask(fitting or options)
-        release = _chosen(ctx, fitting[0].choice, region)
+        return _chosen(ctx, q.choice, region)
+    platform = _platform(q.platform)
+    options, answered = _options(ctx, q.title, platform, region)
+    if not options:
+        return _not_found(ctx, q.title, platform, answered)
+    fitting = _fitting(options, q.title)
+    if len(fitting) != 1:
+        return _ask(fitting or options)
+    return _chosen(ctx, fitting[0].choice, region)
+
+
+def add_to_wishlist(ctx: Context, q: AddToWishlistInput) -> dict[str, Any]:
+    release = _wanted(ctx, q)
+    if isinstance(release, dict):
+        return release
     present = _entries(ctx).filter(release=release).first()
     if present is not None:
         raise ToolError(
@@ -155,22 +175,41 @@ def _platform(name: str | None) -> Platform | None:
 
 def _options(
     ctx: Context, title: str, platform: Platform | None, region: str | None
-) -> list[Option]:
-    """What the catalog and – for those who may add games – the sources have by that title."""
+) -> tuple[list[Option], bool]:
+    """What the catalog and – for those who may add games – the sources have by that title,
+    and whether the sources answered."""
     options = _in_catalog(title, platform, region)
-    answered = True
-    if can_contribute(ctx.user):
-        found = lookup.search(title, platform)
-        answered = not found.errors
-        options += _offered(found.candidates, options)
-    if not options:
-        where = f" for {platform.name}" if platform else ""
-        why = "" if answered else " The online search did not answer; try again later."
+    if not can_contribute(ctx.user):
+        return options, True
+    found = lookup.search(title, platform)
+    also = {str(c.work_id): tuple(c.record.other_names) for c in found.candidates if c.work_id}
+    options = [replace(option, also=also.get(option.game, ())) for option in options]
+    return options + _offered(found.candidates, options), not found.errors
+
+
+def _not_found(
+    ctx: Context, title: str, platform: Platform | None, answered: bool
+) -> dict[str, Any]:
+    where = f" for {platform.name}" if platform else ""
+    if not can_contribute(ctx.user):
         raise ToolError(
-            f'No game "{title}"{where} was found.{why} Check the title with the person; one no '
-            "source knows they can enter in shelvd themselves."
+            f'The catalog has no game "{title}"{where}, and the person may not add games to it.'
         )
-    return options
+    if not answered:
+        raise ToolError(
+            f'The catalog has no game "{title}"{where}, and the online search did not answer. '
+            "Try again later, or with enter_by_hand if the person doesn't want to wait."
+        )
+    # On other platforms, also under a longer name: the model or the person knows which it is.
+    told = _ask(_in_catalog(title, None, None))
+    told["next"] = (
+        f'Nothing was added yet: no source knows "{title}"{where}. If title and platform are '
+        "what the person said, call again with enter_by_hand – with release_date if they gave "
+        "one, and with the choice of an option below if it is that very game on another "
+        "platform, not just one named alike. "
+        "If the title may be misspelled, ask them first."
+    )
+    return told
 
 
 def _in_catalog(title: str, platform: Platform | None, region: str | None) -> list[Option]:
@@ -214,6 +253,7 @@ def _offered(candidates: Iterable[lookup.Candidate], present: list[Option]) -> l
                 title=record.title,
                 platform=platform,
                 year=released.year if released else None,
+                also=tuple(record.other_names),
             )
         )
     return options
@@ -221,8 +261,12 @@ def _offered(candidates: Iterable[lookup.Candidate], present: list[Option]) -> l
 
 def _fitting(options: list[Option], title: str) -> list[Option]:
     """Those the title names for sure. Of one game's releases for one platform the usual
-    one is meant, the European if there is one; a special edition is never just assumed."""
-    exact = [option for option in options if key(option.title) == key(title)]
+    one is meant, the European if there is one; a special edition is never just assumed.
+    A game no longer called that is found by its other names."""
+    wanted = key(title)
+    exact = [option for option in options if key(option.title) == wanted] or [
+        option for option in options if wanted in map(key, option.also)
+    ]
     if len({(option.game, option.platform.pk) for option in exact}) != 1:
         return exact
     plain = [option for option in exact if not option.edition]
@@ -236,6 +280,7 @@ def _ask(options: Iterable[Option]) -> dict[str, Any]:
         {
             "choice": option.choice,
             "title": option.title,
+            "also_called": list(option.also[:MAX_NAMES]),
             "platform": option.platform.name,
             "region": option.region,
             "edition": option.edition or None,
@@ -246,17 +291,46 @@ def _ask(options: Iterable[Option]) -> dict[str, Any]:
     return {
         "added": False,
         "next": "Nothing was added yet. If what the person said settles which of these it is, "
-        "call again with its choice; otherwise ask them.",
+        "call again with its choice; otherwise ask them. If it is none of these, call again with "
+        "enter_by_hand.",
         "options": listed[:MAX_OPTIONS],
         "more": max(len(listed) - MAX_OPTIONS, 0),
     }
+
+
+def _entered(ctx: Context, q: AddToWishlistInput, region: str) -> Release:
+    """A game as the person describes it, waiting for review unless an admin entered it.
+    Entered before – by title, platform and region –, it is that one."""
+    if not can_contribute(ctx.user):
+        raise ToolError("The person may not add games the catalog doesn't have yet.")
+    platform = _platform(q.platform)
+    if platform is None:
+        raise ToolError("For which platform? Ask the person if they didn't say.")
+    period = _period(q.release_date)
+    # The same game on another platform: only as it was chosen, since different games share
+    # a title.
+    game = _in_the_catalog(q.choice).work if q.choice else None
+    title = game.title if game else q.title
+    present = Release.objects.filter(platform=platform, region=region, edition="")
+    present = present.filter(work=game) if game else present.filter(work__title__iexact=title)
+    if found := present.select_related("work", "platform").order_by("sort_date", "pk").first():
+        return found
+    data = ReleaseIn(
+        title=title,
+        platform_id=platform.pk,
+        region=Region(region),
+        work_id=game.pk if game else None,
+    )
+    if period:
+        data.release_precision, data.release_date = DatePrecision(period[0]), period[1]
+    return create_release(data, ctx.user)
 
 
 def _chosen(ctx: Context, choice: str, region: str | None) -> Release:
     """The release a choice names, brought into the catalog if it isn't there yet."""
     kind, _colon, rest = choice.partition(":")
     if kind == "release":
-        return _named(Release.objects.select_related("work", "platform"), rest)
+        return _in_the_catalog(choice)
     external_id, _colon, platform_id = rest.rpartition(":")
     platform = _named(Platform.objects.all(), platform_id if external_id else "")
     if not can_contribute(ctx.user):
@@ -265,6 +339,21 @@ def _chosen(ctx: Context, choice: str, region: str | None) -> Release:
         return importer.bring_in(ctx.user, kind, external_id, platform, region or Region.PAL)
     except HttpError as exc:
         raise ToolError(str(exc)) from exc
+
+
+def _in_the_catalog(choice: str) -> Release:
+    releases = Release.objects.select_related("work", "platform")
+    return _named(releases, choice.removeprefix("release:"))
+
+
+def _period(text: str | None) -> tuple[str, date | None] | None:
+    try:
+        return read_period(text) if text else None
+    except ValueError as exc:
+        raise ToolError(
+            f'release_date: "{text}" is not a date; write 2017-04-28, 2017-04, 2017-Q2, '
+            "2017-H1, 2017 or tba."
+        ) from exc
 
 
 def _named[M: Model](entries: QuerySet[M], pk: str) -> M:

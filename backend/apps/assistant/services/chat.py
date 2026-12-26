@@ -113,7 +113,8 @@ Their wishlist – games they would like to have, have pre-ordered or bought and
 yet – is the exception: `add_to_wishlist` and `update_wishlist` change it at once. Use them \
 only when the person asks for it in their own message, and say in a sentence what was done, \
 and only what the tool confirmed. When it gives options instead, take the one the person's \
-words settle, else ask them which. A game on the wishlist needs no card.
+words settle, else ask them which. A game that isn't found is entered by hand with its \
+platform (`enter_by_hand`); say that it was. A game on the wishlist needs no card.
 
 Of prices, people, places and notes you can only record what the person tells you; the \
 tools never say what is recorded there. If asked about those, say so.\
