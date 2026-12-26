@@ -143,3 +143,25 @@ def test_igdb_europe_wins_over_australia(db: None) -> None:
     assert record.release_date.isoformat() == "2008-11-07"
     assert record.regional_dates["pal"][0].isoformat() == "2008-11-07"  # type: ignore[union-attr]
     assert record.regional_dates["jp"][0].isoformat() == "2007-02-15"  # type: ignore[union-attr]
+
+
+def test_igdb_dates_are_the_release_not_early_access(db: None) -> None:
+    early, out = 1742774400, 1743033600  # 24 and 27 March 2025
+    game = {
+        "id": 1,
+        "name": "Celeste",
+        "first_release_date": early,
+        "platforms": [{"id": 130, "name": "Switch"}, {"id": 6, "name": "PC"}],
+        "release_dates": [
+            {"platform": 130, "date": early, "release_region": 8, "status": 34},
+            {"platform": 130, "date": out, "release_region": 8, "status": 6},
+            # Nothing else is known for this one: better than no date.
+            {"platform": 6, "date": early, "release_region": 8, "status": 34},
+        ],
+    }
+    switch, pc = IGDBSource()._records(game, None)
+    assert str(switch.release_date) == "2025-03-27"
+    assert str(switch.regional_dates["world"][0]) == "2025-03-27"
+    assert str(pc.release_date) == "2025-03-24"
+    del game["release_dates"][2]  # type: ignore[attr-defined]
+    assert str(IGDBSource()._records(game, None)[0].first_release_date) == "2025-03-27"

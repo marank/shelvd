@@ -107,6 +107,27 @@ def _region_rank(entry: dict[str, Any]) -> tuple[bool, int]:
     return entry.get("release_region") != EUROPE, released if isinstance(released, int) else 2**40
 
 
+# Statuses of a date that isn't the release: alpha, beta, offline, cancelled, and the days
+# buyers of a dearer edition may start early ("advanced access").
+NOT_RELEASED = {1, 2, 4, 5, 34}
+
+
+def _release_dates(game: dict[str, Any]) -> list[dict[str, Any]]:
+    """The dates that say when it came out, per platform; one that has only others keeps them."""
+    dates = game.get("release_dates") or []
+    real = [d for d in dates if d.get("status") not in NOT_RELEASED]
+    known = {d.get("platform") for d in real}
+    return real + [d for d in dates if d.get("platform") not in known]
+
+
+def _first_date(game: dict[str, Any]) -> date | None:
+    """IGDB's own first date counts early access for buyers of a dearer edition, too."""
+    first = game.get("first_release_date")
+    real = [d["date"] for d in _release_dates(game) if isinstance(d.get("date"), int)]
+    early = {d.get("date") for d in game.get("release_dates") or []} - set(real)
+    return _date(min(real) if real and first in early else first)
+
+
 # IGDB release date category → our DatePrecision ("Q3 2026", "TBD", …).
 PRECISIONS = {
     0: "day",
@@ -156,7 +177,7 @@ FIELDS = (
     "name,alternative_names.name,alternative_names.comment,summary,first_release_date,cover.image_id,genres.name,"
     "involved_companies.company.name,involved_companies.developer,involved_companies.publisher,"
     "platforms.name,release_dates.platform,release_dates.date,release_dates.release_region,"
-    "release_dates.category,url,franchises.name,collections.name,game_modes.name,"
+    "release_dates.category,release_dates.status,url,franchises.name,collections.name,game_modes.name,"
     "player_perspectives.name,multiplayer_modes.platform,multiplayer_modes.offlinemax,"
     "multiplayer_modes.offlinecoopmax,multiplayer_modes.onlinemax,multiplayer_modes.onlinecoopmax,"
     "language_supports.language.name,language_supports.language_support_type.name," + SCORE_FIELDS
@@ -617,7 +638,7 @@ class IGDBSource(GetFromAll):
                     release_date=released,
                     release_precision=precision,
                     regional_dates=regional,
-                    first_release_date=_date(game.get("first_release_date")),
+                    first_release_date=_first_date(game),
                     publisher=publishers[0] if publishers else "",
                     developers=developers,
                     genres=self._genres(game, language),
@@ -667,7 +688,7 @@ class IGDBSource(GetFromAll):
         game: dict[str, Any], platform_id: Any
     ) -> dict[str, tuple[date | None, str]]:
         result: dict[str, tuple[date | None, str]] = {}
-        for entry in sorted(game.get("release_dates") or [], key=_region_rank):
+        for entry in sorted(_release_dates(game), key=_region_rank):
             region = REGIONS.get(entry.get("release_region", 0))
             if entry.get("platform") != platform_id or region is None or region in result:
                 continue
@@ -683,7 +704,7 @@ class IGDBSource(GetFromAll):
         """Prefer the European release (that's where the shelf is; Europe itself before
         Australia), else the earliest.
         Announced-but-undated releases come back as "tba"."""
-        dates = [d for d in game.get("release_dates") or [] if d.get("platform") == platform_id]
+        dates = [d for d in _release_dates(game) if d.get("platform") == platform_id]
         if not dates:
             return None, None, "day"
         dates.sort(
