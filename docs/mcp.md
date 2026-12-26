@@ -63,13 +63,13 @@ Read, propose changes, and keep the wishlist, with the rights of the token's per
 | `list_libraries` | the libraries the token may read |
 | `series_overview` | the games of a series or franchise in order of release: owned, missing, play status. Only games shelvd's catalog knows |
 | `collection_stats` | the library in figures: play status, platforms, genres, series, decades, own ratings, hours the unplayed games would take |
-| `list_upcoming` | the wishlist: what the person wants, has preordered or bought but not received |
+| `list_upcoming` | the wishlist: what the person wants – a game with all its `platforms` in one entry –, has preordered or bought but not received |
 | `play_history` | what the person started, paused, finished or dropped, and when they finished it |
 | `my_lists` | the names of the person's own lists, or the games on one |
 | `check_titles` | a list of titles (up to 300) against a library in one call: which are owned, on which platforms and from which publisher and edition (optionally only copies on some platforms or from some publishers); where no title is the same, games whose title holds the asked one or is held by it |
 | `propose_changes` | nothing yet: it prepares changes for the person to apply, see below |
 | `add_to_wishlist` | puts a game on the wishlist, see below |
-| `update_wishlist` | changes an entry of the wishlist, see below |
+| `update_wishlist` | changes an entry of the wishlist – with `platform` one of several, which becomes an entry of its own –, see below |
 
 Never given out, whatever the person's role: prices and values, people (owners, borrowers),
 places, loans and notes – a search doesn't look at them either, so its hits give nothing

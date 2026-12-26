@@ -2,10 +2,12 @@
 import CoverImage from '@/components/app/CoverImage.vue'
 import ReleaseMeta from '@/components/app/ReleaseMeta.vue'
 import ReleaseDate from '@/components/app/ReleaseDate.vue'
+import PlatformBadge from '@/components/app/PlatformBadge.vue'
 import type { Release } from '@/api/types'
+import { platformsOf } from '../lib/platforms'
 
-/** The release an edit page is about: cover, title, platform and date (+ actions slot). */
-defineProps<{ release: Release }>()
+/** The release an edit page is about: cover, title, platform – or all of them – and date (+ actions slot). */
+defineProps<{ release: Release; releases?: Release[] }>()
 </script>
 
 <template>
@@ -19,7 +21,10 @@ defineProps<{ release: Release }>()
     />
     <div class="min-w-0 flex-1">
       <p class="font-medium">{{ release.title }}</p>
-      <ReleaseMeta :release="release" />
+      <p v-if="releases && releases.length > 1" class="mt-1 flex flex-wrap items-center gap-2">
+        <PlatformBadge v-for="p in platformsOf({ releases })" :key="p.id" :platform="p" />
+      </p>
+      <ReleaseMeta v-else :release="release" />
       <div class="mt-2 text-sm">
         <ReleaseDate :release="release" hint />
       </div>

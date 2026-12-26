@@ -5,7 +5,7 @@ import { useRoute, useRouter, type RouteLocationRaw } from 'vue-router'
 import { toast } from 'vue-sonner'
 import EditPage from '@/components/app/EditPage.vue'
 import EditSection from '@/components/app/EditSection.vue'
-import type { Tracking } from '@/api/types'
+import type { Release, Tracking } from '@/api/types'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -22,11 +22,15 @@ import ConfirmDialog from '@/components/app/ConfirmDialog.vue'
 import { keyboard } from '@/lib/keyboard'
 import ReleaseHeader from '../components/ReleaseHeader.vue'
 import { sectionOf } from '../lib/groups'
+import { versionName } from '../lib/platforms'
+import { formatReleaseDate } from '@/lib/releaseDate'
+import { useWork } from '@/features/works/composables/useWork'
 import {
   TRACKING_STATUSES,
   useCreateTracking,
   useDeleteTracking,
   useRelease,
+  useMyTrackings,
   useTracking,
   useUpdateReleaseDate,
   useUpdateTracking,
@@ -34,7 +38,7 @@ import {
   type TrackingStatus,
 } from '../composables/useWatchlist'
 
-const { t } = useI18n()
+const { t, locale } = useI18n()
 const route = useRoute()
 const router = useRouter()
 
@@ -72,6 +76,8 @@ const loading = computed(() =>
 const loadError = computed(() =>
   isNew.value ? releaseQuery.error.value?.message : tracking.error.value?.message,
 )
+const releases = computed(() => tracking.data.value?.releases ?? [])
+const several = computed(() => releases.value.length > 1)
 const readOnly = computed(() => !isNew.value && tracking.data.value?.is_mine === false)
 
 const back = computed<RouteLocationRaw>(() => {
@@ -95,6 +101,29 @@ const form = reactive<{
   ordered_on: '',
   notes: '',
 })
+/** Which releases of the game it is wished for: any that isn't an entry of its own. */
+const work = useWork(() => (readOnly.value ? '' : (tracking.data.value?.release.work_id ?? '')))
+const mine = useMyTrackings()
+const choices = computed(() => {
+  const elsewhere = new Set(
+    (mine.data.value ?? [])
+      .flatMap((e) => e.releases.map((r) => r.id))
+      .filter((id) => !releases.value.some((r) => r.id === id)),
+  )
+  return (work.data.value?.releases ?? releases.value).filter((r) => !elsewhere.has(r.id))
+})
+const picked = ref<string[]>([])
+/** Ordered or bought is one platform of several. */
+const ordered = ref('')
+const wishing = computed(() => form.status === 'watching')
+const platformsChanged = computed(
+  () =>
+    picked.value.length !== releases.value.length ||
+    releases.value.some((r) => !picked.value.includes(r.id)),
+)
+const nameOf = (r: Release) => versionName(r, choices.value, t(`choices.region.${r.region}`))
+const dateText = (r: Release) => formatReleaseDate(r, locale.value, t('dates.tba'))
+
 /** The release's date, edited here too; saved to the catalog only when it changed. */
 const date = ref<ReleaseDateFields>({
   release_precision: 'tba',
@@ -124,7 +153,7 @@ const ownedIn = computed(() => tracking.data.value?.owned_in ?? [])
 const showTakeOver = computed(
   () =>
     !!tracking.data.value?.is_mine &&
-    !ownedIn.value.length &&
+    (several.value || !ownedIn.value.length) &&
     sectionOf(tracking.data.value) !== 'coming',
 )
 
@@ -142,6 +171,7 @@ function fill(entry: Tracking) {
     ordered_on: entry.ordered_on ?? '',
     notes: entry.notes,
   })
+  picked.value = entry.releases.map((r) => r.id)
 }
 watch(
   () => tracking.data.value,
@@ -160,16 +190,26 @@ function body() {
   }
 }
 
+/** What the change is about: some platforms, one of several, or the entry as it is. */
+function scopeOfChange() {
+  if (!wishing.value) return several.value ? { release_id: ordered.value } : {}
+  return platformsChanged.value ? { release_ids: picked.value } : {}
+}
+
 async function submit() {
   if (!release.value || readOnly.value || busy.value) return
   error.value = ''
+  if (!isNew.value && (wishing.value ? !picked.value.length : several.value && !ordered.value)) {
+    error.value = t('tracking.choosePlatform')
+    return
+  }
   try {
     if (dateChanged.value) await updateDate.mutateAsync({ id: release.value.id, date: date.value })
     if (isNew.value) {
       await create.mutateAsync({ release_id: release.value.id, ...body() })
       toast.success(t('tracking.edit.created', { title: release.value.title }))
     } else {
-      await update.mutateAsync({ id: trackingId.value, body: body() })
+      await update.mutateAsync({ id: trackingId.value, body: { ...body(), ...scopeOfChange() } })
       toast.success(t('tracking.edit.saved'))
     }
     await router.push(back.value)
@@ -207,14 +247,14 @@ async function submit() {
       {{ t('tracking.edit.noRelease') }}
     </p>
     <template v-else>
-      <ReleaseHeader :release="release">
+      <ReleaseHeader :release="release" :releases="releases">
         <Button v-if="workLink" as-child variant="outline" size="sm" data-testid="view-game">
           <RouterLink :to="workLink">
             <ExternalLink class="size-4" /> {{ t('tracking.viewGame') }}
           </RouterLink>
         </Button>
       </ReleaseHeader>
-      <Alert v-if="ownedIn.length && !readOnly" class="mb-6" data-testid="owned">
+      <Alert v-if="ownedIn.length && !readOnly && !several" class="mb-6" data-testid="owned">
         <AlertDescription class="flex flex-wrap items-center justify-between gap-3">
           <span>
             {{
@@ -300,7 +340,40 @@ async function submit() {
       </EditSection>
 
       <EditSection
-        v-if="!readOnly && release?.can_edit"
+        v-if="!isNew && !readOnly && wishing && choices.length > 1"
+        :title="t('tracking.edit.platforms')"
+        :description="t('tracking.edit.platformsText')"
+      >
+        <div class="grid gap-2 sm:col-span-2" data-testid="platforms">
+          <label v-for="r in choices" :key="r.id" class="flex items-center gap-2 text-sm">
+            <input
+              v-model="picked"
+              type="checkbox"
+              class="accent-primary"
+              :value="r.id"
+              :data-testid="`platform-${r.id}`"
+            />
+            {{ nameOf(r) }}
+            <span class="text-xs text-muted-foreground">{{ dateText(r) }}</span>
+          </label>
+        </div>
+      </EditSection>
+      <EditSection
+        v-else-if="!readOnly && !wishing && several"
+        :title="t('tracking.whichPlatform')"
+        :description="t('tracking.edit.oneText')"
+      >
+        <div class="grid gap-1.5 sm:col-span-2">
+          <Label for="tracking-release" class="sr-only">{{ t('tracking.whichPlatform') }}</Label>
+          <NativeSelect id="tracking-release" v-model="ordered" required>
+            <option value="" disabled>{{ t('tracking.choosePlatform') }}</option>
+            <option v-for="r in releases" :key="r.id" :value="r.id">{{ nameOf(r) }}</option>
+          </NativeSelect>
+        </div>
+      </EditSection>
+
+      <EditSection
+        v-if="!readOnly && !several && release?.can_edit"
         :title="t('tracking.edit.release')"
         :description="t('tracking.edit.releaseText')"
       >
@@ -366,7 +439,11 @@ async function submit() {
   <ConfirmDialog
     v-model:open="removing"
     :title="t('tracking.delete.title')"
-    :description="t('tracking.delete.text', { title: release?.title ?? '' })"
+    :description="
+      t(several ? 'tracking.delete.textAll' : 'tracking.delete.text', {
+        title: release?.title ?? '',
+      })
+    "
     :busy="remove.isPending.value"
     @confirm="confirmRemove"
   />

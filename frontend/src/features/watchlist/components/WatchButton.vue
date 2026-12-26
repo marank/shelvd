@@ -18,7 +18,9 @@ const router = useRouter()
 const mine = useMyTrackings()
 const create = useCreateTracking()
 
-const entry = computed(() => mine.data.value?.find((e) => e.release.id === props.releaseId))
+const entry = computed(() =>
+  mine.data.value?.find((e) => e.releases.some((r) => r.id === props.releaseId)),
+)
 const openEntry = (id: string) => ({
   name: 'tracking-edit',
   params: { trackingId: id },

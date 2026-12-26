@@ -14,7 +14,7 @@ import { useRoute } from 'vue-router'
 import { toast } from 'vue-sonner'
 import CoverImage from '@/components/app/CoverImage.vue'
 import PlatformBadge from '@/components/app/PlatformBadge.vue'
-import type { Tracking } from '@/api/types'
+import type { Tracking, TrackingPatch } from '@/api/types'
 import { Button } from '@/components/ui/button'
 import {
   DropdownMenu,
@@ -35,6 +35,7 @@ import {
 } from '../composables/useWatchlist'
 import { formatPrice } from '../lib/format'
 import { sectionOf } from '../lib/groups'
+import { platformsOf, versionName } from '../lib/platforms'
 import StatusBadge from './StatusBadge.vue'
 
 /** One entry on the wishlist: the whole row opens it, a button takes the next step –
@@ -50,6 +51,14 @@ const route = useRoute()
 const update = useUpdateTracking()
 
 const release = computed(() => props.entry.release)
+const several = computed(() => props.entry.releases.length > 1)
+const regions = computed(() => [...new Set(props.entry.releases.map((r) => r.region))].join(' / '))
+const versions = computed(() =>
+  props.entry.releases.map((r) => ({
+    id: r.id,
+    name: versionName(r, props.entry.releases, t(`choices.region.${r.region}`)),
+  })),
+)
 const date = computed(() => formatReleaseDate(release.value, locale.value, t('dates.tba')))
 const hint = computed(() => relativeHint(release.value, locale.value))
 const price = computed(() => formatPrice(props.entry.price, locale.value))
@@ -64,8 +73,11 @@ const workLink = computed(() =>
 )
 const dateLink = computed(() => editorPage({ release: release.value }, route.fullPath))
 
-/** Mine and not in a library yet: then there is a next step. */
-const pending = computed(() => props.entry.is_mine && !props.entry.owned_in.length)
+/** Mine and not in a library yet – owned on one platform, others may still be wanted –:
+ * then there is a next step. */
+const pending = computed(
+  () => props.entry.is_mine && (several.value || !props.entry.owned_in.length),
+)
 /** What comes after wishing; undefined = it is on its way. */
 const nextStatus = computed<TrackingStatus | undefined>(() => {
   const section = sectionOf(props.entry)
@@ -75,21 +87,26 @@ const nextStatus = computed<TrackingStatus | undefined>(() => {
 
 /** Awaited, not by callbacks: the entry moves to another section, and those of a row that
  * is gone aren't called. */
-async function send(status: TrackingStatus, action?: { label: string; onClick: () => void }) {
+async function send(id: string, body: TrackingPatch, undo?: TrackingStatus) {
   try {
-    await update.mutateAsync({ id: props.entry.id, body: { status } })
+    const { id: changed, status } = await update.mutateAsync({ id, body })
     const name = t(`choices.tracking.${status}`)
+    // Taken back on what was changed: a platform of several is an entry of its own by then.
+    const action = undo && {
+      label: t('actions.undo'),
+      onClick: () => void send(changed, { status: undo }),
+    }
     toast.success(t('tracking.statusChanged', { status: name }), { action })
   } catch (error) {
     toast.error((error as Error).message)
   }
 }
 
-/** One tap is enough, so a wrong one can be taken back. */
-function setStatus(status: TrackingStatus) {
+/** One tap is enough, so a wrong one can be taken back. Of several platforms, one is meant. */
+function setStatus(status: TrackingStatus, releaseId?: string) {
   const before = props.entry.status
   if (status === before) return
-  void send(status, { label: t('actions.undo'), onClick: () => void send(before) })
+  void send(props.entry.id, { status, ...(releaseId && { release_id: releaseId }) }, before)
 }
 </script>
 
@@ -130,8 +147,8 @@ function setStatus(status: TrackingStatus) {
       <div
         class="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-muted-foreground"
       >
-        <PlatformBadge :platform="release.platform" />
-        <span class="font-mono text-[11px] uppercase">{{ release.region }}</span>
+        <PlatformBadge v-for="p in platformsOf(entry)" :key="p.id" :platform="p" />
+        <span class="font-mono text-[11px] uppercase">{{ regions }}</span>
         <!-- What is only wished for says so by its section. -->
         <StatusBadge v-if="entry.status !== 'watching'" :status="entry.status" />
         <span v-if="purchase" class="truncate" data-testid="purchase">{{ purchase }}</span>
@@ -153,8 +170,34 @@ function setStatus(status: TrackingStatus) {
     </div>
 
     <div class="relative z-10 flex shrink-0 items-center gap-1 sm:ml-auto">
+      <!-- What is bought is one platform's: with several, the button asks which. -->
+      <DropdownMenu v-if="pending && nextStatus && several">
+        <DropdownMenuTrigger as-child>
+          <Button
+            size="sm"
+            variant="outline"
+            data-testid="next-step"
+            :disabled="update.isPending.value"
+          >
+            <ShoppingBag /> {{ t(`choices.tracking.${nextStatus}`) }}
+          </Button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end" class="w-60">
+          <DropdownMenuLabel class="text-xs text-muted-foreground">
+            {{ t('tracking.whichPlatform') }}
+          </DropdownMenuLabel>
+          <DropdownMenuItem
+            v-for="v in versions"
+            :key="v.id"
+            :data-testid="`next-${v.id}`"
+            @select="setStatus(nextStatus, v.id)"
+          >
+            {{ v.name }}
+          </DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
       <Button
-        v-if="pending && nextStatus"
+        v-else-if="pending && nextStatus"
         size="sm"
         variant="outline"
         data-testid="next-step"
@@ -179,10 +222,11 @@ function setStatus(status: TrackingStatus) {
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" class="w-60">
           <template v-if="entry.is_mine">
-            <DropdownMenuLabel class="text-xs text-muted-foreground">
+            <DropdownMenuLabel v-if="!several" class="text-xs text-muted-foreground">
               {{ t('fields.status') }}
             </DropdownMenuLabel>
             <DropdownMenuRadioGroup
+              v-if="!several"
               :model-value="entry.status"
               @update:model-value="(s) => setStatus(s as TrackingStatus)"
             >
@@ -195,7 +239,7 @@ function setStatus(status: TrackingStatus) {
                 {{ t(`choices.tracking.${s}`) }}
               </DropdownMenuRadioItem>
             </DropdownMenuRadioGroup>
-            <DropdownMenuSeparator />
+            <DropdownMenuSeparator v-if="!several" />
             <DropdownMenuItem v-if="pending && nextStatus" as-child>
               <RouterLink :to="takeOver" data-testid="take-over-menu">
                 <PackageCheck class="size-4" /> {{ t('tracking.takeOver') }}

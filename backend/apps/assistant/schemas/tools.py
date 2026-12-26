@@ -261,6 +261,12 @@ class AddToWishlistInput(WishDetails):
 
 class UpdateWishlistInput(WishDetails):
     entry_id: UUID = Field(description="The entry_id of an entry from list_upcoming.")
+    platform: str | None = Field(
+        None,
+        max_length=100,
+        description="Change only this platform of an entry with several; it then becomes an "
+        "entry of its own. Needed when one of them is preordered or bought.",
+    )
     status: TrackingStatus | None = Field(
         None,
         description="watching = would like to have it; preordered; bought = paid, not here yet.",

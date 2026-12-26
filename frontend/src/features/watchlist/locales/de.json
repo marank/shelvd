@@ -20,7 +20,8 @@
     "delete": {
       "title": "Von der Wunschliste entfernen?",
       "text": "„{title}“ verschwindet von der Wunschliste. Im Katalog bleibt das Spiel erhalten.",
-      "done": "Von der Wunschliste entfernt"
+      "done": "Von der Wunschliste entfernt",
+      "textAll": "„{title}“ verschwindet für alle Plattformen von der Wunschliste. Im Katalog bleibt das Spiel erhalten."
     },
     "statusHelp": {
       "watching": "Du möchtest es haben, bestellt oder gekauft ist noch nichts.",
@@ -51,7 +52,10 @@
       "releaseText": "Gilt für diese Ausgabe im Katalog, also für alle, die sie haben oder sich wünschen.",
       "owned": "„{title}“ steht schon in {library}. Den Eintrag hier brauchst du nicht mehr.",
       "viewIn": "In {library} ansehen",
-      "arrived": "Ist „{title}“ schon bei dir?"
+      "arrived": "Ist „{title}“ schon bei dir?",
+      "platforms": "Plattformen",
+      "platformsText": "Wofür du das Spiel haben möchtest. Erscheint eine Fassung zu einem anderen Zeitpunkt, steht sie als eigener Eintrag auf der Liste.",
+      "oneText": "Diese Plattform wird ein eigener Eintrag, die anderen bleiben gewünscht."
     },
     "takeOverPage": {
       "description": "Das Spiel ist da: Es wird als Exemplar angelegt und verschwindet von der Wunschliste.",
@@ -96,6 +100,8 @@
       }
     },
     "tba": "Noch kein Termin",
-    "arrived": "Ist da"
+    "arrived": "Ist da",
+    "whichPlatform": "Für welche Plattform?",
+    "choosePlatform": "Plattform wählen"
   }
 }

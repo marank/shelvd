@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-26 20:48+0100\n"
+"POT-Creation-Date: 2026-12-26 23:06+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -129,107 +129,107 @@ msgstr "Diese Änderungen lassen sich nicht speichern."
 msgid "These changes don't exist (any more)."
 msgstr "Diese Änderungen gibt es nicht (mehr)."
 
-#: apps/assistant/services/chat.py:257
+#: apps/assistant/services/chat.py:258
 msgid "Ask a question."
 msgstr "Stell eine Frage."
 
-#: apps/assistant/services/chat.py:326
+#: apps/assistant/services/chat.py:327
 #, python-format
 msgid "Searching the web: “%(query)s” …"
 msgstr "Sucht im Web: „%(query)s“ …"
 
-#: apps/assistant/services/chat.py:327
+#: apps/assistant/services/chat.py:328
 msgid "Searching the web …"
 msgstr "Sucht im Web …"
 
-#: apps/assistant/services/chat.py:331
+#: apps/assistant/services/chat.py:332
 #, python-format
 msgid "Looking for games like %(title)s …"
 msgstr "Sucht Spiele wie %(title)s …"
 
-#: apps/assistant/services/chat.py:334
+#: apps/assistant/services/chat.py:335
 #, python-format
 msgid "Going through the series %(name)s …"
 msgstr "Geht die Reihe %(name)s durch …"
 
-#: apps/assistant/services/chat.py:337
+#: apps/assistant/services/chat.py:338
 #, python-format
 msgid "Reading up on %(title)s …"
 msgstr "Liest zu %(title)s nach …"
 
-#: apps/assistant/services/chat.py:340
+#: apps/assistant/services/chat.py:341
 msgid "Updating your wishlist …"
 msgstr "Aktualisiert deine Wunschliste …"
 
-#: apps/assistant/services/chat.py:341
+#: apps/assistant/services/chat.py:342
 msgid "Reading up on a game …"
 msgstr "Liest zu einem Spiel nach …"
 
-#: apps/assistant/services/chat.py:342
+#: apps/assistant/services/chat.py:343
 msgid "Checking what the library holds …"
 msgstr "Sieht nach, was die Bibliothek enthält …"
 
-#: apps/assistant/services/chat.py:343
+#: apps/assistant/services/chat.py:344
 msgid "Counting up your collection …"
 msgstr "Zählt deine Sammlung durch …"
 
-#: apps/assistant/services/chat.py:344
+#: apps/assistant/services/chat.py:345
 msgid "Looking at your wishlist …"
 msgstr "Sieht auf deiner Wunschliste nach …"
 
-#: apps/assistant/services/chat.py:345
+#: apps/assistant/services/chat.py:346
 msgid "Checking what you have played …"
 msgstr "Sieht nach, was du gespielt hast …"
 
-#: apps/assistant/services/chat.py:346
+#: apps/assistant/services/chat.py:347
 msgid "Looking at your lists …"
 msgstr "Sieht deine Listen durch …"
 
-#: apps/assistant/services/chat.py:347
+#: apps/assistant/services/chat.py:348
 msgid "Comparing the titles with your collection …"
 msgstr "Gleicht die Titel mit deiner Sammlung ab …"
 
-#: apps/assistant/services/chat.py:348
+#: apps/assistant/services/chat.py:349
 msgid "Preparing the changes …"
 msgstr "Bereitet die Änderungen vor …"
 
-#: apps/assistant/services/chat.py:350
+#: apps/assistant/services/chat.py:351
 msgid "Looking something up …"
 msgstr "Schlägt etwas nach …"
 
-#: apps/assistant/services/chat.py:355
+#: apps/assistant/services/chat.py:356
 #, python-format
 msgid "Looking for “%(title)s” for your wishlist …"
 msgstr "Sucht „%(title)s“ für deine Wunschliste …"
 
-#: apps/assistant/services/chat.py:361
+#: apps/assistant/services/chat.py:362
 #, python-format
 msgid "“%(query)s”"
 msgstr "„%(query)s“"
 
-#: apps/assistant/services/chat.py:363
+#: apps/assistant/services/chat.py:364
 #, python-format
 msgid "up to %(hours)g h"
 msgstr "bis %(hours)g h"
 
-#: apps/assistant/services/chat.py:365
+#: apps/assistant/services/chat.py:366
 msgid "Looking through your games …"
 msgstr "Durchsucht deine Spiele …"
 
-#: apps/assistant/services/chat.py:366
+#: apps/assistant/services/chat.py:367
 #, python-format
 msgid "Looking through your games: %(what)s …"
 msgstr "Durchsucht deine Spiele: %(what)s …"
 
-#: apps/assistant/services/chat.py:386
+#: apps/assistant/services/chat.py:387
 msgid "The assistant is switched off."
 msgstr "Der Assistent ist ausgeschaltet."
 
-#: apps/assistant/services/chat.py:389
+#: apps/assistant/services/chat.py:390
 msgid "You have used up today's questions. Tomorrow there are new ones."
 msgstr "Deine Fragen für heute sind aufgebraucht. Morgen gibt es neue."
 
-#: apps/assistant/services/chat.py:440
+#: apps/assistant/services/chat.py:441
 msgid "The assistant's answer could not be read."
 msgstr "Die Antwort des Assistenten war nicht lesbar."
 
@@ -617,7 +617,8 @@ msgid "The list of new arrivals is full. Save it first."
 msgstr "Die Liste der Neuzugänge ist voll. Speichere sie zuerst."
 
 #: apps/collection/services/editor.py:36 apps/collection/services/items.py:25
-#: apps/sharing/services/lists.py:20 apps/tracking/services/tracking.py:55
+#: apps/sharing/services/lists.py:20 apps/tracking/services/tracking.py:57
+#: apps/tracking/services/tracking.py:144
 msgid "Unknown release."
 msgstr "Unbekannte Veröffentlichung."
 
@@ -867,32 +868,32 @@ msgstr "Claude hat die Antwort darauf abgelehnt."
 msgid "The answer got too long. Ask for less at once."
 msgstr "Die Antwort wurde zu lang. Frag nach weniger auf einmal."
 
-#: apps/providers/sources/igdb.py:299
+#: apps/providers/sources/igdb.py:320
 #: apps/providers/sources/screenscraper.py:132
 #: apps/providers/sources/thegamesdb.py:91
 #: apps/providers/sources/wikipedia.py:308
 msgid "OK"
 msgstr "OK"
 
-#: apps/providers/sources/igdb.py:461
+#: apps/providers/sources/igdb.py:482
 #, python-format
 msgid "Generation %(n)s"
 msgstr "Generation %(n)s"
 
-#: apps/providers/sources/igdb.py:461
+#: apps/providers/sources/igdb.py:482
 msgid "Platform"
 msgstr "Plattform"
 
-#: apps/providers/sources/igdb.py:467 apps/providers/sources/igdb.py:534
+#: apps/providers/sources/igdb.py:488 apps/providers/sources/igdb.py:555
 msgid "Logo"
 msgstr "Logo"
 
-#: apps/providers/sources/igdb.py:526
+#: apps/providers/sources/igdb.py:547
 #, python-format
 msgid "Company, founded %(year)s"
 msgstr "Firma, gegründet %(year)s"
 
-#: apps/providers/sources/igdb.py:528
+#: apps/providers/sources/igdb.py:549
 msgid "Company"
 msgstr "Firma"
 
@@ -972,17 +973,22 @@ msgstr "Dieses Spiel steht bereits auf der Liste."
 msgid "Tracking"
 msgstr "Vormerkungen"
 
-#: apps/tracking/models/tracking.py:44
+#: apps/tracking/models/tracking.py:45
 msgid "tracked release"
 msgstr "Vormerkung"
 
-#: apps/tracking/models/tracking.py:45
+#: apps/tracking/models/tracking.py:46
 msgid "tracked releases"
 msgstr "Vormerkungen"
 
-#: apps/tracking/services/tracking.py:63
+#: apps/tracking/services/tracking.py:66
 msgid "This game is already on your wishlist."
 msgstr "Dieses Spiel steht schon auf deiner Wunschliste."
+
+#: apps/tracking/services/tracking.py:125
+#: apps/tracking/services/tracking.py:135
+msgid "Choose the platform."
+msgstr "Wähle die Plattform."
 
 #: config/api.py:55
 msgid "This input can't be processed."

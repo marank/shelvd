@@ -67,6 +67,7 @@ function routes(role = 'owner', extra: Record<string, unknown> = {}) {
       {
         id: 'tr-1',
         release: upcoming,
+        releases: [upcoming],
         status: 'preordered',
         library: { id: 'lib-1', name: 'Meine Spiele' },
         user: 'bob',

@@ -18,6 +18,7 @@ import { useLocations, usePeople } from '@/features/library/composables/useRefer
 import ReleaseHeader from '../components/ReleaseHeader.vue'
 import StatusBadge from '../components/StatusBadge.vue'
 import { useTakeOver, useTracking } from '../composables/useWatchlist'
+import { versionName } from '../lib/platforms'
 import { formatDay, formatPrice, today } from '../lib/format'
 
 type Choice<K extends keyof TakeOverIn> = Exclude<TakeOverIn[K], null | undefined>
@@ -36,6 +37,7 @@ const editable = computed(() => (libraries.data.value ?? []).filter((l) => canEd
 
 interface TakeOverForm {
   library_id: string
+  release_id: string
   format: Choice<'format'>
   condition: Choice<'condition'> | ''
   completeness: Choice<'completeness'> | ''
@@ -47,6 +49,7 @@ interface TakeOverForm {
 
 const form = reactive<TakeOverForm>({
   library_id: '',
+  release_id: '',
   format: 'physical',
   condition: '',
   completeness: '',
@@ -55,6 +58,12 @@ const form = reactive<TakeOverForm>({
   acquired_on: '',
   notes: '',
 })
+/** Which platform arrived has to be said if the entry is for several. */
+const several = computed(() => (entry.value?.releases.length ?? 0) > 1)
+const arrived = computed(() => entry.value?.releases.find((r) => r.id === form.release_id))
+const ready = computed(
+  () => !!entry.value?.is_mine && !!form.library_id && (!several.value || !!arrived.value),
+)
 const error = ref('')
 const filled = ref(false)
 
@@ -100,13 +109,14 @@ const carried = computed(() => {
 
 async function submit() {
   const value = entry.value
-  if (!value || !value.is_mine || !form.library_id || takeOver.isPending.value) return
+  if (!value || !ready.value || takeOver.isPending.value) return
   error.value = ''
   try {
     const item = await takeOver.mutateAsync({
       id: value.id,
       body: {
         library_id: form.library_id,
+        ...(several.value && { release_id: form.release_id }),
         format: form.format,
         condition: form.condition || null,
         completeness: form.completeness || null,
@@ -149,7 +159,10 @@ async function submit() {
       <AlertDescription>{{ tracking.error.value?.message }}</AlertDescription>
     </Alert>
     <template v-else-if="entry">
-      <ReleaseHeader :release="entry.release" />
+      <ReleaseHeader
+        :release="arrived ?? entry.release"
+        :releases="arrived ? undefined : entry.releases"
+      />
       <Alert v-if="!entry.is_mine" class="mb-6" data-testid="not-mine">
         <AlertDescription>{{ t('tracking.takeOverPage.notMine') }}</AlertDescription>
       </Alert>
@@ -165,6 +178,15 @@ async function submit() {
         :title="t('tracking.takeOverPage.target')"
         :description="t('tracking.takeOverPage.targetText')"
       >
+        <div v-if="several" class="grid gap-1.5 sm:col-span-2">
+          <Label for="take-release">{{ t('tracking.whichPlatform') }}</Label>
+          <NativeSelect id="take-release" v-model="form.release_id" required>
+            <option value="" disabled>{{ t('tracking.choosePlatform') }}</option>
+            <option v-for="r in entry.releases" :key="r.id" :value="r.id">
+              {{ versionName(r, entry.releases, t(`choices.region.${r.region}`)) }}
+            </option>
+          </NativeSelect>
+        </div>
         <div class="grid gap-1.5 sm:col-span-2">
           <Label for="take-library">{{ t('nav.library') }}</Label>
           <NativeSelect id="take-library" v-model="form.library_id" required>

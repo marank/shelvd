@@ -16,8 +16,10 @@ from apps.collection.schemas import ItemIn
 from apps.collection.services.access import get_library, visible_libraries
 from apps.collection.services.items import create_item
 
-from ..models import Tracking
+from ..models import Tracking, TrackingStatus
 from ..schemas import TakeOverIn, TrackingIn, TrackingPatch
+from ..selectors import Entry, entries_of
+from ..selectors.entries import SHARED, moment
 
 
 def visible_trackings(user: User) -> QuerySet[Tracking]:
@@ -49,37 +51,111 @@ def _target(user: User, library_id: UUID | None) -> Library | None:
     return get_library(user, library_id, need="editor") if library_id else None
 
 
-def create_tracking(user: User, data: TrackingIn) -> Tracking:
-    release = Release.objects.filter(pk=data.release_id).first()
+def _release(pk: UUID) -> Release:
+    release = Release.objects.filter(pk=pk).first()
     if release is None:
         raise HttpError(400, _("Unknown release."))
-    values: dict[str, Any] = data.model_dump(exclude={"release_id", "library_id"})
+    return release
+
+
+def _insert(user: User, release: Release, values: dict[str, Any]) -> Tracking:
     try:
         with transaction.atomic():
-            return Tracking.objects.create(
-                user=user, release=release, library=_target(user, data.library_id), **values
-            )
+            return Tracking.objects.create(user=user, release=release, **values)
     except IntegrityError as exc:
         raise HttpError(409, _("This game is already on your wishlist.")) from exc
 
 
-def update_tracking(tracking: Tracking, data: TrackingPatch) -> Tracking:
-    fields = data.model_dump(exclude_unset=True)
-    if "library_id" in fields:
-        tracking.library = _target(tracking.user, fields.pop("library_id"))
-    for name in ("price", "ordered_on"):  # may be cleared
-        if name in fields:
-            setattr(tracking, name, fields.pop(name))
-    for name, value in fields.items():
-        if value is not None:
-            setattr(tracking, name, value)
+@transaction.atomic
+def create_tracking(user: User, data: TrackingIn) -> Tracking:
+    """A wish for a game that is wished for already, coming out at the same time, joins that
+    entry: what it says is added there, the rest is taken from it."""
+    release = _release(data.release_id)
+    library = _target(user, data.library_id)
+    given: dict[str, Any] = data.model_dump(exclude={"release_id", "library_id"})
+    created = _insert(user, release, {**given, "library": library})
+    entry = _same_wish(created)
+    if entry is None:
+        return created
+    values = {name: getattr(entry.lead, name) for name in SHARED}
+    for name in ("shop", "price", "ordered_on"):
+        values[name] = given[name] or values[name]
+    values["library_id"] = values["library_id"] or created.library_id
+    values["notes"] = "\n".join(filter(None, (values["notes"], given["notes"])))
+    for row in (*entry.rows, created):
+        _set(row, values)
+    return created
+
+
+def _same_wish(created: Tracking) -> Entry | None:
+    if created.status != TrackingStatus.WATCHING:
+        return None
+    others = (
+        Tracking.objects.filter(
+            user=created.user, status=created.status, release__work=created.release.work_id
+        )
+        .exclude(pk=created.pk)
+        .select_related("release")
+    )
+    when = moment(created.release)
+    return next((e for e in entries_of(others) if moment(e.release) == when), None)
+
+
+def _set(tracking: Tracking, values: dict[str, Any]) -> None:
+    for name, value in values.items():
+        setattr(tracking, name, value)
     tracking.save()
-    return tracking
 
 
 @transaction.atomic
-def take_over(tracking: Tracking, user: User, data: TakeOverIn) -> Item:
-    """Turn the entry into a copy in a library and remove it from tracking."""
+def update_entry(entry: Entry, data: TrackingPatch) -> Tracking:
+    """Change an entry, all its platforms or – with `release_id` – only one, which then leaves
+    it. Ordering or buying is always one platform's. Returns one that was changed."""
+    fields = data.model_dump(exclude_unset=True)
+    release_id, release_ids = fields.pop("release_id", None), fields.pop("release_ids", None)
+    if "library_id" in fields:
+        fields["library"] = _target(entry.user, fields.pop("library_id"))
+    # Only these may be cleared with null.
+    clearable = ("price", "ordered_on", "library")
+    fields = {k: v for k, v in fields.items() if v is not None or k in clearable}
+    if release_ids is not None and release_id is None:
+        entry = _with_platforms(entry, release_ids)
+    rows = [platform_of(entry, release_id)] if release_id else entry.rows
+    if len(rows) > 1 and fields.get("status", entry.status) != TrackingStatus.WATCHING:
+        raise HttpError(400, _("Choose the platform."))
+    for row in rows:
+        _set(row, fields)
+    return rows[0]
+
+
+def platform_of(entry: Entry, release_id: UUID | None) -> Tracking:
+    """The one platform of an entry that is meant."""
+    rows = [row for row in entry.rows if release_id in (None, row.release_id)]
+    if len(rows) != 1:
+        raise HttpError(400, _("Choose the platform."))
+    return rows[0]
+
+
+def _with_platforms(entry: Entry, release_ids: list[UUID]) -> Entry:
+    """The entry for exactly these releases of its game."""
+    game = Release.objects.filter(work=entry.release.work_id)
+    wanted = {release.pk: release for release in game.filter(pk__in=release_ids)}
+    if not wanted or len(wanted) != len(set(release_ids)):
+        raise HttpError(400, _("Unknown release."))
+    kept = [row for row in entry.rows if row.release_id in wanted]
+    values = {name: getattr(entry.lead, name) for name in ("status", *SHARED)}
+    present = {row.release_id for row in entry.rows}
+    added = [_insert(entry.user, r, values) for pk, r in wanted.items() if pk not in present]
+    for row in entry.rows:
+        if row.release_id not in wanted:
+            row.delete()
+    return Entry(kept + added)
+
+
+@transaction.atomic
+def take_over(entry: Entry, user: User, data: TakeOverIn) -> Item:
+    """Turn the entry – one platform of it – into a copy in a library and remove it."""
+    tracking = platform_of(entry, data.release_id)
     library = get_library(user, data.library_id, need="editor")
     item = create_item(
         library,

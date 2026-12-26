@@ -23,9 +23,12 @@ export function upcoming(overrides: Partial<Release> = {}): Release {
 }
 
 export function tracking(overrides: Partial<Tracking> = {}): Tracking {
+  const release =
+    overrides.release ?? upcoming({ id: 'r-1', title: 'Metroid Prime 4', work_id: 'w-1' })
   return {
     id: 't-1',
-    release: upcoming({ id: 'r-1', title: 'Metroid Prime 4', work_id: 'w-1' }),
+    release,
+    releases: [release],
     status: 'watching',
     library: null,
     user: 'alice',
@@ -38,6 +41,22 @@ export function tracking(overrides: Partial<Tracking> = {}): Tracking {
     created_at: '2026-10-01T10:00:00Z',
     ...overrides,
   }
+}
+
+/** One wish for two platforms. */
+export function several(overrides: Partial<Tracking> = {}): Tracking {
+  const release = upcoming({
+    id: 'r-1',
+    title: 'Metroid Prime 4',
+    work_id: 'w-1',
+    is_released: true,
+  })
+  const platform = { ...release.platform, id: 'p-2', name: 'Other Console', short_name: 'OC' }
+  return tracking({
+    release,
+    releases: [release, { ...release, id: 'r-2', platform }],
+    ...overrides,
+  })
 }
 
 export const location = {

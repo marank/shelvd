@@ -190,8 +190,9 @@ describe('WatchlistEditView', () => {
     await vi.waitFor(() => expect($$('[data-testid="release-date"]')).toHaveLength(1))
     submitForm()
     await settle()
-    expect(calls.some((c) => c.path.startsWith('/api/catalog/'))).toBe(false)
-    expect(calls.some((c) => c.method === 'PATCH')).toBe(true)
+    expect(calls.filter((c) => c.method === 'PATCH').map((c) => c.path)).toEqual([
+      '/api/watchlist/t-7',
+    ])
   })
 
   it('offers taking over once it is out, the game, and removing', async () => {

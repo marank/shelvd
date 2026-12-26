@@ -13,7 +13,8 @@ class TrackingStatus(models.TextChoices):
 
 class Tracking(TimeStampedModel):
     """A release on one person's wishlist. Not part of any library until it is taken
-    over; the optional target library lets its members see it (no double purchases)."""
+    over; the optional target library lets its members see it (no double purchases). What the
+    list shows as one entry may be several of these: `selectors/entries.py`."""
 
     user = models.ForeignKey(
         settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="trackings"

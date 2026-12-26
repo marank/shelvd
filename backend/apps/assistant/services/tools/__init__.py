@@ -124,6 +124,8 @@ TOOLS: dict[str, Tool] = {
             "Wishlist and upcoming games",
             "The person's wishlist by release date: games they would like to have (status "
             "watching, out already or not), have preordered, or bought and not received yet. "
+            "One entry is a game with all platforms it is wanted for, as long as they come "
+            "out at the same time; what is preordered or bought is one platform. "
             "They are not in the collection yet.",
             ListUpcomingInput,
             list_upcoming,
@@ -184,7 +186,8 @@ TOOLS: dict[str, Tool] = {
             "at once, without a proposal. Only when they ask for it. It finds the game by its "
             "title, also one that isn't in the collection. If several fit it adds nothing "
             "and gives the options: call again with the choice the person's words settle, "
-            "or ask them. A game no source knows yet is entered by hand (enter_by_hand): never "
+            "or ask them. Another platform of a game on the list joins its entry. "
+            "A game no source knows yet is entered by hand (enter_by_hand): never "
             "refuse one for not being found. One game per call; it says when the game "
             "is there already.",
             AddToWishlistInput,
@@ -196,7 +199,8 @@ TOOLS: dict[str, Tool] = {
             "Update the wishlist",
             "Change an entry of the person's wishlist at once: its status ('it's pre-ordered "
             "now', 'I bought it'), shop, price, day of the order, or add a note. Only what "
-            "the person says. Find the entry with list_upcoming. What the game itself says, "
+            "the person says. Find the entry with list_upcoming; of several platforms name the "
+            "one that is preordered or bought. What the game itself says, "
             "like its release date, can't be changed here, nor can entries be removed or "
             "moved to the collection: the person does that in shelvd.",
             UpdateWishlistInput,

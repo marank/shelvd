@@ -12278,6 +12278,7 @@
             }
           }
         },
+        "description": "The whole entry, with every platform.",
         "tags": [
           "tracking"
         ],
@@ -20269,6 +20270,7 @@
         "type": "object"
       },
       "TrackingOut": {
+        "description": "One entry of the wishlist: a game, for one platform or several.",
         "properties": {
           "id": {
             "format": "uuid",
@@ -20277,6 +20279,13 @@
           },
           "release": {
             "$ref": "#/components/schemas/ReleaseOut"
+          },
+          "releases": {
+            "items": {
+              "$ref": "#/components/schemas/ReleaseOut"
+            },
+            "title": "Releases",
+            "type": "array"
           },
           "status": {
             "$ref": "#/components/schemas/TrackingStatus"
@@ -20346,6 +20355,7 @@
         "required": [
           "id",
           "release",
+          "releases",
           "status",
           "library",
           "user",
@@ -20443,6 +20453,33 @@
       },
       "TrackingPatch": {
         "properties": {
+          "release_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Release Id"
+          },
+          "release_ids": {
+            "anyOf": [
+              {
+                "items": {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Release Ids"
+          },
           "status": {
             "anyOf": [
               {
@@ -20526,6 +20563,18 @@
             "format": "uuid",
             "title": "Library Id",
             "type": "string"
+          },
+          "release_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Release Id"
           },
           "format": {
             "allOf": [

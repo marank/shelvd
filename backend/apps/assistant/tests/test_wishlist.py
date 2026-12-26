@@ -109,7 +109,7 @@ def test_brings_in_a_game_the_catalog_lacks(ctx: Context, online: None, switch: 
     release = Tracking.objects.get().release
     assert (release.platform, release.region) == (switch, "pal")
     # The catalog has it now: found there, not brought in twice.
-    with pytest.raises(ToolError, match="on the wishlist already"):
+    with pytest.raises(ToolError, match="on the wishlist for"):
         add(ctx, "Super Mario Odyssey")
     assert Work.objects.count() == 1
 
@@ -154,7 +154,7 @@ def test_enters_a_game_no_source_knows(
     assert (made["title"], made["platform"], made["region"]) == ("Skyward Tale", switch.name, "pal")
     assert (made["release_date"], made["release_date_precision"]) == ("2999-01-01", "half")
     # Once more: the same game, not another one.
-    with pytest.raises(ToolError, match="on the wishlist already"):
+    with pytest.raises(ToolError, match="on the wishlist for"):
         add(ctx, "skyward tale", **wanted)
     assert Release.objects.count() == 1
 
@@ -270,3 +270,26 @@ def test_a_narrowed_access_keeps_to_its_libraries(
     with pytest.raises(ToolError) as told:
         add(narrow, "Hidden")
     assert str(entry.pk) not in str(told.value)
+
+
+def test_one_entry_for_several_platforms(
+    ctx: Context, make_release: Make, switch: Platform, nds: Platform
+) -> None:
+    first = make_release("Celeste", switch)
+    Release.objects.create(work=first.work, platform=nds, region="pal")
+    add(ctx, "Celeste", platform=switch.name)
+    entry = add(ctx, "Celeste", platform=nds.name)["entry"]
+    assert entry["platforms"] == [switch.name, nds.name]
+    assert tools.call(ctx, "list_upcoming", {})["total"] == 1
+
+    def change(**fields: Any) -> dict[str, Any]:
+        return tools.call(ctx, "update_wishlist", {"entry_id": entry["entry_id"], **fields})
+
+    # Bought is one of them: which one has to be said.
+    with pytest.raises(ToolError, match="For which platform"):
+        change(status="bought")
+    bought = change(status="bought", platform=nds.name)["entry"]
+    assert (bought["platforms"], bought["status"]) == ([nds.name], "bought")
+    assert tools.call(ctx, "list_upcoming", {})["total"] == 2
+    with pytest.raises(ToolError, match="doesn't name one"):
+        change(status="bought", platform=nds.name)

@@ -272,6 +272,7 @@ def test_what_is_the_persons_alone(
         "id": str(soon.work_id),
         "title": "Soon",
         "platform": switch.name,
+        "platforms": [switch.name],
         "edition": None,
         "release_date": "2999-07-01",
         "release_date_precision": "quarter",

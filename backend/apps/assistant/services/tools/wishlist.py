@@ -25,8 +25,9 @@ from apps.catalog.schemas import ReleaseIn
 from apps.catalog.services.releases import create_release
 from apps.collection.services.access import can_contribute
 from apps.providers.services import importer, lookup
-from apps.tracking.models import Tracking
+from apps.tracking.models import Tracking, TrackingStatus
 from apps.tracking.schemas import TrackingIn, TrackingPatch
+from apps.tracking.selectors import Entry, entries_of, entry_with
 from apps.tracking.services import tracking as service
 
 from ...schemas import AddToWishlistInput, ListUpcomingInput, UpdateWishlistInput
@@ -52,22 +53,22 @@ class Option:
     also: tuple[str, ...] = ()  # other names a source has for the game
 
 
-def _entries(ctx: Context) -> QuerySet[Tracking]:
-    entries = (
-        Tracking.objects.filter(user=ctx.user)
-        .select_related("release__work", "release__platform")
-        .order_by("release__sort_date", "created_at")
+def _wishes(ctx: Context) -> QuerySet[Tracking]:
+    rows = Tracking.objects.filter(user=ctx.user).select_related(
+        "user", "release__work", "release__platform"
     )
-    return entries.exclude(elsewhere(ctx, "library")) if ctx.narrowed else entries
+    return rows.exclude(elsewhere(ctx, "library")) if ctx.narrowed else rows
 
 
-def _told(entry: Tracking, owned: set[UUID]) -> dict[str, Any]:
+def _told(entry: Entry, owned: set[UUID]) -> dict[str, Any]:
     release = entry.release
     return {
-        "entry_id": str(entry.pk),
+        "entry_id": str(entry.id),
         "id": str(release.work_id),
         "title": release.work.title,
         "platform": release.platform.name,
+        # All it is wanted for; the fields beside it are the first one's.
+        "platforms": [r.platform.name for r in entry.releases],
         "region": release.region,
         "edition": release.edition or None,
         # The first day of the period; the precision says how long that is.
@@ -80,7 +81,7 @@ def _told(entry: Tracking, owned: set[UUID]) -> dict[str, Any]:
 
 
 def list_upcoming(ctx: Context, q: ListUpcomingInput) -> dict[str, Any]:
-    entries = _entries(ctx)
+    entries = entries_of(_wishes(ctx))
     shown = [entry for entry in entries if q.include_released or not entry.release.is_released]
     owned = owned_works(ctx.libraries)
     return {"total": len(shown), "entries": [_told(entry, owned) for entry in shown[:MAX_ENTRIES]]}
@@ -109,10 +110,11 @@ def add_to_wishlist(ctx: Context, q: AddToWishlistInput) -> dict[str, Any]:
     release = _wanted(ctx, q)
     if isinstance(release, dict):
         return release
-    present = _entries(ctx).filter(release=release).first()
+    present = _wishes(ctx).filter(release=release).first()
     if present is not None:
         raise ToolError(
-            f'"{release.work.title}" is on the wishlist already (entry_id {present.pk}, status '
+            f'"{release.work.title}" is on the wishlist for {release.platform.name} already '
+            f"(entry_id {present.pk}, status "
             f"{present.status}). Use update_wishlist to change that entry."
         )
     data = TrackingIn(
@@ -127,12 +129,18 @@ def add_to_wishlist(ctx: Context, q: AddToWishlistInput) -> dict[str, Any]:
         created = service.create_tracking(ctx.user, data)
     except HttpError as exc:
         raise ToolError(str(exc)) from exc
-    entry = _entries(ctx).get(pk=created.pk)
-    return {"added": True, "entry": _told(entry, owned_works(ctx.libraries))}
+    return {"added": True, "entry": _now(ctx, created)}
+
+
+def _now(ctx: Context, row: Tracking) -> dict[str, Any]:
+    """The entry this one is part of now."""
+    # A narrowed access may have added to an entry tied to a library it may not see.
+    entry = entry_with(_wishes(ctx), row.pk) or Entry([row])
+    return _told(entry, owned_works(ctx.libraries))
 
 
 def update_wishlist(ctx: Context, q: UpdateWishlistInput) -> dict[str, Any]:
-    entry = _entries(ctx).filter(pk=q.entry_id).first()
+    entry = entry_with(_wishes(ctx), q.entry_id)
     if entry is None:
         raise ToolError("There is no such entry. list_upcoming gives each entry's entry_id.")
     given: dict[str, Any] = {
@@ -151,11 +159,22 @@ def update_wishlist(ctx: Context, q: UpdateWishlistInput) -> dict[str, Any]:
         fields["notes"] = "\n".join(filter(None, (entry.notes, q.add_note)))
     if not fields:
         raise ToolError("Nothing to change was given.")
-    service.update_tracking(entry, TrackingPatch(**fields))
-    return {
-        "changed": sorted(fields),
-        "entry": _told(entry, owned_works(ctx.libraries)),
-    }
+    changed = service.update_entry(entry, TrackingPatch(**fields, **_one_platform(entry, q)))
+    return {"changed": sorted(fields), "entry": _now(ctx, changed)}
+
+
+def _one_platform(entry: Entry, q: UpdateWishlistInput) -> dict[str, Any]:
+    """The platform the change is about, where it is about one."""
+    names = ", ".join(release.platform.name for release in entry.releases)
+    if q.platform:
+        wanted = _platform(q.platform)
+        fitting = [r for r in entry.releases if r.platform == wanted]
+        if len(fitting) != 1:
+            raise ToolError(f'"{q.platform}" doesn\'t name one version of the entry: {names}.')
+        return {"release_id": fitting[0].pk}
+    if len(entry.rows) > 1 and q.status not in (None, TrackingStatus.WATCHING):
+        raise ToolError(f"For which platform – {names}? Ask the person if they didn't say.")
+    return {}
 
 
 def _money(value: float | None) -> Decimal | None:

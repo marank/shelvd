@@ -13,6 +13,7 @@ from apps.core.api.errors import ErrorOut
 
 from ..models import Tracking
 from ..schemas import TakeOverIn, TrackingIn, TrackingOut, TrackingPatch
+from ..selectors import Entry, entries_of, entry_with
 from ..services import tracking as service
 
 router = Router(tags=["tracking"])
@@ -32,24 +33,25 @@ def trackings() -> QuerySet[Tracking]:
     )
 
 
-def mark(entries: list[Tracking], user: User) -> list[Tracking]:
-    """The models, marked for TrackingOut.is_mine and .owned_in (one query for all)."""
-    owned = service.owned_in(user, [t.release_id for t in entries])
-    for tracking in entries:
-        tracking.is_mine = tracking.user_id == user.pk  # type: ignore[attr-defined]
-        tracking.owned_in = owned.get(tracking.release_id, [])  # type: ignore[attr-defined]
-        if tracking.user_id != user.pk:
-            # Someone else's entry: the game and its status, not where or for how much.
-            tracking.shop, tracking.price, tracking.ordered_on, tracking.notes = "", None, None, ""
+def mark(entries: list[Entry], user: User) -> list[Entry]:
+    """The entries as this person sees them (one query for all)."""
+    owned = service.owned_in(user, [r.pk for entry in entries for r in entry.releases])
+    for entry in entries:
+        entry.is_mine = entry.user.pk == user.pk
+        entry.private = not entry.is_mine
+        libraries = {lib.pk: lib for r in entry.releases for lib in owned.get(r.pk, [])}
+        entry.owned_in = sorted(libraries.values(), key=lambda lib: lib.name)
     return entries
 
 
-def out(tracking: Tracking, user: User) -> Tracking:
-    return mark([tracking], user)[0]
-
-
-def own(request: HttpRequest, tracking_id: UUID) -> Tracking:
-    return get_object_or_404(trackings(), pk=tracking_id, user=current_user(request))
+def find(user: User, tracking_id: UUID, *, mine: bool = False) -> Entry:
+    """The entry, by the id of any of its platforms."""
+    visible = service.visible_trackings(user)
+    row = get_object_or_404(visible.filter(user=user) if mine else visible, pk=tracking_id)
+    same_game = visible.filter(user=row.user_id, release__work=row.release.work_id)
+    entry = entry_with(trackings().filter(pk__in=same_game.values("pk")), row.pk)
+    assert entry is not None  # noqa: S101 - the row is among them
+    return mark([entry], user)[0]
 
 
 @router.get("", response=list[TrackingOut])
@@ -58,7 +60,7 @@ def list_trackings(
     mine: bool = False,
     work: UUID | None = None,
     library: UUID | None = None,
-) -> list[Tracking]:
+) -> list[Entry]:
     """Own entries and those aimed at libraries you can see, by release date."""
     user = current_user(request)
     queryset = trackings().filter(pk__in=service.visible_trackings(user).values("pk"))
@@ -68,32 +70,33 @@ def list_trackings(
         queryset = queryset.filter(release__work_id=work)
     if library is not None:
         queryset = queryset.filter(library_id=library)
-    return mark(list(queryset.order_by("release__sort_date", "created_at")), user)
+    return mark(entries_of(queryset), user)
 
 
 @router.post("", response={201: TrackingOut, **ERRORS})
-def create_tracking(request: HttpRequest, payload: TrackingIn) -> Status[Tracking]:
+def create_tracking(request: HttpRequest, payload: TrackingIn) -> Status[Entry]:
     user = current_user(request)
     tracking = service.create_tracking(user, payload)
-    return Status(201, out(trackings().get(pk=tracking.pk), user))
+    return Status(201, find(user, tracking.pk))
 
 
 @router.get("{tracking_id}", response={200: TrackingOut, **ERRORS})
-def get_tracking(request: HttpRequest, tracking_id: UUID) -> Tracking:
-    user = current_user(request)
-    visible = service.visible_trackings(user).values("pk")
-    return out(get_object_or_404(trackings().filter(pk__in=visible), pk=tracking_id), user)
+def get_tracking(request: HttpRequest, tracking_id: UUID) -> Entry:
+    return find(current_user(request), tracking_id)
 
 
 @router.patch("{tracking_id}", response={200: TrackingOut, **ERRORS})
-def update_tracking(request: HttpRequest, tracking_id: UUID, payload: TrackingPatch) -> Tracking:
-    tracking = service.update_tracking(own(request, tracking_id), payload)
-    return out(trackings().get(pk=tracking.pk), current_user(request))
+def update_tracking(request: HttpRequest, tracking_id: UUID, payload: TrackingPatch) -> Entry:
+    user = current_user(request)
+    changed = service.update_entry(find(user, tracking_id, mine=True), payload)
+    return find(user, changed.pk)
 
 
 @router.delete("{tracking_id}", response={204: None, **ERRORS})
 def delete_tracking(request: HttpRequest, tracking_id: UUID) -> Status[None]:
-    own(request, tracking_id).delete()
+    """The whole entry, with every platform."""
+    for row in find(current_user(request), tracking_id, mine=True).rows:
+        row.delete()
     return Status(204, None)
 
 
@@ -101,5 +104,5 @@ def delete_tracking(request: HttpRequest, tracking_id: UUID) -> Status[None]:
 def take_over(request: HttpRequest, tracking_id: UUID, payload: TakeOverIn) -> Status[object]:
     """The game arrived: it becomes a copy in the chosen library."""
     user = current_user(request)
-    item = service.take_over(own(request, tracking_id), user, payload)
+    item = service.take_over(find(user, tracking_id, mine=True), user, payload)
     return Status(201, get_item(item.library, user, item.pk))

@@ -341,6 +341,7 @@ describe('the game page focused on the game', () => {
           {
             id: 'tr-1',
             release: original,
+            releases: [original],
             status: 'preordered',
             library: { id: 'lib-1', name: 'Meine Spiele' },
             user: 'bob',

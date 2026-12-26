@@ -34,6 +34,12 @@ const statuses = ref<TrackingStatus[]>([])
 const remove = useDeleteTracking()
 const deleting = ref<Tracking | null>(null)
 
+const deleteText = computed(() => {
+  const title = deleting.value?.release.title ?? ''
+  const several = (deleting.value?.releases.length ?? 0) > 1
+  return t(several ? 'tracking.delete.textAll' : 'tracking.delete.text', { title })
+})
+
 const all = computed(() => trackings.data.value ?? [])
 const counts = computed(() =>
   Object.fromEntries(
@@ -202,7 +208,7 @@ async function confirmDelete() {
   <ConfirmDialog
     :open="!!deleting"
     :title="t('tracking.delete.title')"
-    :description="t('tracking.delete.text', { title: deleting?.release.title ?? '' })"
+    :description="deleteText"
     :busy="remove.isPending.value"
     @update:open="(open) => !open && (deleting = null)"
     @confirm="confirmDelete"

@@ -20,7 +20,8 @@
     "delete": {
       "title": "Remove from the wishlist?",
       "text": "“{title}” is removed from the wishlist. The game stays in the catalog.",
-      "done": "Removed from the wishlist"
+      "done": "Removed from the wishlist",
+      "textAll": "“{title}” is removed from the wishlist for all platforms. The game stays in the catalog."
     },
     "statusHelp": {
       "watching": "You'd like to have it; nothing ordered or bought yet.",
@@ -51,7 +52,10 @@
       "releaseText": "Applies to this release in the catalog, so for everyone who has or wants it.",
       "owned": "“{title}” is already in {library}. You no longer need this entry.",
       "viewIn": "View in {library}",
-      "arrived": "Is “{title}” with you already?"
+      "arrived": "Is “{title}” with you already?",
+      "platforms": "Platforms",
+      "platformsText": "What you would like to have the game for. A version that comes out at another time is an entry of its own on the list.",
+      "oneText": "This platform becomes an entry of its own, the others stay wished for."
     },
     "takeOverPage": {
       "description": "The game is here: it becomes a copy and leaves the wishlist.",
@@ -96,6 +100,8 @@
       }
     },
     "tba": "No date yet",
-    "arrived": "It's here"
+    "arrived": "It's here",
+    "whichPlatform": "For which platform?",
+    "choosePlatform": "Choose a platform"
   }
 }

@@ -2307,7 +2307,10 @@ export interface paths {
     get: operations['apps_tracking_api_tracking_get_tracking']
     put?: never
     post?: never
-    /** Delete Tracking */
+    /**
+     * Delete Tracking
+     * @description The whole entry, with every platform.
+     */
     delete: operations['apps_tracking_api_tracking_delete_tracking']
     options?: never
     head?: never
@@ -4959,7 +4962,10 @@ export interface components {
       /** Name */
       name: string
     }
-    /** TrackingOut */
+    /**
+     * TrackingOut
+     * @description One entry of the wishlist: a game, for one platform or several.
+     */
     TrackingOut: {
       /**
        * Id
@@ -4967,6 +4973,8 @@ export interface components {
        */
       id: string
       release: components['schemas']['ReleaseOut']
+      /** Releases */
+      releases: components['schemas']['ReleaseOut'][]
       status: components['schemas']['TrackingStatus']
       library: components['schemas']['LibraryRef'] | null
       /** User */
@@ -5022,6 +5030,10 @@ export interface components {
     }
     /** TrackingPatch */
     TrackingPatch: {
+      /** Release Id */
+      release_id?: string | null
+      /** Release Ids */
+      release_ids?: string[] | null
       status?: components['schemas']['TrackingStatus'] | null
       /** Library Id */
       library_id?: string | null
@@ -5044,6 +5056,8 @@ export interface components {
        * Format: uuid
        */
       library_id: string
+      /** Release Id */
+      release_id?: string | null
       /** @default physical */
       format?: components['schemas']['ItemFormat']
       condition?: components['schemas']['Condition'] | null
