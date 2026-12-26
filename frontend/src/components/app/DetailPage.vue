@@ -24,7 +24,7 @@ const { t } = useI18n()
       <BackButton :library-id="libraryId" data-testid="page-back" />
       <template v-if="loaded">
         <LevelTrail v-if="trail?.length" :steps="trail" />
-        <div class="space-y-8">
+        <div class="space-y-8 motion-safe:animate-in motion-safe:fade-in-0">
           <slot />
         </div>
       </template>

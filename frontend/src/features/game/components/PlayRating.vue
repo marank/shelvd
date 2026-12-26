@@ -21,13 +21,14 @@ const { rating, save } = usePlayRating(() => props.workId)
         :key="value"
         type="button"
         class="tabular size-7 rounded-md border pointer-coarse:h-9 pointer-coarse:w-auto pointer-coarse:flex-1 font-mono text-xs transition-colors hover:bg-accent disabled:opacity-50"
-        :class="
+        :class="[
           rating.data.value === value
             ? 'border-foreground bg-foreground text-background hover:bg-foreground'
             : (rating.data.value ?? 0) > value
               ? 'bg-muted'
-              : 'text-muted-foreground'
-        "
+              : 'text-muted-foreground',
+          save.data.value === value && 'pop',
+        ]"
         :aria-pressed="rating.data.value === value"
         :aria-label="t('game.play.rate', { value })"
         :disabled="save.isPending.value"

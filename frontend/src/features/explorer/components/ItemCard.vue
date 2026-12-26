@@ -23,7 +23,7 @@ const meta = computed(() =>
 
 /** Width from the justified row layout; the cover keeps its own aspect ratio inside. */
 const style = computed(() => ({ width: `${props.width}px` }))
-const emit = defineEmits<{ open: [] }>()
+const emit = defineEmits<{ open: [event: MouseEvent] }>()
 const { t } = useI18n()
 </script>
 
@@ -34,9 +34,9 @@ const { t } = useI18n()
     :style="style"
     :data-item-id="item.id"
     :aria-current="selected || undefined"
-    class="group/card flex min-w-0 flex-col gap-2 rounded-lg p-1.5 text-left transition hover:bg-accent/50 focus-visible:ring-[3px] focus-visible:ring-ring/40 focus-visible:outline-none"
+    class="group/card flex min-w-0 flex-col gap-2 rounded-lg p-1.5 text-left transition hover:bg-accent/50 active:scale-[0.98] focus-visible:ring-[3px] focus-visible:ring-ring/40 focus-visible:outline-none"
     :class="selected && 'bg-accent ring-2 ring-primary/50'"
-    @click="emit('open')"
+    @click="emit('open', $event)"
   >
     <div class="relative">
       <CoverImage
@@ -44,7 +44,7 @@ const { t } = useI18n()
         :src="item.cover_url"
         :title="item.title"
         :manufacturer="item.release.platform.manufacturer"
-        class="w-full shadow-sm transition group-hover/card:shadow-md"
+        class="w-full shadow-sm transition group-hover/card:-translate-y-0.5 group-hover/card:shadow-md"
       />
       <span class="absolute bottom-1.5 left-1.5">
         <PlatformBadge :platform="item.release.platform" />

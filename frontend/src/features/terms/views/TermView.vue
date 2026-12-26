@@ -399,7 +399,7 @@ const longDescription = computed(() => {
           </div>
           <div
             v-if="shown.length"
-            class="grid grid-cols-[repeat(auto-fill,minmax(6.5rem,1fr))] items-end gap-x-1 gap-y-3 @2xl:grid-cols-[repeat(auto-fill,minmax(8.5rem,1fr))] @2xl:gap-x-2 @2xl:gap-y-4"
+            class="rise grid grid-cols-[repeat(auto-fill,minmax(6.5rem,1fr))] items-end gap-x-1 gap-y-3 @2xl:grid-cols-[repeat(auto-fill,minmax(8.5rem,1fr))] @2xl:gap-x-2 @2xl:gap-y-4"
           >
             <TermWorkCard v-for="work in shown" :key="work.id" :work="work" />
           </div>

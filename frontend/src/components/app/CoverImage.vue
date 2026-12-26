@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, onMounted, ref, useTemplateRef, watch } from 'vue'
 import { brandColor } from '@/lib/labels'
 import { cn } from '@/lib/utils'
 
@@ -23,6 +23,12 @@ const props = defineProps<{
 }>()
 
 const failed = ref(false)
+/** Fades in once it is there; one the browser still has is there at once. */
+const loaded = ref(false)
+const image = useTemplateRef('image')
+const look = () => (loaded.value = !!image.value?.complete)
+onMounted(look)
+watch(() => props.src, look, { flush: 'post' })
 const showImage = computed(() => !!props.src && !failed.value)
 const box = computed(() => props.fit === 'box')
 const initials = computed(() =>
@@ -56,17 +62,21 @@ const ratio = computed(() => {
   >
     <img
       v-if="showImage"
+      ref="image"
       :src="src ?? undefined"
       :alt="title"
       loading="lazy"
       decoding="async"
-      :class="
+      class="transition-opacity duration-300"
+      :class="[
         ratio
           ? 'size-full object-contain'
           : sizeBy === 'height'
             ? 'block h-full w-auto'
-            : 'block h-auto w-full'
-      "
+            : 'block h-auto w-full',
+        !loaded && 'opacity-0',
+      ]"
+      @load="loaded = true"
       @error="failed = true"
     />
     <div

@@ -87,6 +87,7 @@ function toggle(node: GroupNode) {
         :prefix="[...base, node.key]"
         :active="active"
         :depth="level + 1"
+        class="unfold"
         @open="(p) => emit('open', p)"
       />
     </li>

@@ -77,7 +77,7 @@ const count = computed(
         />
       </button>
     </h2>
-    <div v-if="open" class="border-t p-4">
+    <div v-if="open" class="unfold border-t p-4">
       <div class="grid grid-cols-1 items-start gap-x-6 gap-y-5 @xl:grid-cols-2">
         <slot />
       </div>

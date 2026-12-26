@@ -1,8 +1,8 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/vue-query'
+import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/vue-query'
 import { computed, toValue, watch, type MaybeRefOrGetter } from 'vue'
 import { api } from '@/api/client'
 import { unwrap } from '@/api/errors'
-import type { ItemPatch } from '@/api/types'
+import type { Item, ItemPatch } from '@/api/types'
 import { keys } from '@/features/library/composables/queryKeys'
 import { openLibrary } from '@/features/library/composables/useCurrentLibrary'
 
@@ -42,6 +42,13 @@ export function useItemById(itemId: MaybeRefOrGetter<string>) {
   const item = useItem(libraryId, itemId)
   const isError = computed(() => lookup.isError.value || item.isError.value)
   return { item, libraryId, isError }
+}
+
+/** Gives a copy's page what a list already has of it; the page still asks for the present state. */
+export function rememberItem(client: QueryClient, item: Item) {
+  client.setQueryData(['item-library', item.id], item.library_id)
+  const key = keys.item(item.library_id, item.id)
+  if (!client.getQueryData(key)) client.setQueryData(key, item, { updatedAt: 1 })
 }
 
 /** Everything an item change can affect: lists, tree counts, the library's count. */

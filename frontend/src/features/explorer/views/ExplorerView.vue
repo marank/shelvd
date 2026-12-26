@@ -3,6 +3,7 @@ import { onKeyStroke, useElementSize, useMediaQuery } from '@vueuse/core'
 import { ChevronRight, SearchX } from '@lucide/vue'
 import { computed, defineAsyncComponent, nextTick, ref, useTemplateRef, watchEffect } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { useQueryClient } from '@tanstack/vue-query'
 import { useRouter } from 'vue-router'
 import { toast } from 'vue-sonner'
 import { Button } from '@/components/ui/button'
@@ -18,7 +19,9 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { Spinner } from '@/components/ui/spinner'
 import type { GroupNode, Item, Section } from '@/api/types'
 import { canEdit, useLibrary } from '@/features/library/composables/useLibraries'
+import { rememberItem } from '@/features/items/composables/useItem'
 import { usePlatforms } from '@/features/library/composables/useReference'
+import { flyCover } from '@/lib/flyCover'
 import { useGroupLabel } from '@/lib/labels'
 import { useUiStore } from '@/stores/ui'
 import DetailPane from '../components/DetailPane.vue'
@@ -45,6 +48,7 @@ import { useSaveOverview } from '../composables/useOverviews'
 const DeleteViewDialog = defineAsyncComponent(() => import('../components/DeleteViewDialog.vue'))
 
 const { t, n } = useI18n()
+const client = useQueryClient()
 const router = useRouter()
 const ui = useUiStore()
 const label = useGroupLabel()
@@ -258,12 +262,16 @@ async function deleteView() {
 const paneOpen = computed(() => ui.detailPane && desktop.value && !!state.itemId.value)
 
 /** With the detail column on, a click selects; otherwise it opens the copy's page. */
-function openItem(item: Item) {
+function openItem(item: Item, event?: MouseEvent) {
   if (ui.detailPane && desktop.value) {
     void state.selectItem(item.id)
     return
   }
-  void router.push({ name: 'item', params: { itemId: item.id } })
+  // The page starts with what the list knows, so the cover has somewhere to fly to at once.
+  rememberItem(client, item)
+  void flyCover(event?.currentTarget as Element | null, () =>
+    router.push({ name: 'item', params: { itemId: item.id } }),
+  )
 }
 
 function isTyping(event: KeyboardEvent): boolean {
@@ -513,7 +521,7 @@ const statusLine = computed(() => {
                 <template v-if="group.open">
                   <div
                     v-if="state.layout.value === 'grid'"
-                    class="flex flex-wrap items-start gap-x-2 gap-y-3"
+                    class="rise flex flex-wrap items-start gap-x-2 gap-y-3"
                     data-testid="item-grid"
                     :data-row-height="rowHeight"
                   >
@@ -524,7 +532,7 @@ const statusLine = computed(() => {
                       :fields="shownFields"
                       :selected="paneOpen && item.id === state.itemId.value"
                       :width="cardWidths[g]?.[index] ?? rowHeight"
-                      @open="openItem(item)"
+                      @open="(event) => openItem(item, event)"
                     />
                   </div>
                   <ItemRows

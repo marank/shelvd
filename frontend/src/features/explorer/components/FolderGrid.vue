@@ -42,14 +42,14 @@ function dot(node: GroupNode, platforms: Platform[]): string | undefined {
     </h2>
     <div
       v-if="ui.foldersOpen"
-      class="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-[repeat(auto-fill,minmax(16rem,1fr))]"
+      class="unfold mt-2 grid grid-cols-2 gap-2 sm:grid-cols-[repeat(auto-fill,minmax(16rem,1fr))]"
     >
       <button
         v-for="node in nodes"
         :key="node.key"
         type="button"
         data-testid="folder"
-        class="group/folder flex min-w-0 items-center gap-2.5 rounded-lg border bg-card px-3 py-2 text-left sm:px-4 sm:py-3 shadow-xs transition hover:border-primary/40 hover:bg-accent/40 focus-visible:ring-[3px] focus-visible:ring-ring/40 focus-visible:outline-none"
+        class="group/folder flex min-w-0 items-center gap-2.5 rounded-lg border bg-card px-3 py-2 text-left sm:px-4 sm:py-3 shadow-xs transition active:scale-[0.98] hover:border-primary/40 hover:bg-accent/40 focus-visible:ring-[3px] focus-visible:ring-ring/40 focus-visible:outline-none"
         @click="emit('open', node.key)"
       >
         <span

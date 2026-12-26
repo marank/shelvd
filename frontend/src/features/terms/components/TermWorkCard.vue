@@ -12,7 +12,7 @@ defineProps<{ work: TermWork }>()
 <template>
   <RouterLink
     :to="{ name: 'work', params: { workId: work.id } }"
-    class="group/card flex min-w-0 flex-col gap-2 rounded-lg p-1.5 transition hover:bg-accent/50 focus-visible:ring-[3px] focus-visible:ring-ring/40 focus-visible:outline-none"
+    class="group/card flex min-w-0 flex-col gap-2 rounded-lg p-1.5 transition hover:bg-accent/50 active:scale-[0.98] focus-visible:ring-[3px] focus-visible:ring-ring/40 focus-visible:outline-none"
     data-testid="term-work"
   >
     <CoverImage
@@ -20,7 +20,7 @@ defineProps<{ work: TermWork }>()
       :aspect="work.cover_aspect"
       :title="work.title"
       :manufacturer="work.manufacturer"
-      class="w-full shadow-sm transition group-hover/card:shadow-md"
+      class="w-full shadow-sm transition group-hover/card:-translate-y-0.5 group-hover/card:shadow-md"
     >
       <span
         v-if="work.platforms.length"

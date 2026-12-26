@@ -85,7 +85,7 @@ const LABEL = 'font-mono text-[11px] tracking-wider text-muted-foreground upperc
 
 <template>
   <section
-    class="fixed inset-x-0 top-[calc(var(--vv-top)+3rem)] z-30 flex h-[calc(var(--vv-height)-3rem)] flex-col bg-background after:absolute after:inset-x-0 after:top-full after:h-lvh after:bg-background md:hidden"
+    class="motion-safe:animate-in motion-safe:fade-in-0 fixed inset-x-0 top-[calc(var(--vv-top)+3rem)] z-30 flex h-[calc(var(--vv-height)-3rem)] flex-col bg-background after:absolute after:inset-x-0 after:top-full after:h-lvh after:bg-background md:hidden"
     :aria-label="t('actions.search')"
     data-testid="search-panel"
   >

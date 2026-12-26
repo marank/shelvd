@@ -66,7 +66,7 @@ watch(
     <SidebarInset class="h-svh min-w-0 overflow-hidden">
       <AppTopbar />
       <div class="flex min-h-0 flex-1">
-        <div class="flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto">
+        <div class="page flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto">
           <slot />
         </div>
         <AssistantPanel v-if="assistantLoaded" v-show="ui.assistantOpen" />

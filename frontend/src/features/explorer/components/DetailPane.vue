@@ -25,7 +25,7 @@ const item = useItem(
 
 <template>
   <aside
-    class="relative flex min-h-0 shrink-0 flex-col border-l bg-background"
+    class="relative flex min-h-0 shrink-0 flex-col border-l bg-background motion-safe:animate-in motion-safe:fade-in-0 motion-safe:slide-in-from-right-4 duration-200"
     :style="{ width: `${ui.detailWidth}px` }"
     data-testid="detail-pane"
     :aria-label="t('works.details')"

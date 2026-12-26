@@ -120,6 +120,7 @@ const figures = computed(() => [
         <Skeleton v-if="coverPending" class="aspect-[5/7] w-full" data-testid="cover-pending" />
         <CoverImage
           v-else
+          data-fly-to
           :src="cover.src"
           :aspect="cover.aspect"
           :title="title"
