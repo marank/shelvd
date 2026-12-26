@@ -25,8 +25,8 @@ const item = useItem(
 
 <template>
   <aside
-    class="relative flex min-h-0 shrink-0 flex-col border-l bg-background motion-safe:animate-in motion-safe:fade-in-0 motion-safe:slide-in-from-right-4 duration-200"
-    :style="{ width: `${ui.detailWidth}px` }"
+    class="relative flex min-h-0 shrink-0 flex-col border-l bg-background"
+    :style="{ '--pane-width': `${ui.detailWidth}px`, width: 'var(--pane-width)' }"
     data-testid="detail-pane"
     :aria-label="t('works.details')"
   >
@@ -56,18 +56,23 @@ const item = useItem(
         <X class="size-4" />
       </Button>
     </div>
-    <div class="min-h-0 flex-1 overflow-y-auto p-4">
-      <CopyColumn
-        v-if="item.data.value"
-        :library-id="libraryId"
-        :item="item.data.value"
-        :fields="fields"
-        @close="emit('close')"
-      />
-      <div v-else class="space-y-3">
-        <Skeleton class="mx-auto aspect-[5/7] h-80" />
-        <Skeleton class="h-6 w-2/3" />
-      </div>
+    <!-- One game fades into the next: both lie on top of each other for a moment. -->
+    <div class="relative min-h-0 flex-1 overflow-hidden">
+      <Transition name="swap">
+        <div :key="itemId" class="absolute inset-0 overflow-y-auto p-4">
+          <CopyColumn
+            v-if="item.data.value"
+            :library-id="libraryId"
+            :item="item.data.value"
+            :fields="fields"
+            @close="emit('close')"
+          />
+          <div v-else class="space-y-3">
+            <Skeleton class="mx-auto aspect-[5/7] h-80" />
+            <Skeleton class="h-6 w-2/3" />
+          </div>
+        </div>
+      </Transition>
     </div>
   </aside>
 </template>

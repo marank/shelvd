@@ -156,7 +156,7 @@ async function confirmDelete() {
       <SidebarMenuItem v-for="o in overviews.data.value ?? []" :key="o.id">
         <div
           v-if="renamingId === o.id"
-          class="flex h-8 items-center gap-2 rounded-md px-2 ring-2 ring-sidebar-ring"
+          class="flex h-8 items-center gap-2 rounded-md px-2 ring-2 pointer-coarse:h-10 ring-sidebar-ring"
         >
           <FolderTree class="size-4 shrink-0" />
           <input

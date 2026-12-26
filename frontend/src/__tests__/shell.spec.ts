@@ -59,7 +59,9 @@ describe('app shell', () => {
     await settle()
     expect(sidebar.textContent).toContain('2017')
     ;(
-      [...sidebar.querySelectorAll('button')].find((b) => b.textContent === '2017') as HTMLElement
+      [...sidebar.querySelectorAll('button')].find((b) =>
+        b.textContent.startsWith('2017'),
+      ) as HTMLElement
     ).click()
     await settle()
     expect(router.currentRoute.value.query.p).toEqual(['sw', '2017'])
@@ -85,6 +87,39 @@ describe('app shell', () => {
     })
     await settle()
     expect(router.currentRoute.value.query.g).toBe('platform,year')
+  })
+
+  it('gives the page back on a phone once something is picked', async () => {
+    vi.stubGlobal('matchMedia', (query: string) => ({
+      matches: query.includes('max-width: 767px'),
+      media: query,
+      addEventListener: () => {},
+      removeEventListener: () => {},
+    }))
+    mockApi(routes())
+    const { router } = await renderApp('/l/lib-1')
+    const sidebar = () => document.querySelector('[data-mobile="true"]')
+    const open = async () => {
+      ;(document.querySelector('[data-slot="sidebar-trigger"]') as HTMLElement).click()
+      await vi.waitFor(() => expect(sidebar()?.querySelector('[role="group"]')).toBeTruthy())
+    }
+    const folder = (label: string) =>
+      [...sidebar()!.querySelectorAll('button')].find((b) =>
+        b.textContent.startsWith(label),
+      ) as HTMLElement
+
+    await open()
+    // Unfolding only shows more to pick from.
+    ;(sidebar()!.querySelector('[role="group"] button[aria-expanded]') as HTMLElement).click()
+    await settle()
+    folder('2017').click()
+    await vi.waitFor(() => expect(sidebar()).toBeNull())
+    expect(router.currentRoute.value.query.p).toEqual(['sw', '2017'])
+
+    // The folder that is open already closes it just the same.
+    await open()
+    folder('2017').click()
+    await vi.waitFor(() => expect(sidebar()).toBeNull())
   })
 
   it('switches libraries, theme, language and logs out', async () => {

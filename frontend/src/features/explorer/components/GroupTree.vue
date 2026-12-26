@@ -20,6 +20,8 @@ const emit = defineEmits<{ open: [path: string[]] }>()
 const label = useGroupLabel()
 const level = computed(() => props.depth ?? 0)
 const base = computed(() => props.prefix ?? [])
+/** Some folder here opens: the others line up with it. */
+const nested = computed(() => props.nodes.some((node) => node.children.length))
 const expanded = ref(new Set<string>())
 
 // Keep the branch of the open folder expanded.
@@ -51,7 +53,7 @@ function toggle(node: GroupNode) {
       <div
         :class="
           cn(
-            'group/node flex h-7 items-center gap-1 rounded-md pr-2 text-sm text-sidebar-foreground/85 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground',
+            'group/node flex h-7 items-center gap-1 rounded-md text-sm pointer-coarse:h-8 text-sidebar-foreground/85 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground',
             isActive(node) && 'bg-sidebar-accent font-medium text-sidebar-accent-foreground',
           )
         "
@@ -60,7 +62,7 @@ function toggle(node: GroupNode) {
         <button
           v-if="node.children.length"
           type="button"
-          class="flex size-5 shrink-0 items-center justify-center rounded text-muted-foreground hover:text-foreground"
+          class="flex h-full w-5 shrink-0 items-center justify-center rounded text-muted-foreground hover:text-foreground pointer-coarse:w-9"
           :aria-label="label(node.field, node.key, node.label)"
           :aria-expanded="expanded.has(node.key)"
           @click="toggle(node)"
@@ -70,16 +72,19 @@ function toggle(node: GroupNode) {
             :class="expanded.has(node.key) && 'rotate-90'"
           />
         </button>
-        <span v-else class="size-5 shrink-0" />
+        <span v-else class="w-5 shrink-0" :class="nested && 'pointer-coarse:w-9'" />
         <button
           type="button"
-          class="min-w-0 flex-1 truncate text-left"
-          :class="node.key === 'none' && 'text-muted-foreground italic'"
+          class="flex h-full min-w-0 flex-1 items-center gap-1 pr-2 text-left"
           @click="emit('open', [...base, node.key])"
         >
-          {{ label(node.field, node.key, node.label) }}
+          <span
+            class="min-w-0 flex-1 truncate"
+            :class="node.key === 'none' && 'text-muted-foreground italic'"
+            >{{ label(node.field, node.key, node.label) }}</span
+          >
+          <span class="tabular font-mono text-[11px] text-muted-foreground">{{ node.count }}</span>
         </button>
-        <span class="tabular font-mono text-[11px] text-muted-foreground">{{ node.count }}</span>
       </div>
       <GroupTree
         v-if="node.children.length && expanded.has(node.key)"

@@ -204,6 +204,51 @@
   .pop {
     animation: pop 0.3s ease-out;
   }
+  /* The sidebar on phones comes in from the edge all the way, its backdrop along with it. */
+  [data-slot='sidebar'][data-mobile] {
+    --tw-enter-translate-x: -100%;
+    --tw-exit-translate-x: -100%;
+    --tw-enter-opacity: 1;
+    --tw-exit-opacity: 1;
+    animation-timing-function: var(--ease-in-out);
+  }
+  [data-slot='sidebar'][data-mobile],
+  [data-slot='sheet-overlay']:has(+ [data-mobile]) {
+    animation-duration: 0.3s;
+  }
+  /* A column on the right (the explorer's details, the assistant) pushes in from the edge and
+     out again; on phones, where it covers the page, it slides over it. */
+  .pane-enter-active,
+  .pane-leave-active {
+    transition: 0.3s var(--ease-in-out);
+    transition-property: margin-right, transform;
+  }
+  .pane-enter-from,
+  .pane-leave-to {
+    @media (width >= 48rem) {
+      margin-right: calc(-1 * var(--pane-width));
+    }
+    @media (width < 48rem) {
+      transform: translateX(100%);
+    }
+  }
+  /* In the detail column one game fades into the next. */
+  .swap-enter-active {
+    transition:
+      opacity 0.25s ease-out,
+      transform 0.25s ease-out;
+  }
+  .swap-leave-active {
+    transition: opacity 0.15s ease-in;
+    pointer-events: none;
+  }
+  .swap-enter-from {
+    opacity: 0;
+    transform: translateY(0.5rem);
+  }
+  .swap-leave-to {
+    opacity: 0;
+  }
   .rise > * {
     animation: rise 0.3s ease-out 0.16s backwards;
     &:nth-child(1) {

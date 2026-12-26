@@ -65,11 +65,14 @@ watch(
     <!-- Fixed to the viewport: each column scrolls by itself, the page never does. -->
     <SidebarInset class="h-svh min-w-0 overflow-hidden">
       <AppTopbar />
-      <div class="flex min-h-0 flex-1">
+      <!-- Clipped: the assistant slides in from beyond the edge. -->
+      <div class="flex min-h-0 flex-1 overflow-clip">
         <div class="page flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto">
           <slot />
         </div>
-        <AssistantPanel v-if="assistantLoaded" v-show="ui.assistantOpen" />
+        <Transition name="pane">
+          <AssistantPanel v-if="assistantLoaded" v-show="ui.assistantOpen" />
+        </Transition>
       </div>
     </SidebarInset>
     <SearchPanel v-if="searchLoaded" v-show="ui.searchOpen" />

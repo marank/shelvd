@@ -62,7 +62,8 @@ watch(
   async (open) => {
     if (!open) return
     await nextTick()
-    if (!touchOnly()) input.value?.focus()
+    // It is still sliding in: nothing may scroll to meet it.
+    if (!touchOnly()) input.value?.focus({ preventScroll: true })
   },
   { immediate: true },
 )
@@ -88,7 +89,7 @@ const label = 'font-mono text-[11px] uppercase tracking-wider text-muted-foregro
 
 <template>
   <aside
-    class="flex flex-col bg-background motion-safe:animate-in motion-safe:fade-in-0 motion-safe:slide-in-from-right-4 duration-200 max-md:fixed max-md:inset-x-0 max-md:top-(--vv-top) max-md:z-40 max-md:h-(--vv-height) max-md:after:absolute max-md:after:inset-x-0 max-md:after:top-full max-md:after:h-lvh max-md:after:bg-background md:w-96 md:shrink-0 md:border-l"
+    class="flex flex-col bg-background [--pane-width:24rem] max-md:fixed max-md:inset-x-0 max-md:top-(--vv-top) max-md:z-40 max-md:h-(--vv-height) max-md:after:absolute max-md:after:inset-x-0 max-md:after:top-full max-md:after:h-lvh max-md:after:bg-background md:w-(--pane-width) md:shrink-0 md:border-l"
     data-testid="assistant-panel"
     :aria-label="t('assistant.panel.title')"
   >

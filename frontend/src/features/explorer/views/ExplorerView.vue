@@ -261,12 +261,15 @@ async function deleteView() {
 // --- items and the detail column -------------------------------------------------------
 const paneOpen = computed(() => ui.detailPane && desktop.value && !!state.itemId.value)
 
+/** Shows a copy in the detail column, at once with what the list knows of it. */
+function select(item: Item) {
+  rememberItem(client, item)
+  void state.selectItem(item.id)
+}
+
 /** With the detail column on, a click selects; otherwise it opens the copy's page. */
 function openItem(item: Item, event?: MouseEvent) {
-  if (ui.detailPane && desktop.value) {
-    void state.selectItem(item.id)
-    return
-  }
+  if (ui.detailPane && desktop.value) return select(item)
   // The page starts with what the list knows, so the cover has somewhere to fly to at once.
   rememberItem(client, item)
   void flyCover(event?.currentTarget as Element | null, () =>
@@ -288,7 +291,7 @@ function step(delta: number) {
   const index = list.findIndex((i) => i.id === state.itemId.value)
   const next = list[Math.min(list.length - 1, Math.max(0, index + delta))]
   if (!next) return
-  void state.selectItem(next.id)
+  select(next)
   void nextTick(() =>
     document.querySelector(`[data-item-id="${next.id}"]`)?.scrollIntoView({ block: 'nearest' }),
   )
@@ -309,7 +312,7 @@ onKeyStroke(['ArrowDown', 'ArrowRight', 'ArrowUp', 'ArrowLeft', 'Escape'], (even
 
 function setDetailPane(on: boolean) {
   ui.detailPane = on
-  if (on && !state.itemId.value && loaded.value[0]) void state.selectItem(loaded.value[0].id)
+  if (on && !state.itemId.value && loaded.value[0]) select(loaded.value[0])
   if (!on) void state.selectItem(undefined)
 }
 
@@ -355,7 +358,8 @@ const statusLine = computed(() => {
 </script>
 
 <template>
-  <div class="flex min-h-0 flex-1">
+  <!-- Nothing sticks out while the detail column slides in and out. -->
+  <div class="flex min-h-0 flex-1 overflow-hidden">
     <div class="flex min-w-0 flex-1 flex-col">
       <!-- Head and content scroll together: on the phone only the topbar stays put. -->
       <div
@@ -575,13 +579,15 @@ const statusLine = computed(() => {
       </footer>
     </div>
 
-    <DetailPane
-      v-if="paneOpen && state.itemId.value"
-      :library-id="state.libraryId.value"
-      :item-id="state.itemId.value"
-      :fields="fieldsFor(state.fields.value, 'detail')"
-      @close="state.selectItem(undefined)"
-    />
+    <Transition name="pane">
+      <DetailPane
+        v-if="paneOpen && state.itemId.value"
+        :library-id="state.libraryId.value"
+        :item-id="state.itemId.value"
+        :fields="fieldsFor(state.fields.value, 'detail')"
+        @close="state.selectItem(undefined)"
+      />
+    </Transition>
 
     <DeleteViewDialog
       v-if="deleting"

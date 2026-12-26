@@ -22,7 +22,7 @@ import {
 } from '@lucide/vue'
 import { LICENSE_NAME, SOURCE_URL } from '@/lib/source'
 import { TERM_ICONS, TERM_KINDS, termList } from '@/lib/terms'
-import { computed } from 'vue'
+import { computed, onScopeDispose } from 'vue'
 import { useProviders } from '@/features/library/composables/useReference'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
@@ -45,6 +45,7 @@ import {
   SidebarMenuBadge,
   SidebarMenuButton,
   SidebarMenuItem,
+  useSidebar,
 } from '@/components/ui/sidebar'
 import { collect, type AddonLink } from '@/addons'
 import AppLogo from '@/components/app/AppLogo.vue'
@@ -65,6 +66,10 @@ const router = useRouter()
 const auth = useAuthStore()
 const ui = useUiStore()
 const { id: libraryId, library, libraries } = useCurrentLibrary()
+// On a phone the sidebar covers the page: whatever is picked in it gives the page back, also
+// the entry of the page you are on (a navigation to the same address ends here too).
+const { setOpenMobile } = useSidebar()
+onScopeDispose(router.afterEach(() => setOpenMobile(false)))
 async function logout() {
   await ui.saveSettings()
   await auth.logout()
@@ -242,7 +247,7 @@ const isActive = (link: AddonLink) =>
       </SidebarGroup>
     </SidebarContent>
 
-    <SidebarFooter>
+    <SidebarFooter class="max-md:border-t">
       <SidebarMenu>
         <SidebarMenuItem>
           <SidebarMenuButton as-child size="sm" :is-active="route.name === 'libraries'">
