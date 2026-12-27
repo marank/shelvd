@@ -344,7 +344,7 @@ describe('explorer', () => {
       '/l/lib-1/views/overview-2/edit',
     )
     expect(document.querySelector('[data-testid="save-as-new"]')?.getAttribute('href')).toContain(
-      '/l/lib-1/views/new?g=',
+      '/l/lib-1/views/new?from=overview-2&g=',
     )
     ;(document.querySelector('[data-testid="duplicate-view"]') as HTMLElement).click()
     await vi.waitFor(() => expect(router.currentRoute.value.query.v).toBe('copy'))

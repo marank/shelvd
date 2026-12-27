@@ -43,7 +43,7 @@ import {
 } from '@/lib/itemFields'
 import { useItems, useTree } from '../composables/useItems'
 import { useLoadAhead } from '../composables/useLoadAhead'
-import { useSaveOverview } from '../composables/useOverviews'
+import { useSaveOverview, useShareView, viewContent } from '../composables/useOverviews'
 
 const DeleteViewDialog = defineAsyncComponent(() => import('../components/DeleteViewDialog.vue'))
 
@@ -184,6 +184,10 @@ useLoadAhead({
 })
 
 // --- saved views ----------------------------------------------------------------------
+const shareView = useShareView(state.libraryId)
+const ownViews = computed(() => (state.overviews.data.value ?? []).filter((o) => o.mine).length)
+/** Shared by somebody else: opened as it is, changes can only become a view of one's own. */
+const foreign = computed(() => state.overview.value?.mine === false)
 async function saveView() {
   const overview = state.overview.value
   if (!overview) {
@@ -213,6 +217,9 @@ const saveAsNewTo = computed(() => ({
   name: 'overview-new',
   params: { libraryId: state.libraryId.value },
   query: {
+    // Its filters come along from the view itself.
+    from: state.overview.value?.id,
+    name: foreign.value ? state.overview.value?.name : undefined,
     g: state.groupBy.value.join(','),
     s: state.section.value || undefined,
     sort: formatSort(state.sort.value),
@@ -223,7 +230,7 @@ const saveAsNewTo = computed(() => ({
   },
 }))
 const editTo = computed(() =>
-  state.overview.value
+  state.overview.value?.mine
     ? {
         name: 'overview-edit',
         params: { libraryId: state.libraryId.value, overviewId: state.overview.value.id },
@@ -236,14 +243,8 @@ async function duplicateView() {
   if (!overview) return
   const copy = await saveOverview.create.mutateAsync({
     name: `${overview.name} ${t('explorer.copySuffix')}`,
-    group_by: overview.group_by,
-    section: overview.section,
-    filters: overview.filters,
-    match: overview.match,
-    sort: overview.sort,
-    layout: overview.layout,
-    fields: overview.fields,
-    position: (state.overviews.data.value?.length ?? 0) + 1,
+    ...viewContent(overview),
+    position: ownViews.value + 1,
   })
   void state.selectOverview(copy.id)
 }
@@ -456,7 +457,11 @@ const statusLine = computed(() => {
               @save="saveView"
               :edit-to="editTo"
               :save-as-new-to="saveAsNewTo"
-              :can-delete="(state.overviews.data.value?.length ?? 0) > 1"
+              :can-delete="ownViews > 1"
+              :foreign="foreign"
+              :shared="!!state.overview.value?.shared"
+              :can-share="canEdit(library.data.value?.role)"
+              @share="state.overview.value && shareView(state.overview.value)"
               @duplicate="duplicateView"
               @delete="deleting = true"
             />

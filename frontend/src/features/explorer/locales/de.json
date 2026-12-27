@@ -104,6 +104,20 @@
       "none": "Nichts gefunden in „{library}“.",
       "all": "Alle Treffer anzeigen | Den Treffer in der Sammlung anzeigen | Alle {n} Treffer anzeigen",
       "others": "Weitere Treffer"
-    }
+    },
+    "sharedViews": "Geteilt",
+    "isShared": "Für alle Mitglieder geteilt",
+    "shareView": "Für alle Mitglieder teilen",
+    "unshareView": "Nicht mehr teilen",
+    "shareHint": "Alle Mitglieder der Bibliothek sehen die Ansicht in ihrer Seitenleiste. Ändern kannst nur du sie. Filtert sie nach Preis, Wert oder Verleih-Details, sehen Betrachter sie nicht.",
+    "viewShared": "Ansicht geteilt",
+    "viewUnshared": "Ansicht wird nicht mehr geteilt",
+    "notForViewers": "Betrachter sehen sie nicht, weil sie nach Preis, Wert oder Verleih-Details filtert.",
+    "keepAsOwn": "Als eigene Ansicht speichern",
+    "saveAsOwn": "Als eigene Ansicht speichern …",
+    "hideView": "Für mich ausblenden",
+    "unhideView": "Wieder einblenden",
+    "showHidden": "{n} ausgeblendete anzeigen",
+    "concealHidden": "Ausgeblendete verbergen"
   }
 }

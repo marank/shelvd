@@ -10,7 +10,7 @@ import {
   type SortLevel,
   type ViewFields,
 } from '@/lib/itemFields'
-import { useOverviews } from './useOverviews'
+import { firstView, useOverviews } from './useOverviews'
 import { useUiStore, type Layout } from '@/stores/ui'
 
 /** Clears unsaved field choices from the URL. */
@@ -42,7 +42,7 @@ export function useExplorerState() {
 
   const overview = computed<Overview | undefined>(() => {
     const all = overviews.data.value ?? []
-    return all.find((o) => o.id === one(route.query.v)) ?? all[0]
+    return all.find((o) => o.id === one(route.query.v)) ?? firstView(all)
   })
   // Remembered for pages outside the explorer (their detail fields, the sidebar).
   const ui = useUiStore()

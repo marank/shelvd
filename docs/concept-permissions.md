@@ -106,6 +106,7 @@ Tested on 2026-11-11 with the API as the viewer `claude-test` (all writes rolled
 | Read loans | allowed | library setting: hidden or status only |
 | Read purchase price, current value, total value | allowed | hidden |
 | Own views (Overviews) in the shared library | allowed | unchanged |
+| Views others share with all members | – | open, hide, copy; not those filtering by money or loan details. Sharing: editor |
 | Lists incl. copies of the shared library, public list link | allowed | unchanged (lists show release + note only) |
 | Put own wishlist entry into the shared library | allowed (viewer) | editor; members see game and status, not price/shop/notes of others |
 | Integrations | 403 ✓ | unchanged |

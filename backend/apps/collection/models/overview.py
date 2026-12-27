@@ -10,7 +10,9 @@ from .choices import Layout
 class Overview(TimeStampedModel):
     """A saved view of a library: nesting (e.g. platform › publisher › year), filters, layout.
 
-    Personal per user, so viewers of a shared library can build their own.
+    Its person's own, so viewers of a shared library can build theirs. Owner and editors may
+    share one with all members (`shared`): it stays theirs to change, everybody else opens it
+    as it is, or hides it for themselves (`hidden_by`).
     """
 
     library = models.ForeignKey(
@@ -35,6 +37,8 @@ class Overview(TimeStampedModel):
     # (selectors.sorting).
     sort = models.CharField(max_length=300, default="game.title")
     layout = models.CharField(max_length=10, choices=Layout.choices, default=Layout.GRID)
+    shared = models.BooleanField(default=False)
+    hidden_by = models.ManyToManyField(settings.AUTH_USER_MODEL, blank=True, related_name="+")
     position = models.PositiveIntegerField(default=0)
 
     class Meta:

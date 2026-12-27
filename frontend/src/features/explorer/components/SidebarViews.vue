@@ -1,47 +1,52 @@
 <script setup lang="ts">
-import {
-  EllipsisVertical,
-  FolderTree,
-  Pencil,
-  Plus,
-  SlidersHorizontal,
-  TextCursorInput,
-  Trash2,
-} from '@lucide/vue'
+import { FolderTree, Plus, SlidersHorizontal, UsersRound } from '@lucide/vue'
 import { computed, defineAsyncComponent, nextTick, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu'
 import {
   SidebarGroup,
   SidebarGroupAction,
   SidebarGroupLabel,
   SidebarMenu,
-  SidebarMenuAction,
   SidebarMenuButton,
   SidebarMenuItem,
 } from '@/components/ui/sidebar'
 import type { Overview } from '@/api/types'
-import { useLastView, useOverviews, useSaveOverview } from '../composables/useOverviews'
+import { canEdit, useLibrary } from '@/features/library/composables/useLibraries'
+import {
+  useLastView,
+  useOverviews,
+  useSaveOverview,
+  useShareView,
+  viewContent,
+} from '../composables/useOverviews'
 import { useTree } from '../composables/useItems'
 import GroupTree from './GroupTree.vue'
+import ViewActions from './ViewActions.vue'
 
 const DeleteViewDialog = defineAsyncComponent(() => import('./DeleteViewDialog.vue'))
 
-/** The sidebar's saved views: open one, its folder tree below the active one, and – on
- * hover – a menu to edit, rename or delete it and a + to create a new one. */
+/** The sidebar's saved views, one's own and below them those others share: open one, its
+ * folder tree below the active one, and – on hover – its menu and a + to create a new one. */
 const props = defineProps<{ libraryId: string }>()
 const { t } = useI18n()
 const route = useRoute()
 const router = useRouter()
 const overviews = useOverviews(() => props.libraryId)
+const library = useLibrary(() => props.libraryId)
 const save = useSaveOverview(() => props.libraryId)
+const share = useShareView(() => props.libraryId)
+const role = computed(() => library.data.value?.role)
+
+const own = computed(() => (overviews.data.value ?? []).filter((o) => o.mine))
+const others = computed(() => (overviews.data.value ?? []).filter((o) => !o.mine))
+const hiddenCount = computed(() => others.value.filter((o) => o.hidden).length)
+const showHidden = ref(false)
+/** The rows as they stand below each other; `heading` starts the shared ones. */
+const rows = computed(() => {
+  const shared = others.value.filter((o) => showHidden.value || !o.hidden)
+  return [...own.value, ...shared].map((view) => ({ view, heading: view === shared[0] }))
+})
 
 const onExplorer = computed(() => route.name === 'explorer')
 const lastView = useLastView(() => props.libraryId)
@@ -120,9 +125,15 @@ function cancelRename() {
   renamingId.value = null
 }
 
+async function keepAsOwn(view: Overview) {
+  const position = own.value.length + 1
+  const copy = await save.create.mutateAsync({ ...viewContent(view), name: view.name, position })
+  openOverview(copy.id)
+}
+
 // --- delete ------------------------------------------------------------------------------
 const deleting = ref<Overview | null>(null)
-const canDelete = computed(() => (overviews.data.value?.length ?? 0) > 1)
+const canDelete = computed(() => own.value.length > 1)
 
 async function confirmDelete() {
   const overview = deleting.value
@@ -153,85 +164,91 @@ async function confirmDelete() {
       </RouterLink>
     </SidebarGroupAction>
     <SidebarMenu>
-      <SidebarMenuItem v-for="o in overviews.data.value ?? []" :key="o.id">
-        <div
-          v-if="renamingId === o.id"
-          class="flex h-8 items-center gap-2 rounded-md px-2 ring-2 pointer-coarse:h-10 ring-sidebar-ring"
+      <SidebarMenuItem v-if="overviews.data.value && !own.length">
+        <SidebarMenuButton
+          data-testid="all-items"
+          @click="router.push({ name: 'explorer', params: { libraryId } })"
         >
-          <FolderTree class="size-4 shrink-0" />
-          <input
-            v-model="draft"
-            class="min-w-0 flex-1 bg-transparent text-sm outline-none"
-            :aria-label="t('explorer.renameView')"
-            data-testid="rename-view-input"
-            @keydown.enter.prevent="finishRename"
-            @keydown.esc.prevent="cancelRename"
-            @blur="finishRename"
-          />
-        </div>
-        <template v-else>
-          <SidebarMenuButton
-            :is-active="onExplorer && o.id === activeOverviewId && !activePath.length"
-            class="pr-8"
-            @click="openOverview(o.id)"
-          >
-            <FolderTree class="size-4" />
-            <span class="truncate">{{ o.name }}</span>
-          </SidebarMenuButton>
-          <DropdownMenu>
-            <DropdownMenuTrigger as-child>
-              <SidebarMenuAction
-                show-on-hover
-                :aria-label="t('explorer.viewActions', { name: o.name })"
-                :data-testid="`view-actions-${o.id}`"
-              >
-                <EllipsisVertical />
-              </SidebarMenuAction>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent side="right" align="start" class="w-56">
-              <DropdownMenuItem as-child>
-                <RouterLink
-                  :to="{ name: 'overview-edit', params: { libraryId, overviewId: o.id } }"
-                  data-testid="sidebar-edit-view"
-                >
-                  <Pencil class="size-4" /> {{ t('actions.edit') }}
-                </RouterLink>
-              </DropdownMenuItem>
-              <DropdownMenuItem data-testid="sidebar-rename-view" @select="startRename(o)">
-                <TextCursorInput class="size-4" /> {{ t('explorer.renameView') }}
-              </DropdownMenuItem>
-              <DropdownMenuSeparator />
-              <DropdownMenuItem
-                variant="destructive"
-                :disabled="!canDelete"
-                data-testid="sidebar-delete-view"
-                @select="deleting = o"
-              >
-                <Trash2 class="size-4" />
-                <span class="flex flex-col">
-                  {{ t('actions.delete') }}
-                  <span v-if="!canDelete" class="text-[11px] text-muted-foreground">
-                    {{ t('explorer.lastView') }}
-                  </span>
-                </span>
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
-        </template>
-        <div
-          v-if="o.id === activeOverviewId && groupBy.length && tree.data.value?.nodes.length"
-          class="mt-0.5 mb-1 ml-2 border-l pl-1"
-          data-testid="sidebar-tree"
-        >
-          <GroupTree :nodes="tree.data.value.nodes" :active="activePath" @open="openPath" />
-        </div>
-      </SidebarMenuItem>
-      <SidebarMenuItem v-if="!overviews.data.value?.length">
-        <SidebarMenuButton @click="router.push({ name: 'explorer', params: { libraryId } })">
           <SlidersHorizontal class="size-4" />
           <span>{{ t('nav.allItems') }}</span>
         </SidebarMenuButton>
       </SidebarMenuItem>
+      <template v-for="{ view: o, heading } in rows" :key="o.id">
+        <li v-if="heading" class="px-2 pt-2 text-xs text-muted-foreground">
+          {{ t('explorer.sharedViews') }}
+        </li>
+        <SidebarMenuItem>
+          <div
+            v-if="renamingId === o.id"
+            class="flex h-8 items-center gap-2 rounded-md px-2 ring-2 pointer-coarse:h-10 ring-sidebar-ring"
+          >
+            <FolderTree class="size-4 shrink-0" />
+            <input
+              v-model="draft"
+              class="min-w-0 flex-1 bg-transparent text-sm outline-none"
+              :aria-label="t('explorer.renameView')"
+              data-testid="rename-view-input"
+              @keydown.enter.prevent="finishRename"
+              @keydown.esc.prevent="cancelRename"
+              @blur="finishRename"
+            />
+          </div>
+          <template v-else>
+            <SidebarMenuButton
+              :is-active="onExplorer && o.id === activeOverviewId && !activePath.length"
+              class="pr-8"
+              :class="o.hidden && 'opacity-60'"
+              @click="openOverview(o.id)"
+            >
+              <FolderTree class="size-4" />
+              <span class="truncate">{{ o.name }}</span>
+              <!-- Comes and goes with the ⋮ beside it. -->
+              <UsersRound
+                v-if="o.mine && o.shared"
+                class="ml-auto text-muted-foreground transition-opacity group-focus-within/menu-item:opacity-100 group-hover/menu-item:opacity-100 group-has-[[data-sidebar=menu-action][aria-expanded=true]]/menu-item:opacity-100 md:opacity-0"
+                :aria-label="t('explorer.isShared')"
+                data-testid="view-shared"
+              />
+              <span
+                v-else-if="!o.mine"
+                class="ml-auto max-w-20 shrink-0 truncate text-xs text-muted-foreground"
+                >{{ o.owner }}</span
+              >
+            </SidebarMenuButton>
+            <ViewActions
+              :view="o"
+              :library-id="libraryId"
+              :role="role"
+              :can-share="canEdit(role)"
+              :can-delete="canDelete"
+              @rename="startRename(o)"
+              @share="share(o)"
+              @copy="keepAsOwn(o)"
+              @hide="save.hide.mutate({ id: o.id, hidden: !o.hidden })"
+              @delete="deleting = o"
+            />
+          </template>
+          <div
+            v-if="o.id === activeOverviewId && groupBy.length && tree.data.value?.nodes.length"
+            class="mt-0.5 mb-1 ml-2 border-l pl-1"
+            data-testid="sidebar-tree"
+          >
+            <GroupTree :nodes="tree.data.value.nodes" :active="activePath" @open="openPath" />
+          </div>
+        </SidebarMenuItem>
+      </template>
+      <li v-if="hiddenCount">
+        <button
+          type="button"
+          class="px-2 py-1 text-xs text-muted-foreground hover:text-foreground pointer-coarse:py-2"
+          data-testid="toggle-hidden-views"
+          @click="showHidden = !showHidden"
+        >
+          {{
+            showHidden ? t('explorer.concealHidden') : t('explorer.showHidden', { n: hiddenCount })
+          }}
+        </button>
+      </li>
     </SidebarMenu>
 
     <DeleteViewDialog

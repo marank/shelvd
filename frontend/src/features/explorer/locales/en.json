@@ -104,6 +104,20 @@
       "none": "Nothing found in “{library}”.",
       "all": "Show all results | Show the result in the library | Show all {n} results",
       "others": "Other matches"
-    }
+    },
+    "sharedViews": "Shared",
+    "isShared": "Shared with all members",
+    "shareView": "Share with all members",
+    "unshareView": "Stop sharing",
+    "shareHint": "Every member of the library sees the view in their sidebar. Only you can change it. If it filters by price, value or loan details, viewers don't see it.",
+    "viewShared": "View shared",
+    "viewUnshared": "View is no longer shared",
+    "notForViewers": "Viewers don't see it, because it filters by price, value or loan details.",
+    "keepAsOwn": "Save as my own view",
+    "saveAsOwn": "Save as my own view …",
+    "hideView": "Hide for me",
+    "unhideView": "Show again",
+    "showHidden": "Show {n} hidden",
+    "concealHidden": "Conceal hidden ones"
   }
 }

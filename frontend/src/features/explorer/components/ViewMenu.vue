@@ -1,5 +1,14 @@
 <script setup lang="ts">
-import { Copy, EllipsisVertical, FilePlus2, Pencil, Save, Trash2 } from '@lucide/vue'
+import {
+  Copy,
+  EllipsisVertical,
+  FilePlus2,
+  Pencil,
+  Save,
+  Trash2,
+  UserRoundX,
+  UsersRound,
+} from '@lucide/vue'
 import { useI18n } from 'vue-i18n'
 import type { RouteLocationRaw } from 'vue-router'
 import { Button } from '@/components/ui/button'
@@ -13,15 +22,19 @@ import {
 } from '@/components/ui/dropdown-menu'
 
 /** Everything about the current saved view: save changes, edit, save as new, duplicate,
- * delete. A dot on the button tells there are unsaved changes. */
+ * share, delete – somebody else's can only be made into one's own. A dot on the button tells there are unsaved changes. */
 defineProps<{
   name?: string
   dirty: boolean
+  /** Shared by somebody else. */
+  foreign: boolean
+  shared: boolean
+  canShare: boolean
   editTo?: RouteLocationRaw
   saveAsNewTo: RouteLocationRaw
   canDelete: boolean
 }>()
-const emit = defineEmits<{ save: []; duplicate: []; delete: [] }>()
+const emit = defineEmits<{ save: []; duplicate: []; share: []; delete: [] }>()
 const { t } = useI18n()
 </script>
 
@@ -49,7 +62,7 @@ const { t } = useI18n()
       <DropdownMenuLabel v-if="name" class="truncate text-xs text-muted-foreground">
         {{ name }}
       </DropdownMenuLabel>
-      <template v-if="dirty">
+      <template v-if="dirty && !foreign">
         <DropdownMenuItem data-testid="save-view" @select="emit('save')">
           <Save class="size-4" /> {{ t('explorer.saveChanges') }}
         </DropdownMenuItem>
@@ -62,11 +75,20 @@ const { t } = useI18n()
       </DropdownMenuItem>
       <DropdownMenuItem as-child>
         <RouterLink :to="saveAsNewTo" data-testid="save-as-new">
-          <FilePlus2 class="size-4" /> {{ t('explorer.saveAsNew') }}
+          <FilePlus2 class="size-4" />
+          {{ t(foreign ? 'explorer.saveAsOwn' : 'explorer.saveAsNew') }}
         </RouterLink>
       </DropdownMenuItem>
       <DropdownMenuItem v-if="editTo" data-testid="duplicate-view" @select="emit('duplicate')">
         <Copy class="size-4" /> {{ t('explorer.duplicateView') }}
+      </DropdownMenuItem>
+      <DropdownMenuItem
+        v-if="editTo && (canShare || shared)"
+        data-testid="share-view"
+        @select="emit('share')"
+      >
+        <component :is="shared ? UserRoundX : UsersRound" class="size-4" />
+        {{ t(shared ? 'explorer.unshareView' : 'explorer.shareView') }}
       </DropdownMenuItem>
       <template v-if="editTo">
         <DropdownMenuSeparator />

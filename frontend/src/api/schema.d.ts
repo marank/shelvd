@@ -1911,7 +1911,10 @@ export interface paths {
       path?: never
       cookie?: never
     }
-    /** List Overviews */
+    /**
+     * List Overviews
+     * @description The person's own views, then those other members share with everybody.
+     */
     get: operations['apps_collection_api_overviews_list_overviews']
     put?: never
     /** Create Overview */
@@ -1936,8 +1939,31 @@ export interface paths {
     delete: operations['apps_collection_api_overviews_delete_overview']
     options?: never
     head?: never
-    /** Update Overview */
+    /**
+     * Update Overview
+     * @description One's own view; of somebody else's the library's owner may only end the sharing.
+     */
     patch: operations['apps_collection_api_overviews_update_overview']
+    trace?: never
+  }
+  '/api/libraries/{library_id}/overviews/{overview_id}/hidden': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    /**
+     * Hide Overview
+     * @description A shared view the person doesn't want in their sidebar, or wants back.
+     */
+    put: operations['apps_collection_api_overviews_hide_overview']
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
     trace?: never
   }
   '/api/libraries/{library_id}/owned': {
@@ -4563,6 +4589,16 @@ export interface components {
       layout: components['schemas']['Layout']
       /** Position */
       position: number
+      /** Mine */
+      mine: boolean
+      /** Owner */
+      owner: string
+      /** Shared */
+      shared: boolean
+      /** Hidden */
+      hidden: boolean
+      /** For Viewers */
+      for_viewers: boolean
     }
     /** OverviewIn */
     OverviewIn: {
@@ -4608,6 +4644,11 @@ export interface components {
        * @default 0
        */
       position?: number
+      /**
+       * Shared
+       * @default false
+       */
+      shared?: boolean
     }
     /** OverviewPatch */
     OverviewPatch: {
@@ -4630,6 +4671,13 @@ export interface components {
       layout?: components['schemas']['Layout'] | null
       /** Position */
       position?: number | null
+      /** Shared */
+      shared?: boolean | null
+    }
+    /** OverviewHidden */
+    OverviewHidden: {
+      /** Hidden */
+      hidden: boolean
     }
     /** OwnedReleaseOut */
     OwnedReleaseOut: {
@@ -12255,6 +12303,58 @@ export interface operations {
         content: {
           'application/json': components['schemas']['OverviewOut']
         }
+      }
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorOut']
+        }
+      }
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorOut']
+        }
+      }
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorOut']
+        }
+      }
+    }
+  }
+  apps_collection_api_overviews_hide_overview: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        library_id: string
+        overview_id: string
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['OverviewHidden']
+      }
+    }
+    responses: {
+      /** @description No Content */
+      204: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
       }
       /** @description Bad Request */
       400: {

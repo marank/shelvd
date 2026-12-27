@@ -126,6 +126,11 @@ export function makeOverview(overrides: Partial<Overview> = {}): Overview {
     sort: 'game.title',
     layout: 'grid',
     position: 0,
+    mine: true,
+    owner: 'anna',
+    shared: false,
+    hidden: false,
+    for_viewers: true,
     ...overrides,
   }
 }

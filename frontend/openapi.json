@@ -10017,6 +10017,7 @@
             }
           }
         },
+        "description": "The person's own views, then those other members share with everybody.",
         "tags": [
           "overviews"
         ],
@@ -10171,6 +10172,7 @@
             }
           }
         },
+        "description": "One's own view; of somebody else's the library's owner may only end the sharing.",
         "tags": [
           "overviews"
         ],
@@ -10253,6 +10255,88 @@
         "tags": [
           "overviews"
         ],
+        "security": [
+          {
+            "SessionAuth": []
+          }
+        ]
+      }
+    },
+    "/api/libraries/{library_id}/overviews/{overview_id}/hidden": {
+      "put": {
+        "operationId": "apps_collection_api_overviews_hide_overview",
+        "summary": "Hide Overview",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "library_id",
+            "schema": {
+              "format": "uuid",
+              "title": "Library Id",
+              "type": "string"
+            },
+            "required": true
+          },
+          {
+            "in": "path",
+            "name": "overview_id",
+            "schema": {
+              "format": "uuid",
+              "title": "Overview Id",
+              "type": "string"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        },
+        "description": "A shared view the person doesn't want in their sidebar, or wants back.",
+        "tags": [
+          "overviews"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OverviewHidden"
+              }
+            }
+          },
+          "required": true
+        },
         "security": [
           {
             "SessionAuth": []
@@ -18983,6 +19067,26 @@
           "position": {
             "title": "Position",
             "type": "integer"
+          },
+          "mine": {
+            "title": "Mine",
+            "type": "boolean"
+          },
+          "owner": {
+            "title": "Owner",
+            "type": "string"
+          },
+          "shared": {
+            "title": "Shared",
+            "type": "boolean"
+          },
+          "hidden": {
+            "title": "Hidden",
+            "type": "boolean"
+          },
+          "for_viewers": {
+            "title": "For Viewers",
+            "type": "boolean"
           }
         },
         "required": [
@@ -18995,7 +19099,12 @@
           "fields",
           "sort",
           "layout",
-          "position"
+          "position",
+          "mine",
+          "owner",
+          "shared",
+          "hidden",
+          "for_viewers"
         ],
         "title": "OverviewOut",
         "type": "object"
@@ -19064,6 +19173,11 @@
             "default": 0,
             "title": "Position",
             "type": "integer"
+          },
+          "shared": {
+            "default": false,
+            "title": "Shared",
+            "type": "boolean"
           }
         },
         "required": [
@@ -19187,9 +19301,33 @@
               }
             ],
             "title": "Position"
+          },
+          "shared": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Shared"
           }
         },
         "title": "OverviewPatch",
+        "type": "object"
+      },
+      "OverviewHidden": {
+        "properties": {
+          "hidden": {
+            "title": "Hidden",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "hidden"
+        ],
+        "title": "OverviewHidden",
         "type": "object"
       },
       "OwnedReleaseOut": {

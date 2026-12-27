@@ -17,6 +17,14 @@ class OverviewOut(Schema):
     sort: str
     layout: Layout
     position: int
+    # The asking person's own; else it is one that `owner` shares.
+    mine: bool
+    owner: str
+    shared: bool
+    # A shared one the asking person doesn't want to see.
+    hidden: bool
+    # Whether viewers get it: not if it filters by what they may not see.
+    for_viewers: bool
 
 
 class OverviewIn(Schema):
@@ -29,6 +37,7 @@ class OverviewIn(Schema):
     sort: str = "game.title"
     layout: Layout = Layout.GRID
     position: int = 0
+    shared: bool = False
 
 
 class OverviewPatch(Schema):
@@ -41,3 +50,8 @@ class OverviewPatch(Schema):
     sort: str | None = None
     layout: Layout | None = None
     position: int | None = None
+    shared: bool | None = None
+
+
+class OverviewHidden(Schema):
+    hidden: bool

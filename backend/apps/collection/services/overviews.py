@@ -1,4 +1,4 @@
-"""Saved views of a library: checking what one says, and making one."""
+"""Saved views of a library: checking what one says, making, changing and sharing them."""
 
 from __future__ import annotations
 
@@ -10,10 +10,11 @@ from ninja.errors import HttpError
 from apps.accounts.models import User
 
 from ..models import Library, Overview
-from ..schemas import OverviewIn
+from ..schemas import OverviewIn, OverviewPatch
 from ..selectors.conditions import parse_conditions
 from ..selectors.filters import check_fields
 from ..selectors.sorting import parse_sort
+from .access import role_in
 
 FIELD_KEY = re.compile(r"^[a-z]+\.[a-z_]{1,40}$")
 PRESENTATIONS = {"grid", "list", "table", "detail"}
@@ -41,9 +42,48 @@ def check(
         parse_sort(sort)
 
 
+def _require_sharing(library: Library, user: User) -> None:
+    if role_in(library, user) not in ("owner", "editor"):
+        raise HttpError(403, _("Only the owner and editors of a library can share views."))
+
+
 def create(library: Library, user: User, data: OverviewIn) -> Overview:
-    """A view of the library for this person – theirs alone, whatever their role."""
+    """A view of the library for this person, whatever their role."""
     check(data.group_by, data.filters, data.sort, data.fields, data.section)
     if not data.name.strip():
         raise HttpError(400, _("A name is required."))
+    if data.shared:
+        _require_sharing(library, user)
     return Overview.objects.create(library=library, user=user, **data.model_dump())
+
+
+def _require_own(overview: Overview, user: User) -> None:
+    if overview.user_id != user.pk:
+        raise HttpError(403, _("Only the person who made this view can change it."))
+
+
+def update(overview: Overview, user: User, data: OverviewPatch) -> None:
+    """Changes one's own view. Somebody else's stays as it is, but the library's owner may
+    end the sharing."""
+    changes = {k: v for k, v in data.model_dump(exclude_unset=True).items() if v is not None}
+    if changes != {"shared": False} or role_in(overview.library, user) != "owner":
+        _require_own(overview, user)
+    if changes.get("shared"):
+        _require_sharing(overview.library, user)
+    check(data.group_by, data.filters, data.sort, data.fields, data.section)
+    for name, value in changes.items():
+        setattr(overview, name, value)
+    overview.save()
+
+
+def delete(overview: Overview, user: User) -> None:
+    _require_own(overview, user)
+    overview.delete()
+
+
+def hide(overview: Overview, user: User, hidden: bool) -> None:
+    """Takes a shared view out of this person's sidebar, or puts it back."""
+    if hidden and overview.user_id != user.pk:
+        overview.hidden_by.add(user)
+    else:
+        overview.hidden_by.remove(user)

@@ -5,7 +5,7 @@ from .item_page import ItemPageOut
 from .library import LibraryIn, LibraryOut, LibraryPatch, MemberIn, MemberOut, MemberPatch
 from .loan import LoanIn, LoanOut, LoanReturnIn
 from .location import LocationIn, LocationOut, LocationPatch
-from .overview import OverviewIn, OverviewOut, OverviewPatch
+from .overview import OverviewHidden, OverviewIn, OverviewOut, OverviewPatch
 from .owned import OwnedReleaseOut
 from .person import PersonIn, PersonOut, PersonPatch
 from .tree import GroupNodeOut, SectionOut, TreeOut
@@ -32,6 +32,7 @@ __all__ = [
     "MemberIn",
     "MemberOut",
     "MemberPatch",
+    "OverviewHidden",
     "OverviewIn",
     "OverviewOut",
     "OverviewPatch",

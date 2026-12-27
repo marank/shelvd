@@ -7,6 +7,8 @@ import EditPage from '@/components/app/EditPage.vue'
 import EditSection from '@/components/app/EditSection.vue'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { Switch } from '@/components/ui/switch'
+import { canEdit, useLibrary } from '@/features/library/composables/useLibraries'
 import { GROUP_FIELDS, type GroupField } from '@/api/types'
 import {
   PRESENTATIONS,
@@ -37,7 +39,10 @@ const libraryId = computed(() => String(route.params.libraryId))
 const overviewId = computed(() => (route.params.overviewId ? String(route.params.overviewId) : ''))
 const overviews = useOverviews(libraryId)
 const { create, update } = useSaveOverview(libraryId)
-const existing = computed(() => overviews.data.value?.find((o) => o.id === overviewId.value))
+const library = useLibrary(libraryId)
+const existing = computed(() =>
+  overviews.data.value?.find((o) => o.id === overviewId.value && o.mine),
+)
 
 function fromQuery() {
   const g = typeof route.query.g === 'string' ? route.query.g : ''
@@ -51,6 +56,7 @@ function fromQuery() {
     layout: (['grid', 'list', 'table'].includes(layout) ? layout : 'grid') as Layout,
     filters: [] as Condition[],
     match: 'all' as 'all' | 'any',
+    shared: false,
     fields: Object.fromEntries(
       PRESENTATIONS.map((p) => {
         const raw = route.query[`f_${p}`]
@@ -76,8 +82,22 @@ watch(
       layout: value.layout,
       filters: parseConditions(value.filters),
       match: value.match,
+      shared: value.shared,
       fields: viewFields(value.fields),
     })
+  },
+  { immediate: true },
+)
+
+/** Made from another view (`?from=`): its filters are too long for the address. */
+const model = computed(() => overviews.data.value?.find((o) => o.id === route.query.from))
+watch(
+  model,
+  (value) => {
+    if (!value || overviewId.value || loaded.value) return
+    loaded.value = true
+    form.filters = parseConditions(value.filters)
+    form.match = value.match
   },
   { immediate: true },
 )
@@ -112,7 +132,7 @@ async function save() {
       ? await update.mutateAsync({ id: existing.value.id, body })
       : await create.mutateAsync({
           ...body,
-          position: (overviews.data.value?.length ?? 0) + 1,
+          position: (overviews.data.value ?? []).filter((o) => o.mine).length + 1,
         })
     toast.success(t('explorer.viewSaved'))
     void router.push({
@@ -140,6 +160,16 @@ async function save() {
       <div class="grid gap-1.5 sm:col-span-2">
         <Label for="v-name">{{ t('fields.name') }}</Label>
         <Input id="v-name" v-model="form.name" :placeholder="t('explorer.newViewPlaceholder')" />
+      </div>
+      <div
+        v-if="canEdit(library.data.value?.role)"
+        class="flex items-center justify-between gap-4 sm:col-span-2"
+      >
+        <div class="grid gap-1">
+          <Label for="v-shared">{{ t('explorer.shareView') }}</Label>
+          <p class="text-xs text-muted-foreground">{{ t('explorer.shareHint') }}</p>
+        </div>
+        <Switch id="v-shared" v-model="form.shared" data-testid="view-shared-switch" />
       </div>
     </EditSection>
     <EditSection :title="t('explorer.nesting')" :description="t('explorer.nestingHint')">
