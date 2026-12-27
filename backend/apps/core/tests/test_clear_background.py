@@ -126,3 +126,38 @@ def test_an_svg_loses_its_backdrop() -> None:
     ):
         assert clear_background(kept, dark=True) is kept
     assert clear_background(b"<svg", dark=True) == b"<svg"
+
+
+def test_a_white_device_keeps_its_body() -> None:
+    # Nearly as white as the background, with a soft edge: the fill must not run into it.
+    image = Image.new("RGB", (800, 600), (255, 255, 255))
+    draw = ImageDraw.Draw(image)
+    draw.rectangle((200, 150, 600, 450), fill=(246, 246, 246))
+    draw.rectangle((200, 430, 600, 450), fill=(90, 90, 90))
+    out = BytesIO()
+    image.save(out, "PNG")
+    with Image.open(BytesIO(clear_background(out.getvalue()))) as cleared:
+        alpha = cleared.convert("RGBA").getchannel("A")
+    assert alpha.getpixel((0, 0)) == 0
+    assert alpha.getpixel((400, 300)) == 255
+
+
+def test_a_photo_loses_enclosed_background_but_no_white_part() -> None:
+    image = Image.new("RGB", (800, 600), (255, 255, 255))
+    draw = ImageDraw.Draw(image)
+    draw.rectangle((100, 100, 700, 500), fill=(60, 60, 60))
+    draw.rectangle((150, 200, 300, 400), fill=(255, 255, 255))  # a gap: hard edge
+    for i in range(60):  # a glossy white spot, fading out
+        shade = 60 + i * 195 // 59
+        draw.rectangle((400 + i, 200 + i, 650 - i, 450 - i), fill=(shade, shade, shade))
+    out = BytesIO()
+    image.save(out, "PNG")
+
+    def alpha(logo: bool) -> Image.Image:
+        with Image.open(BytesIO(clear_background(out.getvalue(), dark=logo))) as cleared:
+            return cleared.convert("RGBA").getchannel("A")
+
+    photo = alpha(logo=False)
+    assert photo.getpixel((220, 300)) == 0
+    assert photo.getpixel((525, 325)) == 255
+    assert alpha(logo=True).getpixel((220, 300)) == 255  # a logo keeps its insides

@@ -14,7 +14,7 @@ from django.core.files.uploadedfile import UploadedFile
 from django.db.models.fields.files import FieldFile, ImageFieldFile
 from django.utils.translation import gettext as _
 from ninja.errors import HttpError
-from PIL import Image, ImageChops, ImageDraw, UnidentifiedImageError
+from PIL import Image, ImageChops, ImageDraw, ImageFilter, UnidentifiedImageError
 
 
 def replace_file(field: FieldFile, name: str, content: bytes) -> None:
@@ -207,24 +207,93 @@ def is_dark_mark(data: bytes) -> bool:
     return lightness < 0.3 and saturation < 0.2 and light_share < 0.1
 
 
-def _clear(image: Image.Image, dark: bool = False) -> bool:
-    """Makes a plain light background (all four corners near-white and alike) – with `dark`
-    also a plain black one – transparent, filling from the corners; what's inside the
-    picture stays. Whether it did."""
+# How far a pixel may differ from the background's colour (all channels together) and still
+# be background: a white device's edge is barely darker than the white behind it, a small
+# logo's background is full of JPEG noise.
+FILL_STRICT = 8
+FILL_LOOSE = 40
+# An enclosed gap: at least 1/GAP_SHARE of the picture, most of its rim this far from the
+# background's colour.
+GAP_SHARE = 2000
+GAP_EDGE = 150
+
+
+def _filled(image: Image.Image, corners: list[tuple[int, int]], thresh: int) -> Image.Image:
+    """A mask of what filling from the corners reaches."""
+    filled = image.copy()
+    for corner in corners:
+        ImageDraw.floodfill(filled, corner, (0, 0, 0, 0), thresh=thresh)
+    return filled.getchannel("A").point(lambda a: 0 if a else 255)
+
+
+def _distance(image: Image.Image, colour: tuple[int, int, int]) -> Image.Image:
+    """How far each pixel is from a colour, all channels together (255 and more: 255)."""
+    differs = ImageChops.difference(image.convert("RGB"), Image.new("RGB", image.size, colour))
+    red, green, blue = differs.split()
+    return ImageChops.add(ImageChops.add(red, green), blue)
+
+
+def _within(distance: Image.Image, limit: int) -> Image.Image:
+    return distance.point(lambda d: 255 if d <= limit else 0)
+
+
+def _grown(mask: Image.Image, steps: int) -> Image.Image:
+    for _step in range(steps):
+        mask = mask.filter(ImageFilter.MaxFilter(3))
+    return mask
+
+
+def _gaps(distance: Image.Image, gone: Image.Image, seam: int) -> Image.Image:
+    """Background a photo's subject encloses (between a controller and its cable), which
+    filling from the corners can't reach, added to the mask `gone`. Told from white parts of
+    the subject by being the background's very colour throughout and ending in a hard edge:
+    glossy or painted white is shaded and fades out."""
+    rest = ImageChops.subtract(_within(distance, FILL_STRICT), gone)
+    cores = rest
+    for _step in range(seam):
+        cores = cores.filter(ImageFilter.MinFilter(3))  # drops specks and thin lines
+    while (box := cores.getbbox()) is not None:
+        left, top, right, _bottom = box
+        row = cast(tuple[int, int, int, int], cores.crop((left, top, right, top + 1)).getbbox())
+        filled = rest.copy()
+        ImageDraw.floodfill(filled, (left + row[0], top), 128)
+        gap = filled.point(lambda v: 255 if v == 128 else 0)
+        core = ImageChops.darker(cores, gap)
+        cores = ImageChops.subtract(cores, gap)
+        inside = distance.histogram(core)
+        around = distance.histogram(ImageChops.subtract(_grown(gap, seam + 2), gap))
+        if (
+            gap.histogram()[255] * GAP_SHARE >= gap.width * gap.height
+            and inside[0] >= sum(inside) * 0.75
+            and sum(around[GAP_EDGE:]) * 2 >= sum(around)
+        ):
+            gone = ImageChops.lighter(gone, gap)
+    return gone
+
+
+def _clear(image: Image.Image, logo: bool = False) -> bool:
+    """Makes a plain light background (all four corners near-white and alike) – a logo's plain
+    black one too – transparent, filling from the corners; what's inside the picture stays.
+    A photo is filled strictly, so the fill can't run into a white device, and loses only a
+    narrow seam along the edge loosely; gaps it encloses go too (`_gaps`). Whether it did."""
     width, height = image.size
     corners = [(0, 0), (width - 1, 0), (0, height - 1), (width - 1, height - 1)]
     colours = [cast(tuple[int, int, int, int], image.getpixel(c)) for c in corners]
     light = all(c[3] == 255 and _shade(*c[:3])[0] > 0.85 for c in colours)
-    black = dark and all(c[3] == 255 and _shade(*c[:3])[0] < 0.12 for c in colours)
+    black = logo and all(c[3] == 255 and _shade(*c[:3])[0] < 0.12 for c in colours)
     plain = light or black
     if not plain or max(max(c[:3]) - min(c[:3]) for c in zip(*colours, strict=False)) >= 24:
         return False
-    cleared = image.copy()
-    for corner in corners:
-        ImageDraw.floodfill(cleared, corner, (0, 0, 0, 0), thresh=40)
-    if cleared.getchannel("A").getbbox() is None:
+    gone = _filled(image, corners, FILL_LOOSE if logo else FILL_STRICT)
+    if not logo:
+        distance = _distance(image, colours[0][:3])
+        seam = max(1, max(width, height) // 400)
+        gone = _gaps(distance, gone, seam)
+        near = _grown(gone, seam)
+        gone = ImageChops.lighter(gone, ImageChops.darker(near, _within(distance, FILL_LOOSE)))
+    if gone.getextrema() == (255, 255):
         return False  # nothing but background: keep the picture as it is
-    image.paste(cleared)
+    image.paste((0, 0, 0, 0), mask=gone)
     return True
 
 
@@ -294,9 +363,9 @@ def _svg_backdrop(root: Any) -> dict[str, str] | None:
     return attrs
 
 
-def _clear_svg(data: bytes, dark: bool) -> bytes:
+def _clear_svg(data: bytes, logo: bool) -> bytes:
     """An SVG without the plain rectangle it draws first over the whole picture (white, with
-    `dark` black too) – removed from the text as it stands, so nothing else changes."""
+    `logo` black too) – removed from the text as it stands, so nothing else changes."""
     try:
         attrs = _svg_backdrop(DefusedET.fromstring(data))
     except DefusedET.ParseError, DefusedXmlException:
@@ -309,7 +378,7 @@ def _clear_svg(data: bytes, dark: bool) -> bytes:
     if rgb is None:
         return data
     lightness = _shade(*rgb)[0]
-    if not (lightness > 0.9 or (dark and lightness < 0.1)):
+    if not (lightness > 0.9 or (logo and lightness < 0.1)):
         return data
     text = data.decode("utf-8", "ignore")
     for tag in re.finditer(r"<rect\b[^>]*?(/>|>\s*</rect>|>)", text):
@@ -336,7 +405,7 @@ def clear_background(data: bytes, dark: bool = False) -> bytes:
             image = source.convert("RGBA")
     except UnidentifiedImageError, OSError, Image.DecompressionBombError:
         return data
-    if not _clear(image, dark):
+    if not _clear(image, logo=dark):
         return data
     out = BytesIO()
     image.save(out, "PNG", optimize=True)
