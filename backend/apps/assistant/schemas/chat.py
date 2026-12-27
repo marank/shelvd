@@ -10,6 +10,11 @@ class ShownGame(Schema):
     title: str = Field(max_length=300)
 
 
+class AttachedGame(Schema):
+    kind: Literal["work", "release", "item"]
+    id: UUID
+
+
 # A question may carry a pasted list ("which of these do I have?"): a few hundred lines.
 MAX_MESSAGE = 40_000
 
@@ -20,6 +25,8 @@ class MessageIn(Schema):
     # An answer's games, so "the second one" still means something in the next question.
     games: list[ShownGame] = Field(default=[], max_length=12)
     changes: list[UUID] = Field(default=[], max_length=12)  # changes proposed with it
+    # A question's: the game the person had open and left attached.
+    attached: AttachedGame | None = None
 
 
 class AskIn(Schema):

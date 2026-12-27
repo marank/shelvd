@@ -42,6 +42,8 @@ export type AccessTokenIn = S['TokenIn']
 export type Connection = S['ConnectionOut']
 export type ConnectRequest = S['ConnectOut']
 export type AssistantGame = S['GameCard']
+/** The game open beside a question. */
+export type AttachedGame = S['AttachedGame']
 export type ChangeSet = S['ChangeSetOut']
 export type ChangeSummary = S['ChangeSummaryOut']
 export type ChangeEntry = S['ChangeEntryOut']

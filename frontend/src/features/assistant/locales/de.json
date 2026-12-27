@@ -72,7 +72,8 @@
         "paused": "Welches pausierte Spiel sollte ich weiterspielen?",
         "quests": "Ein Rollenspiel mit vielen Quests, das nicht ewig dauert",
         "change": "Mario Kart gehört mir"
-      }
+      },
+      "detach": "Nicht mitschicken"
     },
     "changes": {
       "title": "Vorgeschlagene Änderungen",

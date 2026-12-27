@@ -3,6 +3,7 @@ import { api } from '@/api/client'
 import { ApiError, unwrap } from '@/api/errors'
 import type { AssistantEvent, AssistantGame } from '@/api/types'
 import { useProviders } from '@/features/library/composables/useReference'
+import type { Attachment } from './useOpenGame'
 
 /** Whether an admin has set up a model for the assistant (the MCP way in is not one). */
 export function useAssistantAvailable() {
@@ -18,6 +19,8 @@ interface ChatMessage {
   role: 'user' | 'assistant'
   text: string
   games: AssistantGame[]
+  /** The game that was open beside a question. */
+  attached?: Attachment
   /** Changes proposed with an answer, by id. */
   changes?: string[]
   /** Pages of the web an answer rests on. */
@@ -46,11 +49,12 @@ const answered = (event: AssistantEvent): ChatMessage => ({
 })
 
 /** A message as it goes to the server: what was shown with it only by reference. */
-const sent = ({ role, text, games, changes }: ChatMessage) => ({
+const sent = ({ role, text, games, changes, attached }: ChatMessage) => ({
   role,
   text,
   games: games.map(({ id, title }) => ({ id, title })),
   ...(changes?.length ? { changes } : {}),
+  ...(attached ? { attached: { kind: attached.kind, id: attached.id } } : {}),
 })
 
 /** The answer as it comes: a JSON object per line. */
@@ -75,14 +79,14 @@ export function useAssistantChat(settled?: () => void) {
     failure.value = null
   }
 
-  async function ask(libraryId: string, question: string) {
+  async function ask(libraryId: string, question: string, attached?: Attachment) {
     const text = question.trim()
     if (!text || pending.value || !libraryId) return
     // Another library is another shelf: what was said about the last one doesn't apply.
     if (libraryOf.value !== libraryId) reset()
     libraryOf.value = libraryId
     failure.value = null
-    messages.value = [...messages.value, { role: 'user', text, games: [] }]
+    messages.value = [...messages.value, { role: 'user', text, games: [], attached }]
     pending.value = true
     step.value = ''
     try {
@@ -122,8 +126,18 @@ export function useAssistantChat(settled?: () => void) {
     const last = messages.value.at(-1)
     if (last?.role !== 'user') return
     messages.value = messages.value.slice(0, -1)
-    return ask(libraryId, last.text)
+    return ask(libraryId, last.text, last.attached)
   }
 
-  return { messages, pending, step, failure, remaining, ask, retry, reset }
+  /** The game the conversation about this library already goes along with: the last one
+   * attached to what is sent with the next question. */
+  const attachedIn = (libraryId: string) =>
+    libraryOf.value === libraryId
+      ? messages.value
+          .slice(1 - KEPT)
+          .filter((message) => message.attached)
+          .at(-1)?.attached
+      : undefined
+
+  return { messages, pending, step, failure, remaining, attachedIn, ask, retry, reset }
 }

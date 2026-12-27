@@ -1,6 +1,6 @@
 import { DOMWrapper } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { layoutRoutes, makeLibrary } from '@/test/fixtures'
+import { layoutRoutes, makeItem, makeLibrary, makeWork } from '@/test/fixtures'
 import { mockApi, ndjson, renderApp, settle } from '@/test/utils'
 import { useAssistantChat } from '../composables/useAssistant'
 
@@ -200,6 +200,58 @@ describe('the assistant', () => {
     await $('assistant-input').setValue('Put Hades on my wishlist')
     await $('assistant-input').trigger('keydown', { key: 'Enter' })
     await vi.waitFor(() => expect(read()).toBe(before + 1))
+  })
+
+  it('sends the open game along once, unless it is taken off', async () => {
+    const copy = makeItem({ library_id: library.id })
+    const work = makeWork({ id: 'w-2', title: 'Hades' })
+    const calls = routes([provider('claude', true)], {
+      [`GET /api/items/${copy.id}`]: copy,
+      [`GET /api/libraries/${library.id}/items/${copy.id}`]: copy,
+      [`GET /api/libraries/${library.id}/items`]: { count: 0, items: [], sections: [] },
+      [`GET /api/catalog/works/${copy.release.work_id}`]: makeWork({ id: copy.release.work_id }),
+      'GET /api/catalog/works/w-2': work,
+      'POST /api/assistant/ask': () =>
+        ndjson({ type: 'answer', text: 'Fine.', games: [], remaining: 5 }),
+    })
+    const attached = () =>
+      calls
+        .filter((c) => c.path === '/api/assistant/ask')
+        .map(
+          (c) =>
+            (c.body as { messages: { role: string; attached?: unknown }[] }).messages
+              .filter((m) => m.role === 'user')
+              .at(-1)?.attached,
+        )
+    const say = async (text: string) => {
+      await $('assistant-input').setValue(text)
+      await $('assistant-input').trigger('keydown', { key: 'Enter' })
+      await settle()
+    }
+    const { router } = await renderApp(`/items/${copy.id}`)
+    await open()
+    await vi.waitFor(() => expect(exists('assistant-attached')).toBe(true))
+    expect($('assistant-attached').text()).toContain(copy.release.title)
+    await say('This one is sealed')
+    // It is now part of the conversation: shown with the question, not above the field again.
+    expect($('assistant-sent-game').text()).toContain(copy.release.title)
+    expect(exists('assistant-attached')).toBe(false)
+    await say('And complete')
+
+    // Another game, taken off; opened anew it is back.
+    await router.push('/works/w-2')
+    await vi.waitFor(() => expect($('assistant-attached').text()).toContain('Hades'))
+    await $('assistant-detach').trigger('click')
+    expect(exists('assistant-attached')).toBe(false)
+    await say('What next?')
+    expect(attached()).toEqual([{ kind: 'item', id: copy.id }, undefined, undefined])
+    await router.push(`/items/${copy.id}`)
+    await settle()
+    await router.push('/works/w-2')
+    await vi.waitFor(() => expect(exists('assistant-attached')).toBe(true))
+    // Nothing is open beside the library's list.
+    await router.push(`/l/${library.id}`)
+    await vi.waitFor(() => expect(exists('assistant-attached')).toBe(false))
   })
 
   it('counts a connection that ends without an answer as failed', async () => {

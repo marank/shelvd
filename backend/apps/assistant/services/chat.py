@@ -46,6 +46,7 @@ from apps.providers.sources.registry import assistant_source
 
 from ..models import ChangeSet, ChangeStatus, Usage
 from ..schemas import MessageIn
+from .attached import describe
 from .tools import TOOLS, Context, ToolError, call
 
 MAX_CARDS = 8
@@ -81,6 +82,16 @@ on their shelf, not what exists. What the collection does not record – whether
 quests, how hard it is, what its mood is – you may add from what you know about the game, \
 and say so plainly when you are not sure about a lesser-known title. If nothing in the \
 library fits, say that and offer the nearest thing that does.
+
+A message may end with a note in brackets, [Attached: …]: the game that was open beside \
+the conversation when it was sent. The app adds it by itself, so it says what words like \
+'this game', 'it' or 'my copy' can point to, not that the question is about it. Use it \
+only when the message speaks of a game without naming one and the conversation doesn't \
+already settle which; it then stays the one meant until another is named or attached. \
+Where a copy is given and what they say is about the copy, change only that copy \
+(copy_ids). When the message names another game, or asks about the collection in general, \
+leave the attached game out altogether: don't look it up, don't mention it. If either \
+could be meant, ask.
 
 When they want a view to keep ('a view of my unplayed short games') propose it with \
 propose_changes (view): it appears below your answer for them to add, so describe it in a \
@@ -240,11 +251,13 @@ def _count(user: User, questions: int = 0, tokens_in: int = 0, tokens_out: int =
     )
 
 
-def _with_shown(message: MessageIn, user: User) -> str:
-    """A message as the model sees it: an answer with the games and changes shown below it."""
+def _with_shown(message: MessageIn, user: User, library: Library) -> str:
+    """A message as the model sees it: a question with the game attached to it, an answer with
+    the games and changes shown below it."""
     text = message.text.strip()
     if message.role != "assistant":
-        return text
+        game = describe(message.attached, library) if text and message.attached else ""
+        return f"{text}\n\n[Attached: {game}]" if game else text
     if message.games:
         shown = "; ".join(f"{game.title} (id {game.id})" for game in message.games)
         text = f"{text}\n\n[Games shown with this answer: {shown}]"
@@ -253,12 +266,12 @@ def _with_shown(message: MessageIn, user: User) -> str:
     return text
 
 
-def _turns(messages: list[MessageIn], user: User) -> list[ChatTurn]:
+def _turns(messages: list[MessageIn], user: User, library: Library) -> list[ChatTurn]:
     if messages[-1].role != "user" or not messages[-1].text.strip():
         raise HttpError(400, _("Ask a question."))
     turns: list[ChatTurn] = []
     for message in messages:
-        text = _with_shown(message, user)
+        text = _with_shown(message, user, library)
         if not text:
             continue
         if turns and turns[-1].role == message.role:  # the service wants them to alternate
@@ -385,7 +398,7 @@ def ask(user: User, library: Library, messages: list[MessageIn]) -> Iterator[Eve
     source: AssistantSource | None = assistant_source()
     if source is None:
         raise HttpError(404, _("The assistant is switched off."))
-    turns = _turns(messages, user)
+    turns = _turns(messages, user, library)
     if remaining(user) <= 0:
         raise HttpError(429, _("You have used up today's questions. Tomorrow there are new ones."))
     _count(user, questions=1)  # before the call: a question that fails has cost something too

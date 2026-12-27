@@ -5253,6 +5253,19 @@ export interface components {
       /** Messages */
       messages: components['schemas']['MessageIn'][]
     }
+    /** AttachedGame */
+    AttachedGame: {
+      /**
+       * Kind
+       * @enum {string}
+       */
+      kind: 'work' | 'release' | 'item'
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string
+    }
     /** MessageIn */
     MessageIn: {
       /**
@@ -5272,6 +5285,7 @@ export interface components {
        * @default []
        */
       changes?: string[]
+      attached?: components['schemas']['AttachedGame'] | null
     }
     /** ShownGame */
     ShownGame: {

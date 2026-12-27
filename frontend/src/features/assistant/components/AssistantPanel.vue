@@ -15,8 +15,10 @@ import { keys } from '@/features/library/composables/queryKeys'
 import { useProviders } from '@/features/library/composables/useReference'
 import { hideKeyboard, touchOnly } from '@/lib/viewport'
 import { useUiStore } from '@/stores/ui'
+import AttachedCard from './AttachedCard.vue'
 import ProposedChanges from './ProposedChanges.vue'
 import { useAssistantChat } from '../composables/useAssistant'
+import { useOpenGame, type Attachment } from '../composables/useOpenGame'
 
 const { t, n } = useI18n()
 const ui = useUiStore()
@@ -24,9 +26,8 @@ const route = useRoute()
 const { id: libraryId, library } = useCurrentLibrary()
 const client = useQueryClient()
 // It may have changed the wishlist, also where the answer failed afterwards.
-const { messages, pending, step, failure, remaining, ask, retry, reset } = useAssistantChat(
-  () => void client.invalidateQueries({ queryKey: keys.trackings }),
-)
+const { messages, pending, step, failure, remaining, attachedIn, ask, retry, reset } =
+  useAssistantChat(() => void client.invalidateQueries({ queryKey: keys.trackings }))
 const providers = useProviders()
 const provider = computed(
   () =>
@@ -44,12 +45,28 @@ const draft = ref('')
 const input = ref<HTMLTextAreaElement | null>(null)
 const list = ref<HTMLElement | null>(null)
 
-async function send(text = draft.value) {
+/** The open game goes along with the next question – once: after that the conversation has
+ * it, until another one is opened. Taken off, it stays off until then, too. */
+const openGame = useOpenGame()
+const same = (a?: Attachment, b?: Attachment) => a?.kind === b?.kind && a?.id === b?.id
+const detached = ref<Attachment>()
+watch(openGame, (now) => {
+  if (now && !same(now, detached.value)) detached.value = undefined
+})
+const attachment = computed(() =>
+  same(openGame.value, attachedIn(libraryId.value)) || same(openGame.value, detached.value)
+    ? undefined
+    : openGame.value,
+)
+
+async function send() {
+  const text = draft.value
+  const game = attachment.value
   if (!text.trim() || pending.value) return
   draft.value = ''
   // On a phone the keyboard covers half the answer.
   hideKeyboard()
-  await ask(libraryId.value, text)
+  await ask(libraryId.value, text, game)
 }
 function onEnter(event: KeyboardEvent) {
   if (event.shiftKey || event.isComposing) return
@@ -139,7 +156,7 @@ const label = 'font-mono text-[11px] uppercase tracking-wider text-muted-foregro
             type="button"
             class="rounded-md border bg-card px-3 py-2 text-left text-sm hover:bg-accent"
             data-testid="assistant-suggestion"
-            @click="send(suggestion)"
+            @click="ask(libraryId, suggestion)"
           >
             {{ suggestion }}
           </button>
@@ -150,13 +167,19 @@ const label = 'font-mono text-[11px] uppercase tracking-wider text-muted-foregro
       </div>
 
       <template v-for="(message, index) in messages" :key="index">
-        <p
-          v-if="message.role === 'user'"
-          class="ml-8 self-end rounded-lg bg-primary px-3 py-2 text-sm whitespace-pre-line text-primary-foreground"
-          data-testid="assistant-question"
-        >
-          {{ message.text }}
-        </p>
+        <div v-if="message.role === 'user'" class="ml-8 grid max-w-full gap-1 self-end">
+          <AttachedCard
+            v-if="message.attached"
+            :game="message.attached"
+            data-testid="assistant-sent-game"
+          />
+          <p
+            class="justify-self-end rounded-lg bg-primary px-3 py-2 text-sm whitespace-pre-line text-primary-foreground"
+            data-testid="assistant-question"
+          >
+            {{ message.text }}
+          </p>
+        </div>
         <div v-else class="grid gap-2" data-testid="assistant-answer">
           <p class="text-sm whitespace-pre-line">{{ message.text }}</p>
           <ProposedChanges v-for="id in message.changes" :id="id" :key="id" />
@@ -227,6 +250,14 @@ const label = 'font-mono text-[11px] uppercase tracking-wider text-muted-foregro
       class="shrink-0 border-t p-3 max-md:pb-[max(0.75rem,env(safe-area-inset-bottom))]"
       @submit.prevent="send()"
     >
+      <AttachedCard
+        v-if="attachment"
+        :game="attachment"
+        removable
+        class="mb-2"
+        data-testid="assistant-attached"
+        @remove="detached = attachment"
+      />
       <div
         class="flex items-end gap-2 rounded-lg border bg-muted/40 p-1.5 focus-within:border-ring focus-within:ring-[3px] focus-within:ring-ring/30"
       >

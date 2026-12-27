@@ -72,7 +72,8 @@
         "paused": "Which paused game should I pick up again?",
         "quests": "An RPG with lots of quests that doesn't take forever",
         "change": "Mario Kart belongs to me"
-      }
+      },
+      "detach": "Don't send along"
     },
     "changes": {
       "title": "Proposed changes",

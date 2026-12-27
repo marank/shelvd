@@ -21100,6 +21100,30 @@
         "title": "AskIn",
         "type": "object"
       },
+      "AttachedGame": {
+        "properties": {
+          "kind": {
+            "enum": [
+              "work",
+              "release",
+              "item"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "id"
+        ],
+        "title": "AttachedGame",
+        "type": "object"
+      },
       "MessageIn": {
         "properties": {
           "role": {
@@ -21133,6 +21157,16 @@
             "maxItems": 12,
             "title": "Changes",
             "type": "array"
+          },
+          "attached": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AttachedGame"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
