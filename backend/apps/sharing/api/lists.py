@@ -9,6 +9,7 @@ from ninja.errors import HttpError
 
 from apps.accounts.api.auth import current_user
 from apps.core.api.errors import ErrorOut
+from apps.core.services.language import description_for, merge_descriptions
 
 from ..models import CustomList, ListEntry
 from ..schemas import EntryIn, EntryOut, EntryPatch, ListIn, ListOut, ListPatch
@@ -36,7 +37,8 @@ def list_out(custom_list: CustomList) -> ListOut:
     return ListOut(
         id=custom_list.pk,
         name=custom_list.name,
-        description=custom_list.description,
+        description=description_for(custom_list.descriptions)[0],
+        descriptions=custom_list.descriptions,
         owner=custom_list.owner.get_username(),
         public_token=custom_list.public_token,
         entry_count=count if count is not None else custom_list.entries.count(),
@@ -65,7 +67,9 @@ def create_list(request: HttpRequest, payload: ListIn) -> Status[ListOut]:
     if not payload.name.strip():
         raise HttpError(400, _("A name is required."))
     custom_list = CustomList.objects.create(
-        owner=current_user(request), name=payload.name.strip(), description=payload.description
+        owner=current_user(request),
+        name=payload.name.strip(),
+        descriptions=merge_descriptions({}, payload.descriptions),
     )
     return Status(201, list_out(custom_list))
 
@@ -78,9 +82,12 @@ def get_list(request: HttpRequest, list_id: UUID) -> ListOut:
 @router.patch("{list_id}", response={200: ListOut, **ERRORS})
 def update_list(request: HttpRequest, list_id: UUID, payload: ListPatch) -> ListOut:
     custom_list = own_list(request, list_id)
-    for name, value in payload.model_dump(exclude_unset=True).items():
-        if value is not None:
-            setattr(custom_list, name, value)
+    if payload.descriptions is not None:
+        custom_list.descriptions = merge_descriptions(
+            custom_list.descriptions, payload.descriptions
+        )
+    if payload.name is not None:
+        custom_list.name = payload.name
     custom_list.save()
     return list_out(custom_list)
 

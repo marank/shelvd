@@ -89,7 +89,7 @@ waiting and what was applied last. A token can't do any of that. In the app's ow
 appears below the answer.
 
 - **Fields:** of the game (title, genres, developers, series, franchises, modes,
-  perspectives, first release, summary), of the release (publisher, platform, region,
+  perspectives, first release, summary in German and English), of the release (publisher, platform, region,
   edition, title, developers, date, rating, codes, players) and of the copy (owner, place,
   status, format, condition, completeness, title, dates, prices, tags, notes). And the
   person's own: how far they are with a game on a platform they have it on (with the day

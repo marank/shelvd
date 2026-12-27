@@ -13,10 +13,10 @@ from ninja import UploadedFile
 from ninja.errors import HttpError
 
 from apps.core.services.images import is_dark_mark, store_icon
+from apps.core.services.language import merge_descriptions
 
 from ..models import Platform, PlatformIcon
 from ..schemas import PlatformIn, PlatformPatch
-from .terms import merge_descriptions
 from .tones import note_tones
 
 COLOR = re.compile(r"#[0-9a-fA-F]{6}")

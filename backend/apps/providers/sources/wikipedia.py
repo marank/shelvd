@@ -319,7 +319,7 @@ class WikipediaSource(GetFromAll):
     ) -> list[GameRecord]:
         if not re.fullmatch(r"Q\d+", external_id):
             return []
-        return self._records([external_id], self._language(language))
+        return self._records([external_id], self._language(language), every_language=True)
 
     # --- DescriptionSource ------------------------------------------------------------
     def describe(self, query: str, kind: str, language: str = "en") -> list[DescriptionRecord]:
@@ -427,12 +427,7 @@ class WikipediaSource(GetFromAll):
         if _claim_ids(entity, "P31") & GAME_CLASSES:
             return None
         articles = _articles(entity)
-        texts = {}
-        for code, title in articles.items():
-            extract = self._extracts([title], code).get(title)
-            if extract:
-                with translation.override(code):
-                    texts[code] = f"{extract}\n\n{_('Source: Wikipedia, CC BY-SA 4.0')}"
+        texts = self._texts(articles)
         text_language, text = _pick(texts, lang)
         labels = entity.get("labels", {})
         _code, label = _pick({k: v["value"] for k, v in labels.items()}, lang)
@@ -734,11 +729,22 @@ class WikipediaSource(GetFromAll):
         lang = language.split("-")[0].lower()
         return lang if lang in LANGUAGES else "en"
 
-    def _records(self, ids: list[str], lang: str) -> list[GameRecord]:
+    def _texts(self, articles: dict[str, str]) -> dict[str, str]:
+        """The introductions of one entry's articles by language, each with its source."""
+        texts = {}
+        for code, title in articles.items():
+            if extract := self._extracts([title], code).get(title):
+                with translation.override(code):
+                    texts[code] = f"{extract}\n\n{_('Source: Wikipedia, CC BY-SA 4.0')}"
+        return texts
+
+    def _records(self, ids: list[str], lang: str, every_language: bool = False) -> list[GameRecord]:
+        """The games among the entries that have an article in the language, with its text –
+        or (`every_language`: one more request each) with every article's."""
         if not ids:
             return []
         site = f"{lang}wiki"
-        entities = self._entities(ids, site)
+        entities = self._entities(ids, SITES if every_language else site)
         games: list[tuple[str, dict[str, Any], str]] = []
         for qid in ids:
             entity = entities.get(qid) or {}
@@ -748,15 +754,24 @@ class WikipediaSource(GetFromAll):
             )
             if article and is_game:
                 games.append((qid, entity, str(article)))
-        extracts = self._extracts([article for _, _, article in games], lang)
-        source = _("Source: Wikipedia, CC BY-SA 4.0")
+        texts: dict[str, dict[str, str]] = {}
+        if every_language:
+            texts = {qid: self._texts(_articles(entity)) for qid, entity, _title in games}
+        else:
+            extracts = self._extracts([article for _, _, article in games], lang)
+            source = _("Source: Wikipedia, CC BY-SA 4.0")
+            texts = {
+                qid: {lang: f"{extracts[article]}\n\n{source}"}
+                for qid, _entity, article in games
+                if extracts.get(article)
+            }
         return [
             GameRecord(
                 provider=self.name,
                 external_id=qid,
                 title=DISAMBIGUATION.sub("", article),
                 first_release_date=_first_release(entity),
-                summary=f"{extracts[article]}\n\n{source}" if extracts.get(article) else "",
+                summaries=texts.get(qid, {}),
             )
             for qid, entity, article in games
         ]

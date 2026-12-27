@@ -10,6 +10,7 @@ from ninja.errors import HttpError
 from apps.accounts.api.auth import current_user
 from apps.accounts.models import User
 from apps.core.api.errors import ErrorOut
+from apps.core.services.language import description_for, merge_descriptions
 
 from ..models import Library, LibraryMember, Role, ViewerLoans
 from ..schemas import LibraryIn, LibraryOut, LibraryPatch, MemberIn, MemberOut, MemberPatch
@@ -26,7 +27,8 @@ def library_out(library: Library, user: User) -> LibraryOut:
     return LibraryOut(
         id=library.pk,
         name=library.name,
-        description=library.description,
+        description=description_for(library.descriptions)[0],
+        descriptions=library.descriptions,
         owner=library.owner.get_username(),
         role=role,
         item_count=count if count is not None else library.items.count(),
@@ -55,7 +57,7 @@ def list_libraries(request: HttpRequest) -> list[LibraryOut]:
 @router.post("", response={201: LibraryOut, **ERRORS})
 def create_library(request: HttpRequest, payload: LibraryIn) -> Status[LibraryOut]:
     user = current_user(request)
-    library = service.create_library(user, payload.name, payload.description)
+    library = service.create_library(user, payload.name, payload.descriptions)
     return Status(201, library_out(library, user))
 
 
@@ -69,7 +71,9 @@ def get_library_view(request: HttpRequest, library_id: UUID) -> LibraryOut:
 def update_library(request: HttpRequest, library_id: UUID, payload: LibraryPatch) -> LibraryOut:
     user = current_user(request)
     library = get_library(user, library_id, need="owner")
-    for name, value in payload.model_dump(exclude_unset=True).items():
+    if payload.descriptions is not None:
+        library.descriptions = merge_descriptions(library.descriptions, payload.descriptions)
+    for name, value in payload.model_dump(exclude_unset=True, exclude={"descriptions"}).items():
         if value is not None:
             setattr(library, name, value.strip() if name == "name" else value)
     if not library.name:

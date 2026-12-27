@@ -4,9 +4,9 @@ import type { Focus } from './useGamePage'
 
 /** The game page's sections, always in this order: yours first (your copies, how far you
  * are with the game), then the release, the
- * game, all its releases, more of its series and where to go from here. */
+ * game, its trailers, all its releases, more of its series and where to go from here. */
 export type Section =
-  'copy' | 'collection' | 'play' | 'release' | 'game' | 'releases' | 'series' | 'links'
+  'copy' | 'collection' | 'play' | 'release' | 'game' | 'videos' | 'releases' | 'series' | 'links'
 
 /** Closed until opened: on a copy's page all releases are one click away (the copy is in
  * front); everything else is open. */

@@ -12,7 +12,7 @@ class CustomList(TimeStampedModel):
         settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="lists"
     )
     name = models.CharField(max_length=200)
-    description = models.TextField(blank=True)
+    descriptions = models.JSONField(_("descriptions"), default=dict, blank=True)  # by language
     public_token = models.CharField(max_length=64, unique=True, null=True, blank=True)
 
     class Meta:

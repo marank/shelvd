@@ -14,6 +14,7 @@ from apps.collection.selectors.grouping import Node, build_tree
 from apps.collection.selectors.items import complete, list_items
 from apps.core.api.errors import ErrorOut
 from apps.core.api.pagination import Page
+from apps.core.services.language import description_for
 
 from ..models import CustomList
 from ..schemas import PublicLibraryOut, PublicListOut
@@ -60,7 +61,7 @@ def public_library(request: HttpRequest, token: str) -> PublicLibraryOut:
     library = _library(token)
     return PublicLibraryOut(
         name=library.name,
-        description=library.description,
+        description=description_for(library.descriptions)[0],
         owner=library.owner.get_username(),
         item_count=library.items.count(),
     )
@@ -108,7 +109,7 @@ def public_list(request: HttpRequest, token: str) -> PublicListOut:
     custom_list = get_object_or_404(CustomList.objects.select_related("owner"), public_token=token)
     return PublicListOut(
         name=custom_list.name,
-        description=custom_list.description,
+        description=description_for(custom_list.descriptions)[0],
         owner=custom_list.owner.get_username(),
         entries=list(entries(custom_list)),  # type: ignore[arg-type]
     )

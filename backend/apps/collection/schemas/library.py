@@ -9,7 +9,8 @@ from ..models import Role, ViewerLoans
 class LibraryOut(Schema):
     id: UUID
     name: str
-    description: str
+    description: str  # in the reader's language, else another
+    descriptions: dict[str, str]  # every language's, for editing
     owner: str
     role: str  # owner | editor | viewer — set by the API per request
     item_count: int
@@ -20,12 +21,13 @@ class LibraryOut(Schema):
 
 class LibraryIn(Schema):
     name: str
-    description: str = ""
+    descriptions: dict[str, str] = {}  # by language
 
 
 class LibraryPatch(Schema):
     name: str | None = None
-    description: str | None = None
+    # A language left out stays, an empty text removes it.
+    descriptions: dict[str, str] | None = None
     viewer_loans: ViewerLoans | None = None
 
 

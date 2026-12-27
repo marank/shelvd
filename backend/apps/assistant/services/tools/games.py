@@ -446,6 +446,7 @@ def get_game(ctx: Context, q: GetGameInput) -> dict[str, Any]:
         **game.out(),
         "library": library.name,
         "summary": work.summary or None,
+        "summary_languages": sorted(work.summaries),
         "franchises": labels(items[0], "game.franchises"),
         "developers": labels(items[0], "game.developers"),
         "modes": list(work.game_modes),

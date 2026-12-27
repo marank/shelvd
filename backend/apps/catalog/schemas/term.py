@@ -5,7 +5,8 @@ from uuid import UUID
 
 from ninja import Schema
 
-from ..selectors.terms import description_for
+from apps.core.services.language import description_for
+
 from .catalog import PlatformOut
 
 SUMMARY_LENGTH = 140

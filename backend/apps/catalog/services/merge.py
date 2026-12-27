@@ -13,6 +13,7 @@ from ninja.errors import HttpError
 
 from ..models import Release, Work
 from ..signals import work_merged
+from . import videos
 from .editions import split_edition
 
 
@@ -36,10 +37,12 @@ def _fill(target: Work, source: Work, *, cover: bool) -> None:
     moves over only if the source goes away (`cover`): a shared file would be deleted
     with either game's cover."""
     changed = []
-    for name in ("summary", "first_release_date"):
-        if not getattr(target, name) and getattr(source, name):
-            setattr(target, name, getattr(source, name))
-            changed.append(name)
+    if summaries := {**source.summaries, **target.summaries}:
+        target.summaries = summaries
+        changed.append("summaries")
+    if not target.first_release_date and source.first_release_date:
+        target.first_release_date = source.first_release_date
+        changed.append("first_release_date")
     if cover and not target.cover and source.cover:
         target.cover = source.cover  # the file moves over (no copy)
         changed += ["cover", "cover_width", "cover_height"]
@@ -57,6 +60,7 @@ def _fill(target: Work, source: Work, *, cover: bool) -> None:
 
 def _move_links(source: Work, target: Work) -> None:
     """What others keep about the game that's going away follows it (see signals)."""
+    videos.take_over(source, target)
     work_merged.send(sender=Work, source=source, target=target)
 
 
@@ -70,7 +74,7 @@ def move_release(release: Release, target: Work | None, title: str = "") -> Work
         target = Work.objects.create(
             title=title.strip() or release.display_title,
             media_type=source.media_type,
-            summary=source.summary,
+            summaries=source.summaries,
             first_release_date=release.release_date or source.first_release_date,
         )
         target.genres.set(source.genres.all())

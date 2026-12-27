@@ -256,7 +256,7 @@ def test_what_is_the_persons_alone(
             finished_on=finished,
         )  # fmt: skip
     PlayRating.objects.create(user=user, work=owned.work, rating=9)
-    top = CustomList.objects.create(owner=user, name="Top 10", description="secret")
+    top = CustomList.objects.create(owner=user, name="Top 10", descriptions={"de": "secret"})
     for position, release, item in ((2, owned, None), (1, hidden.release, hidden), (3, soon, None)):
         ListEntry.objects.create(
             custom_list=top, release=release, item=item, position=position, note="secret"

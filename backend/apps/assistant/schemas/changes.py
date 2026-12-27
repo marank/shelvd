@@ -22,7 +22,8 @@ from .tools import GameFilters, InLibrary, ToolInput
 Names = list[str] | None
 Clearable = Literal[
     "genres", "developers", "series", "franchises", "modes", "perspectives",
-    "first_release_date", "summary", "release_title", "edition", "publisher",
+    "first_release_date", "summary", "summary_de", "summary_en", "release_title", "edition",
+    "publisher",
     "release_developers", "release_date", "age_rating", "product_code", "release_number",
     "players_offline", "players_online", "copy_title", "condition", "completeness", "location",
     "owner", "acquired_on", "purchase_price", "current_value", "tags", "notes",
@@ -40,7 +41,17 @@ class NewValues(ToolInput):
     modes: Names = Field(None, description='Game: modes, e.g. "Single player" (all).')
     perspectives: Names = Field(None, description='Game: e.g. "Side view" (all).')
     first_release_date: date | None = Field(None, description="Game: first released anywhere.")
-    summary: str | None = Field(None, max_length=5000, description="Game: what it is about.")
+    summary_de: str | None = Field(
+        None, max_length=5000, description="Game: what it is about, in German."
+    )
+    summary_en: str | None = Field(
+        None, max_length=5000, description="Game: what it is about, in English."
+    )
+    summary: str | None = Field(
+        None,
+        max_length=5000,
+        description="Game: the same in the person's language; better name the language.",
+    )
     # The release: a box of the game on one platform (admins only).
     publisher: str | None = Field(None, max_length=200, description="Release: who published it.")
     platform: str | None = Field(None, description="Release: the platform it is for.")

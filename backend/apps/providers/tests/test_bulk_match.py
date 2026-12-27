@@ -72,7 +72,7 @@ def test_dry_run_then_apply(
 
     report = run()
     assert "[matched] Super Mario Odyssey  ⇒  Super Mario Odyssey (26758)" in report
-    assert "    + summary: – → Cappy!" in report
+    assert "    + summary_en: – → Cappy!" in report
     assert "    + Switch publisher: – → Nintendo" in report
     assert "    · cover: – → image" in report  # never taken
     assert "same title, but not on our platforms" in report

@@ -24,7 +24,7 @@ from apps.play.services import ratings, states
 from ...models import ChangeSet, ChangeStatus
 from . import views
 from .entries import Entry, Target, fields_of, load, result
-from .fields import FIELDS, UNPLAYED, Values
+from .fields import FIELDS, UNPLAYED, Values, merged
 from .preview import Preview, find, preview
 
 OWN_LEVELS = ("play", "rating")
@@ -98,7 +98,7 @@ def _save(entries: list[Entry], library: Library, user: User) -> None:
             values = result(entry, name, field.read(targets[entry["id"]]))
             if field.refers_to in (Person, Location):
                 values = _existing(field.refers_to, values, library, made)
-            patch |= field.patch(values)
+            patch = merged(patch, field.patch(values))
         request = requests.setdefault(entry["work_id"], {"releases": [], "items": []})
         if entry["level"] == "work":
             request["work"] = patch

@@ -3,7 +3,7 @@ from uuid import UUID
 
 from django.conf import settings
 from django.db.models import Count, Q, QuerySet
-from django.http import HttpRequest
+from django.http import HttpRequest, HttpResponse
 from django.shortcuts import get_object_or_404
 from ninja import File, Router, Status, UploadedFile
 
@@ -14,7 +14,7 @@ from apps.core.api.errors import ErrorOut
 from apps.providers.services import gtin
 
 from .. import selectors
-from ..models import Platform, Release, Work
+from ..models import Platform, Release, Work, WorkVideo
 from ..schemas import (
     BarcodeIn,
     EditionOut,
@@ -36,6 +36,7 @@ from ..selectors.terms import Edition, PlatformGames
 from ..selectors.works import WorkSummary
 from ..services import platforms as platform_service
 from ..services import releases as service
+from ..services import videos as video_service
 from ..services.merge import merge_works, move_release
 from ..services.platforms import PICTURES
 from ..services.review import require_edit
@@ -184,6 +185,7 @@ def works() -> QuerySet[Work]:
         "developers",
         "series",
         "franchises",
+        "videos",
         "releases__platform",
         "releases__publisher",
         "releases__barcodes",
@@ -205,6 +207,15 @@ def update_work(request: HttpRequest, work_id: UUID, payload: WorkPatch) -> Work
     require_edit(current_user(request), work)
     service.update_work(work, payload)
     return works().get(pk=work_id)
+
+
+@router.get("videos/{video_id}/image", response={200: None, 502: ErrorOut, **ERRORS})
+def video_image(request: HttpRequest, video_id: UUID) -> HttpResponse:
+    """A video's still, through the server."""
+    content = video_service.still(get_object_or_404(WorkVideo, pk=video_id))
+    response = HttpResponse(content, content_type="image/jpeg")
+    response["Cache-Control"] = "private, max-age=604800"
+    return response
 
 
 @router.post("works/{work_id}/cover", response={200: WorkOut, **ERRORS})

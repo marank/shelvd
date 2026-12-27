@@ -5,7 +5,9 @@ from apps.sharing.models import CustomList, ListEntry
 
 
 def test_lists(api: Any, other_api: Any, library: Library, stocked: dict[str, Item]) -> None:
-    created = api.post("/lists", {"name": "Ausleihen?", "description": "Für Bob"})
+    created = api.post(
+        "/lists", {"name": "Ausleihen?", "descriptions": {"de": "Für Bob", "en": " For Bob "}}
+    )
     assert created.status_code == 201
     custom = created.json()
     assert api.post("/lists", {"name": ""}).status_code == 400
@@ -30,7 +32,9 @@ def test_lists(api: Any, other_api: Any, library: Library, stocked: dict[str, It
     assert titles == ["Sonic Rush", "Mario Kart 8 Deluxe"]
 
     assert api.get("/lists").json()[0]["entry_count"] == 2
-    assert api.patch(path, {"name": "Leihliste", "description": None}).json()["name"] == "Leihliste"
+    assert (
+        api.patch(path, {"name": "Leihliste", "descriptions": None}).json()["name"] == "Leihliste"
+    )
     assert api.get(path).json()["name"] == "Leihliste"
     # Lists are private to their owner.
     assert other_api.get(path).status_code == 404

@@ -11,7 +11,7 @@ class Library(TimeStampedModel):
     """A collection owned by one user and optionally shared with others."""
 
     name = models.CharField(max_length=200)
-    description = models.TextField(blank=True)
+    descriptions = models.JSONField(_("descriptions"), default=dict, blank=True)  # by language
     owner = models.ForeignKey(
         settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="libraries"
     )

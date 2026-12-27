@@ -12,7 +12,8 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Spinner } from '@/components/ui/spinner'
-import { Textarea } from '@/components/ui/textarea'
+import TextPerLanguage from '@/components/app/TextPerLanguage.vue'
+import { textsOf } from '@/lib/texts'
 import ConfirmDialog from '@/components/app/ConfirmDialog.vue'
 import PublicLinkCard from '../components/PublicLinkCard.vue'
 import {
@@ -60,14 +61,14 @@ const loadError = computed(() => {
     : (error?.message ?? t('errors.generic'))
 })
 
-const form = ref({ name: '', description: '' })
+const form = ref({ name: '', descriptions: textsOf() })
 const loaded = ref(false)
 watch(listId, () => (loaded.value = false))
 watch(
   [() => list.data.value, loaded],
   () => {
     if (loaded.value || isNew.value || !list.data.value) return
-    form.value = { name: list.data.value.name, description: list.data.value.description }
+    form.value = { name: list.data.value.name, descriptions: textsOf(list.data.value.descriptions) }
     loaded.value = true
   },
   { immediate: true },
@@ -79,7 +80,7 @@ const busy = computed(
 const error = ref('')
 
 async function save() {
-  const body = { name: form.value.name.trim(), description: form.value.description.trim() }
+  const body = { name: form.value.name.trim(), descriptions: form.value.descriptions }
   if (!body.name) {
     error.value = t('lists.nameRequired')
     return
@@ -166,18 +167,13 @@ async function destroy() {
             :placeholder="t('lists.namePlaceholder')"
           />
         </div>
-        <div class="grid gap-1.5 sm:col-span-2">
-          <Label for="list-description">
-            {{ t('fields.description') }}
-            <span class="text-muted-foreground">({{ t('common.optional') }})</span>
-          </Label>
-          <Textarea
-            id="list-description"
-            v-model="form.description"
-            rows="3"
-            :placeholder="t('lists.descriptionPlaceholder')"
-          />
-        </div>
+        <TextPerLanguage
+          id="list-description"
+          v-model="form.descriptions"
+          class="sm:col-span-2"
+          :label="t('fields.description')"
+          :placeholder="t('lists.descriptionPlaceholder')"
+        />
       </EditSection>
 
       <EditSection

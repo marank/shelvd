@@ -9,6 +9,7 @@ from .review import ReviewStatus
 from .series import Series
 from .work import Work
 from .work_fact import WorkFact
+from .work_video import WorkVideo
 
 __all__ = [
     "COVER_FIELDS",
@@ -26,4 +27,5 @@ __all__ = [
     "Series",
     "Work",
     "WorkFact",
+    "WorkVideo",
 ]

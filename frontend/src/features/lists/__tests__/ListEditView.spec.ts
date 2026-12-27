@@ -50,13 +50,13 @@ describe('ListEditView', () => {
     expect(calls.some((c) => c.method === 'POST')).toBe(false)
 
     await type('#list-name', '  Favourites ')
-    await type('#list-description', ' Best ones ')
+    await type('#list-description-en', ' Best ones ')
     await submit()
     await vi.waitFor(() => expect(router.currentRoute.value.fullPath).toBe('/lists/n1'))
     expect(router.currentRoute.value.name).toBe('list-detail')
     expect(calls.find((c) => c.method === 'POST')?.body).toEqual({
       name: 'Favourites',
-      description: 'Best ones',
+      descriptions: { de: '', en: ' Best ones ' },
     })
     expect(toast.success).toHaveBeenCalledWith('List created.')
   })
@@ -98,7 +98,10 @@ describe('ListEditView', () => {
   it('edits name and description and shows the public link card', async () => {
     let fail = true
     const calls = mockApi({
-      'GET /api/lists/l1': list('l1', 'Wishlist', { description: 'Want these' }),
+      'GET /api/lists/l1': list('l1', 'Wishlist', {
+        description: 'Want these',
+        descriptions: { en: 'Want these' },
+      }),
       'PATCH /api/lists/l1': ({ body }: ApiCall) =>
         fail
           ? { status: 400, body: { detail: 'Too long' } }
@@ -107,7 +110,7 @@ describe('ListEditView', () => {
     const { router } = await renderComponent(ListEditView, { url: '/lists/l1/edit' })
     await vi.waitFor(() => expect(el('#list-name').value).toBe('Wishlist'))
     expect(pageText()).toContain('Edit list')
-    expect(el('#list-description').value).toBe('Want these')
+    expect(el('#list-description-en').value).toBe('Want these')
     expect(el('[data-testid="edit-back"]').getAttribute('href')).toBe('/lists/l1')
     expect(el('[data-testid="public-link"]')).not.toBeNull()
     expect(el('[data-testid="enable-link"]').getAttribute('type')).toBe('button')
@@ -122,7 +125,7 @@ describe('ListEditView', () => {
     await vi.waitFor(() => expect(router.currentRoute.value.name).toBe('list-detail'))
     expect(calls.filter((c) => c.method === 'PATCH').at(-1)?.body).toEqual({
       name: 'Wants',
-      description: 'Want these',
+      descriptions: { de: '', en: 'Want these' },
     })
     expect(toast.success).toHaveBeenCalledWith('Saved.')
   })

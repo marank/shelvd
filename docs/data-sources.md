@@ -51,7 +51,8 @@ answers the next scan of that code without asking anyone.
   name and German genre names (its fixed list, `GENRES_DE`) – its descriptions are English only.
   **Wikipedia** (via Wikidata, no key, CC BY-SA) adds titles, descriptions (the article's
   introduction, with a source line) and the first release date in German or English; it only
-  completes games, it never adds any. A different title is always only offered, never preselected.
+  completes games, it never adds any. Descriptions are kept per language (`Work.summaries`): IGDB's
+  is the English one, Wikipedia offers every language's article at once. A different title is always only offered, never preselected.
 - **Matching the whole catalog** (`manage.py match_metadata [--apply] [--work <id>] [--fresh]`,
   `services/bulk_match.py`): a dry run by default, printing per game what it would take (`+`) and
   what it leaves (`·`). A game is matched only when the source has exactly one game of that title
@@ -76,6 +77,11 @@ answers the next scan of that code without asking anyone.
   match can be fixed on the game page ("Change match"); that choice is kept. IGDB's own ratings and
   times to beat (what players sent in: from three of them on) are kept as the `igdb` fact of every matched game and asked again once a week, many
   games per request.
+- **Trailers** are IGDB's videos of a game: YouTube ids and names (`catalog.WorkVideo`), never the
+  files. They come with every import and match and are renewed with the scores, in the same request
+  (at once: `manage.py refresh_games`). Admins add their own or hide one in the editor; both stay.
+  Stills go through the server; the browser reaches YouTube (`youtube-nocookie.com`) only when a
+  trailer is played, and then learns the address of the shelvd instance (the player needs a referrer).
 - **Play times** are those an admin entered for the game (editor, kept as the `manual` fact), else
   those once read from HowLongToBeat, else IGDB's – one source's as a whole, never mixed
   (`catalog/selectors/play_times.py`). HowLongToBeat is no longer asked: it has no API, and since

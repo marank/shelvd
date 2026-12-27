@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-27 02:28+0100\n"
+"POT-Creation-Date: 2026-12-27 19:21+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -338,6 +338,8 @@ msgid "photo"
 msgstr "Foto"
 
 #: apps/catalog/models/platform.py:52 apps/catalog/models/term.py:24
+#: apps/catalog/models/work.py:33 apps/collection/models/library.py:14
+#: apps/sharing/models/custom_list.py:15
 msgid "descriptions"
 msgstr "Beschreibungen"
 
@@ -377,11 +379,11 @@ msgstr "geprüft"
 msgid "series"
 msgstr "Serie"
 
-#: apps/catalog/models/work.py:60
+#: apps/catalog/models/work.py:64
 msgid "work"
 msgstr "Werk"
 
-#: apps/catalog/models/work.py:61
+#: apps/catalog/models/work.py:65
 msgid "works"
 msgstr "Werke"
 
@@ -393,11 +395,19 @@ msgstr "Spiel-Angabe"
 msgid "game facts"
 msgstr "Spiel-Angaben"
 
-#: apps/catalog/services/merge.py:68
+#: apps/catalog/models/work_video.py:29
+msgid "video"
+msgstr "Video"
+
+#: apps/catalog/models/work_video.py:30
+msgid "videos"
+msgstr "Videos"
+
+#: apps/catalog/services/merge.py:72
 msgid "The release already belongs to this game."
 msgstr "Die Ausgabe gehört bereits zu diesem Spiel."
 
-#: apps/catalog/services/merge.py:95
+#: apps/catalog/services/merge.py:99
 msgid "A game can't be merged into itself."
 msgstr "Ein Spiel kann nicht mit sich selbst zusammengeführt werden."
 
@@ -421,7 +431,7 @@ msgstr "Gib eine Konsolengeneration von 1 bis 20 an."
 msgid "Enter a year with four digits."
 msgstr "Gib ein Jahr mit vier Stellen an."
 
-#: apps/catalog/services/platforms.py:56 apps/catalog/services/releases.py:39
+#: apps/catalog/services/platforms.py:56 apps/catalog/services/releases.py:40
 msgid "Unknown platform."
 msgstr "Unbekannte Plattform."
 
@@ -433,19 +443,19 @@ msgstr "Eine Plattform mit diesem Namen gibt es schon."
 msgid "This platform is still in use and can't be deleted."
 msgstr "Diese Plattform wird noch verwendet und kann nicht gelöscht werden."
 
-#: apps/catalog/services/releases.py:47 apps/catalog/services/releases.py:117
+#: apps/catalog/services/releases.py:48 apps/catalog/services/releases.py:118
 msgid "A title is required."
 msgstr "Ein Titel ist erforderlich."
 
-#: apps/catalog/services/releases.py:51
+#: apps/catalog/services/releases.py:52
 msgid "Unknown work."
 msgstr "Unbekanntes Werk."
 
-#: apps/catalog/services/releases.py:177 apps/providers/api/lookup.py:77
+#: apps/catalog/services/releases.py:180 apps/providers/api/lookup.py:78
 msgid "This is not a valid barcode."
 msgstr "Das ist kein gültiger Barcode."
 
-#: apps/catalog/services/releases.py:181
+#: apps/catalog/services/releases.py:184
 msgid "This barcode already belongs to another release."
 msgstr "Dieser Barcode gehört bereits zu einer anderen Veröffentlichung."
 
@@ -462,39 +472,48 @@ msgstr "Der Name darf nicht leer sein."
 msgid "“%(name)s” already exists. Merge the two instead."
 msgstr "„%(name)s“ gibt es schon. Führ die beiden lieber zusammen."
 
-#: apps/catalog/services/terms.py:105
-#, python-format
-msgid "Unknown language: %(code)s"
-msgstr "Unbekannte Sprache: %(code)s"
-
-#: apps/catalog/services/terms.py:118
+#: apps/catalog/services/terms.py:108
 msgid "A company can't belong to itself."
 msgstr "Eine Firma kann nicht zu sich selbst gehören."
 
-#: apps/catalog/services/terms.py:130
+#: apps/catalog/services/terms.py:120
 msgid "The website must be an http(s) address."
 msgstr "Die Website muss eine http(s)-Adresse sein."
 
-#: apps/catalog/services/terms.py:137
+#: apps/catalog/services/terms.py:127
 msgid "The country must be a two-letter code (DE, JP …)."
 msgstr "Das Land muss ein Code aus zwei Buchstaben sein (DE, JP …)."
 
-#: apps/catalog/services/terms.py:145
+#: apps/catalog/services/terms.py:135
 msgid "Years have four digits."
 msgstr "Jahre haben vier Stellen."
 
-#: apps/catalog/services/terms.py:147
+#: apps/catalog/services/terms.py:137
 msgid "A company can't be dissolved before it was founded."
 msgstr "Eine Firma kann nicht vor ihrer Gründung aufgelöst werden."
 
-#: apps/catalog/services/terms.py:192
+#: apps/catalog/services/terms.py:182
 msgid "An entry can't be merged into itself."
 msgstr "Ein Eintrag kann nicht mit sich selbst zusammengeführt werden."
 
-#: apps/collection/api/libraries.py:76 apps/collection/api/people.py:49
-#: apps/collection/services/libraries.py:17
+#: apps/catalog/services/videos.py:78
+#: apps/providers/services/descriptions.py:100
+#: apps/providers/services/descriptions.py:113
+#: apps/providers/services/descriptions.py:318
+#: apps/providers/services/importer.py:61
+#: apps/providers/services/metadata.py:94
+#: apps/providers/services/metadata.py:374
+msgid "The source did not answer. Try again later."
+msgstr "Die Quelle antwortet nicht. Versuche es später erneut."
+
+#: apps/catalog/services/videos.py:86
+msgid "There is no picture of this video."
+msgstr "Zu diesem Video gibt es kein Bild."
+
+#: apps/collection/api/libraries.py:80 apps/collection/api/people.py:49
+#: apps/collection/services/libraries.py:18
 #: apps/collection/services/locations.py:29
-#: apps/collection/services/overviews.py:54 apps/sharing/api/lists.py:66
+#: apps/collection/services/overviews.py:54 apps/sharing/api/lists.py:68
 msgid "A name is required."
 msgstr "Ein Name ist erforderlich."
 
@@ -636,19 +655,19 @@ msgstr "Unbekannter Ort."
 msgid "Unknown person."
 msgstr "Unbekannte Person."
 
-#: apps/collection/services/libraries.py:21
+#: apps/collection/services/libraries.py:24
 msgid "By platform"
 msgstr "Nach Plattform"
 
-#: apps/collection/services/libraries.py:51
+#: apps/collection/services/libraries.py:54
 msgid "No user with this name."
 msgstr "Kein Benutzer mit diesem Namen."
 
-#: apps/collection/services/libraries.py:53
+#: apps/collection/services/libraries.py:56
 msgid "The owner is already part of the library."
 msgstr "Der Eigentümer gehört bereits zur Bibliothek."
 
-#: apps/collection/services/libraries.py:58
+#: apps/collection/services/libraries.py:61
 msgid "This user is already a member."
 msgstr "Dieser Benutzer ist bereits Mitglied."
 
@@ -712,6 +731,11 @@ msgstr "Dieses SVG enthält Skripte oder Links und kann nicht verwendet werden."
 msgid "Only SVG, JPEG, PNG and WebP images are supported."
 msgstr "Nur SVG-, JPEG-, PNG- und WebP-Bilder werden unterstützt."
 
+#: apps/core/services/language.py:31
+#, python-format
+msgid "Unknown language: %(code)s"
+msgstr "Unbekannte Sprache: %(code)s"
+
 #: apps/core/services/remote.py:49
 msgid "Enter the address of a picture, starting with https://."
 msgstr "Gib die Adresse eines Bildes ein, beginnend mit https://."
@@ -725,7 +749,7 @@ msgid "This address isn't allowed."
 msgstr "Diese Adresse ist nicht erlaubt."
 
 #: apps/core/services/remote.py:98 apps/core/services/remote.py:107
-#: apps/providers/services/descriptions.py:307
+#: apps/providers/services/descriptions.py:306
 msgid "The picture couldn't be loaded."
 msgstr "Das Bild konnte nicht geladen werden."
 
@@ -771,7 +795,7 @@ msgstr "Unbekannte Integration."
 msgid "Fill in all required fields first."
 msgstr "Bitte zuerst alle Pflichtfelder ausfüllen."
 
-#: apps/providers/api/lookup.py:89
+#: apps/providers/api/lookup.py:90
 msgid "Enter a title to search for."
 msgstr "Gib einen Titel für die Suche ein."
 
@@ -795,27 +819,18 @@ msgstr "Unbekanntes Cover."
 msgid "The cover couldn't be loaded."
 msgstr "Das Cover konnte nicht geladen werden."
 
-#: apps/providers/services/descriptions.py:93
+#: apps/providers/services/descriptions.py:92
 #: apps/providers/services/facts.py:196 apps/providers/services/facts.py:209
 #: apps/providers/services/metadata.py:85
 msgid "This integration is switched off."
 msgstr "Diese Integration ist ausgeschaltet."
 
-#: apps/providers/services/descriptions.py:101
-#: apps/providers/services/descriptions.py:114
-#: apps/providers/services/descriptions.py:319
-#: apps/providers/services/importer.py:61
-#: apps/providers/services/metadata.py:94
-#: apps/providers/services/metadata.py:363
-msgid "The source did not answer. Try again later."
-msgstr "Die Quelle antwortet nicht. Versuche es später erneut."
-
-#: apps/providers/services/descriptions.py:118
+#: apps/providers/services/descriptions.py:117
 msgid "The source has no text for this entry."
 msgstr "Die Quelle hat keinen Text zu diesem Eintrag."
 
-#: apps/providers/services/descriptions.py:302
-#: apps/providers/services/descriptions.py:336
+#: apps/providers/services/descriptions.py:301
+#: apps/providers/services/descriptions.py:335
 msgid "Unknown picture."
 msgstr "Unbekanntes Bild."
 
@@ -828,7 +843,7 @@ msgid "This source is not configured."
 msgstr "Diese Quelle ist nicht eingerichtet."
 
 #: apps/providers/services/importer.py:63
-#: apps/providers/services/metadata.py:365
+#: apps/providers/services/metadata.py:376
 msgid "The source does not know this game."
 msgstr "Die Quelle kennt dieses Spiel nicht."
 
@@ -881,32 +896,32 @@ msgstr "Claude hat die Antwort darauf abgelehnt."
 msgid "The answer got too long. Ask for less at once."
 msgstr "Die Antwort wurde zu lang. Frag nach weniger auf einmal."
 
-#: apps/providers/sources/igdb.py:320
+#: apps/providers/sources/igdb.py:345
 #: apps/providers/sources/screenscraper.py:132
 #: apps/providers/sources/thegamesdb.py:91
 #: apps/providers/sources/wikipedia.py:308
 msgid "OK"
 msgstr "OK"
 
-#: apps/providers/sources/igdb.py:482
+#: apps/providers/sources/igdb.py:510
 #, python-format
 msgid "Generation %(n)s"
 msgstr "Generation %(n)s"
 
-#: apps/providers/sources/igdb.py:482
+#: apps/providers/sources/igdb.py:510
 msgid "Platform"
 msgstr "Plattform"
 
-#: apps/providers/sources/igdb.py:488 apps/providers/sources/igdb.py:555
+#: apps/providers/sources/igdb.py:516 apps/providers/sources/igdb.py:583
 msgid "Logo"
 msgstr "Logo"
 
-#: apps/providers/sources/igdb.py:547
+#: apps/providers/sources/igdb.py:575
 #, python-format
 msgid "Company, founded %(year)s"
 msgstr "Firma, gegründet %(year)s"
 
-#: apps/providers/sources/igdb.py:549
+#: apps/providers/sources/igdb.py:577
 msgid "Company"
 msgstr "Firma"
 
@@ -953,8 +968,8 @@ msgstr "OK – heute %(used)s von %(limit)s Abfragen"
 msgid "OK – %(n)s requests left this month"
 msgstr "OK – noch %(n)s Abfragen in diesem Monat"
 
-#: apps/providers/sources/wikipedia.py:711
-#: apps/providers/sources/wikipedia.py:752
+#: apps/providers/sources/wikipedia.py:706
+#: apps/providers/sources/wikipedia.py:762
 msgid "Source: Wikipedia, CC BY-SA 4.0"
 msgstr "Quelle: Wikipedia, CC BY-SA 4.0"
 

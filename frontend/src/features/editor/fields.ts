@@ -3,10 +3,11 @@
  * a value is read from the API object and what of a patch it becomes; what isn't a plain
  * value (covers are stored at once) is only named, so the search finds it.
  */
-import type { Item, ItemPatch, Release, Schemas, Work, WorkPatch } from '@/api/types'
+import type { Item, ItemPatch, Release, Schemas, Video, Work, WorkPatch } from '@/api/types'
 import { splitList } from '@/features/works/composables/form'
 import { termRefs, type PickedTerm } from '@/features/works/composables/useTerms'
 import type { FieldLevel } from '@/lib/itemFields'
+import { textsOf } from '@/lib/texts'
 
 type ReleaseEdit = Omit<Schemas['ReleaseEdit'], 'id'>
 export type EditorIn = Schemas['EditorIn']
@@ -35,6 +36,8 @@ export interface PlayTimesForm {
   extra: Numeric
   complete: Numeric
 }
+/** A trailer; `source` says whose it is ("manual": an admin's). */
+export type VideoForm = Omit<Video, 'id'>
 const terms = (list: PickedTerm[]): PickedTerm[] => list.map(({ id, name }) => ({ id, name }))
 
 const work = spec<Work, WorkPatch>()
@@ -86,9 +89,21 @@ const WORK = {
       play_times: { main: count(v.main), extra: count(v.extra), complete: count(v.complete) },
     }),
   ),
-  summary: work(
-    (w) => w.summary,
-    (v) => ({ summary: v }),
+  summaries: work(
+    (w) => textsOf(w.summaries),
+    (v) => ({ summaries: Object.fromEntries(Object.entries(v).map(([k, x]) => [k, x.trim()])) }),
+  ),
+  videos: work(
+    (w): VideoForm[] =>
+      w.videos.map(({ youtube_id, name, hidden, source }) => ({
+        youtube_id,
+        name,
+        hidden,
+        source,
+      })),
+    (v) => ({
+      videos: v.map(({ youtube_id, name, hidden }) => ({ youtube_id, name: name.trim(), hidden })),
+    }),
   ),
 }
 
@@ -236,7 +251,8 @@ const LABELS: Record<FieldLevel, Record<string, string>> = {
     perspectives: 'itemFields.game.perspectives',
     languages: 'itemFields.game.languages',
     play_times: 'works.playTime',
-    summary: 'fields.summary',
+    summaries: 'fields.summary',
+    videos: 'game.videos.title',
   } satisfies Record<keyof typeof WORK | 'cover', string>,
   release: {
     title: 'fields.title',

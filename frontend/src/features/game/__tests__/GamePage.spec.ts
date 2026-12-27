@@ -511,6 +511,59 @@ describe('your play status', () => {
     expect(sent()[1]!.method).toBe('DELETE')
   })
 
+  it('plays a trailer in place, and asks YouTube only then', async () => {
+    const names = ['Launch Trailer', 'Gameplay', '', 'Interview', 'Hidden']
+    const videos = names.map((name, i) => ({
+      id: `v-${i}`,
+      youtube_id: `aaaaaaaaaa${i}`,
+      name,
+      source: 'igdb',
+      hidden: name === 'Hidden',
+    }))
+    mockApi(
+      routes('owner', {
+        'GET /api/catalog/works/work-1': makeWork({ releases: [release, original], videos }),
+      }),
+    )
+    await renderApp('/works/work-1')
+    await vi.waitFor(() => expect(q('[data-testid="videos-section"]')).not.toBeNull())
+    const tiles = () => all('[data-testid="videos-section"] li')
+    expect(tiles()).toHaveLength(3)
+    ;(q('[data-testid="videos-more"]') as HTMLElement).click()
+    await settle()
+    expect(tiles()).toHaveLength(4)
+    expect(text('[data-testid="videos-section"]')).not.toContain('Hidden')
+    const still = tiles()[0]!.querySelector('img')!
+    expect(still.getAttribute('src')).toBe('/api/catalog/videos/v-0/image')
+    expect(q('iframe')).toBeNull()
+    // A video that is gone has no still.
+    still.dispatchEvent(new Event('error'))
+    await settle()
+    expect(tiles()[0]!.querySelector('img')).toBeNull()
+
+    tiles()[0]!.querySelector('button')!.click()
+    await settle()
+    const player = q('iframe')!
+    expect(player.getAttribute('src')).toContain('youtube-nocookie.com/embed/aaaaaaaaaa0')
+    expect(player.getAttribute('referrerpolicy')).toBe('strict-origin-when-cross-origin')
+    // One at a time.
+    tiles()[1]!.querySelector('button')!.click()
+    await settle()
+    expect(all('iframe')).toHaveLength(1)
+  })
+
+  it('says when the description is in another language', async () => {
+    mockApi(
+      routes('owner', {
+        'GET /api/catalog/releases/rel-1': { ...release, summary_language: 'de' },
+      }),
+    )
+    await renderApp('/releases/rel-1')
+    await vi.waitFor(() =>
+      expect(text('[data-testid="summary-language"]')).toContain('Only in German'),
+    )
+  })
+
   it('offers the game’s other platforms', async () => {
     mockApi(routes('owner', { 'GET /api/libraries/lib-1/items': { count: 0, items: [] } }))
     await renderApp('/releases/rel-1')

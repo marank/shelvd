@@ -346,7 +346,7 @@ def test_covers_and_badges_are_no_change(api: Any, ctx: Context, stocked: dict[s
     assert looks["work"] == (None, None)
     assert looks["release"][1]["name"] == "Nintendo Switch"
     [listed] = api.get("/assistant/changes").json()
-    assert set(listed["fields"]) == {"summary", "publisher"}
+    assert set(listed["fields"]) == {"summary_de", "publisher"}  # the person's language
     assert (len(listed["games"]), listed["more_games"]) == (1, 0)
 
     # A cover that comes in between doesn't make the person check everything again.
@@ -502,3 +502,16 @@ def test_a_status_that_changed_meanwhile_is_shown_again(
     assert press_apply(api, seen).status_code == 409
     again = shown(api, made)
     assert again["entries"][0]["fields"][0]["old"] == [{"name": "dropped", "is_new": False}]
+
+
+def test_descriptions_in_both_languages(api: Any, ctx: Context, stocked: dict[str, Item]) -> None:
+    kart = stocked["mk8"]
+    texts = {"summary_en": "Karts.", "summary_de": "Autos."}
+    made = propose(ctx, {"game_ids": [game(kart)], "set": {**texts, "summary": "Ignored."}})
+    assert press_apply(api, shown(api, made)).status_code == 200
+    kart.release.work.refresh_from_db()
+    assert kart.release.work.summaries == {"de": "Autos.", "en": "Karts."}
+    made = propose(ctx, {"game_ids": [game(kart)], "clear": ["summary_en"]})
+    press_apply(api, shown(api, made))
+    kart.release.work.refresh_from_db()
+    assert kart.release.work.summaries == {"de": "Autos."}

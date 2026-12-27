@@ -42,7 +42,7 @@ def test_move_and_merge(
 ) -> None:
     base = make_release("Dave the Diver", switch, genres=("Adventure",))
     complete = make_release("Dave The Diver: Complete Edition", switch)
-    complete.work.summary = "Diving and sushi."
+    complete.work.summaries = {"en": "Diving and sushi."}
     complete.work.save()
     Item.objects.create(library=library, release=complete)
 

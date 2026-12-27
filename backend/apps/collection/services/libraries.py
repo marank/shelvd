@@ -6,16 +6,19 @@ from ninja.errors import HttpError
 
 from apps.accounts.models import User
 from apps.core.services.files import delete_files_on_commit
+from apps.core.services.language import merge_descriptions
 
 from ..models import Item, Library, LibraryMember, Overview, Role
 
 
 @transaction.atomic
-def create_library(owner: User, name: str, description: str = "") -> Library:
+def create_library(owner: User, name: str, descriptions: dict[str, str] | None = None) -> Library:
     name = name.strip()
     if not name:
         raise HttpError(400, _("A name is required."))
-    library = Library.objects.create(owner=owner, name=name, description=description)
+    library = Library.objects.create(
+        owner=owner, name=name, descriptions=merge_descriptions({}, descriptions or {})
+    )
     # A useful start: the classic "by platform" view.
     Overview.objects.create(
         library=library, user=owner, name=_("By platform"), group_by=["platform.name"]

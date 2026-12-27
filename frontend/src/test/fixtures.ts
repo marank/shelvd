@@ -23,6 +23,7 @@ export function makeLibrary(overrides: Partial<Library> = {}): Library {
     id: 'lib-1',
     name: 'Meine Spiele',
     description: '',
+    descriptions: {},
     owner: 'alice',
     role: 'owner',
     item_count: 2,
@@ -60,6 +61,7 @@ export function makeRelease(overrides: Partial<Release> = {}): Release {
     release_developers: [],
     genres: [{ id: 'genre-racing', name: 'Racing' }],
     summary: 'Karts.',
+    summary_language: 'en',
     cover_url: null,
     cover_aspect: null,
     cover_source: '',
@@ -152,6 +154,8 @@ export function makeWork(overrides: Partial<Work> = {}): Work {
     title: 'Mario Kart 8 Deluxe',
     media_type: 'game',
     summary: 'Karts.',
+    summary_language: 'en',
+    summaries: { en: 'Karts.' },
     series: [{ id: 'series-mk', name: 'Mario Kart' }],
     franchises: [],
     first_release_date: '2014-05-30',
@@ -168,6 +172,7 @@ export function makeWork(overrides: Partial<Work> = {}): Work {
     review_status: 'approved',
     can_edit: true,
     play_times: { source: 'manual', main: null, extra: null, complete: null },
+    videos: [],
     ...overrides,
   }
 }

@@ -54,7 +54,8 @@
         "perspectives": "Kameraperspektive.",
         "languages": "Ton, Untertitel und Menüs je Sprache.",
         "play_times": "Stunden für Story, mit Extras, alles. Leer = aus den Quellen.",
-        "summary": "Beschreibungstext des Spiels."
+        "summaries": "Beschreibungstext des Spiels je Sprache. Fehlt eine, wird die andere gezeigt.",
+        "videos": "Aus der Datenquelle oder eigene von YouTube."
       },
       "release": {
         "title": "Nur wenn die Hülle einen anderen Titel trägt. Leer = Titel des Spiels.",
@@ -100,7 +101,8 @@
         "perspectives": "Kamera Sicht",
         "languages": "Untertitel Sprachausgabe Deutsch",
         "play_times": "Dauer Länge Stunden HowLongToBeat",
-        "summary": "Text Inhalt"
+        "summaries": "Text Inhalt Deutsch Englisch",
+        "videos": "Video YouTube Clip"
       },
       "release": {
         "title": "Name",
@@ -130,6 +132,16 @@
         "tags": "Schlagwort Steelbook",
         "notes": "Kommentar"
       }
+    },
+    "videos": {
+      "address": "Adresse bei YouTube",
+      "add": "Hinzufügen",
+      "name": "Name, z. B. Launch-Trailer",
+      "remove": "Video entfernen",
+      "hide": "Video ausblenden",
+      "show": "Video einblenden",
+      "invalid": "Das ist keine Adresse eines YouTube-Videos.",
+      "known": "Dieses Video ist schon dabei."
     }
   }
 }

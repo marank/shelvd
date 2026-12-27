@@ -37,7 +37,7 @@ class GameRecord:
     publisher: str = ""
     developers: list[str] = field(default_factory=list)
     genres: list[str] = field(default_factory=list)
-    summary: str = ""
+    summaries: dict[str, str] = field(default_factory=dict)  # by language
     cover_url: str = ""
     # The game's page at the source.
     url: str = ""
@@ -57,6 +57,8 @@ class GameRecord:
     # What critics and players think, out of 100, and how many critics that is:
     # {"score": 84.3, "critics": 12, "user_score": 80.1}.
     scores: dict[str, float] = field(default_factory=dict)
+    # Trailers and other videos on YouTube: (its id there, name).
+    videos: list[tuple[str, str]] = field(default_factory=list)
     # Whatever else it is or was called.
     other_names: list[str] = field(default_factory=list)
 

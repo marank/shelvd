@@ -43,7 +43,7 @@ def test_the_first_source_that_knows_counts(api: Any, stocked: dict[str, Item]) 
     assert api.get(f"/catalog/works/{work.pk}").json()["play_times"]["main"] == 45.5
     assert titles(where="game.time_main>=45", sort="game.title") == [work.title]
     # Other changes leave them alone; emptied, the sources count again.
-    api.patch(f"/editor/{work.pk}", {"work": {"summary": "A game."}})
+    api.patch(f"/editor/{work.pk}", {"work": {"summaries": {"en": "A game."}}})
     assert shown()["source"] == "manual"
     api.patch(f"/editor/{work.pk}", {"work": {"play_times": {}}})
     assert shown()["source"] == "hltb"

@@ -11,6 +11,7 @@ export function library(
     id: LIB,
     name: 'Games',
     description: 'All my games',
+    descriptions: { en: 'All my games' },
     owner: role === 'owner' ? 'alice' : 'bob',
     role,
     item_count: 3,

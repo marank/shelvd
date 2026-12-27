@@ -17,7 +17,8 @@ class EntryOut(Schema):
 class ListOut(Schema):
     id: UUID
     name: str
-    description: str
+    description: str  # in the reader's language, else another
+    descriptions: dict[str, str]  # every language's, for editing
     owner: str
     public_token: str | None
     entry_count: int
@@ -33,12 +34,13 @@ class PublicListOut(Schema):
 
 class ListIn(Schema):
     name: str
-    description: str = ""
+    descriptions: dict[str, str] = {}  # by language
 
 
 class ListPatch(Schema):
     name: str | None = None
-    description: str | None = None
+    # A language left out stays, an empty text removes it.
+    descriptions: dict[str, str] | None = None
 
 
 class EntryIn(Schema):

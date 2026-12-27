@@ -4,11 +4,13 @@ from uuid import UUID
 
 from ninja import Schema
 
-from ..models import MediaType, Release, ReviewStatus, Work
+from ..models import MediaType, Release, ReviewStatus, Work, WorkVideo
 from ..selectors.play_times import PlayTimes, entered
+from ..selectors.videos import in_order
 from .fact import PlayTimesIn, PlayTimesOut
 from .release import ReleaseOut, _can_edit
 from .term import TermOut, TermRef
+from .video import VideoIn, VideoOut
 
 LanguageKind = Literal["audio", "subtitles", "interface"]
 
@@ -17,7 +19,9 @@ class WorkOut(Schema):
     id: UUID
     title: str
     media_type: MediaType
-    summary: str
+    summary: str  # in the reader's language, else another
+    summary_language: str  # which one ("" without any)
+    summaries: dict[str, str]  # every language's, for editing
     # With ids: the edit form picks these (TermRef); names alone are on ReleaseOut.
     series: list[TermOut]
     franchises: list[TermOut]
@@ -38,6 +42,12 @@ class WorkOut(Schema):
     can_edit: bool
     # Play times an admin entered by hand (source "manual"); they go before any source's.
     play_times: PlayTimesOut
+    # Trailers first; hidden ones too, for the editor.
+    videos: list[VideoOut]
+
+    @staticmethod
+    def resolve_videos(obj: Work) -> list[WorkVideo]:
+        return in_order(obj.videos.all())
 
     @staticmethod
     def resolve_play_times(obj: Work) -> PlayTimes:
@@ -66,7 +76,8 @@ class WorkOut(Schema):
 
 class WorkPatch(Schema):
     title: str | None = None
-    summary: str | None = None
+    # Texts by language ("de", "en"); a language left out stays, an empty text removes it.
+    summaries: dict[str, str] | None = None
     series: list[TermRef] | None = None
     franchises: list[TermRef] | None = None
     first_release_date: date | None = None
@@ -78,3 +89,5 @@ class WorkPatch(Schema):
     languages: dict[str, list[LanguageKind]] | None = None
     # All three at once: what is left empty is not entered any more.
     play_times: PlayTimesIn | None = None
+    # All of them: one of an admin's own that is left out goes, a source's is hidden.
+    videos: list[VideoIn] | None = None

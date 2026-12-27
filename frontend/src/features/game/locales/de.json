@@ -40,6 +40,13 @@
       "add": "Weitere Plattform …",
       "rating": "Deine Bewertung",
       "rate": "Mit {value} von 10 bewerten"
+    },
+    "videos": {
+      "title": "Trailer",
+      "play": "{name} abspielen",
+      "unnamed": "Video",
+      "all": "Alle {n} Videos",
+      "youtube": "Beim Abspielen verbindet sich dein Browser mit YouTube."
     }
   }
 }

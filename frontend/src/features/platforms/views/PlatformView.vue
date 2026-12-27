@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { otherLanguage } from '@/lib/texts'
 import { ArrowLeft, ArrowRight, BookOpen, Building2, ImagePlus, Pencil, Plus } from '@lucide/vue'
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -17,7 +18,6 @@ import { useOwned } from '@/features/library/composables/useOwned'
 import TermVisual from '@/features/terms/components/TermVisual.vue'
 import TermWorkCard from '@/features/terms/components/TermWorkCard.vue'
 import { useDescribers, type TermWork } from '@/features/terms/composables/useTermPages'
-import { languageName } from '@/lib/displayNames'
 import { KIND_ICONS, describeRoute, imageRoute, platformPage, termPage } from '@/lib/terms'
 import { cn } from '@/lib/utils'
 import { useAuthStore } from '@/stores/auth'
@@ -88,10 +88,9 @@ const stats = computed(() => {
 })
 
 const describers = useDescribers('platforms')
-const otherLanguage = computed(() => {
-  const code = platform.data.value?.description_language
-  return code && code !== locale.value ? languageName(code, locale.value) : ''
-})
+const textLanguage = computed(() =>
+  otherLanguage(platform.data.value?.description_language ?? '', locale.value),
+)
 const expanded = ref(false)
 const longDescription = computed(() => {
   const text = platform.data.value?.description ?? ''
@@ -233,11 +232,11 @@ const edit = computed(() => ({
 
           <div v-if="platform.data.value.description">
             <p
-              v-if="otherLanguage"
+              v-if="textLanguage"
               class="mb-1 font-mono text-[11px] tracking-wider text-muted-foreground uppercase"
               data-testid="platform-description-language"
             >
-              {{ t('terms.onlyIn', { language: otherLanguage }) }}
+              {{ t('terms.onlyIn', { language: textLanguage }) }}
             </p>
             <p
               class="text-sm leading-relaxed whitespace-pre-line text-muted-foreground"

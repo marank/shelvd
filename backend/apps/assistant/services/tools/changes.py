@@ -21,6 +21,7 @@ from apps.catalog.selectors.review import can_edit
 from apps.collection.models import Item, ItemStatus, Library, Role
 from apps.collection.selectors.items import base_queryset
 from apps.collection.services.access import role_in
+from apps.core.services.language import reader_language
 from apps.play.models import PlayStatus
 
 from ...models import ChangeSet, ChangeStatus
@@ -115,6 +116,10 @@ def _operations(change: ChangeInput) -> Operations:
         if part is not None
     }
     given.setdefault("set", {}).update({name: [] for name in change.clear or []})
+    # Kept per language; without one said, it is the person's.
+    if "summary" in given["set"]:
+        text = given["set"].pop("summary")
+        given["set"].setdefault(f"summary_{reader_language().split('-')[0]}", text)
     # A tick: there or not.
     done = given["set"].get("completed_100_percent")
     if done is not None:

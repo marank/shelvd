@@ -13,6 +13,7 @@ from dataclasses import dataclass
 from datetime import date
 from typing import Any, Literal, TypedDict
 
+from django.conf import settings
 from django.db.models import Model
 
 from apps.catalog.models import (
@@ -72,6 +73,24 @@ def _text(level: Level, name: str, key: str = "", needed: bool = False) -> Chang
         lambda values: {key: values[0]["name"] if values else ""},
         clearable=not needed,
     )
+
+
+def _summary(code: str) -> ChangeField:
+    """What the game is about, in one language."""
+    return ChangeField(
+        f"summary_{code}",
+        "work",
+        lambda work: plain(work.summaries.get(code)),
+        lambda values: {"summaries": {code: values[0]["name"] if values else ""}},
+    )
+
+
+def merged(patch: dict[str, Any], more: dict[str, Any]) -> dict[str, Any]:
+    """Both patches as one; the descriptions of several languages come together."""
+    both = {**patch, **more}
+    if "summaries" in patch and "summaries" in more:
+        both["summaries"] = {**patch["summaries"], **more["summaries"]}
+    return both
 
 
 def _optional(level: Level, name: str) -> ChangeField:
@@ -172,7 +191,7 @@ FIELDS: dict[str, ChangeField] = {
         _names("work", "modes", "game_modes"),
         _names("work", "perspectives", "perspectives"),
         _optional("work", "first_release_date"),
-        _text("work", "summary"),
+        *(_summary(code) for code, _name in settings.LANGUAGES),
         _text("release", "release_title", "title"),
         _link("release", "platform", Platform, needed=True),
         _text("release", "region", needed=True),
@@ -239,7 +258,10 @@ FIELDS: dict[str, ChangeField] = {
 # The person's own play status and rating too: the other tools tell those as well.
 PUBLIC = {name for name, field in FIELDS.items() if field.level != "item"}
 # One value per game or copy: the same for several of them is a mistake.
-SINGULAR = {"title", "summary", "release_title", "copy_title", "product_code", "release_number"}
+SINGULAR = {
+    "title", "release_title", "copy_title", "product_code", "release_number",
+    *(f"summary_{code}" for code, _name in settings.LANGUAGES),
+}  # fmt: skip
 
 
 def same(one: Values, other: Values) -> bool:

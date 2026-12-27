@@ -6,11 +6,10 @@ from __future__ import annotations
 from collections import Counter
 from typing import Literal, TypedDict, cast
 
-from django.conf import settings
 from django.db.models import Case, Count, IntegerField, Q, QuerySet, Value, When
 from django.db.models.expressions import Expression
 
-from apps.core.services.language import reader_language
+from apps.core.services.language import description_for
 
 from ..models import Company, Franchise, Genre, Platform, Release, Series, Work
 
@@ -120,16 +119,6 @@ def company_details(company: Company) -> CompanyDetails:
             {"id": c.pk, "name": c.name} for c in company.subsidiaries.order_by("name")
         ],
     }
-
-
-def description_for(texts: dict[str, str], language: str | None = None) -> tuple[str, str]:
-    """(text, its language): the reader's language, else the site's, else any other."""
-    wanted = (language or reader_language()).split("-")[0]
-    order = [wanted, settings.LANGUAGE_CODE, *(code for code, _name in settings.LANGUAGES)]
-    for code in [*order, *texts]:
-        if texts.get(code):
-            return texts[code], code
-    return "", ""
 
 
 class TermDetail(TypedDict):

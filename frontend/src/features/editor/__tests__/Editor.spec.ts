@@ -347,6 +347,55 @@ describe('the editor for people who only keep copies', () => {
     })
   })
 
+  it('keeps a description per language and the trailers', async () => {
+    const [known, own] = ['aaaaaaaaaa1', 'bbbbbbbbbb2']
+    const video = { id: 'v-1', youtube_id: known, name: 'Launch', source: 'igdb', hidden: false }
+    const calls = mockApi(
+      routes({
+        'GET /api/catalog/works/work-1': makeWork({ releases: [release], videos: [video] }),
+      }),
+    )
+    await renderApp('/edit/work-1')
+    await shown('editor-work')
+    if (!$('#work-title')) await click('toggle-work')
+    expect($<HTMLTextAreaElement>('#work-summary-en')!.value).toBe('Karts.')
+    await type('#work-summary-de', ' Autos. ')
+
+    await type('#work-videos', 'https://example.org/clip')
+    await click('video-add')
+    expect($('[data-edit="work.videos"] [role="alert"]')!.textContent).toContain('YouTube')
+    await type('#work-videos', `https://youtu.be/${known}`)
+    await key('#work-videos', 'Enter')
+    expect($('[data-edit="work.videos"] [role="alert"]')!.textContent).toContain('already')
+    await type('#work-videos', `https://youtu.be/${own}`)
+    await click('video-add')
+    await type(`[data-testid="edit-video-${own}"] input`, 'Mine')
+    await click('video-hide')
+    await submit()
+    expect(saved(calls)).toMatchObject({
+      work: {
+        summaries: { de: 'Autos.', en: 'Karts.' },
+        videos: [
+          { youtube_id: known, name: 'Launch', hidden: true },
+          { youtube_id: own, name: 'Mine', hidden: false },
+        ],
+      },
+    })
+  })
+
+  it('removes a trailer of one’s own', async () => {
+    const own = { id: 'v-1', youtube_id: 'aaaaaaaaaa1', name: '', source: 'manual', hidden: false }
+    const calls = mockApi(
+      routes({ 'GET /api/catalog/works/work-1': makeWork({ releases: [release], videos: [own] }) }),
+    )
+    await renderApp('/edit/work-1')
+    await shown('editor-work')
+    if (!$('#work-title')) await click('toggle-work')
+    await click('video-remove')
+    await submit()
+    expect(saved(calls)).toMatchObject({ work: { videos: [] } })
+  })
+
   it('offers their copies when there are several', async () => {
     mockApi(readOnly({}, [item, makeItem({ id: 'item-2', status: 'sold' })]))
     await renderApp('/edit/work-1', { user: plainUser })

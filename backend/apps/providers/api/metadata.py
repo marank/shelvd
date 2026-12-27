@@ -13,6 +13,7 @@ from apps.accounts.api.auth import current_user
 from apps.accounts.selectors import require_admin
 from apps.catalog.models import Work
 from apps.core.api.errors import ErrorOut
+from apps.core.services.language import description_for
 
 from ..schemas import (
     MetadataApplyIn,
@@ -43,7 +44,7 @@ def metadata_candidates(
             title=c.record.title,
             year=c.record.first_release_date.year if c.record.first_release_date else None,
             platforms=c.platforms,
-            summary=c.record.summary,
+            summary=description_for(c.record.summaries)[0],
             cover_url=c.record.cover_url,
         )
         for c in metadata.candidates(work, source, q)

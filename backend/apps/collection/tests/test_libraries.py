@@ -8,7 +8,7 @@ from apps.collection.models import Item, Library, LibraryMember, Loan, Overview,
 
 
 def test_create_and_list(api: Any, user: User) -> None:
-    created = api.post("/libraries", {"name": " Spiele ", "description": "alles"})
+    created = api.post("/libraries", {"name": " Spiele ", "descriptions": {"de": "alles"}})
     assert created.status_code == 201
     body = created.json()
     assert body["name"] == "Spiele"
@@ -22,7 +22,7 @@ def test_create_and_list(api: Any, user: User) -> None:
 
 def test_update_delete_public_link(api: Any, library: Library) -> None:
     path = f"/libraries/{library.pk}"
-    assert api.patch(path, {"name": "Konsolen", "description": None}).json()["name"] == "Konsolen"
+    assert api.patch(path, {"name": "Konsolen", "descriptions": None}).json()["name"] == "Konsolen"
     linked = api.post(f"{path}/public-link").json()
     assert linked["public_token"]
     # Enabling twice keeps the same link.

@@ -126,7 +126,8 @@
       "refill": "Match again",
       "fields": {
         "title": "Title",
-        "summary": "Description",
+        "summary_de": "Description (German)",
+        "summary_en": "Description (English)",
         "first_release_date": "First release",
         "genres": "Genres",
         "developers": "Developers",

@@ -449,6 +449,26 @@ export interface paths {
     patch: operations['apps_catalog_api_catalog_update_work']
     trace?: never
   }
+  '/api/catalog/videos/{video_id}/image': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * Video Image
+     * @description A video's still, through the server.
+     */
+    get: operations['apps_catalog_api_catalog_video_image']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/api/catalog/works/{work_id}/cover': {
     parameters: {
       query?: never
@@ -3300,6 +3320,8 @@ export interface components {
       genres: components['schemas']['TermOut'][]
       /** Summary */
       summary: string
+      /** Summary Language */
+      summary_language: string
       /** Game Modes */
       game_modes: string[]
       /** Perspectives */
@@ -3410,10 +3432,12 @@ export interface components {
        */
       genres?: components['schemas']['TermRef'][]
       /**
-       * Summary
-       * @default
+       * Summaries
+       * @default {}
        */
-      summary?: string
+      summaries?: {
+        [key: string]: string
+      }
       /** Barcode */
       barcode?: string | null
     }
@@ -3467,6 +3491,26 @@ export interface components {
       /** Code */
       code: string
     }
+    /**
+     * VideoOut
+     * @description A trailer or other video on YouTube; its still comes from
+     *     `/catalog/videos/<id>/image`.
+     */
+    VideoOut: {
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string
+      /** Youtube Id */
+      youtube_id: string
+      /** Name */
+      name: string
+      /** Source */
+      source: string
+      /** Hidden */
+      hidden: boolean
+    }
     /** WorkOut */
     WorkOut: {
       /**
@@ -3479,6 +3523,12 @@ export interface components {
       media_type: components['schemas']['MediaType']
       /** Summary */
       summary: string
+      /** Summary Language */
+      summary_language: string
+      /** Summaries */
+      summaries: {
+        [key: string]: string
+      }
       /** Series */
       series: components['schemas']['TermOut'][]
       /** Franchises */
@@ -3513,6 +3563,8 @@ export interface components {
       /** Can Edit */
       can_edit: boolean
       play_times: components['schemas']['PlayTimesOut']
+      /** Videos */
+      videos: components['schemas']['VideoOut'][]
     }
     /**
      * PlayTimesIn
@@ -3526,12 +3578,29 @@ export interface components {
       /** Complete */
       complete?: number | null
     }
+    /** VideoIn */
+    VideoIn: {
+      /** Youtube Id */
+      youtube_id: string
+      /**
+       * Name
+       * @default
+       */
+      name?: string
+      /**
+       * Hidden
+       * @default false
+       */
+      hidden?: boolean
+    }
     /** WorkPatch */
     WorkPatch: {
       /** Title */
       title?: string | null
-      /** Summary */
-      summary?: string | null
+      /** Summaries */
+      summaries?: {
+        [key: string]: string
+      } | null
       /** Series */
       series?: components['schemas']['TermRef'][] | null
       /** Franchises */
@@ -3551,6 +3620,8 @@ export interface components {
         [key: string]: ('audio' | 'subtitles' | 'interface')[]
       } | null
       play_times?: components['schemas']['PlayTimesIn'] | null
+      /** Videos */
+      videos?: components['schemas']['VideoIn'][] | null
     }
     /** WorkSummaryOut */
     WorkSummaryOut: {
@@ -4074,6 +4145,10 @@ export interface components {
       name: string
       /** Description */
       description: string
+      /** Descriptions */
+      descriptions: {
+        [key: string]: string
+      }
       /** Owner */
       owner: string
       /** Role */
@@ -4100,17 +4175,21 @@ export interface components {
       /** Name */
       name: string
       /**
-       * Description
-       * @default
+       * Descriptions
+       * @default {}
        */
-      description?: string
+      descriptions?: {
+        [key: string]: string
+      }
     }
     /** LibraryPatch */
     LibraryPatch: {
       /** Name */
       name?: string | null
-      /** Description */
-      description?: string | null
+      /** Descriptions */
+      descriptions?: {
+        [key: string]: string
+      } | null
       viewer_loans?: components['schemas']['ViewerLoans'] | null
     }
     /** MemberOut */
@@ -4894,6 +4973,10 @@ export interface components {
       name: string
       /** Description */
       description: string
+      /** Descriptions */
+      descriptions: {
+        [key: string]: string
+      }
       /** Owner */
       owner: string
       /** Public Token */
@@ -4911,17 +4994,21 @@ export interface components {
       /** Name */
       name: string
       /**
-       * Description
-       * @default
+       * Descriptions
+       * @default {}
        */
-      description?: string
+      descriptions?: {
+        [key: string]: string
+      }
     }
     /** ListPatch */
     ListPatch: {
       /** Name */
       name?: string | null
-      /** Description */
-      description?: string | null
+      /** Descriptions */
+      descriptions?: {
+        [key: string]: string
+      } | null
     }
     /** EntryOut */
     EntryOut: {
@@ -6798,6 +6885,62 @@ export interface operations {
       }
       /** @description Conflict */
       409: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorOut']
+        }
+      }
+    }
+  }
+  apps_catalog_api_catalog_video_image: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        video_id: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorOut']
+        }
+      }
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorOut']
+        }
+      }
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorOut']
+        }
+      }
+      /** @description Bad Gateway */
+      502: {
         headers: {
           [name: string]: unknown
         }

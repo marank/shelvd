@@ -25,8 +25,8 @@ export function useLibrary(id: MaybeRefOrGetter<string>) {
 export function useCreateLibrary() {
   const client = useQueryClient()
   return useMutation({
-    mutationFn: ({ name, description = '' }: { name: string; description?: string }) =>
-      unwrap(api.POST('/api/libraries', { body: { name, description } })),
+    mutationFn: ({ name }: { name: string }) =>
+      unwrap(api.POST('/api/libraries', { body: { name } })),
     onSuccess: () => client.invalidateQueries({ queryKey: keys.libraries }),
   })
 }

@@ -73,14 +73,14 @@ describe('LibrarySettingsView', () => {
     })
     await renderComponent(LibrarySettingsView, { url })
     await vi.waitFor(() => expect(exists('[data-testid=general-save]')).toBe(true))
-    expect(($('#library-description').element as HTMLTextAreaElement).value).toBe('All my games')
+    expect(($('#library-description-en').element as HTMLTextAreaElement).value).toBe('All my games')
     await $('#library-name').setValue('Retro')
-    await $('#library-description').setValue('Old stuff')
+    await $('#library-description-en').setValue('Old stuff')
     await $('[data-testid=general-save]').trigger('click')
     await vi.waitFor(() =>
       expect(calls.find((c) => c.method === 'PATCH')?.body).toEqual({
         name: 'Retro',
-        description: 'Old stuff',
+        descriptions: { de: '', en: 'Old stuff' },
         viewer_loans: 'status',
       }),
     )

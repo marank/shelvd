@@ -8,10 +8,12 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
 import time
 from collections.abc import Iterator
 from contextlib import contextmanager
 from contextvars import ContextVar
+from dataclasses import dataclass
 from datetime import UTC, date, datetime
 from pathlib import Path
 from typing import Any
@@ -22,6 +24,8 @@ import pycountry
 from django.conf import settings
 from django.core.cache import cache
 from django.utils.translation import gettext as _
+
+from apps.catalog.models.work_video import YOUTUBE_ID
 
 from ..services.integrations import Config, config
 from .base import (
@@ -173,6 +177,7 @@ TITLE_COMMENTS = {"de": "german"}
 # Mods and updates: listed by IGDB as games, but nothing anyone could own a copy of.
 NO_GAMES = "game_type != (5,14)"
 SCORE_FIELDS = "aggregated_rating,aggregated_rating_count,rating"
+VIDEO_FIELDS = "videos.video_id,videos.name"
 FIELDS = (
     "name,alternative_names.name,alternative_names.comment,summary,first_release_date,cover.image_id,genres.name,"
     "involved_companies.company.name,involved_companies.developer,involved_companies.publisher,"
@@ -180,12 +185,13 @@ FIELDS = (
     "release_dates.category,release_dates.status,url,franchises.name,collections.name,game_modes.name,"
     "player_perspectives.name,multiplayer_modes.platform,multiplayer_modes.offlinemax,"
     "multiplayer_modes.offlinecoopmax,multiplayer_modes.onlinemax,multiplayer_modes.onlinecoopmax,"
-    "language_supports.language.name,language_supports.language_support_type.name," + SCORE_FIELDS
+    "language_supports.language.name,language_supports.language_support_type.name,"
+    f"{VIDEO_FIELDS},{SCORE_FIELDS}"
 )
 # One or two critics are no average: such a score would top every list with its 100.
 MIN_CRITICS = 3
 # How many games' ratings one request asks for (IGDB's page limit).
-SCORE_BATCH = 500
+UPDATE_BATCH = 500
 
 
 def scores(game: dict[str, Any]) -> dict[str, float]:
@@ -199,6 +205,25 @@ def scores(game: dict[str, Any]) -> dict[str, float]:
     if isinstance(rating := game.get("rating"), (int, float)):
         found["user_score"] = round(float(rating), 1)
     return found
+
+
+def videos(game: dict[str, Any]) -> list[tuple[str, str]]:
+    """Its videos on YouTube, in IGDB's order: (YouTube's id, name)."""
+    return [
+        (str(video["video_id"]), str(video.get("name") or ""))
+        for video in game.get("videos") or []
+        if re.fullmatch(YOUTUBE_ID, str(video.get("video_id", "")))
+    ]
+
+
+@dataclass(frozen=True)
+class GameUpdate:
+    """What changes about a game at the source from week to week."""
+
+    title: str
+    url: str
+    scores: dict[str, float]
+    videos: list[tuple[str, str]]
 
 
 # IGDB's time to beat (seconds) → our names (hours).
@@ -356,17 +381,20 @@ class IGDBSource(GetFromAll):
         )
         return self._records(games[0], platform_external_id, language, times[0] if times else {})
 
-    def scores(self, external_ids: list[str]) -> dict[str, tuple[str, str, dict[str, float]]]:
-        """Many games' ratings in one request: id → (name, page address, scores)."""
+    def updates(self, external_ids: list[str]) -> dict[str, GameUpdate]:
+        """Many games' ratings and videos in one request, by id."""
         ids = ",".join(str(int(i)) for i in external_ids if i.isdigit())
         if not ids:
             return {}
         games = self._query(
             "games",
-            f"fields name,url,{SCORE_FIELDS}; where id = ({ids}); limit {SCORE_BATCH};",
+            f"fields name,url,{VIDEO_FIELDS},{SCORE_FIELDS}; where id = ({ids}); "
+            f"limit {UPDATE_BATCH};",
         )
         return {
-            str(g["id"]): (str(g.get("name", "")), str(g.get("url", "")), scores(g))
+            str(g["id"]): GameUpdate(
+                str(g.get("name", "")), str(g.get("url", "")), scores(g), videos(g)
+            )
             for g in games
             if g.get("id") is not None
         }
@@ -379,7 +407,7 @@ class IGDBSource(GetFromAll):
         rows = self._query(
             "game_time_to_beats",
             f"fields game_id,count,{','.join(PLAY_TIMES)}; where game_id = ({ids}); "
-            f"limit {SCORE_BATCH};",
+            f"limit {UPDATE_BATCH};",
         )
         found = {str(row["game_id"]): hours(row) for row in rows if row.get("game_id") is not None}
         return {game: times for game, times in found.items() if times}
@@ -643,7 +671,7 @@ class IGDBSource(GetFromAll):
                     publisher=publishers[0] if publishers else "",
                     developers=developers,
                     genres=self._genres(game, language),
-                    summary=str(game.get("summary", "")),
+                    summaries=self._summaries(game),
                     cover_url=cover_url,
                     url=str(game.get("url", "")),
                     # IGDB's collections are what its site calls series.
@@ -656,9 +684,16 @@ class IGDBSource(GetFromAll):
                     players_online=self._players(game, platform.get("id"), "online"),
                     play_times=play_times,
                     scores=scores(game),
+                    videos=videos(game),
                 )
             )
         return records
+
+    @staticmethod
+    def _summaries(game: dict[str, Any]) -> dict[str, str]:
+        """IGDB's texts are English."""
+        text = str(game.get("summary") or "").strip()
+        return {"en": text} if text else {}
 
     @staticmethod
     def _languages(game: dict[str, Any]) -> dict[str, list[str]]:

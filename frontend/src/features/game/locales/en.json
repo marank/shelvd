@@ -40,6 +40,13 @@
       "add": "Another platform …",
       "rating": "Your rating",
       "rate": "Rate {value} out of 10"
+    },
+    "videos": {
+      "title": "Trailers",
+      "play": "Play {name}",
+      "unnamed": "Video",
+      "all": "All {n} videos",
+      "youtube": "Playing one connects your browser to YouTube."
     }
   }
 }

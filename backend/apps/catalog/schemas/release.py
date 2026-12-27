@@ -45,7 +45,8 @@ class ReleaseOut(Schema):
     developers: list[TermOut]  # the game's
     release_developers: list[TermOut]  # this release's own, besides the game's
     genres: list[TermOut]
-    summary: str
+    summary: str  # the game's, in the reader's language, else another
+    summary_language: str  # which one ("" without any)
     # How it's played (the game's, in IGDB's English names) and how many on this platform.
     game_modes: list[str]
     perspectives: list[str]
@@ -112,6 +113,10 @@ class ReleaseOut(Schema):
         return obj.work.summary
 
     @staticmethod
+    def resolve_summary_language(obj: Release) -> str:
+        return obj.work.summary_language
+
+    @staticmethod
     def resolve_game_modes(obj: Release) -> list[str]:
         return list(obj.work.game_modes)
 
@@ -160,7 +165,7 @@ class ReleaseIn(Schema):
     publisher: TermRef | None = None
     developers: list[TermRef] = []
     genres: list[TermRef] = []
-    summary: str = ""
+    summaries: dict[str, str] = {}  # by language
     barcode: str | None = None
 
 

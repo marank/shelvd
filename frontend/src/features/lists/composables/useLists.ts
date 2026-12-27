@@ -50,7 +50,7 @@ function useInvalidate() {
 export function useCreateList() {
   const onSuccess = useInvalidate()
   return useMutation({
-    mutationFn: (body: { name: string; description: string }) =>
+    mutationFn: (body: { name: string; descriptions: Record<string, string> }) =>
       unwrap(api.POST('/api/lists', { body })),
     onSuccess,
   })
@@ -59,7 +59,7 @@ export function useCreateList() {
 export function useUpdateList(listId: MaybeRefOrGetter<string>) {
   const onSuccess = useInvalidate()
   return useMutation({
-    mutationFn: (body: { name: string; description: string }) =>
+    mutationFn: (body: { name: string; descriptions: Record<string, string> }) =>
       unwrap(
         api.PATCH('/api/lists/{list_id}', {
           params: { path: { list_id: toValue(listId) } },

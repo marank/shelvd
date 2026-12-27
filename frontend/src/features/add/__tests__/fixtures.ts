@@ -57,6 +57,7 @@ export function release(overrides: Partial<Release> = {}): Release {
     release_developers: [],
     genres: [],
     summary: '',
+    summary_language: '',
     cover_url: null,
     cover_aspect: null,
     cover_source: '',

@@ -6,15 +6,15 @@ import { useRouter } from 'vue-router'
 import { toast } from 'vue-sonner'
 import EditPage from '@/components/app/EditPage.vue'
 import EditSection from '@/components/app/EditSection.vue'
+import TextPerLanguage from '@/components/app/TextPerLanguage.vue'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { Textarea } from '@/components/ui/textarea'
 import ConfirmDialog from '@/components/app/ConfirmDialog.vue'
 import TermPicker from '@/features/works/components/TermPicker.vue'
 import type { PickedTerm } from '@/features/works/composables/useTerms'
-import { LOCALES } from '@/i18n'
-import { countryName, languageName } from '@/lib/displayNames'
+import { countryName } from '@/lib/displayNames'
+import { textsOf, type Texts } from '@/lib/texts'
 import { TERM_ICONS, termList, termPage } from '@/lib/terms'
 import { keyboard } from '@/lib/keyboard'
 import { termGames, useDescribers, useTerm, useTermMutations } from '../composables/useTermPages'
@@ -31,14 +31,10 @@ const { update, remove, uploadImage, removeImage } = useTermMutations(kind)
 const describers = useDescribers(kind)
 const back = computed(() => termPage(kind.value, termId.value))
 
-const form = ref<{ name: string; descriptions: Record<string, string> }>({
+const form = ref<{ name: string; descriptions: Texts }>({
   name: '',
   descriptions: {},
 })
-/** One text per language, the reader's first. */
-const languages = computed(() =>
-  [...LOCALES].sort((a, b) => Number(b === locale.value) - Number(a === locale.value)),
-)
 interface CompanyForm {
   founded: string | number
   dissolved: string | number
@@ -68,7 +64,7 @@ watch(
     loaded.value = true
     form.value = {
       name: value.name,
-      descriptions: Object.fromEntries(LOCALES.map((l) => [l, value.descriptions[l] ?? ''])),
+      descriptions: textsOf(value.descriptions),
     }
     franchise.value = value.franchise ? [value.franchise] : []
     const details = value.company
@@ -189,17 +185,14 @@ const uses = computed(() => termGames(term.data.value).length)
           autocomplete="off"
         />
       </div>
-      <div v-for="code in languages" :key="code" class="grid gap-1.5 sm:col-span-2">
-        <Label :for="`term-description-${code}`">
-          {{ t('terms.descriptionIn', { language: languageName(code, locale) }) }}
-        </Label>
-        <Textarea
-          :id="`term-description-${code}`"
-          v-model="form.descriptions[code]"
-          rows="6"
-          :placeholder="t(`terms.${kind}.descriptionHint`)"
-        />
-      </div>
+      <TextPerLanguage
+        id="term-description"
+        v-model="form.descriptions"
+        class="sm:col-span-2"
+        :label="t('fields.description')"
+        :rows="6"
+        :placeholder="t(`terms.${kind}.descriptionHint`)"
+      />
     </EditSection>
     <EditSection
       v-if="isCompany"

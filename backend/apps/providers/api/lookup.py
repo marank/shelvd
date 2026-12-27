@@ -13,6 +13,7 @@ from apps.catalog.schemas import ReleaseOut
 from apps.catalog.services.releases import attach_barcode
 from apps.collection.services.access import require_contributor
 from apps.core.api.errors import ErrorOut
+from apps.core.services.language import description_for
 
 from ..schemas import (
     BarcodeLookupOut,
@@ -46,7 +47,7 @@ def candidate_out(candidate: lookup.Candidate) -> CandidateOut:
         publisher=record.publisher,
         developers=record.developers,
         genres=record.genres,
-        summary=record.summary,
+        summary=description_for(record.summaries)[0],
         cover_url=record.cover_url,
     )
 

@@ -18,7 +18,7 @@ from ninja.errors import HttpError
 
 from apps.catalog.models import Company, DatePrecision, Franchise, Genre, Release, Series, Work
 from apps.catalog.models.dates import period
-from apps.catalog.services import terms
+from apps.catalog.services import terms, videos
 from apps.core.services.language import reader_language
 
 from ..sources import GameRecord, MetadataSource, ProviderError, metadata_source
@@ -58,7 +58,7 @@ class Value:
 
 @dataclass
 class Change:
-    id: str  # "work.summary", "<release id>.release_date"
+    id: str  # "work.summary_de", "<release id>.release_date"
     field: str
     kind: str  # fill (was empty) | precise (more exact date) | differs
     current: Value
@@ -121,14 +121,11 @@ def _work_changes(work: Work, game: GameRecord) -> list[Change]:
 
 
 def _work_text_changes(work: Work, game: GameRecord) -> list[Change]:
-    """Title, summary and first release date."""
+    """Title, descriptions and first release date."""
     changes: list[Change] = []
 
     def set_title() -> None:
         work.title = game.title
-
-    def set_summary() -> None:
-        work.summary = game.summary
 
     def set_first() -> None:
         work.first_release_date = game.first_release_date
@@ -146,18 +143,7 @@ def _work_text_changes(work: Work, game: GameRecord) -> list[Change]:
                 set_title,
             )
         )
-    if game.summary and work.summary.strip() != game.summary.strip():
-        changes.append(
-            Change(
-                "work.summary",
-                "summary",
-                "differs" if work.summary else "fill",
-                Value(text=work.summary),
-                Value(text=game.summary),
-                None,
-                set_summary,
-            )
-        )
+    changes += _summary_changes(work, game)
     if game.first_release_date and work.first_release_date != game.first_release_date:
         changes.append(
             Change(
@@ -168,6 +154,31 @@ def _work_text_changes(work: Work, game: GameRecord) -> list[Change]:
                 Value(date=game.first_release_date),
                 None,
                 set_first,
+            )
+        )
+    return changes
+
+
+def _summary_changes(work: Work, game: GameRecord) -> list[Change]:
+    """The description of each language the source has one in."""
+    changes: list[Change] = []
+    for code, proposed in sorted(game.summaries.items()):
+        current = work.summaries.get(code, "")
+        if current.strip() == proposed.strip():
+            continue
+
+        def set_summary(code: str = code, proposed: str = proposed) -> None:
+            work.summaries = {**work.summaries, code: proposed}
+
+        changes.append(
+            Change(
+                f"work.summary_{code}",
+                f"summary_{code}",
+                "differs" if current else "fill",
+                Value(text=current),
+                Value(text=proposed),
+                None,
+                set_summary,
             )
         )
     return changes
@@ -386,8 +397,9 @@ def apply(work: Work, key: str, external_id: str, chosen: list[str]) -> list[str
         for change in picked:
             change.apply()
         work.save()
-        # Its play times and page are facts of the game: always taken along.
+        # Its play times, page and videos come with the match: always taken along.
         store_play_times(work, result.record)
+        videos.sync(work, key, result.record.videos)
         for release in {c.release.pk: c.release for c in picked if c.release}.values():
             release.save()
     applied = [c.id for c in picked if not c.cover_url]

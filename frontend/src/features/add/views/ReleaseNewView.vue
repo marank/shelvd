@@ -13,7 +13,8 @@ import EditSection from '@/components/app/EditSection.vue'
 import NativeSelect from '@/components/app/NativeSelect.vue'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { Textarea } from '@/components/ui/textarea'
+import TextPerLanguage from '@/components/app/TextPerLanguage.vue'
+import { textsOf, type Texts } from '@/lib/texts'
 import { usePlatforms } from '@/features/library/composables/useReference'
 import EditionInput from '@/features/works/components/EditionInput.vue'
 import TermPicker from '@/features/works/components/TermPicker.vue'
@@ -51,7 +52,7 @@ interface ReleaseForm {
   franchises: PickedTerm[]
   developers: PickedTerm[]
   genres: PickedTerm[]
-  summary: string
+  summaries: Texts
   barcode: string
 }
 
@@ -66,7 +67,7 @@ const form = reactive<ReleaseForm>({
   franchises: [],
   developers: [],
   genres: [],
-  summary: '',
+  summaries: textsOf(),
   barcode: fromQuery(route.query.barcode),
 })
 const title = computed(() => (workId.value ? (work.data.value?.title ?? '') : form.title.trim()))
@@ -89,7 +90,7 @@ function save() {
       franchises: termRefs(form.franchises),
       developers: termRefs(form.developers),
       genres: termRefs(form.genres),
-      summary: form.summary.trim(),
+      summaries: form.summaries,
       barcode: form.barcode.replace(/\s+/g, '') || null,
     },
     {
@@ -188,10 +189,12 @@ function save() {
           <Label for="manual-series">{{ t('fields.series') }}</Label>
           <TermPicker id="manual-series" v-model="form.series" kind="series" multiple />
         </div>
-        <div class="grid gap-1.5 sm:col-span-2">
-          <Label for="manual-summary">{{ t('fields.summary') }}</Label>
-          <Textarea id="manual-summary" v-model="form.summary" rows="3" />
-        </div>
+        <TextPerLanguage
+          id="manual-summary"
+          v-model="form.summaries"
+          class="sm:col-span-2"
+          :label="t('fields.summary')"
+        />
       </template>
     </EditSection>
   </EditPage>

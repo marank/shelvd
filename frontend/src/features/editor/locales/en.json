@@ -54,7 +54,8 @@
         "perspectives": "Camera perspective.",
         "languages": "Audio, subtitles and menus per language.",
         "play_times": "Hours for the story, with extras, everything. Empty = from the sources.",
-        "summary": "Description of the game."
+        "summaries": "Description of the game per language. Where one is missing, the other is shown.",
+        "videos": "From the data source, or your own from YouTube."
       },
       "release": {
         "title": "Only if the box has a different title. Empty = the game’s title.",
@@ -100,7 +101,8 @@
         "perspectives": "camera view",
         "languages": "subtitles voices German",
         "play_times": "Length duration hours HowLongToBeat",
-        "summary": "description text"
+        "summaries": "description text German English",
+        "videos": "video YouTube clip"
       },
       "release": {
         "title": "name",
@@ -130,6 +132,16 @@
         "tags": "keyword steelbook",
         "notes": "comment"
       }
+    },
+    "videos": {
+      "address": "Address on YouTube",
+      "add": "Add",
+      "name": "Name, e.g. Launch trailer",
+      "remove": "Remove video",
+      "hide": "Hide video",
+      "show": "Show video",
+      "invalid": "This isn’t the address of a YouTube video.",
+      "known": "This video is already there."
     }
   }
 }

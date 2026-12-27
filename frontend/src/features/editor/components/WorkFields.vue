@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
+import TextPerLanguage from '@/components/app/TextPerLanguage.vue'
 import { Input } from '@/components/ui/input'
-import { Textarea } from '@/components/ui/textarea'
 import TermPicker from '@/features/works/components/TermPicker.vue'
 import { keyboard } from '@/lib/keyboard'
 import { useEditor } from '../composables/useEditor'
@@ -11,6 +11,7 @@ import CoverField from './CoverField.vue'
 import EditorField from './EditorField.vue'
 import LanguagesInput from './LanguagesInput.vue'
 import PlayTimesInput from './PlayTimesInput.vue'
+import VideosInput from './VideosInput.vue'
 
 const editor = useEditor()
 const form = computed(() => editor.workForm(editor.workId.value))
@@ -48,7 +49,10 @@ const form = computed(() => editor.workForm(editor.workId.value))
   <EditorField level="work" name="play_times" group explain>
     <PlayTimesInput v-model="form.play_times" />
   </EditorField>
-  <EditorField level="work" name="summary" wide>
-    <Textarea id="work-summary" v-model="form.summary" rows="6" />
+  <EditorField level="work" name="videos" group wide explain>
+    <VideosInput v-model="form.videos" />
+  </EditorField>
+  <EditorField level="work" name="summaries" group wide>
+    <TextPerLanguage id="work-summary" v-model="form.summaries" :rows="6" />
   </EditorField>
 </template>

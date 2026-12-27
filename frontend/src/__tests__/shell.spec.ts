@@ -231,7 +231,6 @@ describe('app shell', () => {
     await vi.waitFor(() => expect(router.currentRoute.value.params.libraryId).toBe('new-lib'))
     expect(calls.find((c) => c.method === 'POST')!.body).toEqual({
       name: 'My games',
-      description: '',
     })
     expect(pageText()).toContain('All items')
   })

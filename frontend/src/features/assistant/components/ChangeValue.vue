@@ -24,7 +24,7 @@ const LISTS = [
   'release_developers',
   'tags',
 ]
-const TEXTS = ['summary', 'notes']
+const TEXTS = ['summary', 'summary_de', 'summary_en', 'notes']
 const isList = computed(() => !props.onlyNew && LISTS.includes(props.field.name))
 const isText = computed(() => TEXTS.includes(props.field.name))
 const values = computed(() => {

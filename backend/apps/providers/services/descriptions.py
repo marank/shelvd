@@ -24,7 +24,6 @@ from django.utils.translation import gettext as _
 from ninja.errors import HttpError
 
 from apps.catalog.models import Company, Franchise, Platform, Series
-from apps.catalog.selectors.terms import description_for
 from apps.catalog.services.platforms import note_icon
 from apps.catalog.services.terms import check_parent, clean_country, clean_website
 from apps.catalog.services.tones import note_tones
@@ -35,7 +34,7 @@ from apps.core.services.images import (
     make_icon,
     store_icon,
 )
-from apps.core.services.language import reader_language
+from apps.core.services.language import description_for, reader_language
 
 from ..sources import ProviderError
 from ..sources.base import (

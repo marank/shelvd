@@ -9,7 +9,8 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Spinner } from '@/components/ui/spinner'
-import { Textarea } from '@/components/ui/textarea'
+import TextPerLanguage from '@/components/app/TextPerLanguage.vue'
+import { textsOf, type Texts } from '@/lib/texts'
 import { errorMessage } from '../../composables/format'
 import { useLibraryMutations } from '../../composables/useLibrarySettings'
 
@@ -18,13 +19,13 @@ const { t } = useI18n()
 const { update } = useLibraryMutations(() => props.library.id)
 
 const name = ref('')
-const description = ref('')
+const descriptions = ref<Texts>({})
 const viewerLoans = ref<Library['viewer_loans']>('status')
 watch(
   () => props.library,
   (library) => {
     name.value = library.name
-    description.value = library.description
+    descriptions.value = textsOf(library.descriptions)
     viewerLoans.value = library.viewer_loans
   },
   { immediate: true },
@@ -35,7 +36,7 @@ async function save() {
   try {
     await update.mutateAsync({
       name: name.value.trim(),
-      description: description.value,
+      descriptions: descriptions.value,
       viewer_loans: viewerLoans.value,
     })
     toast.success(t('manage.settings.saved'))
@@ -59,10 +60,12 @@ async function save() {
           <Label for="library-name">{{ t('fields.name') }}</Label>
           <Input id="library-name" v-model="name" :disabled="!isOwner" required />
         </div>
-        <div class="grid gap-2">
-          <Label for="library-description">{{ t('fields.description') }}</Label>
-          <Textarea id="library-description" v-model="description" :disabled="!isOwner" rows="3" />
-        </div>
+        <TextPerLanguage
+          id="library-description"
+          v-model="descriptions"
+          :label="t('fields.description')"
+          :disabled="!isOwner"
+        />
         <div class="grid gap-2">
           <Label for="library-viewer-loans">{{ t('manage.settings.viewerLoans') }}</Label>
           <NativeSelect

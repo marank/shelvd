@@ -59,7 +59,7 @@ Steps 1 and 2 became one page: the game, its releases and your copies, at `/item
   no release section, no publisher – pick a release in „Alle Ausgaben“.
 
 The sections are the same everywhere and in the same order – Dieses Exemplar, In deiner
-Sammlung, Diese Ausgabe, Das Spiel, Alle Ausgaben, Mehr aus der Reihe, Weiterführend – and
+Sammlung, Diese Ausgabe, Das Spiel, Trailer (if there are any), Alle Ausgaben, Mehr aus der Reihe, Weiterführend – and
 each folds in and out; what someone folds is remembered per focus in the browser. On a copy's
 page „Alle Ausgaben“ starts folded. „Das Spiel“ holds what IGDB says about how it's played:
 modes, perspective, languages (voice / subtitles / menus) – translated where we know the

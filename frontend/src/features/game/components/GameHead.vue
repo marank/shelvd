@@ -15,6 +15,7 @@ import DetailHero from '@/components/app/DetailHero.vue'
 import HeroStats from '@/components/app/HeroStats.vue'
 import type { Item, Release } from '@/api/types'
 import { useAddonFigures } from '@/addons'
+import { otherLanguage } from '@/lib/texts'
 import type { Focus } from '../composables/useGamePage'
 import TermBlock from './TermBlock.vue'
 
@@ -29,10 +30,12 @@ const props = defineProps<{
   /** The copy's loan while it's lent (a figure of its own). */
   loan?: Item['active_loan']
 }>()
-const { t } = useI18n()
+const { t, locale } = useI18n()
 
 const expanded = ref(false)
 const summary = computed(() => props.release.summary.trim())
+/** The text is in another language than the reader's (theirs has none). */
+const summaryLanguage = computed(() => otherLanguage(props.release.summary_language, locale.value))
 const longSummary = computed(() => summary.value.length > 320)
 
 /** The game's series (all of them: "The Legend of Zelda" and "… Ocarina of Time") and who
@@ -138,6 +141,13 @@ const figures = computed(() => [
     <template v-if="$slots.kicker" #kicker><slot name="kicker" /></template>
     <template v-if="$slots.menu" #menu><slot name="menu" /></template>
     <div v-if="summary" data-testid="game-summary">
+      <p
+        v-if="summaryLanguage"
+        class="mb-1 font-mono text-[11px] tracking-wider text-muted-foreground uppercase"
+        data-testid="summary-language"
+      >
+        {{ t('terms.onlyIn', { language: summaryLanguage }) }}
+      </p>
       <p
         class="text-sm leading-relaxed whitespace-pre-line text-muted-foreground"
         :class="!expanded && 'line-clamp-4'"

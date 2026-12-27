@@ -83,7 +83,7 @@ def test_create_search_update_release(api: Any, switch: Platform, nds: Platform)
         {
             "genres": [{"name": "Strategy"}, {"name": "Puzzle"}],
             "developers": [],
-            "summary": "Small creatures.",
+            "summaries": {"en": "Small creatures."},
         },
     ).json()
     assert [g["name"] for g in work["genres"]] == ["Puzzle", "Strategy"]

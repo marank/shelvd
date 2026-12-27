@@ -270,7 +270,7 @@ def test_details_and_values(
     mcp: Mcp, user: User, library: Library, stocked: dict[str, Item], nds: Platform
 ) -> None:
     zelda = stocked["zelda"].release
-    zelda.work.summary = "Link wakes up."
+    zelda.work.summaries = {"en": "Link wakes up."}
     zelda.work.game_modes = ["Single player"]
     zelda.work.save()
     Item.objects.filter(pk=stocked["zelda"].pk).update(purchase_price="59.99", notes="signed")
@@ -279,6 +279,7 @@ def test_details_and_values(
     )
     game = mcp.ask("get_game", game_id=str(zelda.work_id))
     assert game["summary"] == "Link wakes up."
+    assert game["summary_languages"] == ["en"]
     assert game["developers"] == ["Nintendo EPD"]
     assert game["modes"] == ["Single player"]
     assert game["copies"][0]["platform"] == zelda.platform.name

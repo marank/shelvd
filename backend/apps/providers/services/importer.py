@@ -23,7 +23,7 @@ from apps.catalog.models import (
     Work,
     WorkFact,
 )
-from apps.catalog.services import terms
+from apps.catalog.services import terms, videos
 from apps.catalog.services.review import stamp
 from apps.core.services.images import replace_file
 from apps.core.services.language import reader_language
@@ -72,6 +72,7 @@ def import_record(
     release gets box art of its platform if there is one, else it shows the work's."""
     release = _store_record(record, platform, region, user)
     store_play_times(release.work, record)
+    videos.sync(release.work, record.provider, record.videos)
     # After the transaction: this waits for other services.
     if record.cover_url and not release.work.cover:
         download_work_cover(release.work, record.cover_url)
@@ -89,7 +90,7 @@ def _store_record(
     if work is None:
         work = Work(
             title=record.title,
-            summary=record.summary,
+            summaries=record.summaries,
             first_release_date=record.first_release_date,
             game_modes=record.game_modes,
             perspectives=record.perspectives,

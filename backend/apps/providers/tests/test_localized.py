@@ -132,10 +132,10 @@ def test_wikipedia_finds_games_with_an_article(wikipedia: list[dict[str, Any]]) 
         ("Q1", "Super Mario Odyssey"),
         ("Q4", "Odyssey"),
     ]
-    assert found[0].summary == "Mit Cappy.\n\nQuelle: Wikipedia, CC BY-SA 4.0"
+    assert found[0].summaries == {"de": "Mit Cappy.\n\nQuelle: Wikipedia, CC BY-SA 4.0"}
     assert found[0].first_release_date
     assert found[0].first_release_date.isoformat() == "2017-10-27"
-    assert found[1].summary == ""
+    assert found[1].summaries == {}
     assert found[1].first_release_date is None
     assert wikipedia[0]["language"] == "de"
     assert wikipedia[1]["sitefilter"] == "dewiki"
@@ -163,6 +163,34 @@ def test_wikipedia_errors(
         WikipediaSource().search("Mario")
 
 
+def test_wikipedia_texts_in_every_language(db: None, monkeypatch: pytest.MonkeyPatch) -> None:
+    save("wikipedia", enabled=True)
+    links = {"dewiki": {"title": "Eins"}, "enwiki": {"title": "One"}}
+    entities = {"entities": {"Q1": {**ENTITIES["Q1"], "sitelinks": links}}}
+
+    def article(title: str, text: str) -> Callable[..., httpx.Response]:
+        pages = {"query": {"pages": [{"title": title, "extract": text}]}}
+        return lambda *a, **k: response(json=pages)
+
+    monkeypatch.setattr(
+        "httpx.get",
+        router(
+            {
+                "https://www.wikidata.org": lambda *a, **k: response(json=entities),
+                "https://de.wikipedia.org": article("Eins", "Mit Cappy."),
+                "https://en.wikipedia.org": article("One", "With Cappy."),
+            }
+        ),
+    )
+    record = WikipediaSource().get("Q1", language="de")
+    assert record is not None
+    assert record.title == "Eins"
+    assert record.summaries == {
+        "de": "Mit Cappy.\n\nQuelle: Wikipedia, CC BY-SA 4.0",
+        "en": "With Cappy.\n\nSource: Wikipedia, CC BY-SA 4.0",
+    }
+
+
 def test_wikipedia_only_completes_games(db: None) -> None:
     save("igdb", enabled=True, secrets={"client_id": "id", "client_secret": "secret"})
     save("wikipedia", enabled=True)
@@ -188,10 +216,10 @@ def test_match_with_wikipedia(
     changes = api.get(f"{url}/Q1").json()["changes"]
     assert {c["field"]: c["kind"] for c in changes} == {
         "title": "differs",
-        "summary": "fill",
+        "summary_de": "fill",
         "first_release_date": "fill",
     }
-    api.post(url, {"external_id": "Q1", "changes": ["work.summary"]})
+    api.post(url, {"external_id": "Q1", "changes": ["work.summary_de"]})
     work = Work.objects.get(pk=release.work_id)
     assert work.summary.startswith("Mit Cappy.")
     assert work.external_ids == {"wikipedia": "Q1"}

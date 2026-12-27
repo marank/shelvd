@@ -11,7 +11,7 @@ from django.utils import timezone
 from apps.catalog.models import Platform, Release, WorkFact
 from apps.collection.models import Item, Library
 from apps.providers.models import Integration
-from apps.providers.services import scheduler, scores
+from apps.providers.services import scheduler, updates
 from apps.providers.services.importer import store_play_times
 from apps.providers.services.integrations import config, save
 from apps.providers.sources.igdb import IGDBSource
@@ -25,6 +25,7 @@ RATED = {
     "aggregated_rating": 84.26,
     "aggregated_rating_count": 12,
     "rating": 80.12,
+    "videos": [{"video_id": "aaaaaaaaaa1", "name": "Launch Trailer"}],
 }
 # Two critics are no average.
 UNRATED = {"id": 2, "name": "Unrated", "aggregated_rating": 100.0, "aggregated_rating_count": 2}
@@ -96,9 +97,12 @@ def test_scores_of_every_matched_game(
         work=rated.work, source="igdb", values={"main": 10.0, "score": 1.0}, url="kept"
     )
 
-    assert scores.refresh_scores() == 2
+    assert updates.refresh_games() == 2
     assert len(asked) == 2  # one request for all of them, and one for their times
     assert "where id = (1,2)" in asked[0]
+    # Trailers come along in the same request.
+    assert "videos.video_id" in asked[0]
+    assert [v.name for v in rated.work.videos.all()] == ["Launch Trailer"]
     assert "where game_id = (1,2)" in asked[1]
     fact = WorkFact.objects.get(work=rated.work, source="igdb")
     # A time the source doesn't stand by any more goes, like a score would.
@@ -128,13 +132,13 @@ def test_scores_once_a_week_and_by_hand(asked: list[str]) -> None:
     assert scheduler.run_due() == {"igdb": 0}
     assert scheduler.run_due() == {}
     Integration.objects.filter(key="igdb").update(last_run_at=timezone.now() - timedelta(days=8))
-    assert scores.refresh_due() == {"igdb": 0}
-    call_command("refresh_scores")
+    assert updates.refresh_due() == {"igdb": 0}
+    call_command("refresh_games")
     save("igdb", enabled=False)
-    assert scores.refresh_scores() == 0
-    assert scores.refresh_due() == {}
+    assert updates.refresh_games() == 0
+    assert updates.refresh_due() == {}
     with pytest.raises(CommandError):
-        call_command("refresh_scores")
+        call_command("refresh_games")
 
 
 def test_a_failing_source_keeps_what_is_there(
@@ -144,8 +148,8 @@ def test_a_failing_source_keeps_what_is_there(
     work.external_ids = {"igdb": "1"}
     work.save()
     asked.append("boom")
-    assert scores.refresh_scores() == 0
+    assert updates.refresh_games() == 0
     assert config("igdb").row is not None
     assert Integration.objects.get(key="igdb").last_error
     assert not WorkFact.objects.filter(work=work).exists()
-    assert IGDBSource().scores(["x"]) == {}
+    assert IGDBSource().updates(["x"]) == {}

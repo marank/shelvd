@@ -264,7 +264,7 @@ export function useAddRound(options: {
             franchises: [],
             developers: [],
             genres: [],
-            summary: '',
+            summaries: {},
             barcode: null,
           })
     // Trying again doesn't bring it in twice – nor does a second copy entered by hand.

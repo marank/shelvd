@@ -2,8 +2,9 @@ from uuid import UUID
 
 from ninja import Schema
 
+from apps.core.services.language import description_for
+
 from ..models import Company, MediaType, Platform
-from ..selectors.terms import description_for
 
 
 class PlatformOut(Schema):

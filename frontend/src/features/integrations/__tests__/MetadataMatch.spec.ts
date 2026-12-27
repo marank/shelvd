@@ -31,7 +31,7 @@ const preview = {
   external_id: '26758',
   title: 'Super Mario Odyssey',
   changes: [
-    { id: 'work.summary', field: 'summary', kind: 'fill', suggested: true, release_id: null, current: value(), proposed: value({ text: 'Cappy!' }) },
+    { id: 'work.summary_en', field: 'summary_en', kind: 'fill', suggested: true, release_id: null, current: value(), proposed: value({ text: 'Cappy!' }) },
     { id: 'work.genres', field: 'genres', kind: 'differs', suggested: false, release_id: null, current: value({ text: 'Jump' }), proposed: value({ text: 'Platform, Adventure' }) },
     { id: 'rel-1.release_date', field: 'release_date', kind: 'precise', suggested: true, release_id: 'rel-1', current: value({ date: '2027-01-01', precision: 'half' }), proposed: value({ date: '2026-09-15', precision: 'day' }) },
     { id: 'rel-1.cover', field: 'cover', kind: 'differs', suggested: false, release_id: 'rel-1', current: value({ image: '/media/covers/rel-1.png' }), proposed: value({ image: 'https://images.igdb.com/igdb/image/upload/t_cover_big_2x/co1mxf.jpg' }) },
@@ -56,7 +56,7 @@ describe('matching a game with IGDB', () => {
     const calls = mockApi(
       routes({
         'POST /api/catalog/works/:id/metadata/:source': {
-          applied: ['work.summary', 'work.genres', 'rel-1.release_date'],
+          applied: ['work.summary_en', 'work.genres', 'rel-1.release_date'],
         },
       }),
     )
@@ -74,7 +74,7 @@ describe('matching a game with IGDB', () => {
     await vi.waitFor(() =>
       expect(router.currentRoute.value.path).toBe('/works/work-1/metadata/igdb/26758'),
     )
-    await vi.waitFor(() => expect(q('[data-testid="change-summary"]')).not.toBeNull())
+    await vi.waitFor(() => expect(q('[data-testid="change-summary_en"]')).not.toBeNull())
     expect(q('[data-testid="metadata-entry"]').textContent).toContain('Super Mario Odyssey')
     // Grouped: the game, then the release.
     expect(pageText()).toContain('Release · Switch · PAL')
@@ -85,7 +85,7 @@ describe('matching a game with IGDB', () => {
     // Suggested ones are ticked, differences not.
     const checked = (field: string) =>
       q(`[data-testid="pick-${field}"]`).getAttribute('data-state') === 'checked'
-    expect(['summary', 'genres', 'release_date', 'cover'].map(checked)).toEqual([
+    expect(['summary_en', 'genres', 'release_date', 'cover'].map(checked)).toEqual([
       true,
       false,
       true,
@@ -100,7 +100,7 @@ describe('matching a game with IGDB', () => {
     await vi.waitFor(() => expect(router.currentRoute.value.path).toBe('/works/work-1'))
     expect(calls.find((c) => c.method === 'POST')!.body).toEqual({
       external_id: '26758',
-      changes: ['work.summary', 'rel-1.release_date', 'work.genres'],
+      changes: ['work.summary_en', 'rel-1.release_date', 'work.genres'],
     })
     expect(toast.success).toHaveBeenCalledWith('3 changes applied')
   })
@@ -163,7 +163,7 @@ describe('matching a game with IGDB', () => {
       }),
     )
     await renderApp('/works/work-1/metadata/igdb/26758')
-    await vi.waitFor(() => expect(q('[data-testid="change-summary"]')).not.toBeNull())
+    await vi.waitFor(() => expect(q('[data-testid="change-summary_en"]')).not.toBeNull())
     q('[data-testid="edit-save"]').click()
     await vi.waitFor(() =>
       expect(toast.error).toHaveBeenCalledWith('The source did not answer. Try again later.'),

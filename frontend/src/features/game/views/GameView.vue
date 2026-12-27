@@ -38,6 +38,7 @@ import CopyShelf from '../components/CopyShelf.vue'
 import GameFacts from '../components/GameFacts.vue'
 import GameHead from '../components/GameHead.vue'
 import GameSection from '../components/GameSection.vue'
+import GameVideos from '../components/GameVideos.vue'
 import PlayRating from '../components/PlayRating.vue'
 import PlayStates from '../components/PlayStates.vue'
 import RelatedLinks from '../components/RelatedLinks.vue'
@@ -142,6 +143,8 @@ const releasePending = computed(
 const hasLinks = computed(
   () => focus.value !== 'work' || Object.values(release.value?.facts ?? {}).some((f) => f.url),
 )
+
+const videos = computed(() => (work.data.value?.videos ?? []).filter((v) => !v.hidden))
 
 const removing = ref<Item | null>(null)
 function deleted(copy: Item) {
@@ -379,6 +382,16 @@ function deleted(copy: Item) {
             <UnreviewedBadge />
           </template>
           <GameFacts :release="release" :releases="releases" :sources="factSources" />
+        </GameSection>
+
+        <GameSection
+          v-if="videos.length"
+          v-bind="open('videos')"
+          :title="t('game.videos.title')"
+          :count="videos.length"
+          testid="videos-section"
+        >
+          <GameVideos :key="workId" :videos="videos" />
         </GameSection>
 
         <GameSection

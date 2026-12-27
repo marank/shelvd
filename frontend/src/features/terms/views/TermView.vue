@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { otherLanguage } from '@/lib/texts'
 import { useAuthStore } from '@/stores/auth'
 import {
   BookOpen,
@@ -24,7 +25,7 @@ import { Switch } from '@/components/ui/switch'
 import { useCurrentLibrary } from '@/features/library/composables/useCurrentLibrary'
 import { useLibrary } from '@/features/library/composables/useLibraries'
 import { TERM_ICONS, termList, termPage } from '@/lib/terms'
-import { countryName, languageName } from '@/lib/displayNames'
+import { countryName } from '@/lib/displayNames'
 import { cn } from '@/lib/utils'
 import TermVisual from '../components/TermVisual.vue'
 import TermWorkCard from '../components/TermWorkCard.vue'
@@ -150,10 +151,9 @@ const describeTo = (source: string) => ({
 })
 
 /** The text is in another language than the reader's (theirs has none). */
-const otherLanguage = computed(() => {
-  const code = term.data.value?.description_language
-  return code && code !== locale.value ? languageName(code, locale.value) : ''
-})
+const textLanguage = computed(() =>
+  otherLanguage(term.data.value?.description_language ?? '', locale.value),
+)
 const expanded = ref(false)
 const longDescription = computed(() => {
   const text = term.data.value?.description ?? ''
@@ -273,11 +273,11 @@ const longDescription = computed(() => {
 
           <div v-if="term.data.value.description">
             <p
-              v-if="otherLanguage"
+              v-if="textLanguage"
               class="mb-1 font-mono text-[11px] tracking-wider text-muted-foreground uppercase"
               data-testid="term-description-language"
             >
-              {{ t('terms.onlyIn', { language: otherLanguage }) }}
+              {{ t('terms.onlyIn', { language: textLanguage }) }}
             </p>
             <p
               class="text-sm leading-relaxed whitespace-pre-line text-muted-foreground"

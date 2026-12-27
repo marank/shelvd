@@ -61,7 +61,7 @@ def test_preview_and_apply_empty_game(
     assert ids(preview["changes"]) == {
         # Another title is only offered.
         "title": ("differs", False),
-        "summary": ("fill", True),
+        "summary_en": ("fill", True),
         "first_release_date": ("fill", True),
         "genres": ("fill", True),
         "developers": ("fill", True),
@@ -109,7 +109,7 @@ def test_precise_dates_suggested_differences_not(
         "Mario", switch, year=2020, publisher="Own", genres=("Jump",), developers=("Nintendo EPD",)
     )
     work = release.work
-    work.summary = "Mine"
+    work.summaries = {"de": "Meins", "en": "Mine"}
     work.save()
     release.release_precision = "half"
     release.release_date = datetime.date(2017, 7, 1)
@@ -119,7 +119,7 @@ def test_precise_dates_suggested_differences_not(
     changes = api.get(f"{url}/26758").json()["changes"]
     assert ids(changes) == {
         "title": ("differs", False),
-        "summary": ("differs", False),
+        "summary_en": ("differs", False),
         "first_release_date": ("differs", False),
         "genres": ("differs", False),
         # developers are the same
@@ -128,11 +128,11 @@ def test_precise_dates_suggested_differences_not(
         "cover": ("fill", True),
     }
 
-    picked = [c["id"] for c in changes if c["suggested"] or c["field"] == "summary"]
+    picked = [c["id"] for c in changes if c["suggested"] or c["field"] == "summary_en"]
     api.post(url, {"external_id": "26758", "changes": picked})
     work.refresh_from_db()
     release.refresh_from_db()
-    assert work.summary == "Cappy!"
+    assert work.summaries == {"de": "Meins", "en": "Cappy!"}
     assert work.first_release_date == datetime.date(2020, 1, 1)
     assert list(work.genres.values_list("name", flat=True)) == ["Jump"]
     assert release.release_precision == "day"

@@ -40,7 +40,7 @@ describe('Entering a game by hand', () => {
     await pickTerm('#manual-developers', 'Bob', 'Create “Bob”')
     await pickTerm('#manual-genres', 'Platformer', 'Create “Platformer”')
     expect(pickerChips('#manual-developers')).toEqual(['Ann Games', 'Bob'])
-    type('#manual-summary', 'Jumps.')
+    type('#manual-summary-en', 'Jumps.')
     await nextTick()
     submit(FORM)
     await settle()
@@ -60,7 +60,7 @@ describe('Entering a game by hand', () => {
       franchises: [],
       developers: [{ id: 'c-ann' }, { name: 'Bob' }],
       genres: [{ name: 'Platformer' }],
-      summary: 'Jumps.',
+      summaries: { de: '', en: 'Jumps.' },
       barcode: '4006381333931',
     })
     await vi.waitFor(() => expect(router.currentRoute.value.path).toBe('/releases/r-new'))

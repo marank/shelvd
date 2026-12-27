@@ -13,6 +13,7 @@ from ninja.errors import HttpError
 from apps.accounts.models import User
 from apps.core.services import remote
 from apps.core.services.images import store_image
+from apps.core.services.language import merge_descriptions
 from apps.providers.services import gtin
 
 from ..models import (
@@ -29,7 +30,7 @@ from ..models import (
 )
 from ..schemas import PlayTimesIn, ReleaseIn, ReleasePatch, WorkPatch
 from ..selectors.play_times import MANUAL, NAMES
-from . import terms
+from . import terms, videos
 from .review import stamp
 
 
@@ -50,7 +51,7 @@ def create_release(data: ReleaseIn, user: User) -> Release:
         if work is None:
             raise HttpError(400, _("Unknown work."))
     else:
-        work = Work(title=title, summary=data.summary)
+        work = Work(title=title, summaries=merge_descriptions({}, data.summaries))
         stamp(work, user)
         work.save()
         work.genres.set(terms.resolve(Genre, data.genres))
@@ -116,8 +117,8 @@ def update_work(work: Work, data: WorkPatch) -> Work:
         if not title:
             raise HttpError(400, _("A title is required."))
         work.title = title
-    if fields.get("summary") is not None:
-        work.summary = fields["summary"]
+    if data.summaries is not None:
+        work.summaries = merge_descriptions(work.summaries, data.summaries)
     if "first_release_date" in fields:
         work.first_release_date = fields["first_release_date"]
     for name in ("game_modes", "perspectives"):
@@ -137,6 +138,8 @@ def update_work(work: Work, data: WorkPatch) -> Work:
         work.franchises.set(terms.resolve(Franchise, data.franchises))
     if data.play_times is not None:
         set_play_times(work, data.play_times)
+    if data.videos is not None:
+        videos.set_videos(work, data.videos)
     return work
 
 

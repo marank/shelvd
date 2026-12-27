@@ -101,7 +101,6 @@
       "parent": "Gehört zu",
       "subsidiaries": "Tochterfirmen"
     },
-    "descriptionIn": "Beschreibung ({language})",
     "onlyIn": "Nur auf {language}",
     "images": {
       "menu": "Bild wählen …",

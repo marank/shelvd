@@ -5,6 +5,7 @@ from django.db import models
 from django.utils.translation import gettext_lazy as _
 
 from apps.core.models import TimeStampedModel
+from apps.core.services.language import description_for
 
 from .choices import MediaType
 from .review import Created, Reviewed
@@ -14,6 +15,7 @@ if TYPE_CHECKING:
 
     from .release import Release
     from .work_fact import WorkFact
+    from .work_video import WorkVideo
 
 
 def work_cover_upload_to(instance: Work, filename: str) -> str:
@@ -27,7 +29,8 @@ class Work(TimeStampedModel, Reviewed, Created):
 
     title = models.CharField(max_length=300)
     media_type = models.CharField(max_length=10, choices=MediaType.choices, default=MediaType.GAME)
-    summary = models.TextField(blank=True)
+    # What it is about, per language: {"de": …, "en": …}.
+    summaries = models.JSONField(_("descriptions"), default=dict, blank=True)
     # "The Legend of Zelda"; several for crossovers ("Mario", "Mario Kart").
     series = models.ManyToManyField("catalog.Series", blank=True, related_name="works")
     franchises = models.ManyToManyField("catalog.Franchise", blank=True, related_name="works")
@@ -54,6 +57,7 @@ class Work(TimeStampedModel, Reviewed, Created):
     if TYPE_CHECKING:
         facts: RelatedManager[WorkFact]
         releases: RelatedManager[Release]
+        videos: RelatedManager[WorkVideo]
 
     class Meta:
         ordering = ["title"]
@@ -62,6 +66,15 @@ class Work(TimeStampedModel, Reviewed, Created):
 
     def __str__(self) -> str:
         return self.title
+
+    @property
+    def summary(self) -> str:
+        """What it is about, in the reader's language if there, else in another."""
+        return description_for(self.summaries)[0]
+
+    @property
+    def summary_language(self) -> str:
+        return description_for(self.summaries)[1]
 
     @property
     def own_cover_aspect(self) -> float | None:

@@ -1743,6 +1743,78 @@
         ]
       }
     },
+    "/api/catalog/videos/{video_id}/image": {
+      "get": {
+        "operationId": "apps_catalog_api_catalog_video_image",
+        "summary": "Video Image",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "video_id",
+            "schema": {
+              "format": "uuid",
+              "title": "Video Id",
+              "type": "string"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "502": {
+            "description": "Bad Gateway",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        },
+        "description": "A video's still, through the server.",
+        "tags": [
+          "catalog"
+        ],
+        "security": [
+          {
+            "SessionAuth": []
+          }
+        ]
+      }
+    },
     "/api/catalog/works/{work_id}/cover": {
       "post": {
         "operationId": "apps_catalog_api_catalog_upload_work_cover",
@@ -15249,6 +15321,10 @@
             "title": "Summary",
             "type": "string"
           },
+          "summary_language": {
+            "title": "Summary Language",
+            "type": "string"
+          },
           "game_modes": {
             "items": {
               "type": "string"
@@ -15389,6 +15465,7 @@
           "release_developers",
           "genres",
           "summary",
+          "summary_language",
           "game_modes",
           "perspectives",
           "languages",
@@ -15567,10 +15644,13 @@
             "title": "Genres",
             "type": "array"
           },
-          "summary": {
-            "default": "",
-            "title": "Summary",
-            "type": "string"
+          "summaries": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "default": {},
+            "title": "Summaries",
+            "type": "object"
           },
           "barcode": {
             "anyOf": [
@@ -15796,6 +15876,41 @@
         "title": "BarcodeIn",
         "type": "object"
       },
+      "VideoOut": {
+        "description": "A trailer or other video on YouTube; its still comes from\n`/catalog/videos/<id>/image`.",
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "youtube_id": {
+            "title": "Youtube Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "source": {
+            "title": "Source",
+            "type": "string"
+          },
+          "hidden": {
+            "title": "Hidden",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "youtube_id",
+          "name",
+          "source",
+          "hidden"
+        ],
+        "title": "VideoOut",
+        "type": "object"
+      },
       "WorkOut": {
         "properties": {
           "id": {
@@ -15813,6 +15928,17 @@
           "summary": {
             "title": "Summary",
             "type": "string"
+          },
+          "summary_language": {
+            "title": "Summary Language",
+            "type": "string"
+          },
+          "summaries": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "title": "Summaries",
+            "type": "object"
           },
           "series": {
             "items": {
@@ -15934,6 +16060,13 @@
           },
           "play_times": {
             "$ref": "#/components/schemas/PlayTimesOut"
+          },
+          "videos": {
+            "items": {
+              "$ref": "#/components/schemas/VideoOut"
+            },
+            "title": "Videos",
+            "type": "array"
           }
         },
         "required": [
@@ -15941,6 +16074,8 @@
           "title",
           "media_type",
           "summary",
+          "summary_language",
+          "summaries",
           "series",
           "franchises",
           "first_release_date",
@@ -15956,7 +16091,8 @@
           "releases",
           "review_status",
           "can_edit",
-          "play_times"
+          "play_times",
+          "videos"
         ],
         "title": "WorkOut",
         "type": "object"
@@ -16007,6 +16143,31 @@
         "title": "PlayTimesIn",
         "type": "object"
       },
+      "VideoIn": {
+        "properties": {
+          "youtube_id": {
+            "pattern": "^[A-Za-z0-9_-]{11}$",
+            "title": "Youtube Id",
+            "type": "string"
+          },
+          "name": {
+            "default": "",
+            "maxLength": 200,
+            "title": "Name",
+            "type": "string"
+          },
+          "hidden": {
+            "default": false,
+            "title": "Hidden",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "youtube_id"
+        ],
+        "title": "VideoIn",
+        "type": "object"
+      },
       "WorkPatch": {
         "properties": {
           "title": {
@@ -16020,16 +16181,19 @@
             ],
             "title": "Title"
           },
-          "summary": {
+          "summaries": {
             "anyOf": [
               {
-                "type": "string"
+                "additionalProperties": {
+                  "type": "string"
+                },
+                "type": "object"
               },
               {
                 "type": "null"
               }
             ],
-            "title": "Summary"
+            "title": "Summaries"
           },
           "series": {
             "anyOf": [
@@ -16158,6 +16322,20 @@
                 "type": "null"
               }
             ]
+          },
+          "videos": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/VideoIn"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Videos"
           }
         },
         "title": "WorkPatch",
@@ -17549,6 +17727,13 @@
             "title": "Description",
             "type": "string"
           },
+          "descriptions": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "title": "Descriptions",
+            "type": "object"
+          },
           "owner": {
             "title": "Owner",
             "type": "string"
@@ -17585,6 +17770,7 @@
           "id",
           "name",
           "description",
+          "descriptions",
           "owner",
           "role",
           "item_count",
@@ -17610,10 +17796,13 @@
             "title": "Name",
             "type": "string"
           },
-          "description": {
-            "default": "",
-            "title": "Description",
-            "type": "string"
+          "descriptions": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "default": {},
+            "title": "Descriptions",
+            "type": "object"
           }
         },
         "required": [
@@ -17635,16 +17824,19 @@
             ],
             "title": "Name"
           },
-          "description": {
+          "descriptions": {
             "anyOf": [
               {
-                "type": "string"
+                "additionalProperties": {
+                  "type": "string"
+                },
+                "type": "object"
               },
               {
                 "type": "null"
               }
             ],
-            "title": "Description"
+            "title": "Descriptions"
           },
           "viewer_loans": {
             "anyOf": [
@@ -20086,6 +20278,13 @@
             "title": "Description",
             "type": "string"
           },
+          "descriptions": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "title": "Descriptions",
+            "type": "object"
+          },
           "owner": {
             "title": "Owner",
             "type": "string"
@@ -20115,6 +20314,7 @@
           "id",
           "name",
           "description",
+          "descriptions",
           "owner",
           "public_token",
           "entry_count",
@@ -20129,10 +20329,13 @@
             "title": "Name",
             "type": "string"
           },
-          "description": {
-            "default": "",
-            "title": "Description",
-            "type": "string"
+          "descriptions": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "default": {},
+            "title": "Descriptions",
+            "type": "object"
           }
         },
         "required": [
@@ -20154,16 +20357,19 @@
             ],
             "title": "Name"
           },
-          "description": {
+          "descriptions": {
             "anyOf": [
               {
-                "type": "string"
+                "additionalProperties": {
+                  "type": "string"
+                },
+                "type": "object"
               },
               {
                 "type": "null"
               }
             ],
-            "title": "Description"
+            "title": "Descriptions"
           }
         },
         "title": "ListPatch",

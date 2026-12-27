@@ -8,7 +8,6 @@ from __future__ import annotations
 
 from typing import cast
 
-from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.core.files.uploadedfile import UploadedFile
 from django.core.validators import URLValidator
@@ -17,6 +16,7 @@ from django.utils.translation import gettext as _
 from ninja.errors import HttpError
 
 from apps.core.services.images import store_icon
+from apps.core.services.language import merge_descriptions
 
 from ..models import Company, Franchise, Genre, Release, Series, Work
 from ..schemas import CompanyDetailsIn, SeriesDetailsIn, TermRef
@@ -95,16 +95,6 @@ def update(term: Term, name: str | None = None, descriptions: dict[str, str] | N
     if fields:
         term.save(update_fields=fields)
     return term
-
-
-def merge_descriptions(current: dict[str, str], new: dict[str, str]) -> dict[str, str]:
-    """`new` texts over `current` ones, by language; empty ones remove theirs. Only the
-    site's languages (400 otherwise)."""
-    languages = {code for code, _name in settings.LANGUAGES}
-    if unknown := set(new) - languages:
-        raise HttpError(400, _("Unknown language: %(code)s") % {"code": ", ".join(sorted(unknown))})
-    merged = {**current, **{code: text.strip() for code, text in new.items()}}
-    return {code: text for code, text in merged.items() if text}
 
 
 COMPANY_FIELDS = ["founded", "dissolved", "country", "headquarters", "website", "parent"]

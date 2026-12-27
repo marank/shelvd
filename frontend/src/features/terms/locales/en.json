@@ -101,7 +101,6 @@
       "parent": "Part of",
       "subsidiaries": "Subsidiaries"
     },
-    "descriptionIn": "Description ({language})",
     "onlyIn": "Only in {language}",
     "images": {
       "menu": "Choose picture …",

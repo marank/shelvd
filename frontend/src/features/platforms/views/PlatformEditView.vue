@@ -6,18 +6,17 @@ import { useRoute, useRouter } from 'vue-router'
 import { toast } from 'vue-sonner'
 import EditPage from '@/components/app/EditPage.vue'
 import EditSection from '@/components/app/EditSection.vue'
+import TextPerLanguage from '@/components/app/TextPerLanguage.vue'
+import { textsOf } from '@/lib/texts'
 import NativeSelect from '@/components/app/NativeSelect.vue'
 import PlatformBadge from '@/components/app/PlatformBadge.vue'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { Textarea } from '@/components/ui/textarea'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useDescribers } from '@/features/terms/composables/useTermPages'
 import { backTarget } from '@/features/works/composables/form'
-import { LOCALES } from '@/i18n'
-import { languageName } from '@/lib/displayNames'
 import { brandColor } from '@/lib/labels'
 import { imageRoute } from '@/lib/terms'
 import { PLATFORM_ICONS } from '@/lib/platformIcons'
@@ -35,7 +34,7 @@ import { keyboard } from '@/lib/keyboard'
 /** Create (platform-new) or edit (platform-edit) a platform: names, colour and icon, its
  * page's picture, descriptions and facts. Pictures are saved right away, the rest with
  * Save. */
-const { t, locale } = useI18n()
+const { t } = useI18n()
 const route = useRoute()
 const router = useRouter()
 const platformId = computed(() => String(route.params.platformId ?? ''))
@@ -52,8 +51,6 @@ const allPlatforms = usePlatforms()
 const others = computed(() =>
   (allPlatforms.data.value ?? []).filter((p) => p.id !== platformId.value),
 )
-/** The reader's language first. */
-const languages = computed(() => [locale.value, ...LOCALES.filter((l) => l !== locale.value)])
 const MEDIA_TYPES = ['game', 'toy', 'video'] as const
 type MediaType = (typeof MEDIA_TYPES)[number]
 
@@ -99,7 +96,7 @@ watch(
       color: p.color,
       icon: p.icon,
       igdb_id: p.igdb_id === null ? '' : String(p.igdb_id),
-      descriptions: Object.fromEntries(LOCALES.map((l) => [l, p.descriptions[l] ?? ''])),
+      descriptions: textsOf(p.descriptions),
       generation: p.generation ? String(p.generation) : '',
       discontinued: p.discontinued ? String(p.discontinued) : '',
       predecessors: p.predecessors.map((o) => o.id),
@@ -323,16 +320,13 @@ async function confirmDelete() {
       </EditSection>
 
       <EditSection :title="t('platforms.edit.about')" :description="t('platforms.edit.aboutText')">
-        <div v-for="code in languages" :key="code" class="grid gap-1.5 sm:col-span-2">
-          <Label :for="`platform-description-${code}`">
-            {{ t('terms.descriptionIn', { language: languageName(code, locale) }) }}
-          </Label>
-          <Textarea
-            :id="`platform-description-${code}`"
-            v-model="form.descriptions[code]"
-            rows="5"
-          />
-        </div>
+        <TextPerLanguage
+          id="platform-description"
+          v-model="form.descriptions"
+          class="sm:col-span-2"
+          :label="t('fields.description')"
+          :rows="5"
+        />
         <div class="grid gap-1.5 sm:col-span-2">
           <span class="text-sm font-medium">{{ t('platforms.edit.predecessors') }}</span>
           <div class="flex flex-wrap gap-1.5" data-testid="platform-predecessors">
