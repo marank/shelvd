@@ -13507,38 +13507,6 @@
             ],
             "title": "Searches"
           },
-          "grid_size": {
-            "anyOf": [
-              {
-                "enum": [
-                  "s",
-                  "m",
-                  "l"
-                ],
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Grid Size"
-          },
-          "list_size": {
-            "anyOf": [
-              {
-                "enum": [
-                  "s",
-                  "m",
-                  "l"
-                ],
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "List Size"
-          },
           "cover_badges": {
             "anyOf": [
               {
@@ -13549,36 +13517,6 @@
               }
             ],
             "title": "Cover Badges"
-          },
-          "platform_layout": {
-            "anyOf": [
-              {
-                "enum": [
-                  "table",
-                  "tiles"
-                ],
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Platform Layout"
-          },
-          "term_layout": {
-            "anyOf": [
-              {
-                "enum": [
-                  "table",
-                  "tiles"
-                ],
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Term Layout"
           },
           "term_sort": {
             "anyOf": [
@@ -13625,27 +13563,6 @@
             ],
             "title": "Last View"
           },
-          "collapsed": {
-            "anyOf": [
-              {
-                "additionalProperties": {
-                  "items": {
-                    "maxLength": 300,
-                    "type": "string"
-                  },
-                  "type": "array"
-                },
-                "propertyNames": {
-                  "maxLength": 300
-                },
-                "type": "object"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Collapsed"
-          },
           "folders_open": {
             "anyOf": [
               {
@@ -13673,6 +13590,68 @@
               }
             ],
             "title": "Game Sections"
+          },
+          "grid_size": {
+            "anyOf": [
+              {
+                "enum": [
+                  "s",
+                  "m",
+                  "l"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Grid Size"
+          },
+          "list_size": {
+            "anyOf": [
+              {
+                "enum": [
+                  "s",
+                  "m",
+                  "l"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "List Size"
+          },
+          "platform_layout": {
+            "anyOf": [
+              {
+                "enum": [
+                  "table",
+                  "tiles"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Platform Layout"
+          },
+          "term_layout": {
+            "anyOf": [
+              {
+                "enum": [
+                  "table",
+                  "tiles"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Term Layout"
           }
         },
         "title": "PreferencesValues",
@@ -13709,17 +13688,16 @@
             ],
             "default": {
               "searches": null,
-              "grid_size": null,
-              "list_size": null,
               "cover_badges": null,
-              "platform_layout": null,
-              "term_layout": null,
               "term_sort": null,
               "library": null,
               "last_view": null,
-              "collapsed": null,
               "folders_open": null,
-              "game_sections": null
+              "game_sections": null,
+              "grid_size": null,
+              "list_size": null,
+              "platform_layout": null,
+              "term_layout": null
             }
           }
         },

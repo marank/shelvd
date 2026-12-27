@@ -196,13 +196,12 @@ async function saveView() {
       group_by: state.groupBy.value,
       section: state.section.value,
       sort: formatSort(state.sort.value),
-      layout: state.layout.value,
       fields: state.fields.value,
     },
   })
   toast.success(t('explorer.viewSaved'))
   void state.navigate(
-    { g: undefined, s: undefined, sort: undefined, layout: undefined, ...NO_FIELD_CHANGES },
+    { g: undefined, s: undefined, sort: undefined, ...NO_FIELD_CHANGES },
     'replace',
   )
 }

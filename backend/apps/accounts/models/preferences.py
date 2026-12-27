@@ -6,8 +6,8 @@ from apps.core.models import TimeStampedModel
 
 
 class Preferences(TimeStampedModel):
-    """How a person has set up the app – how lists look, what is folded in, what they
-    searched last –, the same on every device. `values` holds what they changed
+    """How a person has set up the app – what pages show, what they opened and searched
+    last –, the same on every device. `values` holds what they changed
     (schemas.PreferencesValues); the frontend knows the defaults."""
 
     user = models.OneToOneField(

@@ -11,9 +11,7 @@ import {
   type ViewFields,
 } from '@/lib/itemFields'
 import { useOverviews } from './useOverviews'
-import { useUiStore } from '@/stores/ui'
-
-export type Layout = 'grid' | 'list' | 'table'
+import { useUiStore, type Layout } from '@/stores/ui'
 
 /** Clears unsaved field choices from the URL. */
 export const NO_FIELD_CHANGES = Object.fromEntries(PRESENTATIONS.map((p) => [`f_${p}`, undefined]))
@@ -33,7 +31,7 @@ function one(value: unknown): string | undefined {
  * bookmarked, shared and navigated with back/forward:
  *   v=<overview id>  g=platform,publisher (unsaved nesting)  p=<group key> (one per level)
  *   s=copy.added (unsaved section headings; "," = none)
- *   q=<search>  sort=location.box,-release.number  layout=table  item=<selected item, detail column>
+ *   q=<search>  sort=location.box,-release.number  item=<selected item, detail column>
  *   f_table=release.year,location.box (unsaved fields per grid/list/table/detail; "," = the defaults)
  */
 export function useExplorerState() {
@@ -73,8 +71,9 @@ export function useExplorerState() {
   const query = computed(() => one(route.query.q) ?? '')
   /** Sort levels ("location.box,-release.number"). */
   const sort = computed<SortLevel[]>(() => parseSort(one(route.query.sort) ?? overview.value?.sort))
+  /** The device's choice (`ui.layout`); a link may name another one. */
   const layout = computed<Layout>(() => {
-    const value = one(route.query.layout) ?? overview.value?.layout
+    const value = one(route.query.layout) ?? ui.layout ?? overview.value?.layout
     return LAYOUTS.includes(value as Layout) ? (value as Layout) : 'grid'
   })
 
@@ -107,7 +106,6 @@ export function useExplorerState() {
       groupBy.value.join(',') !== o.group_by.join(',') ||
       section.value !== o.section ||
       formatSort(sort.value) !== formatSort(parseSort(o.sort)) ||
-      layout.value !== o.layout ||
       fieldsChanged.value
     )
   })
@@ -165,7 +163,10 @@ export function useExplorerState() {
       ),
     setSearch: (q: string) => navigate({ q: q || undefined }, 'replace'),
     setSort: (levels: SortLevel[]) => navigate({ sort: formatSort(levels) }, 'replace'),
-    setLayout: (value: Layout) => navigate({ layout: value }, 'replace'),
+    setLayout: (value: Layout) => {
+      ui.layout = value
+      if (route.query.layout !== undefined) void navigate({ layout: undefined }, 'replace')
+    },
     /** Only what differs from the saved view goes into the URL. */
     setFields: (next: ViewFields) =>
       navigate(

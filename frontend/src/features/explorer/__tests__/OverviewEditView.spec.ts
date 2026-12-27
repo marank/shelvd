@@ -41,13 +41,12 @@ describe('overview edit page', () => {
     await submit()
     expect(pageText()).toContain('Give the view a name.')
     await type('#v-name', ' Jahre ')
-    ;(document.querySelector('[data-testid="view-layout-grid"]') as HTMLElement).click()
     await submit()
     expect(calls.find((c) => c.method === 'POST')!.body).toMatchObject({
       name: 'Jahre',
       group_by: ['platform.name', 'release.year'],
       sort: 'release.year',
-      layout: 'grid',
+      layout: 'table',
       filters: {},
     })
     await vi.waitFor(() => expect(router.currentRoute.value.query.v).toBe('new'))

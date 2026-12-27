@@ -1,7 +1,7 @@
 import { ref, watch, type Ref } from 'vue'
 import { api } from '@/api/client'
 import type { Preferences, User } from '@/api/types'
-import { forget, stored } from '@/lib/storage'
+import { forget, persist, stored } from '@/lib/storage'
 
 const DELAY = 500
 type Value<K extends keyof Preferences> = NonNullable<Preferences[K]>
@@ -47,6 +47,23 @@ export function accountSettings(user: () => User | null) {
     return value
   }
 
+  /** A setting each device keeps in its browser. One that has none yet starts with what the
+   * account knows. */
+  function device<K extends keyof Preferences>(
+    name: K,
+    key: string,
+    fallback: Value<K>,
+    valid: (value: unknown) => value is Value<K>,
+  ): Ref<Value<K>> {
+    const own = () => stored<Value<K> | null>(key, null, valid)
+    const value = ref(own() ?? fallback) as Ref<Value<K>>
+    restorers.push((kept) => {
+      value.value = own() ?? (kept[name] as Value<K> | null | undefined) ?? fallback
+    })
+    watch(value, (now) => persist(key, now), { flush: 'sync' })
+    return value
+  }
+
   /** Sends what has changed. Without a connection it goes along with the next change. */
   function save(keepalive = false): Promise<void> {
     clearTimeout(timer)
@@ -88,5 +105,5 @@ export function accountSettings(user: () => User | null) {
     window.addEventListener('pagehide', () => void save(true))
   }
 
-  return { setting, follow, save }
+  return { setting, device, follow, save }
 }

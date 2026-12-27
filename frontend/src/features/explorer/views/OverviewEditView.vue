@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { LayoutGrid, List, Sheet } from '@lucide/vue'
 import { computed, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
@@ -9,7 +8,6 @@ import EditSection from '@/components/app/EditSection.vue'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { GROUP_FIELDS, type GroupField } from '@/api/types'
-import { cn } from '@/lib/utils'
 import {
   PRESENTATIONS,
   formatSort,
@@ -28,7 +26,7 @@ import { formatConditions, parseConditions, type Condition } from '@/lib/conditi
 import SectionPicker from '../components/SectionPicker.vue'
 import GroupByEditor from '../components/GroupByEditor.vue'
 import { useOverviews, useSaveOverview } from '../composables/useOverviews'
-import type { Layout } from '../composables/useExplorerState'
+import type { Layout } from '@/stores/ui'
 
 /** Create a saved view (prefilled from the explorer's current state) or edit one. */
 const { t } = useI18n()
@@ -40,12 +38,6 @@ const overviewId = computed(() => (route.params.overviewId ? String(route.params
 const overviews = useOverviews(libraryId)
 const { create, update } = useSaveOverview(libraryId)
 const existing = computed(() => overviews.data.value?.find((o) => o.id === overviewId.value))
-
-const layouts = [
-  { value: 'grid', icon: LayoutGrid },
-  { value: 'list', icon: List },
-  { value: 'table', icon: Sheet },
-] as const
 
 function fromQuery() {
   const g = typeof route.query.g === 'string' ? route.query.g : ''
@@ -224,30 +216,6 @@ async function save() {
               {{ t('actions.edit') }}
             </Button>
           </SortDialog>
-        </div>
-      </div>
-      <div class="grid gap-1.5">
-        <span class="text-sm font-medium">{{ t('explorer.layout') }}</span>
-        <div class="flex gap-1.5" role="radiogroup" :aria-label="t('explorer.layout')">
-          <button
-            v-for="l in layouts"
-            :key="l.value"
-            type="button"
-            role="radio"
-            :aria-checked="form.layout === l.value"
-            :data-testid="`view-layout-${l.value}`"
-            :class="
-              cn(
-                'flex h-9 flex-1 items-center justify-center gap-1.5 rounded-md border text-sm',
-                form.layout === l.value
-                  ? 'border-primary bg-primary/10 text-foreground'
-                  : 'text-muted-foreground hover:bg-muted',
-              )
-            "
-            @click="form.layout = l.value"
-          >
-            <component :is="l.icon" class="size-4" /> {{ t(`choices.layout.${l.value}`) }}
-          </button>
         </div>
       </div>
     </EditSection>

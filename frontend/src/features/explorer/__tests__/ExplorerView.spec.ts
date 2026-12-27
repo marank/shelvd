@@ -226,7 +226,13 @@ describe('explorer', () => {
     )
     ;(document.querySelector('[data-testid="layout-grid"]') as HTMLElement).click()
     await settle()
-    expect(router.currentRoute.value.query.layout).toBe('grid')
+    expect(router.currentRoute.value.query.layout).toBeUndefined()
+    // The device's own from now on, whatever the view says – and nothing to save in it.
+    expect(document.querySelectorAll('[data-testid="item-card"]').length).toBeGreaterThan(0)
+    expect(localStorage.getItem('shelvd.layout')).toBe('"grid"')
+    await router.push('/l/lib-1')
+    await settle()
+    expect(document.querySelector('[data-testid="unsaved-dot"]')).toBeNull()
   })
 
   it('saves an unsaved nesting into the view', async () => {
@@ -241,7 +247,6 @@ describe('explorer', () => {
     expect(calls.find((c) => c.method === 'PATCH')!.body).toMatchObject({
       group_by: ['platform.name'],
       sort: 'game.title',
-      layout: 'grid',
     })
     await vi.waitFor(() => expect(router.currentRoute.value.query.g).toBeUndefined())
   })

@@ -20,9 +20,9 @@ def test_preferences_come_with_the_account(other_api: Any, api: Any) -> None:
 def test_preferences_are_checked(other_api: Any, other: User) -> None:
     for wrong in ({"grid_size": "xl"}, {"searches": ["x"] * 9}, {"last_view": ["x"]}):
         assert other_api.patch("/account/preferences", wrong).status_code == 422
-    huge = {"collapsed": {str(n): ["x" * 300] * 10 for n in range(40)}}
+    huge = {"game_sections": {f"{n:0>300}": True for n in range(400)}}
     assert other_api.patch("/account/preferences", huge).status_code == 400
-    assert other_api.get("/auth/me").json()["preferences"]["collapsed"] is None
+    assert other_api.get("/auth/me").json()["preferences"]["game_sections"] is None
 
 
 def test_preferences_need_a_session(anon_api: Any) -> None:

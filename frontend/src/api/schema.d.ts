@@ -2684,16 +2684,8 @@ export interface components {
     PreferencesValues: {
       /** Searches */
       searches?: string[] | null
-      /** Grid Size */
-      grid_size?: ('s' | 'm' | 'l') | null
-      /** List Size */
-      list_size?: ('s' | 'm' | 'l') | null
       /** Cover Badges */
       cover_badges?: boolean | null
-      /** Platform Layout */
-      platform_layout?: ('table' | 'tiles') | null
-      /** Term Layout */
-      term_layout?: ('table' | 'tiles') | null
       /** Term Sort */
       term_sort?: ('name' | 'uses') | null
       /** Library */
@@ -2702,16 +2694,20 @@ export interface components {
       last_view?: {
         [key: string]: string
       } | null
-      /** Collapsed */
-      collapsed?: {
-        [key: string]: string[]
-      } | null
       /** Folders Open */
       folders_open?: boolean | null
       /** Game Sections */
       game_sections?: {
         [key: string]: boolean
       } | null
+      /** Grid Size */
+      grid_size?: ('s' | 'm' | 'l') | null
+      /** List Size */
+      list_size?: ('s' | 'm' | 'l') | null
+      /** Platform Layout */
+      platform_layout?: ('table' | 'tiles') | null
+      /** Term Layout */
+      term_layout?: ('table' | 'tiles') | null
     }
     /** UserOut */
     UserOut: {
@@ -2731,17 +2727,16 @@ export interface components {
       /**
        * @default {
        *       "searches": null,
-       *       "grid_size": null,
-       *       "list_size": null,
        *       "cover_badges": null,
-       *       "platform_layout": null,
-       *       "term_layout": null,
        *       "term_sort": null,
        *       "library": null,
        *       "last_view": null,
-       *       "collapsed": null,
        *       "folders_open": null,
-       *       "game_sections": null
+       *       "game_sections": null,
+       *       "grid_size": null,
+       *       "list_size": null,
+       *       "platform_layout": null,
+       *       "term_layout": null
        *     }
        */
       preferences?: components['schemas']['PreferencesValues']

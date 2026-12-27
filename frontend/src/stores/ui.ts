@@ -26,6 +26,8 @@ function prefersDark(): boolean {
     : false
 }
 
+/** How the explorer shows the items. */
+export type Layout = 'grid' | 'list' | 'table'
 export type GridSize = 's' | 'm' | 'l'
 /** How the platforms page and the overviews of companies, genres … list them. */
 export type PlatformLayout = 'table' | 'tiles'
@@ -33,6 +35,7 @@ export type OverviewSort = 'name' | 'uses'
 
 const isNumber = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v)
 const isBoolean = (v: unknown): v is boolean => typeof v === 'boolean'
+const isLayout = (v: unknown): v is Layout => v === 'grid' || v === 'list' || v === 'table'
 const isGridSize = (v: unknown): v is GridSize => v === 's' || v === 'm' || v === 'l'
 const isPlatformLayout = (v: unknown): v is PlatformLayout => v === 'table' || v === 'tiles'
 const isOverviewSort = (v: unknown): v is OverviewSort => v === 'name' || v === 'uses'
@@ -45,12 +48,6 @@ const isStringMap = (v: unknown): v is Record<string, string> =>
   typeof v === 'object' &&
   !Array.isArray(v) &&
   Object.values(v).every((x) => typeof x === 'string')
-
-const isListMap = (v: unknown): v is Record<string, string[]> =>
-  !!v &&
-  typeof v === 'object' &&
-  !Array.isArray(v) &&
-  Object.values(v).every((x) => Array.isArray(x) && x.every((y) => typeof y === 'string'))
 
 const isBooleanMap = (v: unknown): v is Record<string, boolean> =>
   !!v &&
@@ -65,8 +62,8 @@ export const DETAIL_DEFAULT = 480
 export type AddField = 'code' | 'title'
 const isAddField = (v: unknown): v is AddField => v === 'code' || v === 'title'
 
-/** How the app looks and what is open. What fits a device – theme, widths, camera – stays in
- * its browser, the other settings are the account's (`accountSettings`). */
+/** How the app looks and what is open. What fits a device – theme, layouts, sizes, camera –
+ * stays in its browser, the other settings are the account's (`accountSettings`). */
 export const useUiStore = defineStore('ui', () => {
   const auth = useAuthStore()
   const account = accountSettings(() => auth.user)
@@ -97,31 +94,31 @@ export const useUiStore = defineStore('ui', () => {
   /** Show a game's details in a third column next to the explorer (desktop). */
   const detailPane = ref(stored('shelvd.detail-pane', false, isBoolean))
   const detailWidth = ref(stored('shelvd.detail-width', DETAIL_DEFAULT, isNumber))
-  const gridSize = account.setting('grid_size', () => 'm', 'shelvd.grid-size', isGridSize)
+  /** How this device shows the items, whatever the view; null = not chosen yet, as the view
+   * has it. */
+  const layout = ref(stored<Layout | null>('shelvd.layout', null, isLayout))
+  watch(layout, (v) => persist('shelvd.layout', v))
+  const gridSize = account.device('grid_size', 'shelvd.grid-size', 'm', isGridSize)
   /** The covers' size in the list layout, apart from the grid's. */
-  const listSize = account.setting('list_size', () => 's', null, isGridSize)
+  const listSize = account.device('list_size', 'shelvd.list-size', 's', isGridSize)
   /** The platform's badge on the covers of the explorer's grid. */
   const coverBadges = account.setting('cover_badges', () => true, null, isBoolean)
-  const platformLayout = account.setting(
+  const platformLayout = account.device(
     'platform_layout',
-    () => 'table',
     'shelvd.platform-layout',
+    'table',
     isPlatformLayout,
   )
-  const termLayout = account.setting(
-    'term_layout',
-    () => 'table',
-    'shelvd.term-layout',
-    isPlatformLayout,
-  )
+  const termLayout = account.device('term_layout', 'shelvd.term-layout', 'table', isPlatformLayout)
   const termSort = account.setting('term_sort', () => 'name', 'shelvd.term-sort', isOverviewSort)
   /** The library last opened (`useCurrentLibrary`). */
   const library = account.setting('library', () => '', 'shelvd.library', isText)
   /** The view last opened in each library (library id → view id): game, release and
    * copy pages show its detail fields, the sidebar marks it. */
   const lastView = account.setting('last_view', () => ({}), 'shelvd.last-view', isStringMap)
-  /** Folded-in section headings of the item list ("library|field" → group keys). */
-  const collapsed = account.setting('collapsed', () => ({}), 'shelvd.collapsed-sections', isListMap)
+  /** Folded-in section headings of the item list ("library|field" → group keys). Not kept
+   * beyond the tab: games in a section folded in long ago would seem to be gone. */
+  const collapsed = ref<Record<string, string[]>>({})
   /** Adding games: whether the camera is on (null: never set, it is on phones) and what is
    * typed. */
   const addCamera = ref(stored<boolean | null>('shelvd.add-camera', null, isBoolean))
@@ -190,6 +187,7 @@ export const useUiStore = defineStore('ui', () => {
     sidebarWidth,
     detailPane,
     detailWidth,
+    layout,
     gridSize,
     listSize,
     platformLayout,
