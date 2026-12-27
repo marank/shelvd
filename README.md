@@ -4,6 +4,10 @@
 [![License: AGPL-3.0-or-later](https://img.shields.io/badge/license-AGPL--3.0--or--later-blue)](LICENSE)
 [![Image](https://img.shields.io/badge/image-ghcr.io%2Fmarank%2Fshelvd-informational)](https://github.com/marank/shelvd/pkgs/container/shelvd)
 
+> [!WARNING]
+> **shelvd is in early alpha.** Many things work, some don't yet, and some still look
+> unfinished. Breaking bugs are not intended, but can appear with any commit.
+
 shelvd keeps track of your game collection – from NDS and 3DS to Switch and PS5, later DVDs
 and Blu-rays too. You record which copies you own, where they stand and who borrowed them, sort
 them into views of your own, and watch the games still to come until they arrive. Scan a
