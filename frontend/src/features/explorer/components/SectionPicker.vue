@@ -22,6 +22,9 @@ const { t } = useI18n()
 const label = useFieldLabel()
 
 const NONE = '-'
+/** What a list is mostly split by, before all the others. */
+const COMMON: GroupField[] = ['game.letter', 'platform.name', 'release.year', 'copy.added']
+const others = GROUP_FIELDS.filter((field) => !COMMON.includes(field))
 </script>
 
 <template>
@@ -59,7 +62,16 @@ const NONE = '-'
         </DropdownMenuRadioItem>
         <DropdownMenuSeparator />
         <DropdownMenuRadioItem
-          v-for="field in GROUP_FIELDS"
+          v-for="field in COMMON"
+          :key="field"
+          :value="field"
+          :data-testid="`section-${field}`"
+        >
+          {{ label(field) }}
+        </DropdownMenuRadioItem>
+        <DropdownMenuSeparator />
+        <DropdownMenuRadioItem
+          v-for="field in others"
           :key="field"
           :value="field"
           :data-testid="`section-${field}`"

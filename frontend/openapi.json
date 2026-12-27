@@ -13523,6 +13523,22 @@
             ],
             "title": "Grid Size"
           },
+          "list_size": {
+            "anyOf": [
+              {
+                "enum": [
+                  "s",
+                  "m",
+                  "l"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "List Size"
+          },
           "cover_badges": {
             "anyOf": [
               {
@@ -13694,6 +13710,7 @@
             "default": {
               "searches": null,
               "grid_size": null,
+              "list_size": null,
               "cover_badges": null,
               "platform_layout": null,
               "term_layout": null,

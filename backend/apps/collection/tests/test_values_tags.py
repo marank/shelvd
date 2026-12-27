@@ -67,6 +67,16 @@ def test_title_sort_ignores_articles(
     assert [n["label"] for n in letters] == ["A", "S", "W", "Z"]
 
 
+def test_an_accent_makes_no_letter_of_its_own(
+    api: Any, library: Library, make_release: Any, switch: Any
+) -> None:
+    for title in ("Ōkami", "Octopath Traveler", "1080° Snowboarding"):
+        Item.objects.create(library=library, release=make_release(title, switch))
+    body = api.get(f"/libraries/{library.pk}/items", {"section": "game.letter"}).json()
+    assert [(s["label"], s["count"]) for s in body["sections"]] == [("#", 1), ("O", 2)]
+    assert [i["title"] for i in body["items"]][1:] == ["Octopath Traveler", "Ōkami"]
+
+
 def test_release_and_work_fields(api: Any, make_release: Any, switch: Any) -> None:
     release = make_release("Hades", switch)
     body = api.patch(

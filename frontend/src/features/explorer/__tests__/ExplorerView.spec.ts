@@ -488,6 +488,22 @@ describe('explorer', () => {
     expect(document.querySelector('[data-testid="detail-pane"]')).toBeNull()
   })
 
+  it('gives the list a cover size of its own', async () => {
+    mockApi(routes())
+    await renderApp('/l/lib-1?layout=list')
+    const width = () =>
+      document.querySelector<HTMLElement>('[data-testid="item-row"] [data-testid="cover"]')?.style
+        .width
+    await vi.waitFor(() => expect(parseFloat(width()!)).toBeCloseTo((36 * 5) / 7))
+    expect(document.querySelector('[data-testid="row-fields"]')).toBeNull()
+    document.querySelector<HTMLElement>('[data-testid="cover-size-l"]')!.click()
+    await settle()
+    expect(parseFloat(width()!)).toBeCloseTo((88 * 5) / 7)
+    // Beside a large cover the fields are named.
+    expect(document.querySelector('[data-testid="row-fields"]')?.textContent).toContain('Year')
+    expect([useUiStore().listSize, useUiStore().gridSize]).toEqual(['l', 'm'])
+  })
+
   it.each([
     { screen: 'a wide screen', phone: false, large: 270, small: 140 },
     { screen: 'a phone', phone: true, large: 216, small: 112 },
@@ -504,15 +520,17 @@ describe('explorer', () => {
       document.querySelector('[data-testid="item-grid"]')?.getAttribute('data-row-height')
     mockApi(routes())
     await renderApp('/l/lib-1')
-    await vi.waitFor(() => expect(document.querySelector('[data-testid="grid-l"]')).not.toBeNull())
-    ;(document.querySelector('[data-testid="grid-l"]') as HTMLElement).click()
+    await vi.waitFor(() =>
+      expect(document.querySelector('[data-testid="cover-size-l"]')).not.toBeNull(),
+    )
+    ;(document.querySelector('[data-testid="cover-size-l"]') as HTMLElement).click()
     await settle()
     expect(useUiStore().gridSize).toBe('l')
     expect(rowHeight()).toBe(String(large))
     const card = document.querySelector('[data-testid="item-card"]') as HTMLElement
     // Not measured in jsdom: laid out as one row at the target height (5:7 placeholders).
     expect(card.style.width).toBe(`${Math.floor((5 / 7) * large + 12)}px`)
-    ;(document.querySelector('[data-testid="grid-s"]') as HTMLElement).click()
+    ;(document.querySelector('[data-testid="cover-size-s"]') as HTMLElement).click()
     await settle()
     expect(rowHeight()).toBe(String(small))
   })

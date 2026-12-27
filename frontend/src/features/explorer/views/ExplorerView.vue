@@ -328,6 +328,22 @@ const cardWidths = computed(() =>
   }),
 )
 
+/** The grid and the list each keep their own cover size. */
+const coverSize = computed({
+  get: () => (state.layout.value === 'list' ? ui.listSize : ui.gridSize),
+  set: (size) => {
+    if (state.layout.value === 'list') ui.listSize = size
+    else ui.gridSize = size
+  },
+})
+
+/** In the list a section's heading grows with the rows, or their titles would outdo it. */
+const headingSize = computed(() =>
+  state.layout.value === 'list'
+    ? { s: 'text-sm', m: 'text-lg', l: 'text-xl' }[ui.listSize]
+    : 'text-sm',
+)
+
 /** Target cover height per row for S/M/L; the phone gets a bit less. */
 const rowHeight = computed(() => {
   const base = { s: 140, m: 200, l: 270 }[ui.gridSize]
@@ -419,7 +435,7 @@ const statusLine = computed(() => {
               :layout="state.layout.value"
               :section="state.section.value"
               :all-collapsed="sections.length > 1 ? allCollapsed : null"
-              :grid-size="ui.gridSize"
+              :cover-size="coverSize"
               :detail-pane="ui.detailPane"
               :fields="state.fields.value"
               @fields="state.setFields"
@@ -430,7 +446,7 @@ const statusLine = computed(() => {
                 }
               "
               @layout="state.setLayout"
-              @grid-size="(v) => (ui.gridSize = v)"
+              @cover-size="(v) => (coverSize = v)"
               @detail-pane="setDetailPane"
               @section="state.setSection"
               @toggle-all="toggleAll"
@@ -509,7 +525,7 @@ const statusLine = computed(() => {
                       class="size-4 shrink-0 text-muted-foreground transition-transform"
                       :class="group.open && 'rotate-90'"
                     />
-                    <span class="min-w-0 truncate text-sm font-semibold">
+                    <span class="min-w-0 truncate font-semibold" :class="headingSize">
                       {{ label(group.section.field, group.section.key, group.section.label) }}
                     </span>
                     <span class="tabular font-mono text-[11px] text-muted-foreground">
@@ -546,6 +562,7 @@ const statusLine = computed(() => {
                     :items="group.items"
                     :fields="shownFields"
                     :layout="state.layout.value"
+                    :cover-size="ui.listSize"
                     :selected-id="paneOpen ? state.itemId.value : undefined"
                     :sort-key="tableSorted ? columnSort?.key : null"
                     :sort-desc="columnSort?.desc"

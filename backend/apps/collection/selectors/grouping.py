@@ -9,6 +9,7 @@ tree, filter and item list consistent with each other.
 from __future__ import annotations
 
 import re
+import unicodedata
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass
 from dataclasses import field as dataclass_field
@@ -30,7 +31,9 @@ ARTICLES = re.compile(r"^(the|a|an|der|die|das|ein|eine|le|la|les|el|los|las)\s+
 
 
 def sort_title(title: str) -> str:
-    return ARTICLES.sub("", title.strip()).lower()
+    # Accents don't count either: "Ōkami" stands under O.
+    plain = unicodedata.normalize("NFD", ARTICLES.sub("", title.strip()).lower())
+    return "".join(char for char in plain if not unicodedata.combining(char))
 
 
 @dataclass(frozen=True)

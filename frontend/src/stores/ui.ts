@@ -98,6 +98,8 @@ export const useUiStore = defineStore('ui', () => {
   const detailPane = ref(stored('shelvd.detail-pane', false, isBoolean))
   const detailWidth = ref(stored('shelvd.detail-width', DETAIL_DEFAULT, isNumber))
   const gridSize = account.setting('grid_size', () => 'm', 'shelvd.grid-size', isGridSize)
+  /** The covers' size in the list layout, apart from the grid's. */
+  const listSize = account.setting('list_size', () => 's', null, isGridSize)
   /** The platform's badge on the covers of the explorer's grid. */
   const coverBadges = account.setting('cover_badges', () => true, null, isBoolean)
   const platformLayout = account.setting(
@@ -189,6 +191,7 @@ export const useUiStore = defineStore('ui', () => {
     detailPane,
     detailWidth,
     gridSize,
+    listSize,
     platformLayout,
     termLayout,
     termSort,

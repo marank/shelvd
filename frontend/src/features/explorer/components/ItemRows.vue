@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { ArrowDown, ArrowUp, ChevronsUpDown, HandCoins } from '@lucide/vue'
 import { useI18n } from 'vue-i18n'
-import CoverImage from '@/components/app/CoverImage.vue'
 import PlatformBadge from '@/components/app/PlatformBadge.vue'
 import {
   Table,
@@ -20,12 +19,16 @@ import {
   type ItemFieldKey,
 } from '@/lib/itemFields'
 import { cn } from '@/lib/utils'
+import type { GridSize } from '@/stores/ui'
+import ItemListRow from './ItemListRow.vue'
 
 /** List and table layouts; which fields they show comes from the view (`fields`). */
 const props = defineProps<{
   items: Item[]
   fields: ItemFieldKey[]
   layout: 'list' | 'table'
+  /** Of the list's covers. */
+  coverSize?: GridSize
   selectedId?: string
   /** Column the table is sorted by (header click), if any. */
   sortKey?: ItemFieldKey | null
@@ -37,49 +40,19 @@ const ariaSort = (key: ItemFieldKey) =>
 const { t } = useI18n()
 const value = useFieldValue()
 const label = useFieldLabel()
-const meta = (item: Item) =>
-  props.fields
-    .filter((key) => key !== 'platform.name')
-    .map((key) => value(key, item))
-    .filter(Boolean)
-    .join(' · ')
 </script>
 
 <template>
-  <ul v-if="layout === 'list'" class="divide-y rounded-lg border bg-card">
+  <!-- On a phone the lines between the copies reach from edge to edge. -->
+  <ul v-if="layout === 'list'" class="-mx-4 divide-y md:mx-0" data-testid="item-list">
     <li v-for="item in items" :key="item.id">
-      <button
-        type="button"
-        data-testid="item-row"
-        :data-item-id="item.id"
-        :class="item.id === selectedId && 'bg-accent'"
-        class="flex w-full min-w-0 items-center gap-3 px-3 py-2 text-left hover:bg-accent/50 focus-visible:bg-accent/50 focus-visible:outline-none"
-        @click="emit('open', item.id)"
-      >
-        <CoverImage
-          fit="box"
-          :src="item.cover_url"
-          :title="item.title"
-          :manufacturer="item.release.platform.manufacturer"
-          class="w-9 shrink-0 rounded-sm"
-        />
-        <span class="min-w-0 flex-1">
-          <span class="block truncate text-sm font-medium">{{ item.title }}</span>
-          <span class="block truncate font-mono text-[11px] text-muted-foreground">
-            {{ meta(item) || '—' }}
-          </span>
-        </span>
-        <HandCoins
-          v-if="item.active_loan"
-          class="size-4 shrink-0 text-warning"
-          :aria-label="
-            item.active_loan.borrower
-              ? t('explorer.lentTo', { name: item.active_loan.borrower.name })
-              : t('items.lent')
-          "
-        />
-        <PlatformBadge :platform="item.release.platform" class="shrink-0" />
-      </button>
+      <ItemListRow
+        :item="item"
+        :fields="fields"
+        :size="coverSize ?? 's'"
+        :selected="item.id === selectedId"
+        @open="emit('open', item.id)"
+      />
     </li>
   </ul>
   <div v-else class="overflow-x-auto rounded-lg border bg-card">

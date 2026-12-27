@@ -17,14 +17,15 @@ defineProps<{
   section: GroupField | ''
   /** Whether all sections are folded in; null without sections. */
   allCollapsed: boolean | null
-  gridSize: GridSize
+  /** Of the covers in the grid or the list, whichever is shown. */
+  coverSize: GridSize
   detailPane: boolean
   fields: ViewFields
 }>()
 const emit = defineEmits<{
   sort: [levels: SortLevel[]]
   layout: [value: Layout]
-  gridSize: [value: GridSize]
+  coverSize: [value: GridSize]
   detailPane: [value: boolean]
   fields: [value: ViewFields]
   section: [value: GroupField | '']
@@ -71,20 +72,20 @@ const sizes: GridSize[] = ['s', 'm', 'l']
       </ToggleGroupItem>
     </ToggleGroup>
     <ToggleGroup
-      v-if="layout === 'grid'"
+      v-if="layout !== 'table'"
       type="single"
       variant="outline"
       size="sm"
       :aria-label="t('explorer.coverSize')"
-      :model-value="gridSize"
-      @update:model-value="(v) => v && emit('gridSize', v as GridSize)"
+      :model-value="coverSize"
+      @update:model-value="(v) => v && emit('coverSize', v as GridSize)"
     >
       <ToggleGroupItem
         v-for="s in sizes"
         :key="s"
         :value="s"
         :aria-label="`${t('explorer.coverSize')} ${s.toUpperCase()}`"
-        :data-testid="`grid-${s}`"
+        :data-testid="`cover-size-${s}`"
         class="font-mono text-[11px] uppercase"
       >
         {{ s }}
