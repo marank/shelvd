@@ -268,10 +268,10 @@ describe('explorer', () => {
       '/l/lib-1/views/new',
     )
     await openMenu('view-actions-overview-2')
-    expect(document.querySelector('[data-testid="sidebar-edit-view"]')?.getAttribute('href')).toBe(
+    expect(document.querySelector('[data-testid="edit-view"]')?.getAttribute('href')).toBe(
       '/l/lib-1/views/overview-2/edit',
     )
-    ;(document.querySelector('[data-testid="sidebar-rename-view"]') as HTMLElement).click()
+    ;(document.querySelector('[data-testid="rename-view"]') as HTMLElement).click()
     await vi.waitFor(() =>
       expect(document.querySelector('[data-testid="rename-view-input"]')).not.toBeNull(),
     )
@@ -283,11 +283,11 @@ describe('explorer', () => {
     expect(calls.find((c) => c.method === 'PATCH')!.body).toEqual({ name: 'Zeitleiste' })
 
     await openMenu('view-actions-overview-2')
-    ;(document.querySelector('[data-testid="sidebar-delete-view"]') as HTMLElement).click()
+    ;(document.querySelector('[data-testid="delete-view"]') as HTMLElement).click()
     await vi.waitFor(() =>
-      expect(document.querySelector('[data-testid="sidebar-confirm-delete-view"]')).not.toBeNull(),
+      expect(document.querySelector('[data-testid="confirm-delete-view"]')).not.toBeNull(),
     )
-    ;(document.querySelector('[data-testid="sidebar-confirm-delete-view"]') as HTMLElement).click()
+    ;(document.querySelector('[data-testid="confirm-delete-view"]') as HTMLElement).click()
     await vi.waitFor(() => expect(calls.some((c) => c.method === 'DELETE')).toBe(true))
     expect(calls.find((c) => c.method === 'DELETE')!.path).toContain('overview-2')
     await vi.waitFor(() => expect(router.currentRoute.value.query.v).toBeUndefined())
@@ -343,9 +343,8 @@ describe('explorer', () => {
     expect(document.querySelector('[data-testid="edit-view"]')?.getAttribute('href')).toBe(
       '/l/lib-1/views/overview-2/edit',
     )
-    expect(document.querySelector('[data-testid="save-as-new"]')?.getAttribute('href')).toContain(
-      '/l/lib-1/views/new?from=overview-2&g=',
-    )
+    // Without changes to keep, it has what the sidebar's menu has.
+    expect(document.querySelector('[data-testid="save-as-new"]')).toBeNull()
     ;(document.querySelector('[data-testid="duplicate-view"]') as HTMLElement).click()
     await vi.waitFor(() => expect(router.currentRoute.value.query.v).toBe('copy'))
     expect(calls.find((c) => c.method === 'POST')!.body).toMatchObject({ name: 'Alles (copy)' })
@@ -356,7 +355,7 @@ describe('explorer', () => {
     ;(document.querySelector('[data-testid="delete-view"]') as HTMLElement).click()
     await settle()
     expect(pageText()).toContain('“Alles” will be deleted')
-    ;(document.querySelector('[data-testid="sidebar-confirm-delete-view"]') as HTMLElement).click()
+    ;(document.querySelector('[data-testid="confirm-delete-view"]') as HTMLElement).click()
     await vi.waitFor(() =>
       expect(calls.some((c) => c.method === 'DELETE' && c.path.endsWith('overview-2'))).toBe(true),
     )

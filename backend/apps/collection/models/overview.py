@@ -37,6 +37,8 @@ class Overview(TimeStampedModel):
     # (selectors.sorting).
     sort = models.CharField(max_length=300, default="game.title")
     layout = models.CharField(max_length=10, choices=Layout.choices, default=Layout.GRID)
+    # Whether the folders of group_by stand above the items; the sidebar has them anyway.
+    show_folders = models.BooleanField(default=True)
     shared = models.BooleanField(default=False)
     hidden_by = models.ManyToManyField(settings.AUTH_USER_MODEL, blank=True, related_name="+")
     position = models.PositiveIntegerField(default=0)

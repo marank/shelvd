@@ -114,10 +114,12 @@
     "viewUnshared": "Ansicht wird nicht mehr geteilt",
     "notForViewers": "Betrachter sehen sie nicht, weil sie nach Preis, Wert oder Verleih-Details filtert.",
     "keepAsOwn": "Als eigene Ansicht speichern",
-    "saveAsOwn": "Als eigene Ansicht speichern …",
     "hideView": "Für mich ausblenden",
     "unhideView": "Wieder einblenden",
     "showHidden": "{n} ausgeblendete anzeigen",
-    "concealHidden": "Ausgeblendete verbergen"
+    "concealHidden": "Ausgeblendete verbergen",
+    "settings": "Einstellungen",
+    "showFolders": "Ordner anzeigen",
+    "showFoldersHint": "Zeigt die Ordner der Gliederung über den Spielen. In der Seitenleiste stehen sie immer."
   }
 }

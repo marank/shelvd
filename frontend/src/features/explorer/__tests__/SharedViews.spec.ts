@@ -35,7 +35,7 @@ describe('shared views', () => {
     const calls = mockApi(routes())
     await renderApp('/l/lib-1')
     await open('view-actions-overview-1')
-    q('sidebar-share-view')!.click()
+    q('share-view')!.click()
     await vi.waitFor(() => expect(calls.some((c) => c.method === 'PATCH')).toBe(true))
     expect(calls.find((c) => c.method === 'PATCH')!.body).toEqual({ shared: true })
   })
@@ -70,9 +70,74 @@ describe('shared views', () => {
     await settle()
     expect(q('view-actions-o-gone')).not.toBeNull()
     await open('view-actions-o-ben')
-    expect(q('sidebar-share-view')).toBeNull()
-    q('sidebar-hide-view')!.click()
+    expect(q('share-view')).toBeNull()
+    q('hide-view')!.click()
     await vi.waitFor(() => expect(calls.some((c) => c.method === 'PUT')).toBe(true))
     expect(calls.find((c) => c.method === 'PUT')!.body).toEqual({ hidden: true })
+  })
+
+  it('offers the same in the sidebar and above the games, renaming included', async () => {
+    const calls = mockApi(routes([own, foreign]))
+    await renderApp('/l/lib-1')
+    const items = () => [...document.querySelectorAll('[role=menuitem]')].map((i) => i.textContent)
+    await open('view-actions-overview-1')
+    const beside = items()
+    document.activeElement!.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }),
+    )
+    await settle()
+    await open('view-menu')
+    expect(items()).toEqual(beside)
+
+    q('rename-view')!.click()
+    await vi.waitFor(() => expect(q('rename-view-input')).not.toBeNull())
+    const input = q('rename-view-input') as HTMLInputElement
+    input.value = 'Backlog'
+    input.dispatchEvent(new Event('input'))
+    input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }))
+    await vi.waitFor(() => expect(calls.some((c) => c.method === 'PATCH')).toBe(true))
+    expect(calls.find((c) => c.method === 'PATCH')!.body).toEqual({ name: 'Backlog' })
+    expect(q('rename-view-input')).toBeNull()
+  })
+
+  it('duplicates one’s own from the sidebar', async () => {
+    const calls = mockApi(routes([{ ...own, show_folders: false }]))
+    const { router } = await renderApp('/l/lib-1')
+    await open('view-actions-overview-1')
+    q('duplicate-view')!.click()
+    await vi.waitFor(() => expect(router.currentRoute.value.query.v).toBe('copy'))
+    expect(calls.find((c) => c.method === 'POST')!.body).toMatchObject({
+      name: `${own.name} (copy)`,
+      show_folders: false,
+    })
+  })
+
+  it('leaves the folders out above the games where the view says so', async () => {
+    const view = makeOverview({ group_by: ['platform.name'] })
+    const node = { field: 'platform.name', key: 'sw', label: 'Switch', count: 1, children: [] }
+    const tree = { total: 1, group_by: ['platform.name'], nodes: [node] }
+    const base = { ...routes([view]), 'GET /api/libraries/lib-1/tree': tree }
+    mockApi(base)
+    const { router } = await renderApp('/l/lib-1')
+    await vi.waitFor(() => expect(q('folders-toggle')).not.toBeNull())
+
+    const calls = mockApi(base)
+    await router.push('/l/lib-1/views/overview-1/edit')
+    await vi.waitFor(() => expect(q('view-folders-switch')).not.toBeNull())
+    q('view-folders-switch')!.click()
+    await settle()
+    mockApi({
+      ...base,
+      'GET /api/libraries/lib-1/overviews': [{ ...view, show_folders: false }],
+      'PATCH /api/libraries/lib-1/overviews/:id': ({ body }: { body: unknown }) => {
+        calls.push({ method: 'SAVED', body } as (typeof calls)[number])
+        return { ...view, show_folders: false }
+      },
+    })
+    document.querySelector('form')!.dispatchEvent(new Event('submit', { cancelable: true }))
+    await vi.waitFor(() => expect(router.currentRoute.value.name).toBe('explorer'))
+    await vi.waitFor(() => expect(q('sidebar-tree')).not.toBeNull())
+    await vi.waitFor(() => expect(q('folders-toggle')).toBeNull())
+    expect(calls.find((c) => c.method === 'SAVED')!.body).toMatchObject({ show_folders: false })
   })
 })

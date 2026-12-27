@@ -1,16 +1,8 @@
 <script setup lang="ts">
-import {
-  Copy,
-  EllipsisVertical,
-  FilePlus2,
-  Pencil,
-  Save,
-  Trash2,
-  UserRoundX,
-  UsersRound,
-} from '@lucide/vue'
+import { EllipsisVertical, FilePlus2, Save } from '@lucide/vue'
 import { useI18n } from 'vue-i18n'
 import type { RouteLocationRaw } from 'vue-router'
+import type { Overview } from '@/api/types'
 import { Button } from '@/components/ui/button'
 import {
   DropdownMenu,
@@ -20,21 +12,20 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
+import ViewMenuItems from './ViewMenuItems.vue'
 
-/** Everything about the current saved view: save changes, edit, save as new, duplicate,
- * share, delete – somebody else's can only be made into one's own. A dot on the button tells there are unsaved changes. */
+/** The ⋮ menu above the games: what the view's own menu in the sidebar has too, and with
+ * unsaved changes – a dot on the button tells – keeping them, in the view or as a new one. */
 defineProps<{
-  name?: string
+  /** Missing in a library without saved views. */
+  view?: Overview
+  libraryId: string
   dirty: boolean
-  /** Shared by somebody else. */
-  foreign: boolean
-  shared: boolean
-  canShare: boolean
-  editTo?: RouteLocationRaw
   saveAsNewTo: RouteLocationRaw
-  canDelete: boolean
+  /** Its name is being changed: the field keeps the focus when the menu closes. */
+  renaming: boolean
 }>()
-const emit = defineEmits<{ save: []; duplicate: []; share: []; delete: [] }>()
+const emit = defineEmits<{ save: []; rename: []; delete: [] }>()
 const { t } = useI18n()
 </script>
 
@@ -58,55 +49,36 @@ const { t } = useI18n()
         />
       </Button>
     </DropdownMenuTrigger>
-    <DropdownMenuContent align="end" class="w-64">
-      <DropdownMenuLabel v-if="name" class="truncate text-xs text-muted-foreground">
-        {{ name }}
+    <DropdownMenuContent
+      align="end"
+      class="w-64"
+      @close-auto-focus="(event: Event) => renaming && event.preventDefault()"
+    >
+      <DropdownMenuLabel v-if="view" class="truncate text-xs text-muted-foreground">
+        {{ view.name }}
       </DropdownMenuLabel>
-      <template v-if="dirty && !foreign">
-        <DropdownMenuItem data-testid="save-view" @select="emit('save')">
+      <template v-if="dirty || !view">
+        <DropdownMenuItem
+          v-if="dirty && view?.mine !== false"
+          data-testid="save-view"
+          @select="emit('save')"
+        >
           <Save class="size-4" /> {{ t('explorer.saveChanges') }}
         </DropdownMenuItem>
-        <DropdownMenuSeparator />
-      </template>
-      <DropdownMenuItem v-if="editTo" as-child>
-        <RouterLink :to="editTo" data-testid="edit-view">
-          <Pencil class="size-4" /> {{ t('explorer.editView') }}
-        </RouterLink>
-      </DropdownMenuItem>
-      <DropdownMenuItem as-child>
-        <RouterLink :to="saveAsNewTo" data-testid="save-as-new">
-          <FilePlus2 class="size-4" />
-          {{ t(foreign ? 'explorer.saveAsOwn' : 'explorer.saveAsNew') }}
-        </RouterLink>
-      </DropdownMenuItem>
-      <DropdownMenuItem v-if="editTo" data-testid="duplicate-view" @select="emit('duplicate')">
-        <Copy class="size-4" /> {{ t('explorer.duplicateView') }}
-      </DropdownMenuItem>
-      <DropdownMenuItem
-        v-if="editTo && (canShare || shared)"
-        data-testid="share-view"
-        @select="emit('share')"
-      >
-        <component :is="shared ? UserRoundX : UsersRound" class="size-4" />
-        {{ t(shared ? 'explorer.unshareView' : 'explorer.shareView') }}
-      </DropdownMenuItem>
-      <template v-if="editTo">
-        <DropdownMenuSeparator />
-        <DropdownMenuItem
-          variant="destructive"
-          :disabled="!canDelete"
-          data-testid="delete-view"
-          @select="emit('delete')"
-        >
-          <Trash2 class="size-4" />
-          <span class="flex flex-col">
-            {{ t('explorer.deleteView') }}
-            <span v-if="!canDelete" class="text-[11px] text-muted-foreground">
-              {{ t('explorer.lastView') }}
-            </span>
-          </span>
+        <DropdownMenuItem as-child>
+          <RouterLink :to="saveAsNewTo" data-testid="save-as-new">
+            <FilePlus2 class="size-4" /> {{ t('explorer.saveAsNew') }}
+          </RouterLink>
         </DropdownMenuItem>
+        <DropdownMenuSeparator v-if="view" />
       </template>
+      <ViewMenuItems
+        v-if="view"
+        :view="view"
+        :library-id="libraryId"
+        @rename="emit('rename')"
+        @delete="emit('delete')"
+      />
     </DropdownMenuContent>
   </DropdownMenu>
 </template>

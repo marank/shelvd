@@ -114,10 +114,12 @@
     "viewUnshared": "View is no longer shared",
     "notForViewers": "Viewers don't see it, because it filters by price, value or loan details.",
     "keepAsOwn": "Save as my own view",
-    "saveAsOwn": "Save as my own view …",
     "hideView": "Hide for me",
     "unhideView": "Show again",
     "showHidden": "Show {n} hidden",
-    "concealHidden": "Conceal hidden ones"
+    "concealHidden": "Conceal hidden ones",
+    "settings": "Settings",
+    "showFolders": "Show folders",
+    "showFoldersHint": "Shows the folders of the nesting above the games. The sidebar always has them."
   }
 }

@@ -44,6 +44,7 @@ def _as_shown(overview: Overview, user: User, seen: Visibility) -> OverviewOut:
         fields=overview.fields,
         sort=overview.sort if seen.full else allowed_sort(overview.sort, seen),
         layout=Layout(overview.layout),
+        show_folders=overview.show_folders,
         position=overview.position,
         mine=mine,
         owner=overview.user.get_username(),

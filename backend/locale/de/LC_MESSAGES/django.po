@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-27 02:04+0100\n"
+"POT-Creation-Date: 2026-12-27 02:28+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -562,11 +562,11 @@ msgstr "Ort"
 msgid "locations"
 msgstr "Orte"
 
-#: apps/collection/models/overview.py:46
+#: apps/collection/models/overview.py:48
 msgid "overview"
 msgstr "Übersicht"
 
-#: apps/collection/models/overview.py:47
+#: apps/collection/models/overview.py:49
 msgid "overviews"
 msgstr "Übersichten"
 
@@ -681,7 +681,7 @@ msgstr ""
 msgid "Only the person who made this view can change it."
 msgstr "Nur wer die Ansicht angelegt hat, kann sie ändern."
 
-#: apps/collection/services/shared_views.py:79
+#: apps/collection/services/shared_views.py:80
 msgid "View not found."
 msgstr "Ansicht nicht gefunden."
 

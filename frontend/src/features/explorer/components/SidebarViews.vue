@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { FolderTree, Plus, SlidersHorizontal, UsersRound } from '@lucide/vue'
-import { computed, defineAsyncComponent, nextTick, ref } from 'vue'
+import { computed, defineAsyncComponent, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import {
@@ -12,17 +12,11 @@ import {
   SidebarMenuItem,
 } from '@/components/ui/sidebar'
 import type { Overview } from '@/api/types'
-import { canEdit, useLibrary } from '@/features/library/composables/useLibraries'
-import {
-  useLastView,
-  useOverviews,
-  useSaveOverview,
-  useShareView,
-  viewContent,
-} from '../composables/useOverviews'
+import { useLastView, useOverviews } from '../composables/useOverviews'
 import { useTree } from '../composables/useItems'
 import GroupTree from './GroupTree.vue'
 import ViewActions from './ViewActions.vue'
+import ViewNameInput from './ViewNameInput.vue'
 
 const DeleteViewDialog = defineAsyncComponent(() => import('./DeleteViewDialog.vue'))
 
@@ -33,10 +27,6 @@ const { t } = useI18n()
 const route = useRoute()
 const router = useRouter()
 const overviews = useOverviews(() => props.libraryId)
-const library = useLibrary(() => props.libraryId)
-const save = useSaveOverview(() => props.libraryId)
-const share = useShareView(() => props.libraryId)
-const role = computed(() => library.data.value?.role)
 
 const own = computed(() => (overviews.data.value ?? []).filter((o) => o.mine))
 const others = computed(() => (overviews.data.value ?? []).filter((o) => !o.mine))
@@ -96,55 +86,9 @@ function openPath(path: string[]) {
   })
 }
 
-// --- rename in place ---------------------------------------------------------------------
-const renamingId = ref<string | null>(null)
-const draft = ref('')
-
-function startRename(overview: Overview) {
-  renamingId.value = overview.id
-  draft.value = overview.name
-  // After the menu has closed and handed focus back, so the input keeps it.
-  setTimeout(() => {
-    const input = document.querySelector<HTMLInputElement>('[data-testid="rename-view-input"]')
-    input?.focus()
-    input?.select()
-  }, 0)
-}
-
-async function finishRename() {
-  const id = renamingId.value
-  if (!id) return
-  renamingId.value = null
-  const name = draft.value.trim()
-  const overview = overviews.data.value?.find((o) => o.id === id)
-  if (!overview || !name || name === overview.name) return
-  await save.update.mutateAsync({ id, body: { name } })
-}
-
-function cancelRename() {
-  renamingId.value = null
-}
-
-async function keepAsOwn(view: Overview) {
-  const position = own.value.length + 1
-  const copy = await save.create.mutateAsync({ ...viewContent(view), name: view.name, position })
-  openOverview(copy.id)
-}
-
-// --- delete ------------------------------------------------------------------------------
-const deleting = ref<Overview | null>(null)
-const canDelete = computed(() => own.value.length > 1)
-
-async function confirmDelete() {
-  const overview = deleting.value
-  if (!overview) return
-  await save.remove.mutateAsync(overview.id)
-  deleting.value = null
-  if (onExplorer.value && overview.id === activeOverviewId.value) {
-    await nextTick()
-    void router.push({ name: 'explorer', params: { libraryId: props.libraryId } })
-  }
-}
+/** The view whose name is being changed in place, and the one about to be deleted. */
+const renamingId = ref<string>()
+const deleting = ref<Overview>()
 </script>
 
 <template>
@@ -183,14 +127,11 @@ async function confirmDelete() {
             class="flex h-8 items-center gap-2 rounded-md px-2 ring-2 pointer-coarse:h-10 ring-sidebar-ring"
           >
             <FolderTree class="size-4 shrink-0" />
-            <input
-              v-model="draft"
-              class="min-w-0 flex-1 bg-transparent text-sm outline-none"
-              :aria-label="t('explorer.renameView')"
-              data-testid="rename-view-input"
-              @keydown.enter.prevent="finishRename"
-              @keydown.esc.prevent="cancelRename"
-              @blur="finishRename"
+            <ViewNameInput
+              class="text-sm"
+              :view="o"
+              :library-id="libraryId"
+              @done="renamingId = undefined"
             />
           </div>
           <template v-else>
@@ -218,13 +159,7 @@ async function confirmDelete() {
             <ViewActions
               :view="o"
               :library-id="libraryId"
-              :role="role"
-              :can-share="canEdit(role)"
-              :can-delete="canDelete"
-              @rename="startRename(o)"
-              @share="share(o)"
-              @copy="keepAsOwn(o)"
-              @hide="save.hide.mutate({ id: o.id, hidden: !o.hidden })"
+              @rename="renamingId = o.id"
               @delete="deleting = o"
             />
           </template>
@@ -253,9 +188,9 @@ async function confirmDelete() {
 
     <DeleteViewDialog
       v-if="deleting"
-      :name="deleting.name"
-      @confirm="confirmDelete"
-      @cancel="deleting = null"
+      :view="deleting"
+      :library-id="libraryId"
+      @close="deleting = undefined"
     />
   </SidebarGroup>
 </template>

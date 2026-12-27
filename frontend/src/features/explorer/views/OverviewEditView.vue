@@ -56,6 +56,7 @@ function fromQuery() {
     layout: (['grid', 'list', 'table'].includes(layout) ? layout : 'grid') as Layout,
     filters: [] as Condition[],
     match: 'all' as 'all' | 'any',
+    show_folders: true,
     shared: false,
     fields: Object.fromEntries(
       PRESENTATIONS.map((p) => {
@@ -82,6 +83,7 @@ watch(
       layout: value.layout,
       filters: parseConditions(value.filters),
       match: value.match,
+      show_folders: value.show_folders,
       shared: value.shared,
       fields: viewFields(value.fields),
     })
@@ -89,7 +91,7 @@ watch(
   { immediate: true },
 )
 
-/** Made from another view (`?from=`): its filters are too long for the address. */
+/** Made from another view (`?from=`): what the address doesn't carry. */
 const model = computed(() => overviews.data.value?.find((o) => o.id === route.query.from))
 watch(
   model,
@@ -98,6 +100,7 @@ watch(
     loaded.value = true
     form.filters = parseConditions(value.filters)
     form.match = value.match
+    form.show_folders = value.show_folders
   },
   { immediate: true },
 )
@@ -160,16 +163,6 @@ async function save() {
       <div class="grid gap-1.5 sm:col-span-2">
         <Label for="v-name">{{ t('fields.name') }}</Label>
         <Input id="v-name" v-model="form.name" :placeholder="t('explorer.newViewPlaceholder')" />
-      </div>
-      <div
-        v-if="canEdit(library.data.value?.role)"
-        class="flex items-center justify-between gap-4 sm:col-span-2"
-      >
-        <div class="grid gap-1">
-          <Label for="v-shared">{{ t('explorer.shareView') }}</Label>
-          <p class="text-xs text-muted-foreground">{{ t('explorer.shareHint') }}</p>
-        </div>
-        <Switch id="v-shared" v-model="form.shared" data-testid="view-shared-switch" />
       </div>
     </EditSection>
     <EditSection :title="t('explorer.nesting')" :description="t('explorer.nestingHint')">
@@ -247,6 +240,25 @@ async function save() {
             </Button>
           </SortDialog>
         </div>
+      </div>
+    </EditSection>
+    <EditSection :title="t('explorer.settings')">
+      <div class="flex items-center justify-between gap-4 sm:col-span-2">
+        <div class="grid gap-1">
+          <Label for="v-folders">{{ t('explorer.showFolders') }}</Label>
+          <p class="text-xs text-muted-foreground">{{ t('explorer.showFoldersHint') }}</p>
+        </div>
+        <Switch id="v-folders" v-model="form.show_folders" data-testid="view-folders-switch" />
+      </div>
+      <div
+        v-if="canEdit(library.data.value?.role)"
+        class="flex items-center justify-between gap-4 sm:col-span-2"
+      >
+        <div class="grid gap-1">
+          <Label for="v-shared">{{ t('explorer.shareView') }}</Label>
+          <p class="text-xs text-muted-foreground">{{ t('explorer.shareHint') }}</p>
+        </div>
+        <Switch id="v-shared" v-model="form.shared" data-testid="view-shared-switch" />
       </div>
     </EditSection>
   </EditPage>

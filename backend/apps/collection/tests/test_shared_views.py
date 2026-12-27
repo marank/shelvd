@@ -24,15 +24,19 @@ def test_members_see_what_is_shared(
 ) -> None:
     path = f"/libraries/{library.pk}/overviews"
     view = _add(api, library, group_by=["platform.name"]).json()
+    assert view["show_folders"] is True
     assert (view["mine"], view["shared"], view["for_viewers"]) == (True, False, True)
     assert _names(other_api, library) == []
     assert other_api.patch(f"{path}/{view['id']}", {"name": "X"}).status_code == 404
 
     assert api.patch(f"{path}/{view['id']}", {"shared": True}).json()["shared"] is True
+    api.patch(f"{path}/{view['id']}", {"show_folders": False})
     _add(other_api, library, name="Zuletzt")
     own, seen = other_api.get(path).json()
     assert (own["name"], own["mine"]) == ("Zuletzt", True)
     assert (seen["mine"], seen["owner"], seen["group_by"]) == (False, "alice", ["platform.name"])
+
+    assert seen["show_folders"] is False
 
     # It stays its person's.
     assert other_api.patch(f"{path}/{view['id']}", {"name": "X"}).status_code == 403

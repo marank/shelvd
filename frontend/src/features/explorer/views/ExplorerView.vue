@@ -30,6 +30,7 @@ import ItemCard from '../components/ItemCard.vue'
 import ItemRows from '../components/ItemRows.vue'
 import ViewControls from '../components/ViewControls.vue'
 import ViewMenu from '../components/ViewMenu.vue'
+import ViewNameInput from '../components/ViewNameInput.vue'
 import { NO_FIELD_CHANGES, useExplorerState } from '../composables/useExplorerState'
 import { justify } from '../composables/justify'
 import {
@@ -43,7 +44,7 @@ import {
 } from '@/lib/itemFields'
 import { useItems, useTree } from '../composables/useItems'
 import { useLoadAhead } from '../composables/useLoadAhead'
-import { useSaveOverview, useShareView, viewContent } from '../composables/useOverviews'
+import { useSaveOverview } from '../composables/useOverviews'
 
 const DeleteViewDialog = defineAsyncComponent(() => import('../components/DeleteViewDialog.vue'))
 
@@ -172,7 +173,10 @@ const title = computed(() => {
   return node && state.path.value.length ? label(node.field, node.key, node.label) : viewName.value
 })
 const folders = computed(() =>
-  state.path.value.length < state.groupBy.value.length ? trail.value.children : [],
+  state.overview.value?.show_folders !== false &&
+  state.path.value.length < state.groupBy.value.length
+    ? trail.value.children
+    : [],
 )
 
 useLoadAhead({
@@ -184,8 +188,6 @@ useLoadAhead({
 })
 
 // --- saved views ----------------------------------------------------------------------
-const shareView = useShareView(state.libraryId)
-const ownViews = computed(() => (state.overviews.data.value ?? []).filter((o) => o.mine).length)
 /** Shared by somebody else: opened as it is, changes can only become a view of one's own. */
 const foreign = computed(() => state.overview.value?.mine === false)
 async function saveView() {
@@ -229,34 +231,8 @@ const saveAsNewTo = computed(() => ({
     ),
   },
 }))
-const editTo = computed(() =>
-  state.overview.value?.mine
-    ? {
-        name: 'overview-edit',
-        params: { libraryId: state.libraryId.value, overviewId: state.overview.value.id },
-      }
-    : undefined,
-)
-
-async function duplicateView() {
-  const overview = state.overview.value
-  if (!overview) return
-  const copy = await saveOverview.create.mutateAsync({
-    name: `${overview.name} ${t('explorer.copySuffix')}`,
-    ...viewContent(overview),
-    position: ownViews.value + 1,
-  })
-  void state.selectOverview(copy.id)
-}
-
+const renaming = ref(false)
 const deleting = ref(false)
-async function deleteView() {
-  const overview = state.overview.value
-  if (!overview) return
-  await saveOverview.remove.mutateAsync(overview.id)
-  deleting.value = false
-  void state.navigate({ v: undefined, g: undefined, p: undefined })
-}
 
 // --- items and the detail column -------------------------------------------------------
 const paneOpen = computed(() => ui.detailPane && desktop.value && !!state.itemId.value)
@@ -420,7 +396,14 @@ const statusLine = computed(() => {
               <ChevronRight class="size-3 shrink-0" />
             </nav>
             <h1 class="flex min-w-0 items-baseline gap-2.5" data-testid="explorer-title">
-              <span class="truncate text-xl font-semibold tracking-tight md:text-2xl">
+              <ViewNameInput
+                v-if="renaming && state.overview.value"
+                class="rounded-md text-xl font-semibold tracking-tight ring-2 ring-ring md:text-2xl"
+                :view="state.overview.value"
+                :library-id="state.libraryId.value"
+                @done="renaming = false"
+              />
+              <span v-else class="truncate text-xl font-semibold tracking-tight md:text-2xl">
                 {{ title }}
               </span>
               <span class="tabular shrink-0 font-mono text-[11px] text-muted-foreground">
@@ -452,17 +435,13 @@ const statusLine = computed(() => {
               @toggle-all="toggleAll"
             />
             <ViewMenu
-              :name="state.overview.value?.name"
+              :view="state.overview.value"
+              :library-id="state.libraryId.value"
               :dirty="state.dirty.value"
-              @save="saveView"
-              :edit-to="editTo"
               :save-as-new-to="saveAsNewTo"
-              :can-delete="ownViews > 1"
-              :foreign="foreign"
-              :shared="!!state.overview.value?.shared"
-              :can-share="canEdit(library.data.value?.role)"
-              @share="state.overview.value && shareView(state.overview.value)"
-              @duplicate="duplicateView"
+              :renaming="renaming"
+              @save="saveView"
+              @rename="renaming = true"
               @delete="deleting = true"
             />
           </div>
@@ -612,10 +591,10 @@ const statusLine = computed(() => {
     </Transition>
 
     <DeleteViewDialog
-      v-if="deleting"
-      :name="state.overview.value?.name ?? ''"
-      @confirm="deleteView"
-      @cancel="deleting = false"
+      v-if="deleting && state.overview.value"
+      :view="state.overview.value"
+      :library-id="state.libraryId.value"
+      @close="deleting = false"
     />
   </div>
 </template>

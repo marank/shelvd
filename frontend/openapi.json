@@ -19064,6 +19064,10 @@
           "layout": {
             "$ref": "#/components/schemas/Layout"
           },
+          "show_folders": {
+            "title": "Show Folders",
+            "type": "boolean"
+          },
           "position": {
             "title": "Position",
             "type": "integer"
@@ -19099,6 +19103,7 @@
           "fields",
           "sort",
           "layout",
+          "show_folders",
           "position",
           "mine",
           "owner",
@@ -19168,6 +19173,11 @@
               }
             ],
             "default": "grid"
+          },
+          "show_folders": {
+            "default": true,
+            "title": "Show Folders",
+            "type": "boolean"
           },
           "position": {
             "default": 0,
@@ -19290,6 +19300,17 @@
                 "type": "null"
               }
             ]
+          },
+          "show_folders": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Show Folders"
           },
           "position": {
             "anyOf": [

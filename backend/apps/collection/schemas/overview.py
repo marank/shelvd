@@ -16,6 +16,7 @@ class OverviewOut(Schema):
     fields: dict[str, list[str]]
     sort: str
     layout: Layout
+    show_folders: bool
     position: int
     # The asking person's own; else it is one that `owner` shares.
     mine: bool
@@ -36,6 +37,7 @@ class OverviewIn(Schema):
     fields: dict[str, list[str]] = {}
     sort: str = "game.title"
     layout: Layout = Layout.GRID
+    show_folders: bool = True
     position: int = 0
     shared: bool = False
 
@@ -49,6 +51,7 @@ class OverviewPatch(Schema):
     fields: dict[str, list[str]] | None = None
     sort: str | None = None
     layout: Layout | None = None
+    show_folders: bool | None = None
     position: int | None = None
     shared: bool | None = None
 

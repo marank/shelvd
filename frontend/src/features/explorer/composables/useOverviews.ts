@@ -84,8 +84,8 @@ export function useShareView(libraryId: MaybeRefOrGetter<string>) {
 
 /** What a view says, for making another one like it. */
 export function viewContent(view: Overview): Omit<OverviewIn, 'name'> {
-  const { group_by, section, filters, match, sort, layout, fields } = view
-  return { group_by, section, filters, match, sort, layout, fields }
+  const { group_by, section, filters, match, sort, layout, fields, show_folders } = view
+  return { group_by, section, filters, match, sort, layout, fields, show_folders }
 }
 
 /** The view a library opens with: a person's own first one, never one shared with them. */

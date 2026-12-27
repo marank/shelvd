@@ -4587,6 +4587,8 @@ export interface components {
       /** Sort */
       sort: string
       layout: components['schemas']['Layout']
+      /** Show Folders */
+      show_folders: boolean
       /** Position */
       position: number
       /** Mine */
@@ -4640,6 +4642,11 @@ export interface components {
       /** @default grid */
       layout?: components['schemas']['Layout']
       /**
+       * Show Folders
+       * @default true
+       */
+      show_folders?: boolean
+      /**
        * Position
        * @default 0
        */
@@ -4669,6 +4676,8 @@ export interface components {
       /** Sort */
       sort?: string | null
       layout?: components['schemas']['Layout'] | null
+      /** Show Folders */
+      show_folders?: boolean | null
       /** Position */
       position?: number | null
       /** Shared */

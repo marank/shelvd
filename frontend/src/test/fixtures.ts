@@ -125,6 +125,7 @@ export function makeOverview(overrides: Partial<Overview> = {}): Overview {
     fields: {},
     sort: 'game.title',
     layout: 'grid',
+    show_folders: true,
     position: 0,
     mine: true,
     owner: 'anna',
