@@ -70,8 +70,10 @@ class TermWorkOut(Schema):
     year: int | None
     cover_url: str | None
     cover_aspect: float | None
+    # On a platform's page: its release there has no cover of its own, this is the game's.
+    cover_from_game: bool
     manufacturer: str  # tints the placeholder without a cover
-    platforms: list[PlatformOut]
+    platforms: list[PlatformOut]  # on a platform's page that one first
 
 
 class RelatedTermOut(Schema):

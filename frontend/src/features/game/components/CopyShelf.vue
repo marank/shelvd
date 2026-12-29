@@ -1,6 +1,7 @@
 <script setup lang="ts">
 // Copies of a game in this library as covers – any number, wrapping; each opens its page.
 // The one the page is about is outlined.
+import { coverFrame } from '@/lib/coverFrame'
 import CoverImage from '@/components/app/CoverImage.vue'
 import type { Item } from '@/api/types'
 import { copyLabel } from '@/features/items/composables/labels'
@@ -20,6 +21,7 @@ defineProps<{ copies: Item[]; current?: string }>()
         <CoverImage
           fit="box"
           :src="copy.cover_url"
+          :frame="coverFrame(copy.release)"
           :aspect="copy.cover_aspect"
           :title="copy.title"
           :manufacturer="copy.release.platform.manufacturer"

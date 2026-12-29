@@ -1,12 +1,18 @@
 <script setup lang="ts">
+import { computed } from 'vue'
 import CoverImage from '@/components/app/CoverImage.vue'
 import PlatformBadge from '@/components/app/PlatformBadge.vue'
+import { coverFrame } from '@/lib/coverFrame'
 import type { TermWork } from '../composables/useTermPages'
 
 /** A game on a term's page: cover (full width, its own height), first platform, title,
  * year. The text block always has the same height, so in a grid aligned to the bottom
  * the covers of a row stand on one line. */
-defineProps<{ work: TermWork }>()
+const props = defineProps<{ work: TermWork }>()
+const frame = computed(() => {
+  const [platform] = props.work.platforms
+  return platform ? coverFrame({ ...props.work, platform }) : null
+})
 </script>
 
 <template>
@@ -18,6 +24,7 @@ defineProps<{ work: TermWork }>()
     <CoverImage
       :src="work.cover_url"
       :aspect="work.cover_aspect"
+      :frame="frame"
       :title="work.title"
       :manufacturer="work.manufacturer"
       class="w-full shadow-sm transition group-hover/card:-translate-y-0.5 group-hover/card:shadow-md"

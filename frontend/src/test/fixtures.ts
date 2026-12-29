@@ -16,6 +16,7 @@ export const switchPlatform: Platform = {
   icon: '',
   icon_url: null,
   icon_dark: false,
+  frame: null,
 }
 
 export function makeLibrary(overrides: Partial<Library> = {}): Library {

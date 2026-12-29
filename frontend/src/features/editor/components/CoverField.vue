@@ -10,6 +10,7 @@ import CoverImage from '@/components/app/CoverImage.vue'
 import { Button } from '@/components/ui/button'
 import { useItemMutations, useReleaseMutations } from '@/features/items/composables/useItem'
 import { useWorkCover } from '@/features/works/composables/useWork'
+import { coverFrame } from '@/lib/coverFrame'
 import type { FieldLevel } from '@/lib/itemFields'
 import { useAuthStore } from '@/stores/auth'
 import { useEditor } from '../composables/useEditor'
@@ -26,13 +27,18 @@ const items = useItemMutations(editor.libraryId)
 
 const shown = computed(() => {
   const { work, release, item } = editor
-  if (props.level === 'work') return { of: work.value!, own: work.value!.has_cover }
+  if (props.level === 'work') return { of: work.value!, own: work.value!.has_cover, frame: null }
   if (props.level === 'release')
     return {
       of: release.value!,
       own: !!release.value!.cover_url && !release.value!.cover_from_game,
+      frame: coverFrame(release.value),
     }
-  return { of: item.value!, own: item.value!.has_cover_override }
+  return {
+    of: item.value!,
+    own: item.value!.has_cover_override,
+    frame: coverFrame(item.value!.release),
+  }
 })
 /** Admins search for a release's cover, a library's editors for a copy's. */
 const search = computed(() =>
@@ -88,6 +94,7 @@ function remove() {
       <CoverImage
         :src="shown.of.cover_url"
         :aspect="shown.of.cover_aspect"
+        :frame="shown.frame"
         :title="shown.of.title"
         :class="shown.own ? 'w-24 shrink-0' : 'w-24 shrink-0 opacity-50'"
       />

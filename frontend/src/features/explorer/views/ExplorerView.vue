@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { coverFrame, framedAspect } from '@/lib/coverFrame'
 import { onKeyStroke, useElementSize, useMediaQuery } from '@vueuse/core'
 import { ChevronRight, SearchX } from '@lucide/vue'
 import { computed, defineAsyncComponent, nextTick, ref, useTemplateRef, watchEffect } from 'vue'
@@ -297,7 +298,9 @@ const { width: gridWidth } = useElementSize(list)
 /** Card widths of each section's justified rows (see composables/justify.ts). */
 const cardWidths = computed(() =>
   groups.value.map((group) => {
-    const aspects = group.items.map((item) => item.cover_aspect ?? 5 / 7)
+    const aspects = group.items.map((item) =>
+      framedAspect(item.cover_aspect ?? 5 / 7, coverFrame(item.release)),
+    )
     // Before the list is measured (and in tests), lay out as if it were wide enough.
     const width = gridWidth.value || aspects.length * rowHeight.value
     return justify(aspects, { width, rowHeight: rowHeight.value, gap: 8, padding: 12 })

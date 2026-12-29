@@ -4,6 +4,7 @@ import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import { toast } from 'vue-sonner'
+import CoverImage from '@/components/app/CoverImage.vue'
 import EditPage from '@/components/app/EditPage.vue'
 import EditSection from '@/components/app/EditSection.vue'
 import TextPerLanguage from '@/components/app/TextPerLanguage.vue'
@@ -17,11 +18,13 @@ import { Label } from '@/components/ui/label'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useDescribers } from '@/features/terms/composables/useTermPages'
 import { backTarget } from '@/features/works/composables/form'
+import type { CoverFrame } from '@/lib/coverFrame'
 import { brandColor } from '@/lib/labels'
 import { imageRoute } from '@/lib/terms'
 import { PLATFORM_ICONS } from '@/lib/platformIcons'
 import { cn } from '@/lib/utils'
 import ConfirmDialog from '@/components/app/ConfirmDialog.vue'
+import ColorField from '../components/ColorField.vue'
 import {
   usePlatform,
   usePlatformMutations,
@@ -62,6 +65,8 @@ interface PlatformForm {
   release_year: string
   color: string
   icon: string
+  cover_frame: '' | CoverFrame['shape']
+  frame_color: string
   igdb_id: string
   descriptions: Record<string, string>
   generation: string
@@ -77,6 +82,8 @@ const form = ref<PlatformForm>({
   release_year: '',
   color: '',
   icon: '',
+  cover_frame: '',
+  frame_color: '',
   igdb_id: '',
   descriptions: {},
   generation: '',
@@ -95,6 +102,8 @@ watch(
       release_year: p.release_year ? String(p.release_year) : '',
       color: p.color,
       icon: p.icon,
+      cover_frame: p.cover_frame as PlatformForm['cover_frame'],
+      frame_color: p.frame_color,
       igdb_id: p.igdb_id === null ? '' : String(p.igdb_id),
       descriptions: textsOf(p.descriptions),
       generation: p.generation ? String(p.generation) : '',
@@ -113,7 +122,20 @@ const preview = computed(() => ({
   icon: form.value.icon,
   icon_url: platform.data.value?.icon_url ?? null,
 }))
-const pickerColor = computed(() => form.value.color || '#888888')
+/** The frame as it will look; while a colour is being typed, the one that applied. */
+const FRAMES = ['', 'bar', 'corner'] as const
+const FRAME_COLOR = '#1f2937'
+const frame = computed<CoverFrame | null>(() => {
+  const { cover_frame: shape, frame_color, color } = form.value
+  if (!shape) return null
+  return {
+    shape,
+    color: [frame_color, color].find((c) => /^#[\da-f]{6}$/i.test(c)) ?? FRAME_COLOR,
+    logo_url: platform.data.value?.image_url ?? null,
+    logo_tone: platform.data.value?.image_tone ?? '',
+    name: preview.value.short_name || preview.value.name,
+  }
+})
 const usesBrand = computed(() => !brandColor(form.value.manufacturer).includes('other'))
 
 const error = ref('')
@@ -417,37 +439,13 @@ async function confirmDelete() {
           <PlatformBadge :platform="preview" />
         </div>
 
-        <div class="grid gap-1.5 sm:col-span-2">
-          <Label for="platform-color">{{ t('platforms.edit.color') }}</Label>
-          <div class="flex flex-wrap items-center gap-2">
-            <input
-              id="platform-color"
-              type="color"
-              :value="pickerColor"
-              class="h-9 w-12 cursor-pointer rounded-md border bg-transparent p-1"
-              data-testid="platform-color"
-              @input="form.color = ($event.target as HTMLInputElement).value"
-            />
-            <Input
-              v-bind="keyboard.exact"
-              v-model="form.color"
-              class="tabular w-32 font-mono"
-              placeholder="#e60012"
-              :aria-label="t('platforms.edit.color')"
-            />
-            <Button
-              v-if="form.color"
-              type="button"
-              variant="ghost"
-              size="sm"
-              data-testid="platform-color-reset"
-              @click="form.color = ''"
-            >
-              <X class="size-4" />
-              {{ usesBrand ? t('platforms.edit.brandColor') : t('platforms.edit.noColor') }}
-            </Button>
-          </div>
-        </div>
+        <ColorField
+          id="platform-color"
+          v-model="form.color"
+          :label="t('platforms.edit.color')"
+          fallback="#888888"
+          :reset-label="usesBrand ? t('platforms.edit.brandColor') : t('platforms.edit.noColor')"
+        />
 
         <div class="grid gap-1.5 sm:col-span-2">
           <span class="text-sm font-medium">{{ t('platforms.edit.icon') }}</span>
@@ -527,6 +525,41 @@ async function confirmDelete() {
             <p class="w-full text-xs text-muted-foreground">
               {{ t('platforms.edit.ownIconText') }}
             </p>
+          </div>
+        </div>
+      </EditSection>
+
+      <EditSection :title="t('platforms.edit.frame')" :description="t('platforms.edit.frameText')">
+        <div class="flex items-start gap-5 sm:col-span-2">
+          <CoverImage
+            :src="null"
+            :title="preview.name"
+            :manufacturer="form.manufacturer"
+            :frame="frame"
+            class="w-28 shrink-0 shadow-sm"
+            data-testid="frame-preview"
+          />
+          <div class="grid min-w-0 flex-1 gap-4">
+            <div class="grid gap-1.5">
+              <Label for="platform-frame">{{ t('platforms.edit.frameShape') }}</Label>
+              <NativeSelect
+                id="platform-frame"
+                v-model="form.cover_frame"
+                data-testid="platform-frame"
+              >
+                <option v-for="shape in FRAMES" :key="shape" :value="shape">
+                  {{ t(`platforms.frames.${shape || 'none'}`) }}
+                </option>
+              </NativeSelect>
+            </div>
+            <ColorField
+              v-if="form.cover_frame"
+              id="frame-color"
+              v-model="form.frame_color"
+              :label="t('platforms.edit.frameColor')"
+              :fallback="form.color || FRAME_COLOR"
+              :reset-label="t('platforms.edit.badgeColor')"
+            />
           </div>
         </div>
       </EditSection>

@@ -1,5 +1,5 @@
 from .barcode import Barcode
-from .choices import DatePrecision, MediaType, PlatformIcon, Region
+from .choices import CoverFrame, DatePrecision, MediaType, PlatformIcon, Region
 from .company import Company
 from .franchise import Franchise
 from .genre import Genre
@@ -15,6 +15,7 @@ __all__ = [
     "COVER_FIELDS",
     "Barcode",
     "Company",
+    "CoverFrame",
     "DatePrecision",
     "Franchise",
     "Genre",

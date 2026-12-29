@@ -51,6 +51,13 @@ class ImageTone(models.TextChoices):
     LIGHT = "light"
 
 
+class CoverFrame(models.TextChoices):
+    """How a platform's boxes are marked; drawn around a game's general cover."""
+
+    BAR = "bar"  # a strip across the top (PlayStation)
+    CORNER = "corner"  # a field in the upper left corner (Switch)
+
+
 class PlatformIcon(models.TextChoices):
     """Neutral symbols for platform badges (the frontend maps them to icons); no logos."""
 

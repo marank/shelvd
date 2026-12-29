@@ -6,6 +6,7 @@ import { History, Plus } from '@lucide/vue'
 import { computed, defineAsyncComponent, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
+import { coverFrame } from '@/lib/coverFrame'
 import CoverImage from '@/components/app/CoverImage.vue'
 import PlatformBadge from '@/components/app/PlatformBadge.vue'
 import { Button } from '@/components/ui/button'
@@ -145,6 +146,8 @@ const LABEL = 'font-mono text-[11px] tracking-wider text-muted-foreground upperc
               <CoverImage
                 fit="box"
                 :src="item.cover_url"
+                :frame="coverFrame(item.release)"
+                :aspect="item.cover_aspect"
                 :title="item.title"
                 :manufacturer="item.release.platform.manufacturer"
                 class="w-9 shrink-0 rounded-sm"

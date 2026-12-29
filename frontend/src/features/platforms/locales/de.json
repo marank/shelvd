@@ -48,7 +48,12 @@
       "slot_image": "Logo",
       "slot_photo": "Foto des Geräts",
       "saved_image": "Logo gespeichert",
-      "saved_photo": "Foto gespeichert"
+      "saved_photo": "Foto gespeichert",
+      "frame": "Rahmen für Cover",
+      "frameText": "Kennzeichnet Ausgaben ohne eigenes Cover, die das allgemeine Cover des Spiels zeigen. Der Rahmen enthält das Logo der Plattform, ohne Logo den Kurznamen.",
+      "frameShape": "Form",
+      "frameColor": "Farbe des Rahmens",
+      "badgeColor": "Farbe des Abzeichens"
     },
     "icons": {
       "none": "Punkt",
@@ -90,6 +95,11 @@
       "games": "Spiele"
     },
     "generationN": "{n}. Gen.",
-    "games": "Kein Spiel | Ein Spiel | {n} Spiele"
+    "games": "Kein Spiel | Ein Spiel | {n} Spiele",
+    "frames": {
+      "none": "Kein Rahmen",
+      "bar": "Streifen oben",
+      "corner": "Ecke oben links"
+    }
   }
 }

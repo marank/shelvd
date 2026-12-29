@@ -48,7 +48,12 @@
       "slot_image": "Logo",
       "slot_photo": "Photo of the device",
       "saved_image": "Logo saved",
-      "saved_photo": "Photo saved"
+      "saved_photo": "Photo saved",
+      "frame": "Cover frame",
+      "frameText": "Marks releases without a cover of their own that show the game's general cover. The frame carries the platform's logo, or its short name without one.",
+      "frameShape": "Shape",
+      "frameColor": "Frame colour",
+      "badgeColor": "Badge colour"
     },
     "icons": {
       "none": "Dot",
@@ -90,6 +95,11 @@
       "games": "Games"
     },
     "generationN": "Gen. {n}",
-    "games": "No games | One game | {n} games"
+    "games": "No games | One game | {n} games",
+    "frames": {
+      "none": "No frame",
+      "bar": "Strip across the top",
+      "corner": "Upper left corner"
+    }
   }
 }

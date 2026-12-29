@@ -18,6 +18,7 @@ function release(id: string, title: string, extra: Partial<Release> = {}): Relea
       icon: '',
       icon_url: null,
       icon_dark: false,
+      frame: null,
     },
     region: 'pal',
     edition: '',

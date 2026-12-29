@@ -2,6 +2,7 @@
 import { HandCoins } from '@lucide/vue'
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { coverFrame } from '@/lib/coverFrame'
 import CoverImage from '@/components/app/CoverImage.vue'
 import PlatformBadge from '@/components/app/PlatformBadge.vue'
 import type { Item } from '@/api/types'
@@ -44,6 +45,7 @@ const { t } = useI18n()
       <CoverImage
         :aspect="item.cover_aspect"
         :src="item.cover_url"
+        :frame="coverFrame(item.release)"
         :title="item.title"
         :manufacturer="item.release.platform.manufacturer"
         class="w-full shadow-sm transition group-hover/card:-translate-y-0.5 group-hover/card:shadow-md"

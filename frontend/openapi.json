@@ -14102,6 +14102,50 @@
         "title": "NewPasswordIn",
         "type": "object"
       },
+      "CoverFrame": {
+        "description": "How a platform's boxes are marked; drawn around a game's general cover.",
+        "enum": [
+          "bar",
+          "corner"
+        ],
+        "title": "CoverFrame",
+        "type": "string"
+      },
+      "FrameOut": {
+        "description": "The box's frame around a game's general cover, with the platform's logo on it.",
+        "properties": {
+          "shape": {
+            "$ref": "#/components/schemas/CoverFrame"
+          },
+          "color": {
+            "title": "Color",
+            "type": "string"
+          },
+          "logo_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Logo Url"
+          },
+          "logo_tone": {
+            "title": "Logo Tone",
+            "type": "string"
+          }
+        },
+        "required": [
+          "shape",
+          "color",
+          "logo_url",
+          "logo_tone"
+        ],
+        "title": "FrameOut",
+        "type": "object"
+      },
       "PlatformListOut": {
         "description": "For the platforms page: pictures, facts and how many games the catalog has.",
         "properties": {
@@ -14163,6 +14207,16 @@
           "icon_dark": {
             "title": "Icon Dark",
             "type": "boolean"
+          },
+          "frame": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FrameOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "image_url": {
             "anyOf": [
@@ -14233,6 +14287,7 @@
           "icon",
           "icon_url",
           "icon_dark",
+          "frame",
           "image_url",
           "photo_url",
           "image_tone",
@@ -14326,6 +14381,16 @@
             "title": "Icon Dark",
             "type": "boolean"
           },
+          "frame": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FrameOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "igdb_id": {
             "anyOf": [
               {
@@ -14340,6 +14405,14 @@
           "release_count": {
             "title": "Release Count",
             "type": "integer"
+          },
+          "cover_frame": {
+            "title": "Cover Frame",
+            "type": "string"
+          },
+          "frame_color": {
+            "title": "Frame Color",
+            "type": "string"
           },
           "image_url": {
             "anyOf": [
@@ -14449,8 +14522,11 @@
           "icon",
           "icon_url",
           "icon_dark",
+          "frame",
           "igdb_id",
           "release_count",
+          "cover_frame",
+          "frame_color",
           "image_url",
           "photo_url",
           "image_tone",
@@ -14578,6 +14654,24 @@
           "icon": {
             "default": "",
             "title": "Icon",
+            "type": "string"
+          },
+          "cover_frame": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CoverFrame"
+              },
+              {
+                "const": "",
+                "type": "string"
+              }
+            ],
+            "default": "",
+            "title": "Cover Frame"
+          },
+          "frame_color": {
+            "default": "",
+            "title": "Frame Color",
             "type": "string"
           },
           "igdb_id": {
@@ -14714,6 +14808,32 @@
               }
             ],
             "title": "Icon"
+          },
+          "cover_frame": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CoverFrame"
+              },
+              {
+                "const": "",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cover Frame"
+          },
+          "frame_color": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Frame Color"
           },
           "igdb_id": {
             "anyOf": [
@@ -14866,6 +14986,16 @@
           "icon_dark": {
             "title": "Icon Dark",
             "type": "boolean"
+          },
+          "frame": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FrameOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -14879,7 +15009,8 @@
           "color",
           "icon",
           "icon_url",
-          "icon_dark"
+          "icon_dark",
+          "frame"
         ],
         "title": "PlatformOut",
         "type": "object"
@@ -14965,6 +15096,10 @@
             ],
             "title": "Cover Aspect"
           },
+          "cover_from_game": {
+            "title": "Cover From Game",
+            "type": "boolean"
+          },
           "manufacturer": {
             "title": "Manufacturer",
             "type": "string"
@@ -14983,6 +15118,7 @@
           "year",
           "cover_url",
           "cover_aspect",
+          "cover_from_game",
           "manufacturer",
           "platforms"
         ],

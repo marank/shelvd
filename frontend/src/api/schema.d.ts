@@ -2886,6 +2886,25 @@ export interface components {
       password: string
     }
     /**
+     * CoverFrame
+     * @description How a platform's boxes are marked; drawn around a game's general cover.
+     * @enum {string}
+     */
+    CoverFrame: 'bar' | 'corner'
+    /**
+     * FrameOut
+     * @description The box's frame around a game's general cover, with the platform's logo on it.
+     */
+    FrameOut: {
+      shape: components['schemas']['CoverFrame']
+      /** Color */
+      color: string
+      /** Logo Url */
+      logo_url: string | null
+      /** Logo Tone */
+      logo_tone: string
+    }
+    /**
      * PlatformListOut
      * @description For the platforms page: pictures, facts and how many games the catalog has.
      */
@@ -2915,6 +2934,7 @@ export interface components {
       icon_url: string | null
       /** Icon Dark */
       icon_dark: boolean
+      frame: components['schemas']['FrameOut'] | null
       /** Image Url */
       image_url: string | null
       /** Photo Url */
@@ -2974,10 +2994,15 @@ export interface components {
       icon_url: string | null
       /** Icon Dark */
       icon_dark: boolean
+      frame: components['schemas']['FrameOut'] | null
       /** Igdb Id */
       igdb_id: number | null
       /** Release Count */
       release_count: number
+      /** Cover Frame */
+      cover_frame: string
+      /** Frame Color */
+      frame_color: string
       /** Image Url */
       image_url: string | null
       /** Photo Url */
@@ -3065,6 +3090,16 @@ export interface components {
        * @default
        */
       icon?: string
+      /**
+       * Cover Frame
+       * @default
+       */
+      cover_frame?: components['schemas']['CoverFrame'] | ''
+      /**
+       * Frame Color
+       * @default
+       */
+      frame_color?: string
       /** Igdb Id */
       igdb_id?: number | null
       /**
@@ -3099,6 +3134,10 @@ export interface components {
       color?: string | null
       /** Icon */
       icon?: string | null
+      /** Cover Frame */
+      cover_frame?: components['schemas']['CoverFrame'] | '' | null
+      /** Frame Color */
+      frame_color?: string | null
       /** Igdb Id */
       igdb_id?: number | null
       /** Descriptions */
@@ -3149,6 +3188,7 @@ export interface components {
       icon_url: string | null
       /** Icon Dark */
       icon_dark: boolean
+      frame: components['schemas']['FrameOut'] | null
     }
     /**
      * RelatedTermOut
@@ -3188,6 +3228,8 @@ export interface components {
       cover_url: string | null
       /** Cover Aspect */
       cover_aspect: number | null
+      /** Cover From Game */
+      cover_from_game: boolean
       /** Manufacturer */
       manufacturer: string
       /** Platforms */

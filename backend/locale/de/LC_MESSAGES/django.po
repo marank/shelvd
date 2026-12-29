@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-27 19:21+0100\n"
+"POT-Creation-Date: 2026-12-29 18:49+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -329,33 +329,33 @@ msgstr "Genre"
 msgid "genres"
 msgstr "Genres"
 
-#: apps/catalog/models/platform.py:46
+#: apps/catalog/models/platform.py:50
 msgid "picture"
 msgstr "Bild"
 
-#: apps/catalog/models/platform.py:47
+#: apps/catalog/models/platform.py:51
 msgid "photo"
 msgstr "Foto"
 
-#: apps/catalog/models/platform.py:52 apps/catalog/models/term.py:24
+#: apps/catalog/models/platform.py:56 apps/catalog/models/term.py:24
 #: apps/catalog/models/work.py:33 apps/collection/models/library.py:14
 #: apps/sharing/models/custom_list.py:15
 msgid "descriptions"
 msgstr "Beschreibungen"
 
-#: apps/catalog/models/platform.py:53
+#: apps/catalog/models/platform.py:57
 msgid "generation"
 msgstr "Generation"
 
-#: apps/catalog/models/platform.py:54
+#: apps/catalog/models/platform.py:58
 msgid "discontinued"
 msgstr "eingestellt"
 
-#: apps/catalog/models/platform.py:61
+#: apps/catalog/models/platform.py:65
 msgid "platform"
 msgstr "Plattform"
 
-#: apps/catalog/models/platform.py:62
+#: apps/catalog/models/platform.py:66
 msgid "platforms"
 msgstr "Plattformen"
 
@@ -439,7 +439,7 @@ msgstr "Unbekannte Plattform."
 msgid "A platform with this name already exists."
 msgstr "Eine Plattform mit diesem Namen gibt es schon."
 
-#: apps/catalog/services/platforms.py:98
+#: apps/catalog/services/platforms.py:99
 msgid "This platform is still in use and can't be deleted."
 msgstr "Diese Plattform wird noch verwendet und kann nicht gelöscht werden."
 

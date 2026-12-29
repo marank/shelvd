@@ -10,6 +10,7 @@ import { Separator } from '@/components/ui/separator'
 import { Skeleton } from '@/components/ui/skeleton'
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
+import type { CoverFrame } from '@/lib/coverFrame'
 import CoverImage from '@/components/app/CoverImage.vue'
 import DetailHero from '@/components/app/DetailHero.vue'
 import HeroStats from '@/components/app/HeroStats.vue'
@@ -23,7 +24,7 @@ const props = defineProps<{
   title: string
   release: Release
   focus: Focus
-  cover: { src: string | null; aspect: number | null }
+  cover: { src: string | null; aspect: number | null; frame?: CoverFrame | null }
   /** Wait with the cover (it may still change). */
   coverPending?: boolean
   menuLabel: string
@@ -126,6 +127,7 @@ const figures = computed(() => [
           data-fly-to
           :src="cover.src"
           :aspect="cover.aspect"
+          :frame="cover.frame"
           :title="title"
           :manufacturer="release.platform.manufacturer"
           class="w-full shadow-md"

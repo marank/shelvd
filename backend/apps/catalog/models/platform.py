@@ -5,7 +5,7 @@ from django.utils.translation import gettext_lazy as _
 
 from apps.core.models import UUIDModel
 
-from .choices import ImageTone, MediaType, PlatformIcon
+from .choices import CoverFrame, ImageTone, MediaType, PlatformIcon
 
 
 def icon_upload_to(instance: Platform, filename: str) -> str:
@@ -42,6 +42,10 @@ class Platform(UUIDModel):
     icon_image = models.FileField(upload_to=icon_upload_to, blank=True)
     # A dark mark in one colour (a black glyph): shown inverted on dark backgrounds.
     icon_dark = models.BooleanField(default=False)
+    # The box's frame around a game's general cover, for releases without box art of their
+    # own; "" = none. Without a colour of its own it takes the badge's.
+    cover_frame = models.CharField(max_length=10, choices=CoverFrame.choices, blank=True)
+    frame_color = models.CharField(max_length=7, blank=True)
     # The page's pictures: its logo and a photo of the device.
     image = models.FileField(_("picture"), upload_to=image_upload_to, blank=True)
     photo = models.FileField(_("photo"), upload_to=photo_upload_to, blank=True)

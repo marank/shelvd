@@ -36,9 +36,9 @@ def _validate(fields: dict[str, Any]) -> None:
         fields["name"] = (fields["name"] or "").strip()
         if not fields["name"]:
             raise HttpError(400, _("Enter a name."))
-    color = fields.get("color")
-    if color and not COLOR.fullmatch(color):
-        raise HttpError(400, _("Choose a colour like #e60012."))
+    for name in ("color", "frame_color"):
+        if fields.get(name) and not COLOR.fullmatch(fields[name]):
+            raise HttpError(400, _("Choose a colour like #e60012."))
     icon = fields.get("icon")
     if icon and icon not in PlatformIcon.values:
         raise HttpError(400, _("Unknown icon."))
@@ -86,7 +86,8 @@ def create_platform(data: PlatformIn) -> Platform:
 def update_platform(platform: Platform, data: PlatformPatch) -> Platform:
     fields = data.model_dump(exclude_unset=True)
     # None means "leave it" for the required texts, "clear it" for the optional ones.
-    for name in ("name", "short_name", "manufacturer", "media_type", "color", "icon"):
+    texts = ("name", "short_name", "manufacturer", "media_type", "color", "icon")
+    for name in (*texts, "cover_frame", "frame_color"):
         if fields.get(name, "") is None:
             fields.pop(name)
     _apply(platform, fields)

@@ -2,6 +2,7 @@
 import { HandCoins } from '@lucide/vue'
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { coverFrame } from '@/lib/coverFrame'
 import CoverImage from '@/components/app/CoverImage.vue'
 import PlatformBadge from '@/components/app/PlatformBadge.vue'
 import type { Item } from '@/api/types'
@@ -53,6 +54,8 @@ const coverBox = computed(() => {
     <CoverImage
       fit="box"
       :src="item.cover_url"
+      :frame="coverFrame(item.release)"
+      :aspect="item.cover_aspect"
       :title="item.title"
       :manufacturer="item.release.platform.manufacturer"
       class="shrink-0 rounded-sm bg-transparent"

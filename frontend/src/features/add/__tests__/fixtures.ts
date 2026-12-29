@@ -15,6 +15,7 @@ export const switchPlatform: Platform = {
   icon: '',
   icon_url: null,
   icon_dark: false,
+  frame: null,
 }
 export const ps5: Platform = {
   id: 'p-ps5',
@@ -28,6 +29,7 @@ export const ps5: Platform = {
   icon: '',
   icon_url: null,
   icon_dark: false,
+  frame: null,
 }
 
 export function release(overrides: Partial<Release> = {}): Release {

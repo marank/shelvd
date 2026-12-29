@@ -80,6 +80,7 @@ class TermWork(TypedDict):
     year: int | None
     cover_url: str | None
     cover_aspect: float | None
+    cover_from_game: bool
     manufacturer: str
     platforms: list[Platform]
 
@@ -145,9 +146,14 @@ def _games(works: QuerySet[Work]) -> list[Work]:
     )
 
 
-def _work(work: Work) -> TermWork:
+def _work(work: Work, platform: Platform | None = None) -> TermWork:
+    """A game as a card: with a platform as its release there looks – never with another
+    platform's box – and that platform named first."""
     releases = sorted(work.releases.all(), key=lambda r: (r.sort_date, r.pk))
-    covered = next((r for r in releases if r.cover), None)
+    here = [r for r in releases if platform and r.platform_id == platform.pk]
+    covered = next((r for r in here or releases if r.cover), None)
+    shown = covered or here[0] if here else None
+    cover = (shown.cover_url, shown.cover_aspect) if shown else work.shown_cover()
     years = [r.year for r in releases if r.year]
     platforms = {r.platform.pk: r.platform for r in releases}
     return {
@@ -156,10 +162,13 @@ def _work(work: Work) -> TermWork:
         "year": work.first_release_date.year
         if work.first_release_date
         else min(years, default=None),
-        "cover_url": work.shown_cover()[0],
-        "cover_aspect": work.shown_cover()[1],
-        "manufacturer": (covered or releases[0]).platform.manufacturer if releases else "",
-        "platforms": sorted(platforms.values(), key=lambda p: (p.release_year or 0, p.name)),
+        "cover_url": cover[0],
+        "cover_aspect": cover[1],
+        "cover_from_game": bool(shown and not shown.cover and work.cover),
+        "manufacturer": (shown or covered or releases[0]).platform.manufacturer if releases else "",
+        "platforms": sorted(
+            platforms.values(), key=lambda p: (p != platform, p.release_year or 0, p.name)
+        ),
     }
 
 
@@ -238,4 +247,4 @@ def platform_games(platform: Platform) -> PlatformGames:
     """The catalog's games with a release on the platform, oldest first, and what they
     have in common (genres, series, developers)."""
     works = _games(Work.objects.filter(releases__platform=platform))
-    return {"works": [_work(w) for w in works], "related": _related(platform, works)}
+    return {"works": [_work(w, platform) for w in works], "related": _related(platform, works)}

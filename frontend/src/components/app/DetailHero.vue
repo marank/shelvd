@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { EllipsisVertical } from '@lucide/vue'
+import type { CoverFrame } from '@/lib/coverFrame'
 import CoverImage from '@/components/app/CoverImage.vue'
 import { Button } from '@/components/ui/button'
 import {
@@ -14,7 +15,7 @@ import { Skeleton } from '@/components/ui/skeleton'
  * menu, then whatever the level adds. */
 defineProps<{
   title: string
-  cover?: { src: string | null; aspect: number | null }
+  cover?: { src: string | null; aspect: number | null; frame?: CoverFrame | null }
   manufacturer?: string
   /** Wait with the cover (it may still change). */
   coverPending?: boolean
@@ -37,6 +38,7 @@ defineProps<{
       v-else-if="cover"
       :src="cover.src"
       :aspect="cover.aspect"
+      :frame="cover.frame"
       :title="title"
       :manufacturer="manufacturer"
       size-by="height"

@@ -12,6 +12,7 @@ import { DropdownMenuItem, DropdownMenuSeparator } from '@/components/ui/dropdow
 import type { Item } from '@/api/types'
 import AddToListMenu from '@/features/lists/components/AddToListMenu.vue'
 import { useAddonFigures } from '@/addons'
+import { coverFrame } from '@/lib/coverFrame'
 import { editorPage } from '@/lib/editor'
 import ActiveLoan from './ActiveLoan.vue'
 import { useItemMutations } from '../composables/useItem'
@@ -77,7 +78,7 @@ async function returnLoan(loanId: string) {
   <DetailHero
     testid="item"
     :title="item.title"
-    :cover="{ src: item.cover_url, aspect: item.cover_aspect }"
+    :cover="{ src: item.cover_url, aspect: item.cover_aspect, frame: coverFrame(item.release) }"
     :manufacturer="item.release.platform.manufacturer"
     :menu-label="t('works.copyActions')"
   >

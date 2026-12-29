@@ -5,6 +5,7 @@ import { Gamepad2, Package, Plus } from '@lucide/vue'
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
+import { coverFrame } from '@/lib/coverFrame'
 import CoverImage from '@/components/app/CoverImage.vue'
 import NativeSelect from '@/components/app/NativeSelect.vue'
 import { Button } from '@/components/ui/button'
@@ -99,6 +100,8 @@ const shown = computed(() =>
               <CoverImage
                 fit="box"
                 :src="release.cover_url"
+                :frame="coverFrame(release)"
+                :aspect="release.cover_aspect"
                 :title="release.title"
                 :manufacturer="release.platform.manufacturer"
                 class="w-full"

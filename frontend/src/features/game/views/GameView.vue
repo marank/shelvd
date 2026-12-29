@@ -14,6 +14,7 @@ import {
   Trash2,
 } from '@lucide/vue'
 import { computed, ref } from 'vue'
+import { coverFrame } from '@/lib/coverFrame'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import DetailPage from '@/components/app/DetailPage.vue'
@@ -22,7 +23,7 @@ import UnreviewedBadge from '@/components/app/UnreviewedBadge.vue'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { DropdownMenuItem, DropdownMenuSeparator } from '@/components/ui/dropdown-menu'
-import type { Item } from '@/api/types'
+import type { Item, Release } from '@/api/types'
 import { useFactsOnOpen } from '@/features/integrations/composables/useFacts'
 import { canEdit, useLibrary } from '@/features/library/composables/useLibraries'
 import { useProviders } from '@/features/library/composables/useReference'
@@ -98,14 +99,21 @@ const title = computed(() =>
 )
 /** The copy's cover, the release's, or for the game its own – else a copy's (what's on
  * your shelf) or the release's. */
+const coverOf = (
+  of: Pick<Release, 'cover_url' | 'cover_aspect'> | null | undefined,
+  framed: Release | null | undefined,
+) => ({
+  src: of?.cover_url ?? null,
+  aspect: of?.cover_aspect ?? null,
+  frame: coverFrame(framed),
+})
 const cover = computed(() => {
-  if (focus.value === 'item')
-    return { src: item.value?.cover_url ?? null, aspect: item.value?.cover_aspect ?? null }
+  if (focus.value === 'item') return coverOf(item.value, item.value?.release)
   if (focus.value === 'work' && work.data.value?.cover_url)
     return { src: work.data.value.cover_url, aspect: work.data.value.cover_aspect }
-  const copy = focus.value === 'work' && copies.value.find((c) => c.cover_url)
-  if (copy) return { src: copy.cover_url, aspect: copy.cover_aspect }
-  return { src: release.value?.cover_url ?? null, aspect: release.value?.cover_aspect ?? null }
+  if (focus.value === 'release') return coverOf(release.value, release.value)
+  // The game itself is on no platform: no frame.
+  return coverOf(copies.value.find((c) => c.cover_url) ?? release.value, null)
 })
 
 const owned = copiesPerRelease(copies)

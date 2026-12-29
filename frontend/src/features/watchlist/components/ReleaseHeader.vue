@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { coverFrame } from '@/lib/coverFrame'
 import CoverImage from '@/components/app/CoverImage.vue'
 import ReleaseMeta from '@/components/app/ReleaseMeta.vue'
 import ReleaseDate from '@/components/app/ReleaseDate.vue'
@@ -15,6 +16,7 @@ defineProps<{ release: Release; releases?: Release[] }>()
     <CoverImage
       :aspect="release.cover_aspect"
       :src="release.cover_url"
+      :frame="coverFrame(release)"
       :title="release.title"
       :manufacturer="release.platform.manufacturer"
       class="w-16 shrink-0 sm:w-20"

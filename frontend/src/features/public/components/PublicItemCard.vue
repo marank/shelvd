@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { PublicItem } from '@/api/types'
+import { coverFrame } from '@/lib/coverFrame'
 import CoverImage from '@/components/app/CoverImage.vue'
 import PlatformBadge from '@/components/app/PlatformBadge.vue'
 import ReleaseDate from '@/components/app/ReleaseDate.vue'
@@ -13,6 +14,7 @@ defineProps<{ item: PublicItem }>()
     <CoverImage
       :aspect="item.cover_aspect"
       :src="item.cover_url"
+      :frame="coverFrame(item.release)"
       :title="item.title"
       :manufacturer="item.release.platform.manufacturer"
     />

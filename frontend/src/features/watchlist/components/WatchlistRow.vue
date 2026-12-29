@@ -12,6 +12,7 @@ import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute } from 'vue-router'
 import { toast } from 'vue-sonner'
+import { coverFrame } from '@/lib/coverFrame'
 import CoverImage from '@/components/app/CoverImage.vue'
 import PlatformBadge from '@/components/app/PlatformBadge.vue'
 import type { Tracking, TrackingPatch } from '@/api/types'
@@ -128,6 +129,8 @@ function setStatus(status: TrackingStatus, releaseId?: string) {
     <CoverImage
       fit="box"
       :src="release.cover_url"
+      :frame="coverFrame(release)"
+      :aspect="release.cover_aspect"
       :title="release.title"
       :manufacturer="release.platform.manufacturer"
       class="w-8 shrink-0 rounded-sm text-[10px]"

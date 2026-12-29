@@ -3,6 +3,7 @@ import { ArrowDown, ArrowUp, X } from '@lucide/vue'
 import { ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { ListEntry } from '@/api/types'
+import { coverFrame } from '@/lib/coverFrame'
 import CoverImage from '@/components/app/CoverImage.vue'
 import PlatformBadge from '@/components/app/PlatformBadge.vue'
 import ReleaseDate from '@/components/app/ReleaseDate.vue'
@@ -40,6 +41,8 @@ function saveNote() {
     <CoverImage
       fit="box"
       :src="entry.release.cover_url"
+      :frame="coverFrame(entry.release)"
+      :aspect="entry.release.cover_aspect"
       :title="entry.release.title"
       :manufacturer="entry.release.platform.manufacturer"
       class="w-10 shrink-0"

@@ -1,10 +1,23 @@
+from typing import Literal
 from uuid import UUID
 
 from ninja import Schema
 
 from apps.core.services.language import description_for
 
-from ..models import Company, MediaType, Platform
+from ..models import Company, CoverFrame, MediaType, Platform
+
+# A frame's colour where neither it nor the badge has one.
+FRAME_COLOR = "#1f2937"
+
+
+class FrameOut(Schema):
+    """The box's frame around a game's general cover, with the platform's logo on it."""
+
+    shape: CoverFrame
+    color: str  # "#e60012", always one
+    logo_url: str | None  # without a logo the platform's name stands there
+    logo_tone: str  # how the logo reads: black/dark/white/light or ""
 
 
 class PlatformOut(Schema):
@@ -19,6 +32,18 @@ class PlatformOut(Schema):
     icon: str  # PlatformIcon key or empty
     icon_url: str | None  # an uploaded icon, which wins over `icon`
     icon_dark: bool  # the icon is a dark mark: invert it on dark backgrounds
+    frame: FrameOut | None  # for covers that are the game's, not this platform's box
+
+    @staticmethod
+    def resolve_frame(obj: Platform) -> dict[str, object] | None:
+        if not obj.cover_frame:
+            return None
+        return {
+            "shape": obj.cover_frame,
+            "color": obj.frame_color or obj.color or FRAME_COLOR,
+            "logo_url": obj.image.url if obj.image else None,
+            "logo_tone": obj.image_tone,
+        }
 
     @staticmethod
     def resolve_icon_url(obj: Platform) -> str | None:
@@ -75,6 +100,8 @@ class PlatformDetailOut(PlatformOut):
 
     igdb_id: int | None
     release_count: int
+    cover_frame: str  # CoverFrame or "" – as set, for the form
+    frame_color: str
     image_url: str | None  # the logo
     photo_url: str | None  # a photo of the device
     image_tone: str  # how they read: black/dark/white/light or "" (services.tones)
@@ -141,6 +168,8 @@ class PlatformIn(Schema):
     release_year: int | None = None
     color: str = ""
     icon: str = ""  # PlatformIcon key
+    cover_frame: CoverFrame | Literal[""] = ""
+    frame_color: str = ""
     igdb_id: int | None = None
     descriptions: dict[str, str] = {}
     generation: int | None = None
@@ -156,6 +185,8 @@ class PlatformPatch(Schema):
     release_year: int | None = None
     color: str | None = None
     icon: str | None = None
+    cover_frame: CoverFrame | Literal[""] | None = None
+    frame_color: str | None = None
     igdb_id: int | None = None
     descriptions: dict[str, str] | None = None  # by language; "" removes one
     generation: int | None = None

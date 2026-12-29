@@ -266,3 +266,47 @@ def test_a_photo_makes_an_icon() -> None:
         assert icon.getchannel("A").getpixel((0, 0)) == 255
     assert make_icon(b"<svg/>") == b"<svg/>"
     assert make_icon(b"junk") == b"junk"
+
+
+def test_frame_for_general_covers(api: Any, switch: Platform) -> None:
+    """The frame of the platform's boxes: known ones have theirs, admins change it; its
+    colour falls back to the badge's."""
+    path = f"/catalog/platforms/{switch.pk}"
+    body = api.get(path).json()
+    assert (body["cover_frame"], body["frame_color"]) == ("corner", "#e60012")
+    assert body["frame"] == {
+        "shape": "corner", "color": "#e60012", "logo_url": None, "logo_tone": "",
+    }  # fmt: skip
+    body = api.patch(path, {"cover_frame": "bar", "frame_color": "", "color": "#112233"}).json()
+    assert (body["frame"]["shape"], body["frame"]["color"]) == ("bar", "#112233")
+    assert api.patch(path, {"name": "Switch"}).json()["cover_frame"] == "bar"
+    assert api.patch(path, {"cover_frame": None}).json()["cover_frame"] == "bar"
+    assert api.patch(path, {"frame_color": "red"}).status_code == 400
+    assert api.patch(path, {"cover_frame": "round"}).status_code == 422
+    assert api.patch(path, {"cover_frame": ""}).json()["frame"] is None
+
+
+def test_platform_games_show_that_platforms_box(
+    api: Any, switch: Platform, make_release: Callable[..., Release]
+) -> None:
+    """Never another platform's cover: the release's own there, else the game's general one
+    (to be framed), else none; the page's platform is named first."""
+    other = Platform.objects.get(slug="ps5")
+    path = f"/catalog/platforms/{switch.pk}/games"
+    here = make_release("Both", switch)
+    older = Release.objects.create(work=here.work, platform=other, release_date="2001-01-01")
+    older.cover.save("ps5.png", SimpleUploadedFile("ps5.png", png()))
+
+    def card(url: str = path) -> dict[str, Any]:
+        return api.get(url).json()["works"][0]  # type: ignore[no-any-return]
+
+    assert (card()["cover_url"], card()["cover_from_game"]) == (None, False)
+    assert [p["slug"] for p in card()["platforms"]] == ["switch", "ps5"]
+    there = card(f"/catalog/platforms/{other.pk}/games")
+    assert there["cover_url"] == older.cover.url
+    assert there["platforms"][0]["slug"] == "ps5"
+
+    here.work.cover.save("art.png", SimpleUploadedFile("art.png", png()))
+    assert (card()["cover_url"], card()["cover_from_game"]) == (here.work.cover.url, True)
+    here.cover.save("switch.png", SimpleUploadedFile("switch.png", png()))
+    assert (card()["cover_url"], card()["cover_from_game"]) == (here.cover.url, False)

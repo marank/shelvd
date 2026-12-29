@@ -36,6 +36,7 @@ function platform(overrides: Partial<Platform> = {}): Platform {
     icon: '',
     icon_url: null,
     icon_dark: false,
+    frame: null,
     ...overrides,
   }
 }
@@ -52,7 +53,14 @@ const page = {
   successors: [],
   can_describe: false,
 }
-const detail = { ...platform(), ...page, igdb_id: 130, release_count: 3 }
+const detail = {
+  ...platform(),
+  ...page,
+  igdb_id: 130,
+  release_count: 3,
+  cover_frame: '',
+  frame_color: '',
+}
 const routes = (extra: Record<string, unknown> = {}) => ({
   ...layoutRoutes(makeLibrary()),
   'GET /api/catalog/platforms': [
@@ -153,6 +161,19 @@ describe('platforms', () => {
     expect(q('[data-testid="platform-color-reset"]').textContent).toContain('Manufacturer colour')
     await input('#platform-igdb', '')
 
+    // The frame, on a sample cover: the badge's colour until it has its own.
+    const strip = () => q('[data-testid="frame-preview"] [data-testid="cover-frame"]')
+    expect(strip()).toBeNull()
+    const shape = q('[data-testid="platform-frame"]') as HTMLSelectElement
+    shape.value = 'bar'
+    shape.dispatchEvent(new Event('change'))
+    await settle()
+    expect(strip().dataset.frame).toBe('bar')
+    expect(strip().textContent).toContain('Switch')
+    expect(strip().style.background).toBe('rgb(255, 0, 0)')
+    await input('[data-testid="frame-color"]', '#00ff00')
+    expect(strip().style.background).toBe('rgb(0, 255, 0)')
+
     q('[data-testid="edit-save"]').click()
     await vi.waitFor(() => expect(router.currentRoute.value.name).toBe('platforms'))
     const body = calls.find((c) => c.method === 'PATCH')!.body as Record<string, unknown>
@@ -161,6 +182,8 @@ describe('platforms', () => {
       icon: 'disc',
       igdb_id: null,
       release_year: 2017,
+      cover_frame: 'bar',
+      frame_color: '#00ff00',
     })
     expect(toast.success).toHaveBeenCalledWith('Nintendo Switch saved')
   })
