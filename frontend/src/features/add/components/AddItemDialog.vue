@@ -4,7 +4,7 @@
 // each can still be changed, and saved together; list and defaults are drawers.
 import { useEventListener, useMediaQuery } from '@vueuse/core'
 import { ArrowLeft, Camera, Check, Inbox, Info, ScanBarcode, Type, X } from '@lucide/vue'
-import { computed, defineAsyncComponent, nextTick, ref, useId, watch } from 'vue'
+import { computed, defineAsyncComponent, nextTick, ref, shallowRef, useId, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { RouterLink, useRouter } from 'vue-router'
 import { toast } from 'vue-sonner'
@@ -16,7 +16,7 @@ import { Switch } from '@/components/ui/switch'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Spinner } from '@/components/ui/spinner'
 import { useTree } from '@/features/explorer/composables/useItems'
-import { useOwned } from '@/features/library/composables/useOwned'
+import { useOwned, type Owned } from '@/features/library/composables/useOwned'
 import ConfirmDialog from '@/components/app/ConfirmDialog.vue'
 import PlatformIcon from '@/components/app/PlatformIcon.vue'
 import { usePlatforms } from '@/features/library/composables/useReference'
@@ -68,7 +68,16 @@ const round = useAddRound({
   destination,
 })
 const { drafts, listError, latest, scanned, scanError, saving, savingId, notes } = round
-const owned = useOwned(libraryId)
+const collection = useOwned(libraryId)
+/** What the library had before saving: a game just being saved isn't a second copy of itself. */
+const owned = shallowRef<Owned>()
+watch(
+  [collection.data, saving],
+  ([now, busy]) => {
+    if (!busy) owned.value = now
+  },
+  { immediate: true },
+)
 
 const platformList = usePlatforms()
 const platforms = computed(() => platformList.data.value ?? [])
@@ -501,14 +510,14 @@ function toFullForm() {
               <span class="block truncate font-medium">{{ latest.title }}</span>
               <span class="block text-xs text-muted-foreground">
                 {{ latest.platform.short_name || latest.platform.name }} ·
-                {{ t(isOwned(latest, owned.data.value) ? 'add.list.owned' : 'add.list.added') }}
+                {{ t(isOwned(latest, owned) ? 'add.list.owned' : 'add.list.added') }}
               </span>
             </span>
           </p>
 
           <div v-if="page === 'pick'" class="min-h-0 flex-1 overflow-y-auto px-4 pb-4 sm:px-6">
             <template v-if="query.trim()">
-              <GameResults :games="search.games.value" :owned="owned.data.value" @add="add" />
+              <GameResults :games="search.games.value" :owned="owned" @add="add" />
               <p
                 v-if="search.searching.value"
                 class="flex items-center gap-2 py-3 text-sm text-muted-foreground"
@@ -667,7 +676,7 @@ function toFullForm() {
               v-if="drafts.length"
               :drafts="drafts"
               :library-id="libraryId"
-              :owned="owned.data.value"
+              :owned="owned"
               :saving-id="savingId"
               @edit="(draft) => (editing = draft)"
               @remove="round.remove"

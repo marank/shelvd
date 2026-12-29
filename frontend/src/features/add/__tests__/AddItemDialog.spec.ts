@@ -483,6 +483,49 @@ describe('adding games', () => {
     expect(await drafts()).toHaveLength(2)
   })
 
+  it('does not call a game a second copy of itself while it is being saved', async () => {
+    let rows: unknown[] = []
+    let asked = 0
+    let finish!: () => void
+    mockApi({
+      ...baseRoutes(),
+      'GET /api/lookup/barcode/:code': (call: ApiCall) =>
+        call.path.endsWith('1')
+          ? lookup({ code: '4006381333931', known: [release()] })
+          : lookup({ code: '5901234123457', known: [release({ id: 'r-2' })] }),
+      'GET /api/libraries/:id/owned': () => {
+        asked++
+        return rows
+      },
+      'POST /api/libraries/:id/items': (call: ApiCall) => {
+        const id = (call.body as { release_id: string }).release_id
+        const made = { status: 201, body: item(release({ id }), `i-${id}`) }
+        if (!rows.length) {
+          rows = [
+            { release_id: 'r-1', work_id: 'w-1', copies: 1 },
+            { release_id: 'r-2', work_id: 'w-1', copies: 1 },
+          ]
+          return made
+        }
+        return new Promise((resolve) => (finish = () => resolve(made)))
+      },
+    })
+    await open()
+    await scan('4006381333931')
+    await scan('5901234123457')
+    expect(await drafts()).toHaveLength(2)
+    const before = asked
+    await save()
+    // The first is saved and the library's copies are read again, the second is under way.
+    await vi.waitFor(() => expect(asked).toBeGreaterThan(before))
+    await settle()
+    const left = $$('[data-testid="draft"]')
+    expect(left).toHaveLength(1)
+    expect(left[0]!.textContent).not.toContain('Already in your collection')
+    finish()
+    await vi.waitFor(() => expect($$('[data-testid="draft"]')).toHaveLength(0))
+  })
+
   it('does not save again what another device has saved', async () => {
     const routes = baseRoutes()
     const calls = mockApi({
