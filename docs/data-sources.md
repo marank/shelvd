@@ -92,7 +92,7 @@ answers the next scan of that code without asking anyone.
   fetched by the server from the source's own hosts over https, without redirects.
   When a game is added (scan, search), IGDB's cover, one picture for the whole game, goes on the work.
   The release gets box art from TheGamesDB of exactly that title and platform, its own region first;
-  without one it shows the work's cover, in the frame of the platform's boxes. ScreenScraper is too slow and quota-bound for that and stays
+  without one it shows the work's cover, with the graphic of the platform's boxes, if one was uploaded. ScreenScraper is too slow and quota-bound for that and stays
   in the manual search.
 - **Cover from an address**: on the same page a picture's address can be pasted (a shop's photo of
   the box, where no source has a scan). The server loads it (`core/services/remote.py`: https only,

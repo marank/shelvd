@@ -18,7 +18,7 @@ import { Label } from '@/components/ui/label'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useDescribers } from '@/features/terms/composables/useTermPages'
 import { backTarget } from '@/features/works/composables/form'
-import type { CoverFrame } from '@/lib/coverFrame'
+import { isCorner, type CoverFrame, type FramePosition } from '@/lib/coverFrame'
 import { brandColor } from '@/lib/labels'
 import { imageRoute } from '@/lib/terms'
 import { PLATFORM_ICONS } from '@/lib/platformIcons'
@@ -65,8 +65,8 @@ interface PlatformForm {
   release_year: string
   color: string
   icon: string
-  cover_frame: '' | CoverFrame['shape']
-  frame_color: string
+  cover_frame: '' | FramePosition
+  frame_size: string
   igdb_id: string
   descriptions: Record<string, string>
   generation: string
@@ -83,7 +83,7 @@ const form = ref<PlatformForm>({
   color: '',
   icon: '',
   cover_frame: '',
-  frame_color: '',
+  frame_size: '22',
   igdb_id: '',
   descriptions: {},
   generation: '',
@@ -103,7 +103,7 @@ watch(
       color: p.color,
       icon: p.icon,
       cover_frame: p.cover_frame as PlatformForm['cover_frame'],
-      frame_color: p.frame_color,
+      frame_size: String(p.frame_size),
       igdb_id: p.igdb_id === null ? '' : String(p.igdb_id),
       descriptions: textsOf(p.descriptions),
       generation: p.generation ? String(p.generation) : '',
@@ -122,17 +122,28 @@ const preview = computed(() => ({
   icon: form.value.icon,
   icon_url: platform.data.value?.icon_url ?? null,
 }))
-/** The frame as it will look; while a colour is being typed, the one that applied. */
-const FRAMES = ['', 'bar', 'corner'] as const
-const FRAME_COLOR = '#1f2937'
+/** The frame as it will look, on a sample cover. */
+const FRAMES = [
+  '',
+  'top',
+  'bottom',
+  'left',
+  'right',
+  'top-left',
+  'top-right',
+  'bottom-left',
+  'bottom-right',
+] as const
 const frame = computed<CoverFrame | null>(() => {
-  const { cover_frame: shape, frame_color, color } = form.value
-  if (!shape) return null
+  const { cover_frame: position, frame_size } = form.value
+  const { frame_url: url, frame_aspect: aspect, frame_solid: solid } = platform.data.value ?? {}
+  if (!position || !url || !aspect) return null
   return {
-    shape,
-    color: [frame_color, color].find((c) => /^#[\da-f]{6}$/i.test(c)) ?? FRAME_COLOR,
-    logo_url: platform.data.value?.image_url ?? null,
-    logo_tone: platform.data.value?.image_tone ?? '',
+    position,
+    url,
+    aspect,
+    size: Number(frame_size) || 22,
+    solid: solid?.[position] ?? 1,
     name: preview.value.short_name || preview.value.name,
   }
 })
@@ -148,6 +159,7 @@ async function save() {
     name: form.value.name.trim(),
     release_year: toNumber(form.value.release_year),
     igdb_id: toNumber(form.value.igdb_id),
+    frame_size: Number(form.value.frame_size) || 0,
     generation: toNumber(form.value.generation),
     discontinued: toNumber(form.value.discontinued),
   }
@@ -179,8 +191,7 @@ function togglePredecessor(id: string) {
 
 /** The page's two pictures: the logo and a photo of the device. */
 const SLOTS: PictureSlot[] = ['image', 'photo']
-const pictureUrl = (slot: PictureSlot) =>
-  slot === 'image' ? platform.data.value?.image_url : platform.data.value?.photo_url
+const pictureUrl = (slot: PictureSlot) => platform.data.value?.[`${slot}_url`]
 const pictureInputs = ref<Partial<Record<PictureSlot, HTMLInputElement | null>>>({})
 async function onPicture(slot: PictureSlot, event: Event) {
   const input = event.target as HTMLInputElement
@@ -188,7 +199,10 @@ async function onPicture(slot: PictureSlot, event: Event) {
   input.value = ''
   if (!file) return
   try {
-    await uploadPicture.mutateAsync({ id: platformId.value, slot, file })
+    const { frame_aspect } = await uploadPicture.mutateAsync({ id: platformId.value, slot, file })
+    // A first guess from the graphic's shape.
+    if (slot === 'frame' && !form.value.cover_frame)
+      form.value.cover_frame = frame_aspect > 2 ? 'top' : frame_aspect < 0.5 ? 'left' : 'top-left'
     toast.success(t(`platforms.edit.saved_${slot}`))
   } catch (e) {
     toast.error((e as Error).message)
@@ -529,7 +543,11 @@ async function confirmDelete() {
         </div>
       </EditSection>
 
-      <EditSection :title="t('platforms.edit.frame')" :description="t('platforms.edit.frameText')">
+      <EditSection
+        v-if="!isNew"
+        :title="t('platforms.edit.frame')"
+        :description="t('platforms.edit.frameText')"
+      >
         <div class="flex items-start gap-5 sm:col-span-2">
           <CoverImage
             :src="null"
@@ -541,25 +559,62 @@ async function confirmDelete() {
           />
           <div class="grid min-w-0 flex-1 gap-4">
             <div class="grid gap-1.5">
-              <Label for="platform-frame">{{ t('platforms.edit.frameShape') }}</Label>
+              <span class="text-sm font-medium">{{ t('platforms.edit.slot_frame') }}</span>
+              <div class="flex flex-wrap items-center gap-3">
+                <input
+                  :ref="(el) => (pictureInputs.frame = el as HTMLInputElement | null)"
+                  type="file"
+                  accept=".svg,image/svg+xml,image/png,image/webp,image/jpeg"
+                  class="sr-only"
+                  :aria-label="t('platforms.edit.upload')"
+                  data-testid="platform-frame-file"
+                  @change="onPicture('frame', $event)"
+                />
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  :disabled="uploadPicture.isPending.value"
+                  @click="pictureInputs.frame?.click()"
+                >
+                  <Upload class="size-4" /> {{ t('platforms.edit.upload') }}
+                </Button>
+                <Button
+                  v-if="pictureUrl('frame')"
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  data-testid="platform-frame-remove"
+                  @click="dropPicture('frame')"
+                >
+                  <X class="size-4" /> {{ t('platforms.edit.removePicture') }}
+                </Button>
+              </div>
+              <p class="text-xs text-muted-foreground">{{ t('platforms.edit.frameHint') }}</p>
+            </div>
+            <div class="grid gap-1.5">
+              <Label for="platform-frame">{{ t('platforms.edit.framePosition') }}</Label>
               <NativeSelect
                 id="platform-frame"
                 v-model="form.cover_frame"
                 data-testid="platform-frame"
               >
-                <option v-for="shape in FRAMES" :key="shape" :value="shape">
-                  {{ t(`platforms.frames.${shape || 'none'}`) }}
+                <option v-for="position in FRAMES" :key="position" :value="position">
+                  {{ t(`platforms.frames.${position || 'none'}`) }}
                 </option>
               </NativeSelect>
             </div>
-            <ColorField
-              v-if="form.cover_frame"
-              id="frame-color"
-              v-model="form.frame_color"
-              :label="t('platforms.edit.frameColor')"
-              :fallback="form.color || FRAME_COLOR"
-              :reset-label="t('platforms.edit.badgeColor')"
-            />
+            <div v-if="isCorner(form.cover_frame)" class="grid gap-1.5">
+              <Label for="frame-size">{{ t('platforms.edit.frameSize') }}</Label>
+              <Input
+                id="frame-size"
+                v-model="form.frame_size"
+                inputmode="numeric"
+                class="tabular font-mono"
+                placeholder="22"
+                data-testid="frame-size"
+              />
+            </div>
           </div>
         </div>
       </EditSection>

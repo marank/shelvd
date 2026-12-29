@@ -2,13 +2,15 @@ import { mount } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
 import type { Release } from '@/api/types'
 import CoverImage from '@/components/app/CoverImage.vue'
-import { coverFrame, framedAspect, logoFilter, type CoverFrame } from '@/lib/coverFrame'
+import { coverFrame, framedAspect, frameLayout, type CoverFrame } from '@/lib/coverFrame'
 
+/** A strip ten times as wide as high, half of it solid. */
 const frame: CoverFrame = {
-  shape: 'bar',
-  color: '#ffffff',
-  logo_url: null,
-  logo_tone: '',
+  position: 'top',
+  size: 20,
+  url: '/strip.svg',
+  aspect: 10,
+  solid: 0.5,
   name: 'PS5',
 }
 const release = (fromGame: boolean, set = true) =>
@@ -25,30 +27,42 @@ describe('cover frames', () => {
     expect(coverFrame(undefined)).toBeNull()
   })
 
-  it('make room for the strip instead of covering the picture', () => {
-    expect(framedAspect(0.75, frame)).toBeCloseTo(0.683, 3)
-    expect(framedAspect(0.75, { ...frame, shape: 'corner' })).toBe(0.75)
-    expect(framedAspect(0.75, null)).toBe(0.75)
+  it('make room for a strip’s solid part, whatever the picture’s shape', () => {
+    expect(framedAspect(1, null)).toBe(1)
+    expect(framedAspect(1, { ...frame, position: 'top-left' })).toBe(1)
+    expect(framedAspect(1, frame)).toBeCloseTo(1 / 1.05, 5)
+    expect(framedAspect(2, frame)).toBeCloseTo(1 / 0.55, 5)
+    expect(framedAspect(0.7, { ...frame, position: 'left', aspect: 0.1 })).toBeCloseTo(0.75, 5)
   })
 
-  it('turn a logo white or black where it would vanish', () => {
-    const filter = (color: string, logo_tone: string) => logoFilter({ ...frame, color, logo_tone })
-    expect(filter('#003791', 'black')).toBe('brightness(0) invert(1)')
-    expect(filter('#ffffff', 'white')).toBe('brightness(0)')
-    expect(filter('#ffffff', 'black')).toBeUndefined()
-    expect(filter('#000000', '')).toBeUndefined()
+  it('lay the graphic along its side or into its corner', () => {
+    const top = frameLayout(1, frame)
+    expect(top.graphic).toEqual({ top: '0', width: '100%', height: '9.524%' })
+    expect(top.picture).toEqual({ inset: '0', top: '4.762%' })
+    const right = frameLayout(0.75, { ...frame, position: 'right', aspect: 0.25, solid: 1 })
+    expect(right.graphic).toEqual({ right: '0', height: '100%', width: '25%' })
+    expect(right.picture).toEqual({ inset: '0', right: '25%' })
+    const corner = frameLayout(0.5, { ...frame, position: 'bottom-right', aspect: 1 })
+    expect(corner.graphic).toEqual({ bottom: '0', right: '0', width: '20%', height: '10%' })
+    expect(corner.picture).toEqual({ inset: '0' })
   })
 
-  it('carry the logo, else the name', async () => {
+  it('go around the cover', async () => {
     const wrapper = mount(CoverImage, {
-      props: { src: '/art.jpg', title: 'Celeste', aspect: 0.75, frame },
+      props: { src: '/art.jpg', title: 'Celeste', aspect: 1, frame },
     })
     const mark = () => wrapper.find('[data-testid="cover-frame"]')
-    expect(mark().text()).toBe('PS5')
-    expect(wrapper.attributes('style')).toContain('aspect-ratio: 0.68')
-    await wrapper.setProps({ frame: { ...frame, shape: 'corner', logo_url: '/logo.svg' } })
-    expect(mark().attributes('data-frame')).toBe('corner')
-    expect(mark().find('img').attributes('src')).toBe('/logo.svg')
+    expect(mark().attributes()).toMatchObject({ src: '/strip.svg', alt: 'PS5' })
+    expect(wrapper.attributes('style')).toContain('aspect-ratio: 0.95')
+    // Without a known shape the picture tells it once it is there.
+    await wrapper.setProps({ aspect: null })
+    const picture = wrapper.find('img[alt="Celeste"]')
+    Object.defineProperties(picture.element, {
+      naturalWidth: { value: 200 },
+      naturalHeight: { value: 100 },
+    })
+    await picture.trigger('load')
+    expect(wrapper.attributes('style')).toContain('aspect-ratio: 1.8')
     await wrapper.setProps({ frame: null })
     expect(mark().exists()).toBe(false)
   })

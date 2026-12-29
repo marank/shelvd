@@ -268,8 +268,9 @@ def merge(request: HttpRequest, work_id: UUID, payload: MergeWorkIn) -> Work:
     return works().get(pk=target.pk)
 
 
-def _picture_routes(slot: Literal["image", "photo"]) -> None:
-    """Upload and remove the page's logo (`image`) or photo of the device (`photo`)."""
+def _picture_routes(slot: Literal["image", "photo", "frame"]) -> None:
+    """Upload and remove the page's logo (`image`), photo of the device (`photo`) or the
+    graphic of its boxes (`frame`)."""
 
     def upload(request: HttpRequest, platform_id: UUID, file: File[UploadedFile]) -> Platform:
         require_admin(current_user(request))

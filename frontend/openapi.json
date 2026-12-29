@@ -2479,6 +2479,161 @@
         ]
       }
     },
+    "/api/catalog/platforms/{platform_id}/frame": {
+      "post": {
+        "operationId": "upload_platform_frame",
+        "summary": "Upload",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "platform_id",
+            "schema": {
+              "format": "uuid",
+              "title": "Platform Id",
+              "type": "string"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlatformDetailOut"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "catalog"
+        ],
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "properties": {
+                  "file": {
+                    "format": "binary",
+                    "title": "File",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "file"
+                ],
+                "title": "FileParams",
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "security": [
+          {
+            "SessionAuth": []
+          }
+        ]
+      },
+      "delete": {
+        "operationId": "remove_platform_frame",
+        "summary": "Remove",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "platform_id",
+            "schema": {
+              "format": "uuid",
+              "title": "Platform Id",
+              "type": "string"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlatformDetailOut"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "catalog"
+        ],
+        "security": [
+          {
+            "SessionAuth": []
+          }
+        ]
+      }
+    },
     "/api/catalog/review": {
       "get": {
         "operationId": "apps_catalog_api_review_queue",
@@ -14103,45 +14258,49 @@
         "type": "object"
       },
       "CoverFrame": {
-        "description": "How a platform's boxes are marked; drawn around a game's general cover.",
+        "description": "Where the platform's frame graphic sits around a game's general cover: along a whole\nside, the picture beginning beside it, or in a corner on top of the picture.",
         "enum": [
-          "bar",
-          "corner"
+          "top",
+          "bottom",
+          "left",
+          "right",
+          "top-left",
+          "top-right",
+          "bottom-left",
+          "bottom-right"
         ],
         "title": "CoverFrame",
         "type": "string"
       },
       "FrameOut": {
-        "description": "The box's frame around a game's general cover, with the platform's logo on it.",
+        "description": "What the platform's boxes share, to be put around a game's general cover.",
         "properties": {
-          "shape": {
+          "position": {
             "$ref": "#/components/schemas/CoverFrame"
           },
-          "color": {
-            "title": "Color",
+          "size": {
+            "title": "Size",
+            "type": "integer"
+          },
+          "url": {
+            "title": "Url",
             "type": "string"
           },
-          "logo_url": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Logo Url"
+          "aspect": {
+            "title": "Aspect",
+            "type": "number"
           },
-          "logo_tone": {
-            "title": "Logo Tone",
-            "type": "string"
+          "solid": {
+            "title": "Solid",
+            "type": "number"
           }
         },
         "required": [
-          "shape",
-          "color",
-          "logo_url",
-          "logo_tone"
+          "position",
+          "size",
+          "url",
+          "aspect",
+          "solid"
         ],
         "title": "FrameOut",
         "type": "object"
@@ -14410,9 +14569,31 @@
             "title": "Cover Frame",
             "type": "string"
           },
-          "frame_color": {
-            "title": "Frame Color",
-            "type": "string"
+          "frame_size": {
+            "title": "Frame Size",
+            "type": "integer"
+          },
+          "frame_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Frame Url"
+          },
+          "frame_aspect": {
+            "title": "Frame Aspect",
+            "type": "number"
+          },
+          "frame_solid": {
+            "additionalProperties": {
+              "type": "number"
+            },
+            "title": "Frame Solid",
+            "type": "object"
           },
           "image_url": {
             "anyOf": [
@@ -14526,7 +14707,10 @@
           "igdb_id",
           "release_count",
           "cover_frame",
-          "frame_color",
+          "frame_size",
+          "frame_url",
+          "frame_aspect",
+          "frame_solid",
           "image_url",
           "photo_url",
           "image_tone",
@@ -14669,10 +14853,10 @@
             "default": "",
             "title": "Cover Frame"
           },
-          "frame_color": {
-            "default": "",
-            "title": "Frame Color",
-            "type": "string"
+          "frame_size": {
+            "default": 22,
+            "title": "Frame Size",
+            "type": "integer"
           },
           "igdb_id": {
             "anyOf": [
@@ -14824,16 +15008,16 @@
             ],
             "title": "Cover Frame"
           },
-          "frame_color": {
+          "frame_size": {
             "anyOf": [
               {
-                "type": "string"
+                "type": "integer"
               },
               {
                 "type": "null"
               }
             ],
-            "title": "Frame Color"
+            "title": "Frame Size"
           },
           "igdb_id": {
             "anyOf": [

@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-29 18:49+0100\n"
+"POT-Creation-Date: 2026-12-29 19:50+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -329,33 +329,33 @@ msgstr "Genre"
 msgid "genres"
 msgstr "Genres"
 
-#: apps/catalog/models/platform.py:50
+#: apps/catalog/models/platform.py:61
 msgid "picture"
 msgstr "Bild"
 
-#: apps/catalog/models/platform.py:51
+#: apps/catalog/models/platform.py:62
 msgid "photo"
 msgstr "Foto"
 
-#: apps/catalog/models/platform.py:56 apps/catalog/models/term.py:24
+#: apps/catalog/models/platform.py:67 apps/catalog/models/term.py:24
 #: apps/catalog/models/work.py:33 apps/collection/models/library.py:14
 #: apps/sharing/models/custom_list.py:15
 msgid "descriptions"
 msgstr "Beschreibungen"
 
-#: apps/catalog/models/platform.py:57
+#: apps/catalog/models/platform.py:68
 msgid "generation"
 msgstr "Generation"
 
-#: apps/catalog/models/platform.py:58
+#: apps/catalog/models/platform.py:69
 msgid "discontinued"
 msgstr "eingestellt"
 
-#: apps/catalog/models/platform.py:65
+#: apps/catalog/models/platform.py:76
 msgid "platform"
 msgstr "Plattform"
 
-#: apps/catalog/models/platform.py:66
+#: apps/catalog/models/platform.py:77
 msgid "platforms"
 msgstr "Plattformen"
 
@@ -415,31 +415,35 @@ msgstr "Ein Spiel kann nicht mit sich selbst zusammengeführt werden."
 msgid "Enter a name."
 msgstr "Gib einen Namen ein."
 
-#: apps/catalog/services/platforms.py:41
+#: apps/catalog/services/platforms.py:40
 msgid "Choose a colour like #e60012."
 msgstr "Wähle eine Farbe wie #e60012."
 
-#: apps/catalog/services/platforms.py:44
+#: apps/catalog/services/platforms.py:43
 msgid "Unknown icon."
 msgstr "Unbekanntes Symbol."
 
-#: apps/catalog/services/platforms.py:47
+#: apps/catalog/services/platforms.py:45
+msgid "Enter a size from 5 to 60 %."
+msgstr "Gib eine Größe von 5 bis 60 % ein."
+
+#: apps/catalog/services/platforms.py:46
 msgid "Enter a console generation from 1 to 20."
 msgstr "Gib eine Konsolengeneration von 1 bis 20 an."
 
-#: apps/catalog/services/platforms.py:50
+#: apps/catalog/services/platforms.py:47
 msgid "Enter a year with four digits."
 msgstr "Gib ein Jahr mit vier Stellen an."
 
-#: apps/catalog/services/platforms.py:56 apps/catalog/services/releases.py:40
+#: apps/catalog/services/platforms.py:57 apps/catalog/services/releases.py:40
 msgid "Unknown platform."
 msgstr "Unbekannte Plattform."
 
-#: apps/catalog/services/platforms.py:75
+#: apps/catalog/services/platforms.py:76
 msgid "A platform with this name already exists."
 msgstr "Eine Plattform mit diesem Namen gibt es schon."
 
-#: apps/catalog/services/platforms.py:99
+#: apps/catalog/services/platforms.py:100
 msgid "This platform is still in use and can't be deleted."
 msgstr "Diese Plattform wird noch verwendet und kann nicht gelöscht werden."
 
@@ -710,12 +714,13 @@ msgstr "Datei des Add-ons nicht gefunden."
 
 #: apps/core/services/images.py:31 apps/core/services/images.py:37
 #: apps/core/services/images.py:90 apps/core/services/images.py:105
-#: apps/core/services/remote.py:85
+#: apps/core/services/images.py:626 apps/core/services/remote.py:85
 msgid "The image is too large."
 msgstr "Das Bild ist zu groß."
 
 #: apps/core/services/images.py:39 apps/core/services/images.py:58
 #: apps/core/services/images.py:60 apps/core/services/images.py:92
+#: apps/core/services/images.py:596
 msgid "This file is not an image."
 msgstr "Diese Datei ist kein Bild."
 

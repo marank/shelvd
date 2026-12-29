@@ -7,8 +7,8 @@ import { keys } from '@/features/library/composables/queryKeys'
 
 export type PlatformIn = components['schemas']['PlatformIn']
 export type PlatformListEntry = components['schemas']['PlatformListOut']
-/** The page's logo or photo of the device. */
-export type PictureSlot = 'image' | 'photo'
+/** The page's logo, photo of the device, or the graphic its boxes share. */
+export type PictureSlot = 'image' | 'photo' | 'frame'
 
 /** One platform with its IGDB id and how many releases use it (for the edit page). */
 export function usePlatform(platformId: MaybeRefOrGetter<string>) {

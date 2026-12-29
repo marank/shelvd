@@ -59,7 +59,10 @@ const detail = {
   igdb_id: 130,
   release_count: 3,
   cover_frame: '',
-  frame_color: '',
+  frame_size: 22,
+  frame_url: '/media/strip.svg',
+  frame_aspect: 5,
+  frame_solid: { top: 0.5, 'top-left': 1 },
 }
 const routes = (extra: Record<string, unknown> = {}) => ({
   ...layoutRoutes(makeLibrary()),
@@ -161,18 +164,23 @@ describe('platforms', () => {
     expect(q('[data-testid="platform-color-reset"]').textContent).toContain('Manufacturer colour')
     await input('#platform-igdb', '')
 
-    // The frame, on a sample cover: the badge's colour until it has its own.
-    const strip = () => q('[data-testid="frame-preview"] [data-testid="cover-frame"]')
-    expect(strip()).toBeNull()
-    const shape = q('[data-testid="platform-frame"]') as HTMLSelectElement
-    shape.value = 'bar'
-    shape.dispatchEvent(new Event('change'))
-    await settle()
-    expect(strip().dataset.frame).toBe('bar')
-    expect(strip().textContent).toContain('Switch')
-    expect(strip().style.background).toBe('rgb(255, 0, 0)')
-    await input('[data-testid="frame-color"]', '#00ff00')
-    expect(strip().style.background).toBe('rgb(0, 255, 0)')
+    // The frame, on a sample cover: a strip makes room, a corner lies on it.
+    const sample = () => q('[data-testid="frame-preview"]')
+    const graphic = () => sample().querySelector<HTMLElement>('[data-testid="cover-frame"]')
+    const pick = async (value: string) => {
+      const select = q('[data-testid="platform-frame"]') as HTMLSelectElement
+      select.value = value
+      select.dispatchEvent(new Event('change'))
+      await settle()
+    }
+    expect(graphic()).toBeNull()
+    await pick('top')
+    expect(graphic()!.getAttribute('src')).toBe('/media/strip.svg')
+    expect(sample().style.aspectRatio).toContain('0.666')
+    expect(q('[data-testid="frame-size"]')).toBeNull()
+    await pick('bottom-right')
+    await input('[data-testid="frame-size"]', '30')
+    expect(graphic()!.style.width).toBe('30%')
 
     q('[data-testid="edit-save"]').click()
     await vi.waitFor(() => expect(router.currentRoute.value.name).toBe('platforms'))
@@ -182,8 +190,8 @@ describe('platforms', () => {
       icon: 'disc',
       igdb_id: null,
       release_year: 2017,
-      cover_frame: 'bar',
-      frame_color: '#00ff00',
+      cover_frame: 'bottom-right',
+      frame_size: 30,
     })
     expect(toast.success).toHaveBeenCalledWith('Nintendo Switch saved')
   })

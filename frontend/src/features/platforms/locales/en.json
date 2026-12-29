@@ -50,10 +50,12 @@
       "saved_image": "Logo saved",
       "saved_photo": "Photo saved",
       "frame": "Cover frame",
-      "frameText": "Marks releases without a cover of their own that show the game's general cover. The frame carries the platform's logo, or its short name without one.",
-      "frameShape": "Shape",
-      "frameColor": "Frame colour",
-      "badgeColor": "Badge colour"
+      "frameText": "For releases without a cover of their own: the game's general cover appears with the part all boxes share, such as the strip with the logo.",
+      "slot_frame": "Graphic",
+      "saved_frame": "Graphic uploaded",
+      "frameHint": "SVG, PNG, WebP or JPEG, 2 MB at most, cropped without a margin. The cover shows through transparent areas.",
+      "framePosition": "Position",
+      "frameSize": "Size in % of the cover's width"
     },
     "icons": {
       "none": "Dot",
@@ -98,8 +100,14 @@
     "games": "No games | One game | {n} games",
     "frames": {
       "none": "No frame",
-      "bar": "Strip across the top",
-      "corner": "Upper left corner"
+      "top": "Top",
+      "bottom": "Bottom",
+      "left": "Left",
+      "right": "Right",
+      "top-left": "Top left corner",
+      "top-right": "Top right corner",
+      "bottom-left": "Bottom left corner",
+      "bottom-right": "Bottom right corner"
     }
   }
 }

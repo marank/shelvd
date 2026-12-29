@@ -586,6 +586,24 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/api/catalog/platforms/{platform_id}/frame': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /** Upload */
+    post: operations['upload_platform_frame']
+    /** Remove */
+    delete: operations['remove_platform_frame']
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/api/catalog/review': {
     parameters: {
       query?: never
@@ -2887,22 +2905,33 @@ export interface components {
     }
     /**
      * CoverFrame
-     * @description How a platform's boxes are marked; drawn around a game's general cover.
+     * @description Where the platform's frame graphic sits around a game's general cover: along a whole
+     *     side, the picture beginning beside it, or in a corner on top of the picture.
      * @enum {string}
      */
-    CoverFrame: 'bar' | 'corner'
+    CoverFrame:
+      | 'top'
+      | 'bottom'
+      | 'left'
+      | 'right'
+      | 'top-left'
+      | 'top-right'
+      | 'bottom-left'
+      | 'bottom-right'
     /**
      * FrameOut
-     * @description The box's frame around a game's general cover, with the platform's logo on it.
+     * @description What the platform's boxes share, to be put around a game's general cover.
      */
     FrameOut: {
-      shape: components['schemas']['CoverFrame']
-      /** Color */
-      color: string
-      /** Logo Url */
-      logo_url: string | null
-      /** Logo Tone */
-      logo_tone: string
+      position: components['schemas']['CoverFrame']
+      /** Size */
+      size: number
+      /** Url */
+      url: string
+      /** Aspect */
+      aspect: number
+      /** Solid */
+      solid: number
     }
     /**
      * PlatformListOut
@@ -3001,8 +3030,16 @@ export interface components {
       release_count: number
       /** Cover Frame */
       cover_frame: string
-      /** Frame Color */
-      frame_color: string
+      /** Frame Size */
+      frame_size: number
+      /** Frame Url */
+      frame_url: string | null
+      /** Frame Aspect */
+      frame_aspect: number
+      /** Frame Solid */
+      frame_solid: {
+        [key: string]: number
+      }
       /** Image Url */
       image_url: string | null
       /** Photo Url */
@@ -3096,10 +3133,10 @@ export interface components {
        */
       cover_frame?: components['schemas']['CoverFrame'] | ''
       /**
-       * Frame Color
-       * @default
+       * Frame Size
+       * @default 22
        */
-      frame_color?: string
+      frame_size?: number
       /** Igdb Id */
       igdb_id?: number | null
       /**
@@ -3136,8 +3173,8 @@ export interface components {
       icon?: string | null
       /** Cover Frame */
       cover_frame?: components['schemas']['CoverFrame'] | '' | null
-      /** Frame Color */
-      frame_color?: string | null
+      /** Frame Size */
+      frame_size?: number | null
       /** Igdb Id */
       igdb_id?: number | null
       /** Descriptions */
@@ -7379,6 +7416,114 @@ export interface operations {
     }
   }
   remove_platform_photo: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        platform_id: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['PlatformDetailOut']
+        }
+      }
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorOut']
+        }
+      }
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorOut']
+        }
+      }
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorOut']
+        }
+      }
+    }
+  }
+  upload_platform_frame: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        platform_id: string
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'multipart/form-data': {
+          /**
+           * File
+           * Format: binary
+           */
+          file: string
+        }
+      }
+    }
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['PlatformDetailOut']
+        }
+      }
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorOut']
+        }
+      }
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorOut']
+        }
+      }
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorOut']
+        }
+      }
+    }
+  }
+  remove_platform_frame: {
     parameters: {
       query?: never
       header?: never

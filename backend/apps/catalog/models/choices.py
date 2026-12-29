@@ -52,10 +52,17 @@ class ImageTone(models.TextChoices):
 
 
 class CoverFrame(models.TextChoices):
-    """How a platform's boxes are marked; drawn around a game's general cover."""
+    """Where the platform's frame graphic sits around a game's general cover: along a whole
+    side, the picture beginning beside it, or in a corner on top of the picture."""
 
-    BAR = "bar"  # a strip across the top (PlayStation)
-    CORNER = "corner"  # a field in the upper left corner (Switch)
+    TOP = "top"
+    BOTTOM = "bottom"
+    LEFT = "left"
+    RIGHT = "right"
+    TOP_LEFT = "top-left"
+    TOP_RIGHT = "top-right"
+    BOTTOM_LEFT = "bottom-left"
+    BOTTOM_RIGHT = "bottom-right"
 
 
 class PlatformIcon(models.TextChoices):

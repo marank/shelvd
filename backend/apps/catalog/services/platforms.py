@@ -12,7 +12,7 @@ from django.utils.translation import gettext as _
 from ninja import UploadedFile
 from ninja.errors import HttpError
 
-from apps.core.services.images import is_dark_mark, store_icon
+from apps.core.services.images import is_dark_mark, store_frame, store_icon
 from apps.core.services.language import merge_descriptions
 
 from ..models import Platform, PlatformIcon
@@ -36,18 +36,19 @@ def _validate(fields: dict[str, Any]) -> None:
         fields["name"] = (fields["name"] or "").strip()
         if not fields["name"]:
             raise HttpError(400, _("Enter a name."))
-    for name in ("color", "frame_color"):
-        if fields.get(name) and not COLOR.fullmatch(fields[name]):
-            raise HttpError(400, _("Choose a colour like #e60012."))
+    if fields.get("color") and not COLOR.fullmatch(fields["color"]):
+        raise HttpError(400, _("Choose a colour like #e60012."))
     icon = fields.get("icon")
     if icon and icon not in PlatformIcon.values:
         raise HttpError(400, _("Unknown icon."))
-    generation = fields.get("generation")
-    if generation is not None and not 1 <= generation <= 20:
-        raise HttpError(400, _("Enter a console generation from 1 to 20."))
-    discontinued = fields.get("discontinued")
-    if discontinued is not None and not 1950 <= discontinued <= 2100:
-        raise HttpError(400, _("Enter a year with four digits."))
+    ranges = (
+        ("frame_size", 5, 60, _("Enter a size from 5 to 60 %.")),
+        ("generation", 1, 20, _("Enter a console generation from 1 to 20.")),
+        ("discontinued", 1950, 2100, _("Enter a year with four digits.")),
+    )
+    for name, low, high, message in ranges:
+        if fields.get(name) is not None and not low <= fields[name] <= high:
+            raise HttpError(400, message)
 
 
 def _set_predecessors(platform: Platform, predecessors: list[Any]) -> None:
@@ -87,7 +88,7 @@ def update_platform(platform: Platform, data: PlatformPatch) -> Platform:
     fields = data.model_dump(exclude_unset=True)
     # None means "leave it" for the required texts, "clear it" for the optional ones.
     texts = ("name", "short_name", "manufacturer", "media_type", "color", "icon")
-    for name in (*texts, "cover_frame", "frame_color"):
+    for name in (*texts, "cover_frame", "frame_size"):
         if fields.get(name, "") is None:
             fields.pop(name)
     _apply(platform, fields)
@@ -97,7 +98,7 @@ def update_platform(platform: Platform, data: PlatformPatch) -> Platform:
 def delete_platform(platform: Platform) -> None:
     if platform.releases.exists():
         raise HttpError(409, _("This platform is still in use and can't be deleted."))
-    for field in (platform.icon_image, platform.image, platform.photo):
+    for field in (platform.icon_image, platform.image, platform.photo, platform.frame_image):
         if field:
             field.delete(save=False)
     platform.delete()
@@ -124,19 +125,37 @@ def remove_icon(platform: Platform) -> Platform:
     return platform
 
 
-PICTURES: tuple[Literal["image", "photo"], ...] = ("image", "photo")  # logo, photo
+PICTURES: tuple[Literal["image", "photo", "frame"], ...] = ("image", "photo", "frame")
 
 
 def set_picture(platform: Platform, slot: str, upload: UploadedFile) -> Platform:
-    """The page's logo (`image`) or photo (`photo`), up to 2 MB."""
+    """The page's logo (`image`) or photo (`photo`), or the graphic of the platform's boxes
+    (`frame`), up to 2 MB."""
+    if slot == "frame":
+        return set_frame(platform, upload)
     store_icon(getattr(platform, slot), upload, max_kb=2048, logo=slot == "image")
     platform.save(update_fields=[slot])
     return note_tones(platform)
 
 
 def remove_picture(platform: Platform, slot: str) -> Platform:
+    if slot == "frame":
+        return remove_frame(platform)
     field = getattr(platform, slot)
     if field:
         field.delete(save=False)
     platform.save(update_fields=[slot])
     return note_tones(platform)
+
+
+def set_frame(platform: Platform, upload: UploadedFile) -> Platform:
+    """The graphic all of the platform's boxes share, up to 2 MB."""
+    platform.frame_aspect, platform.frame_solid = store_frame(platform.frame_image, upload)
+    platform.save(update_fields=["frame_image", "frame_aspect", "frame_solid"])
+    return platform
+
+
+def remove_frame(platform: Platform) -> Platform:
+    platform.frame_image.delete(save=False)
+    platform.save(update_fields=["frame_image"])
+    return platform

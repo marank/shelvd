@@ -1,11 +1,10 @@
 import type { Platform, Release } from '@/api/types'
 
-/** The frame of a platform's boxes, drawn around a game's general cover: a strip above it
- * or a field in its corner, with the platform's logo or name. The picture stays as it is. */
+/** What a platform's boxes share – a strip or corner with its logo, a graphic of its own –
+ * around a game's general cover. A strip lies along a whole side and the picture begins
+ * where the graphic's solid part ends; a corner lies on the picture. */
 export type CoverFrame = NonNullable<Platform['frame']> & { name: string }
-
-/** The strip's height as a share of the cover's width. */
-export const BAR = 0.13
+export type FramePosition = CoverFrame['position']
 
 type Framed = Pick<Release, 'cover_from_game'> & {
   platform: Pick<Platform, 'name' | 'short_name' | 'frame'>
@@ -18,21 +17,35 @@ export function coverFrame(release: Framed | null | undefined): CoverFrame | nul
   return { ...frame, name: short_name || name }
 }
 
-/** Width / height of a cover with its frame: a strip makes it taller. */
+export const isCorner = (position: string) => position.includes('-')
+
+/** Width / height of a cover in its frame. */
 export function framedAspect(aspect: number, frame: CoverFrame | null | undefined): number {
-  return frame?.shape === 'bar' ? 1 / (1 / aspect + BAR) : aspect
+  if (!frame || isCorner(frame.position)) return aspect
+  const { position, solid } = frame
+  return position === 'top' || position === 'bottom'
+    ? 1 / (1 / aspect + solid / frame.aspect)
+    : aspect + solid * frame.aspect
 }
 
-/** Whether black or white reads on a colour like "#e60012". */
-export function isLight(color: string): boolean {
-  const [r = 0, g = 0, b = 0] = [1, 3, 5].map((i) => parseInt(color.slice(i, i + 2), 16))
-  return 0.299 * r + 0.587 * g + 0.114 * b > 160
-}
+const percent = (share: number) => `${+(share * 100).toFixed(3)}%`
 
-/** A logo that would vanish on its frame is shown in white or black. */
-export function logoFilter(frame: CoverFrame): string | undefined {
-  const light = isLight(frame.color)
-  if (light && ['white', 'light'].includes(frame.logo_tone)) return 'brightness(0)'
-  if (!light && ['black', 'dark'].includes(frame.logo_tone)) return 'brightness(0) invert(1)'
-  return undefined
+/** Where the graphic and the picture (of this width / height) lie in the framed cover. */
+export function frameLayout(aspect: number, frame: CoverFrame) {
+  const { position } = frame
+  const whole = framedAspect(aspect, frame)
+  const graphic: Record<string, string> = Object.fromEntries(
+    position.split('-').map((side) => [side, '0']),
+  )
+  if (isCorner(position)) {
+    const width = frame.size / 100
+    graphic.width = percent(width)
+    graphic.height = percent((width / frame.aspect) * whole)
+    return { graphic, picture: { inset: '0' } }
+  }
+  const across = position === 'top' || position === 'bottom'
+  const depth = across ? whole / frame.aspect : frame.aspect / whole
+  graphic[across ? 'width' : 'height'] = '100%'
+  graphic[across ? 'height' : 'width'] = percent(depth)
+  return { graphic, picture: { inset: '0', [position]: percent(depth * frame.solid) } }
 }

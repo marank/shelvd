@@ -582,3 +582,50 @@ def make_icon(data: bytes, size: int = 256) -> bytes:
     out = BytesIO()
     square.save(out, "PNG", optimize=True)
     return out.getvalue()
+
+
+FRAME_SIDES = {"top": 180, "bottom": 0, "left": 90, "right": 270}
+
+
+def frame_shape(data: bytes) -> tuple[float, dict[str, float]]:
+    """A frame graphic's width / height and, for each side of a cover it can lie along, the
+    share of its depth that is solid: from there inwards the edge is curved or see-through.
+    Without a solid part (0) all of it lies on the picture."""
+    drawn = _frame_pixels(data)
+    if drawn is None:
+        raise HttpError(400, _("This file is not an image."))
+    solid = {}
+    for side, turn in FRAME_SIDES.items():
+        # Turned so that the edge towards the picture is the top row.
+        alpha = drawn.getchannel("A").rotate(turn, expand=True)
+        width, height = alpha.size
+        rows = (alpha.crop((0, y, width, y + 1)).getextrema()[0] for y in range(height))
+        clear = next((y for y, lowest in enumerate(rows) if cast(int, lowest) >= 250), height)
+        solid[side] = round(1 - clear / height, 4)
+    return round(drawn.width / drawn.height, 4), solid
+
+
+def _frame_pixels(data: bytes, side: int = 600) -> Image.Image | None:
+    """A frame graphic drawn with its longer side at most `side` pixels long."""
+    if data.lstrip()[:1] == b"<":
+        small = _render_svg(data)
+        if small is None:
+            return None
+        return _render_svg(data, max(1, round(side * min(1, small.width / small.height))))
+    with Image.open(BytesIO(data)) as image:
+        image.thumbnail((side, side))
+        return image.convert("RGBA")
+
+
+def store_frame(
+    field: FieldFile, upload: UploadedFile[bytes], max_kb: int = 2048
+) -> tuple[float, dict[str, float]]:
+    """A frame graphic (SVG, PNG, WebP, JPEG) as it is – its white is part of it. Replaces
+    the field's file and returns its `frame_shape`; doesn't save the model."""
+    if upload.size is None or upload.size > max_kb * 1024:
+        raise HttpError(400, _("The image is too large."))
+    data = upload.read()
+    extension = icon_extension(data)
+    shape = frame_shape(data)
+    replace_file(field, f"frame.{extension}", data)
+    return shape

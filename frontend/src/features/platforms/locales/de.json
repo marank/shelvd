@@ -50,10 +50,12 @@
       "saved_image": "Logo gespeichert",
       "saved_photo": "Foto gespeichert",
       "frame": "Rahmen für Cover",
-      "frameText": "Kennzeichnet Ausgaben ohne eigenes Cover, die das allgemeine Cover des Spiels zeigen. Der Rahmen enthält das Logo der Plattform, ohne Logo den Kurznamen.",
-      "frameShape": "Form",
-      "frameColor": "Farbe des Rahmens",
-      "badgeColor": "Farbe des Abzeichens"
+      "frameText": "Für Ausgaben ohne eigenes Cover: Das allgemeine Cover des Spiels erscheint mit dem festen Teil der Hülle, zum Beispiel dem Streifen mit dem Logo.",
+      "slot_frame": "Grafik",
+      "saved_frame": "Grafik hochgeladen",
+      "frameHint": "SVG, PNG, WebP oder JPEG, höchstens 2 MB, ohne Rand zugeschnitten. Unter durchsichtigen Stellen erscheint das Cover.",
+      "framePosition": "Position",
+      "frameSize": "Größe in % der Coverbreite"
     },
     "icons": {
       "none": "Punkt",
@@ -98,8 +100,14 @@
     "games": "Kein Spiel | Ein Spiel | {n} Spiele",
     "frames": {
       "none": "Kein Rahmen",
-      "bar": "Streifen oben",
-      "corner": "Ecke oben links"
+      "top": "Oben",
+      "bottom": "Unten",
+      "left": "Links",
+      "right": "Rechts",
+      "top-left": "Ecke oben links",
+      "top-right": "Ecke oben rechts",
+      "bottom-left": "Ecke unten links",
+      "bottom-right": "Ecke unten rechts"
     }
   }
 }

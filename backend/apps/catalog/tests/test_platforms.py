@@ -268,22 +268,43 @@ def test_a_photo_makes_an_icon() -> None:
     assert make_icon(b"junk") == b"junk"
 
 
-def test_frame_for_general_covers(api: Any, switch: Platform) -> None:
-    """The frame of the platform's boxes: known ones have theirs, admins change it; its
-    colour falls back to the badge's."""
+# White all along the top, its lower edge curved; half as high as the strip in the middle.
+STRIP = b'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 20"><path d="M0 0H100V10Q50 30 0 10Z" fill="#fff"/></svg>'  # noqa: E501
+
+
+def test_frame_for_general_covers(api: Any, switch: Platform, settings: Any) -> None:
+    """A graphic and where it goes: known platforms have the place, admins add the graphic
+    and change both. Without either there is no frame."""
     path = f"/catalog/platforms/{switch.pk}"
     body = api.get(path).json()
-    assert (body["cover_frame"], body["frame_color"]) == ("corner", "#e60012")
-    assert body["frame"] == {
-        "shape": "corner", "color": "#e60012", "logo_url": None, "logo_tone": "",
-    }  # fmt: skip
-    body = api.patch(path, {"cover_frame": "bar", "frame_color": "", "color": "#112233"}).json()
-    assert (body["frame"]["shape"], body["frame"]["color"]) == ("bar", "#112233")
-    assert api.patch(path, {"name": "Switch"}).json()["cover_frame"] == "bar"
-    assert api.patch(path, {"cover_frame": None}).json()["cover_frame"] == "bar"
-    assert api.patch(path, {"frame_color": "red"}).status_code == 400
+    assert (body["cover_frame"], body["frame_size"], body["frame"]) == ("top-left", 22, None)
+
+    def send(content: bytes, name: str = "frame.svg") -> Any:
+        file = SimpleUploadedFile(name, content)
+        return api.client.post(f"/api{path}/frame", {"file": file})
+
+    body = send(STRIP).json()
+    assert body["frame_aspect"] == 5
+    assert body["frame_solid"]["top"] == pytest.approx(0.5, abs=0.02)
+    assert body["frame_solid"]["bottom"] == 1
+    frame = body["frame"]
+    assert (frame["position"], frame["size"], frame["solid"]) == ("top-left", 22, 1)
+    # Stored as it is: white belongs to a box, unlike to a logo.
+    assert (Path(settings.MEDIA_ROOT) / frame["url"].split("/media/")[1]).read_bytes() == STRIP
+
+    body = api.patch(path, {"cover_frame": "top", "frame_size": 30}).json()
+    assert (body["frame"]["position"], body["frame"]["size"]) == ("top", 30)
+    assert body["frame"]["solid"] == pytest.approx(0.5, abs=0.02)
+    assert api.patch(path, {"cover_frame": None, "frame_size": None}).json()["frame"]["size"] == 30
+    assert api.patch(path, {"frame_size": 90}).status_code == 400
     assert api.patch(path, {"cover_frame": "round"}).status_code == 422
     assert api.patch(path, {"cover_frame": ""}).json()["frame"] is None
+
+    assert send(png(), "frame.png").json()["frame_solid"]["left"] == 1
+    assert send(b"junk").status_code == 400
+    assert send(SVG.replace(b"#p", b"https://example.org/p")).status_code == 400
+    assert send(b"x" * (2048 * 1024 + 1)).status_code == 400
+    assert api.client.delete(f"/api{path}/frame").json()["frame_url"] is None
 
 
 def test_platform_games_show_that_platforms_box(

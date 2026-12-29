@@ -7,17 +7,15 @@ from apps.core.services.language import description_for
 
 from ..models import Company, CoverFrame, MediaType, Platform
 
-# A frame's colour where neither it nor the badge has one.
-FRAME_COLOR = "#1f2937"
-
 
 class FrameOut(Schema):
-    """The box's frame around a game's general cover, with the platform's logo on it."""
+    """What the platform's boxes share, to be put around a game's general cover."""
 
-    shape: CoverFrame
-    color: str  # "#e60012", always one
-    logo_url: str | None  # without a logo the platform's name stands there
-    logo_tone: str  # how the logo reads: black/dark/white/light or ""
+    position: CoverFrame
+    size: int  # a corner's width in % of the picture's
+    url: str
+    aspect: float  # width / height of the graphic
+    solid: float  # the share of a strip's depth the picture doesn't show through
 
 
 class PlatformOut(Schema):
@@ -36,13 +34,14 @@ class PlatformOut(Schema):
 
     @staticmethod
     def resolve_frame(obj: Platform) -> dict[str, object] | None:
-        if not obj.cover_frame:
+        if not (obj.cover_frame and obj.frame_image):
             return None
         return {
-            "shape": obj.cover_frame,
-            "color": obj.frame_color or obj.color or FRAME_COLOR,
-            "logo_url": obj.image.url if obj.image else None,
-            "logo_tone": obj.image_tone,
+            "position": obj.cover_frame,
+            "size": obj.frame_size,
+            "url": obj.frame_image.url,
+            "aspect": obj.frame_aspect,
+            "solid": obj.frame_solid.get(obj.cover_frame, 1),
         }
 
     @staticmethod
@@ -101,7 +100,10 @@ class PlatformDetailOut(PlatformOut):
     igdb_id: int | None
     release_count: int
     cover_frame: str  # CoverFrame or "" – as set, for the form
-    frame_color: str
+    frame_size: int
+    frame_url: str | None  # the graphic, with a position or without
+    frame_aspect: float
+    frame_solid: dict[str, float]  # per side it can be on
     image_url: str | None  # the logo
     photo_url: str | None  # a photo of the device
     image_tone: str  # how they read: black/dark/white/light or "" (services.tones)
@@ -115,6 +117,10 @@ class PlatformDetailOut(PlatformOut):
     predecessors: list[PlatformRefOut]
     successors: list[PlatformRefOut]
     can_describe: bool  # linked to a source (pictures can be chosen)
+
+    @staticmethod
+    def resolve_frame_url(obj: Platform) -> str | None:
+        return obj.frame_image.url if obj.frame_image else None
 
     @staticmethod
     def resolve_image_url(obj: Platform) -> str | None:
@@ -169,7 +175,7 @@ class PlatformIn(Schema):
     color: str = ""
     icon: str = ""  # PlatformIcon key
     cover_frame: CoverFrame | Literal[""] = ""
-    frame_color: str = ""
+    frame_size: int = 22
     igdb_id: int | None = None
     descriptions: dict[str, str] = {}
     generation: int | None = None
@@ -186,7 +192,7 @@ class PlatformPatch(Schema):
     color: str | None = None
     icon: str | None = None
     cover_frame: CoverFrame | Literal[""] | None = None
-    frame_color: str | None = None
+    frame_size: int | None = None
     igdb_id: int | None = None
     descriptions: dict[str, str] | None = None  # by language; "" removes one
     generation: int | None = None

@@ -23,6 +23,11 @@ def image_upload_to(instance: Platform, filename: str) -> str:
     return f"platforms/{instance.id}-picture.{extension}"
 
 
+def frame_upload_to(instance: Platform, filename: str) -> str:
+    extension = filename.rsplit(".", 1)[-1].lower() if "." in filename else "png"
+    return f"platforms/{instance.id}-frame.{extension}"
+
+
 class Platform(UUIDModel):
     """A console, handheld or computer (later also DVD, Blu-ray, …): its badge (short name,
     colour, symbol or small logo) and its page (picture, descriptions by language, facts)."""
@@ -42,10 +47,16 @@ class Platform(UUIDModel):
     icon_image = models.FileField(upload_to=icon_upload_to, blank=True)
     # A dark mark in one colour (a black glyph): shown inverted on dark backgrounds.
     icon_dark = models.BooleanField(default=False)
-    # The box's frame around a game's general cover, for releases without box art of their
-    # own; "" = none. Without a colour of its own it takes the badge's.
-    cover_frame = models.CharField(max_length=10, choices=CoverFrame.choices, blank=True)
-    frame_color = models.CharField(max_length=7, blank=True)
+    # The part all of the platform's boxes share (a strip or corner with its logo), put
+    # around a game's general cover for releases without box art of their own – once there
+    # are a position and a graphic.
+    cover_frame = models.CharField(max_length=12, choices=CoverFrame.choices, blank=True)
+    frame_size = models.PositiveSmallIntegerField(default=22)  # a corner's, in % of the width
+    frame_image = models.FileField(upload_to=frame_upload_to, blank=True)
+    # Measured when it's stored (core.services.images.frame_shape): width / height, and per
+    # side the share of its depth that is solid – beyond that the picture shows through.
+    frame_aspect = models.FloatField(default=1)
+    frame_solid = models.JSONField(default=dict, blank=True)
     # The page's pictures: its logo and a photo of the device.
     image = models.FileField(_("picture"), upload_to=image_upload_to, blank=True)
     photo = models.FileField(_("photo"), upload_to=photo_upload_to, blank=True)
