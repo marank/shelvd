@@ -44,6 +44,7 @@ import {
   useFieldLabel,
 } from '@/lib/itemFields'
 import { useItems, useTree } from '../composables/useItems'
+import { useKeepPlace } from '../composables/useKeepPlace'
 import { useLoadAhead } from '../composables/useLoadAhead'
 import { useSaveOverview } from '../composables/useOverviews'
 
@@ -180,8 +181,9 @@ const folders = computed(() =>
     : [],
 )
 
+const scroller = useTemplateRef<HTMLElement>('scroller')
 useLoadAhead({
-  scroller: useTemplateRef<HTMLElement>('scroller'),
+  scroller,
   end: useTemplateRef<HTMLElement>('end'),
   ready: () => wantMore.value && !items.isFetchingNextPage.value,
   loaded: () => loaded.value.length,
@@ -295,6 +297,11 @@ function setDetailPane(on: boolean) {
 
 const list = useTemplateRef<HTMLElement>('list')
 const { width: gridWidth } = useElementSize(list)
+useKeepPlace({
+  scroller,
+  selected: () => (paneOpen.value ? state.itemId.value : undefined),
+  width: gridWidth,
+})
 /** Card widths of each section's justified rows (see composables/justify.ts). */
 const cardWidths = computed(() =>
   groups.value.map((group) => {
@@ -354,7 +361,7 @@ const statusLine = computed(() => {
 
 <template>
   <!-- Nothing sticks out while the detail column slides in and out. -->
-  <div class="flex min-h-0 flex-1 overflow-hidden">
+  <div class="relative flex min-h-0 flex-1 overflow-hidden">
     <div class="flex min-w-0 flex-1 flex-col">
       <!-- Head and content scroll together: on the phone only the topbar stays put. -->
       <div

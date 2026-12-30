@@ -233,20 +233,24 @@
   [data-slot='sheet-overlay']:has(+ [data-mobile]) {
     animation-duration: 0.3s;
   }
-  /* A column on the right (the explorer's details, the assistant) pushes in from the edge and
-     out again; on phones, where it covers the page, it slides over it. */
+  /* A column on the right (the explorer's details, the assistant) slides in from the edge and
+     out again. Only the column moves: the page beside it takes its new width at once, since
+     laying it out anew for every frame stutters. So a leaving one no longer takes up space
+     (its parent is `relative`). */
   .pane-enter-active,
   .pane-leave-active {
-    transition: 0.3s var(--ease-in-out);
-    transition-property: margin-right, transform;
+    transition: transform 0.3s var(--ease-in-out);
   }
   .pane-enter-from,
   .pane-leave-to {
+    transform: translateX(100%);
+  }
+  .pane-leave-active {
     @media (width >= 48rem) {
-      margin-right: calc(-1 * var(--pane-width));
-    }
-    @media (width < 48rem) {
-      transform: translateX(100%);
+      position: absolute;
+      inset-block: 0;
+      right: 0;
+      z-index: 20;
     }
   }
   /* In the detail column one game fades into the next. */
