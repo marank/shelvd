@@ -252,7 +252,10 @@ if DB_TYPE == "postgres":
     }
 elif DB_TYPE == "sqlite":
     DATABASES = {
-        "default": {"ENGINE": "django.db.backends.sqlite3", "NAME": BASE_DIR / "db.sqlite3"}
+        "default": {
+            "ENGINE": "django.db.backends.sqlite3",
+            "NAME": BASE_DIR / env_str("SQLITE_PATH", "db.sqlite3"),
+        }
     }
 else:
     from django.core.exceptions import ImproperlyConfigured

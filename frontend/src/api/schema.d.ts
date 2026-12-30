@@ -386,7 +386,8 @@ export interface paths {
     get: operations['apps_catalog_api_catalog_get_release']
     put?: never
     post?: never
-    delete?: never
+    /** Delete Release */
+    delete: operations['apps_catalog_api_catalog_delete_release']
     options?: never
     head?: never
     /** Update Release */
@@ -442,7 +443,8 @@ export interface paths {
     get: operations['apps_catalog_api_catalog_get_work']
     put?: never
     post?: never
-    delete?: never
+    /** Delete Work */
+    delete: operations['apps_catalog_api_catalog_delete_work']
     options?: never
     head?: never
     /** Update Work */
@@ -530,6 +532,26 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/api/catalog/works/{work_id}/duplicate': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Duplicate
+     * @description The game and its releases once more, without covers, barcodes and copies.
+     */
+    post: operations['apps_catalog_api_catalog_duplicate']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/api/catalog/works/{work_id}/merge': {
     parameters: {
       query?: never
@@ -544,6 +566,46 @@ export interface paths {
      * @description Merge this game into the target: all releases (and so all copies) move there.
      */
     post: operations['apps_catalog_api_catalog_merge']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/catalog/releases/{release_id}/uses': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * Get Release Uses
+     * @description What keeps this release from being deleted (admins).
+     */
+    get: operations['apps_catalog_api_catalog_get_release_uses']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/catalog/works/{work_id}/uses': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * Get Work Uses
+     * @description What keeps this game from being deleted (admins).
+     */
+    get: operations['apps_catalog_api_catalog_get_work_uses']
+    put?: never
+    post?: never
     delete?: never
     options?: never
     head?: never
@@ -3300,7 +3362,7 @@ export interface components {
      *     from it (models/dates.py).
      * @enum {string}
      */
-    DatePrecision: 'day' | 'week' | 'month' | 'quarter' | 'half' | 'year' | 'window' | 'tba'
+    DatePrecision: 'day' | 'week' | 'month' | 'quarter' | 'half' | 'year' | 'tba'
     /**
      * FactOut
      * @description A cached fact of a game from one source (OpenCritic, IGDB …).
@@ -3378,8 +3440,6 @@ export interface components {
       first_release_date: string | null
       /** Release Date */
       release_date: string | null
-      /** Release Date End */
-      release_date_end: string | null
       release_precision: components['schemas']['DatePrecision']
       /**
        * Sort Date
@@ -3401,6 +3461,14 @@ export interface components {
       summary: string
       /** Summary Language */
       summary_language: string
+      /** Summaries */
+      summaries: {
+        [key: string]: string
+      }
+      /** Remarks */
+      remarks: {
+        [key: string]: string
+      }
       /** Game Modes */
       game_modes: string[]
       /** Perspectives */
@@ -3495,8 +3563,6 @@ export interface components {
       franchises?: components['schemas']['TermRef'][]
       /** Release Date */
       release_date?: string | null
-      /** Release Date End */
-      release_date_end?: string | null
       /** @default day */
       release_precision?: components['schemas']['DatePrecision']
       publisher?: components['schemas']['TermRef'] | null
@@ -3541,6 +3607,14 @@ export interface components {
     ReleasePatch: {
       /** Title */
       title?: string | null
+      /** Summaries */
+      summaries?: {
+        [key: string]: string
+      } | null
+      /** Remarks */
+      remarks?: {
+        [key: string]: string
+      } | null
       /** Platform Id */
       platform_id?: string | null
       region?: components['schemas']['Region'] | null
@@ -3554,8 +3628,6 @@ export interface components {
       release_number?: number | null
       /** Release Date */
       release_date?: string | null
-      /** Release Date End */
-      release_date_end?: string | null
       release_precision?: components['schemas']['DatePrecision'] | null
       publisher?: components['schemas']['TermRef'] | null
       /** Release Developers */
@@ -3606,6 +3678,10 @@ export interface components {
       summary_language: string
       /** Summaries */
       summaries: {
+        [key: string]: string
+      }
+      /** Remarks */
+      remarks: {
         [key: string]: string
       }
       /** Series */
@@ -3676,8 +3752,13 @@ export interface components {
     WorkPatch: {
       /** Title */
       title?: string | null
+      media_type?: components['schemas']['MediaType'] | null
       /** Summaries */
       summaries?: {
+        [key: string]: string
+      } | null
+      /** Remarks */
+      remarks?: {
         [key: string]: string
       } | null
       /** Series */
@@ -3738,6 +3819,42 @@ export interface components {
        * Format: uuid
        */
       target_id: string
+    }
+    /**
+     * UsesOut
+     * @description What is tied to a game or release and keeps it from being deleted.
+     */
+    UsesOut: {
+      /**
+       * Copies
+       * @default 0
+       */
+      copies?: number
+      /**
+       * Wishes
+       * @default 0
+       */
+      wishes?: number
+      /**
+       * List Entries
+       * @default 0
+       */
+      list_entries?: number
+      /**
+       * Plays
+       * @default 0
+       */
+      plays?: number
+      /**
+       * Others
+       * @default 0
+       */
+      others?: number
+      /**
+       * Last Release
+       * @default false
+       */
+      last_release?: boolean
     }
     /**
      * ReviewEntryOut
@@ -4355,6 +4472,14 @@ export interface components {
       tags: string[]
       /** Notes */
       notes: string
+      /** Summaries */
+      summaries: {
+        [key: string]: string
+      }
+      /** Remarks */
+      remarks: {
+        [key: string]: string
+      }
       active_loan: components['schemas']['LoanRef'] | null
       played: components['schemas']['PlayedOut']
       /**
@@ -4556,6 +4681,14 @@ export interface components {
       notes?: string | null
       /** Title Override */
       title_override?: string | null
+      /** Summaries */
+      summaries?: {
+        [key: string]: string
+      } | null
+      /** Remarks */
+      remarks?: {
+        [key: string]: string
+      } | null
     }
     /** LocationOut */
     LocationOut: {
@@ -4880,6 +5013,16 @@ export interface components {
       }
     }
     /**
+     * EditorOut
+     * @description The releases and copies that were added, in the order they were sent.
+     */
+    EditorOut: {
+      /** Added */
+      added: string[]
+      /** Added Items */
+      added_items: string[]
+    }
+    /**
      * EditorIn
      * @description What the editor of a game changed, on every level at once. Only what is sent changes.
      */
@@ -4891,10 +5034,21 @@ export interface components {
        */
       releases?: components['schemas']['ReleaseEdit'][]
       /**
+       * New Releases
+       * @default []
+       */
+      new_releases?: components['schemas']['ReleaseNew'][]
+      /**
        * Items
        * @default []
        */
       items?: components['schemas']['ItemEdit'][]
+      /**
+       * New Items
+       * @default []
+       */
+      new_items?: components['schemas']['ItemNew'][]
+      own?: components['schemas']['OwnEdit'] | null
     }
     /** ItemEdit */
     ItemEdit: {
@@ -4920,16 +5074,109 @@ export interface components {
       notes?: string | null
       /** Title Override */
       title_override?: string | null
+      /** Summaries */
+      summaries?: {
+        [key: string]: string
+      } | null
+      /** Remarks */
+      remarks?: {
+        [key: string]: string
+      } | null
       /**
        * Id
        * Format: uuid
        */
       id: string
     }
+    /**
+     * ItemNew
+     * @description A further copy of one of the game's releases.
+     */
+    ItemNew: {
+      /**
+       * Release Id
+       * Format: uuid
+       */
+      release_id: string
+      format?: components['schemas']['ItemFormat'] | null
+      status?: components['schemas']['ItemStatus'] | null
+      condition?: components['schemas']['Condition'] | null
+      completeness?: components['schemas']['Completeness'] | null
+      /** Location Id */
+      location_id?: string | null
+      /** Owner Id */
+      owner_id?: string | null
+      /** Acquired On */
+      acquired_on?: string | null
+      /** Purchase Price */
+      purchase_price?: number | string | null
+      /** Current Value */
+      current_value?: number | string | null
+      /** Tags */
+      tags?: string[] | null
+      /** Notes */
+      notes?: string | null
+      /** Title Override */
+      title_override?: string | null
+      /** Summaries */
+      summaries?: {
+        [key: string]: string
+      } | null
+      /** Remarks */
+      remarks?: {
+        [key: string]: string
+      } | null
+      /**
+       * Library Id
+       * Format: uuid
+       */
+      library_id: string
+    }
+    /**
+     * OwnEdit
+     * @description What the person says of the game for themselves alone.
+     */
+    OwnEdit: {
+      rating?: components['schemas']['PlayRatingIn'] | null
+      /**
+       * States
+       * @default []
+       */
+      states?: components['schemas']['PlayStateEdit'][]
+    }
+    /** PlayRatingIn */
+    PlayRatingIn: {
+      /** Rating */
+      rating: number
+    }
+    /** PlayStateEdit */
+    PlayStateEdit: {
+      status: components['schemas']['PlayStatus']
+      /**
+       * Completed
+       * @default false
+       */
+      completed?: boolean
+      /** Finished On */
+      finished_on?: string | null
+      /**
+       * Platform Id
+       * Format: uuid
+       */
+      platform_id: string
+    }
     /** ReleaseEdit */
     ReleaseEdit: {
       /** Title */
       title?: string | null
+      /** Summaries */
+      summaries?: {
+        [key: string]: string
+      } | null
+      /** Remarks */
+      remarks?: {
+        [key: string]: string
+      } | null
       /** Platform Id */
       platform_id?: string | null
       region?: components['schemas']['Region'] | null
@@ -4943,8 +5190,6 @@ export interface components {
       release_number?: number | null
       /** Release Date */
       release_date?: string | null
-      /** Release Date End */
-      release_date_end?: string | null
       release_precision?: components['schemas']['DatePrecision'] | null
       publisher?: components['schemas']['TermRef'] | null
       /** Release Developers */
@@ -4960,6 +5205,56 @@ export interface components {
       id: string
       /** Barcodes */
       barcodes?: string[] | null
+    }
+    /**
+     * ReleaseNew
+     * @description A further release of the game.
+     */
+    ReleaseNew: {
+      /** Title */
+      title?: string | null
+      /** Summaries */
+      summaries?: {
+        [key: string]: string
+      } | null
+      /** Remarks */
+      remarks?: {
+        [key: string]: string
+      } | null
+      /**
+       * Platform Id
+       * Format: uuid
+       */
+      platform_id: string
+      region?: components['schemas']['Region'] | null
+      /** Edition */
+      edition?: string | null
+      /** Age Rating */
+      age_rating?: string | null
+      /** Product Code */
+      product_code?: string | null
+      /** Release Number */
+      release_number?: number | null
+      /** Release Date */
+      release_date?: string | null
+      release_precision?: components['schemas']['DatePrecision'] | null
+      publisher?: components['schemas']['TermRef'] | null
+      /** Release Developers */
+      release_developers?: components['schemas']['TermRef'][] | null
+      /** Players Offline */
+      players_offline?: number | null
+      /** Players Online */
+      players_online?: number | null
+      /**
+       * Barcodes
+       * @default []
+       */
+      barcodes?: string[]
+      /**
+       * Item Ids
+       * @default []
+       */
+      item_ids?: string[]
     }
     /** ProviderOut */
     ProviderOut: {
@@ -5307,11 +5602,6 @@ export interface components {
       work_id: string
       /** Rating */
       rating: number | null
-    }
-    /** PlayRatingIn */
-    PlayRatingIn: {
-      /** Rating */
-      rating: number
     }
     /** PlayStateOut */
     PlayStateOut: {
@@ -6675,6 +6965,53 @@ export interface operations {
       }
     }
   }
+  apps_catalog_api_catalog_delete_release: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        release_id: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description No Content */
+      204: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorOut']
+        }
+      }
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorOut']
+        }
+      }
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorOut']
+        }
+      }
+    }
+  }
   apps_catalog_api_catalog_update_release: {
     parameters: {
       query?: never
@@ -6911,6 +7248,53 @@ export interface operations {
       }
       /** @description Not Found */
       404: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorOut']
+        }
+      }
+    }
+  }
+  apps_catalog_api_catalog_delete_work: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        work_id: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description No Content */
+      204: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorOut']
+        }
+      }
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorOut']
+        }
+      }
+      /** @description Conflict */
+      409: {
         headers: {
           [name: string]: unknown
         }
@@ -7195,6 +7579,55 @@ export interface operations {
       }
     }
   }
+  apps_catalog_api_catalog_duplicate: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        work_id: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Created */
+      201: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['WorkOut']
+        }
+      }
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorOut']
+        }
+      }
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorOut']
+        }
+      }
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorOut']
+        }
+      }
+    }
+  }
   apps_catalog_api_catalog_merge: {
     parameters: {
       query?: never
@@ -7239,6 +7672,68 @@ export interface operations {
       }
       /** @description Conflict */
       409: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorOut']
+        }
+      }
+    }
+  }
+  apps_catalog_api_catalog_get_release_uses: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        release_id: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['UsesOut']
+        }
+      }
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorOut']
+        }
+      }
+    }
+  }
+  apps_catalog_api_catalog_get_work_uses: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        work_id: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['UsesOut']
+        }
+      }
+      /** @description Not Found */
+      404: {
         headers: {
           [name: string]: unknown
         }
@@ -12887,12 +13382,14 @@ export interface operations {
       }
     }
     responses: {
-      /** @description No Content */
-      204: {
+      /** @description OK */
+      200: {
         headers: {
           [name: string]: unknown
         }
-        content?: never
+        content: {
+          'application/json': components['schemas']['EditorOut']
+        }
       }
       /** @description Bad Request */
       400: {

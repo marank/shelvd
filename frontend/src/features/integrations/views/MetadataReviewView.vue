@@ -79,7 +79,6 @@ const dateText = (value: Value) =>
     ? formatReleaseDate(
         {
           release_date: value.date,
-          release_date_end: null,
           release_precision: (value.precision ?? 'day') as Precision,
         },
         locale.value,

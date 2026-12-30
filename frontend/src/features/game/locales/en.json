@@ -37,7 +37,7 @@
       "statusOn": "Play status on {platform}",
       "completed": "100 %",
       "finishedOn": "on",
-      "add": "Another platform …",
+      "add": "Another platform",
       "rating": "Your rating",
       "rate": "Rate {value} out of 10"
     },

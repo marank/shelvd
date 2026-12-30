@@ -149,8 +149,6 @@ def write_period(release: Release) -> str:
         return "tba"
     if start is None:
         return ""
-    if precision == DatePrecision.WINDOW:
-        return f"{start.isoformat()}/{(release.release_date_end or start).isoformat()}"
     week = start.isocalendar()
     return {
         DatePrecision.WEEK.value: f"{week.year}-W{week.week:02}",
@@ -177,7 +175,7 @@ def read_period(text: str) -> tuple[str, date | None]:
 
 def _period_patch(values: Values) -> dict[str, Any]:
     precision, start = read_period(values[0]["name"]) if values else (DatePrecision.DAY.value, None)
-    return {"release_precision": precision, "release_date": start, "release_date_end": None}
+    return {"release_precision": precision, "release_date": start}
 
 
 FIELDS: dict[str, ChangeField] = {

@@ -1,7 +1,39 @@
 {
   "editor": {
     "tree": "Spiel, Ausgabe oder Exemplar wählen",
-    "releases": "Ausgaben",
+    "fold": "{name} zuklappen",
+    "unfold": "{name} aufklappen",
+    "groups": {
+      "work": {
+        "basics": "Grunddaten",
+        "cover": "Cover",
+        "series": "Franchise, Serie & Entwickler",
+        "play": "Genres & Spielmodi",
+        "languages": "Sprachen",
+        "times": "Spielzeit",
+        "texts": "Beschreibungen & Trailer",
+        "own": "Dein Spielstand"
+      },
+      "release": {
+        "basics": "Grunddaten",
+        "cover": "Cover",
+        "date": "Datum, Region & Publisher",
+        "players": "Spieler & Altersfreigabe",
+        "numbers": "Nummern & Barcodes",
+        "texts": "Beschreibungen"
+      },
+      "item": {
+        "basics": "Grunddaten",
+        "cover": "Cover",
+        "state": "Zustand & Vollständigkeit",
+        "place": "Ort & Inhaber",
+        "purchase": "Kauf & Wert",
+        "notes": "Tags & Notizen",
+        "texts": "Beschreibungen",
+        "own": "Dein Spielstand"
+      }
+    },
+    "empty": "Nichts eingetragen",
     "find": "Wo ändere ich …?",
     "findNone": "Kein passendes Feld.",
     "changed": "Geändert",
@@ -13,23 +45,11 @@
     "locked": "Nur für Admins änderbar",
     "useOriginal": "Original übernehmen",
     "coverAtOnce": "Wird sofort gespeichert.",
-    "addLanguage": "Sprache hinzufügen …",
+    "addLanguage": "Sprache hinzufügen",
     "gone": "Dieser Eintrag existiert nicht (mehr).",
-    "coverFrom": {
-      "work": "Kein eigenes Cover. Gezeigt wird das einer Ausgabe.",
-      "release": "Kein eigenes Cover. Gezeigt wird das des Spiels.",
-      "item": "Cover aus dem Katalog."
-    },
     "reach": {
-      "work": "Gilt für {n} Ausgabe, in allen Sammlungen | Gilt für alle {n} Ausgaben, in allen Sammlungen",
-      "release": "Gilt für diese Ausgabe, in allen Sammlungen",
-      "item": "Gilt nur in „{library}“"
-    },
-    "chain": {
-      "title": "Titel und Cover",
-      "hint": "Exemplar vor Ausgabe vor Spiel: Der markierte Wert wird angezeigt.",
-      "applies": "wird angezeigt",
-      "none": "nicht gesetzt"
+      "catalog": "Gilt in allen Sammlungen",
+      "library": "Gilt nur in „{library}“"
     },
     "catalog": {
       "title": "Katalogdaten",
@@ -55,12 +75,15 @@
         "languages": "Ton, Untertitel und Menüs je Sprache.",
         "play_times": "Stunden für Story, mit Extras, alles. Leer = aus den Quellen.",
         "summaries": "Beschreibungstext des Spiels je Sprache. Fehlt eine, wird die andere gezeigt.",
-        "videos": "Aus der Datenquelle oder eigene von YouTube."
+        "videos": "Aus der Datenquelle oder eigene von YouTube.",
+        "media_type": "Für Wertungen und Datenabgleich. Im Explorer zählt die Art der Plattform.",
+        "remarks": "Steht nur beim Spiel und wird nicht vererbt.",
+        "play_status": "Wie weit du auf welcher Plattform bist.",
+        "rating": "Gilt für das ganze Spiel, egal auf welcher Plattform."
       },
       "release": {
         "title": "Nur wenn die Hülle einen anderen Titel trägt. Leer = Titel des Spiels.",
         "cover": "Cover dieser Hülle.",
-        "platform_id": "Konsole oder System dieser Ausgabe.",
         "region": "Verkaufsregion dieser Ausgabe.",
         "edition": "z. B. Limited Edition oder Game of the Year.",
         "date": "Erscheinungsdatum dieser Ausgabe, so genau wie bekannt.",
@@ -71,7 +94,9 @@
         "players_online": "Höchstzahl online.",
         "product_code": "Nummer des Herstellers auf Hülle oder Modul.",
         "release_number": "Laufende Nummer in einer nummerierten Reihe.",
-        "barcodes": "Gescannte Codes führen zu dieser Ausgabe."
+        "barcodes": "Gescannte Codes führen zu dieser Ausgabe.",
+        "remarks": "Steht nur bei dieser Ausgabe und wird nicht vererbt.",
+        "summaries": "Text zu dieser Ausgabe. In Sprachen ohne eigenen Text gilt der des Spiels."
       },
       "item": {
         "title": "Eigener Titel für dieses Exemplar. Leer = Titel aus dem Katalog.",
@@ -86,7 +111,11 @@
         "purchase_price": "Gezahlter Preis.",
         "current_value": "Heutiger Wert. Der Explorer summiert ihn.",
         "tags": "Freie Schlagworte, z. B. Steelbook.",
-        "notes": "Freier Text zu diesem Exemplar."
+        "notes": "Freier Text zu diesem Exemplar.",
+        "remarks": "Steht nur bei diesem Exemplar, nie auf öffentlichen Seiten.",
+        "summaries": "Text zu diesem Exemplar. In Sprachen ohne eigenen Text gilt der der Ausgabe.",
+        "play_status": "Wie weit du auf dieser Plattform bist. Gilt für alle deine Exemplare dafür.",
+        "rating": "Gilt für das ganze Spiel, egal auf welcher Plattform."
       }
     },
     "words": {
@@ -102,12 +131,16 @@
         "languages": "Untertitel Sprachausgabe Deutsch",
         "play_times": "Dauer Länge Stunden HowLongToBeat",
         "summaries": "Text Inhalt Deutsch Englisch",
-        "videos": "Video YouTube Clip"
+        "videos": "Video YouTube Clip",
+        "media_type": "Medientyp Figur amiibo Film",
+        "remarks": "Beschreibung Zusatz Text Besonderheiten",
+        "play_status": "gespielt durchgespielt begonnen fertig 100 % beendet",
+        "rating": "Wertung Note Punkte Sterne"
       },
       "release": {
         "title": "Name",
         "cover": "Bild Hülle Packshot",
-        "platform_id": "Konsole System",
+        "platform_id": "Konsole System Plattform Medium Blu-ray DVD Reihe amiibo",
         "region": "Land PAL",
         "edition": "Version GOTY Special",
         "date": "Release Jahr",
@@ -117,7 +150,9 @@
         "players_offline": "Spielerzahl Koop",
         "players_online": "Spielerzahl Multiplayer",
         "product_code": "Seriennummer Artikelnummer",
-        "barcodes": "EAN GTIN UPC Strichcode Scan"
+        "barcodes": "EAN GTIN UPC Strichcode Scan",
+        "remarks": "Beschreibung Zusatz Text Besonderheiten",
+        "summaries": "Text Inhalt Übersetzung Sprache"
       },
       "item": {
         "title": "Name",
@@ -130,7 +165,11 @@
         "purchase_price": "Geld bezahlt",
         "current_value": "Geld Preis Wert",
         "tags": "Schlagwort Steelbook",
-        "notes": "Kommentar"
+        "notes": "Kommentar",
+        "remarks": "Beschreibung Zusatz Text Besonderheiten",
+        "summaries": "Text Inhalt Übersetzung Sprache",
+        "play_status": "gespielt durchgespielt begonnen fertig 100 % beendet",
+        "rating": "Wertung Note Punkte Sterne"
       }
     },
     "videos": {
@@ -142,6 +181,77 @@
       "show": "Video einblenden",
       "invalid": "Das ist keine Adresse eines YouTube-Videos.",
       "known": "Dieses Video ist schon dabei."
+    },
+    "origin": {
+      "general": "Für alle Ausgaben ohne eigenes Cover",
+      "own": "Eigenes Cover",
+      "from": {
+        "work": "Vom Spiel übernommen",
+        "release": "Von der Ausgabe übernommen"
+      },
+      "none": "Kein Cover hinterlegt.",
+      "replaces": {
+        "work": "Ersetzt den Wert des Spiels",
+        "release": "Ersetzt den Wert der Ausgabe"
+      },
+      "shown": {
+        "work": "Das angezeigte Cover ist generiert.",
+        "release": "Gezeigt wird das Cover der Ausgabe.",
+        "lent": "Gezeigt wird das früheste Ausgabencover."
+      }
+    },
+    "image": {
+      "pixels": "Auflösung",
+      "format": "Format",
+      "size": "Dateigröße"
+    },
+    "releases": "{n} Ausgabe | {n} Ausgaben",
+    "insteadCover": "Dein Exemplar hat ein eigenes Cover",
+    "coverLater": "Ein Cover kannst du nach dem Speichern hinzufügen.",
+    "required": {
+      "mark": "Pflichtfeld",
+      "missing": "Bitte noch ausfüllen: {field}."
+    },
+    "platform": {
+      "game": {
+        "label": "Plattform",
+        "hint": "Konsole oder System dieser Ausgabe.",
+        "choose": "Plattform wählen …",
+        "none": "Noch keine Plattform angelegt"
+      },
+      "video": {
+        "label": "Medium",
+        "hint": "Worauf der Film ist, z. B. DVD oder Blu-ray.",
+        "choose": "Medium wählen …",
+        "none": "Noch kein Medium angelegt"
+      },
+      "toy": {
+        "label": "Reihe",
+        "hint": "Zu welcher Reihe die Figur gehört, z. B. amiibo.",
+        "choose": "Reihe wählen …",
+        "none": "Noch keine Reihe angelegt"
+      }
+    },
+    "remarks": {
+      "work": "Mehr zum Spiel",
+      "release": "Mehr zu dieser Ausgabe",
+      "item": "Mehr zu diesem Exemplar"
+    },
+    "own": {
+      "private": "Nur für dich sichtbar. Bleibt erhalten, auch wenn das Exemplar verkauft wird."
+    },
+    "newItem": "Neues Exemplar",
+    "actions": {
+      "title": "Aktionen",
+      "duplicate": {
+        "work": "Spiel duplizieren",
+        "release": "Ausgabe duplizieren",
+        "item": "Exemplar duplizieren"
+      },
+      "saveFirst": "Erst Änderungen speichern.",
+      "duplicateHint": "Legt sofort eine Kopie von „{title}“ mit allen Ausgaben ({n}) im Katalog an. Cover, Barcodes, Produktcodes, Trailer, Spielzeiten, die Verknüpfung mit Datenquellen und Exemplare kommen nicht mit.",
+      "duplicateNow": "Duplizieren",
+      "duplicated": "„{title}“ angelegt"
     }
   }
 }

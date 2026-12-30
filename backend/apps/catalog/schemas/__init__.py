@@ -23,6 +23,7 @@ from .term import (
     TermRef,
     TermSuggestionOut,
 )
+from .uses import UsesOut
 from .video import VideoIn, VideoOut
 from .work import WorkOut, WorkPatch
 
@@ -54,6 +55,7 @@ __all__ = [
     "TermPatch",
     "TermRef",
     "TermSuggestionOut",
+    "UsesOut",
     "VideoIn",
     "VideoOut",
     "WorkOut",

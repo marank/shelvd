@@ -153,7 +153,7 @@ def test_platform_page_fields(api: Any, other_api: Any, switch: Platform) -> Non
     assert [p["name"] for p in wii["successors"]] == [switch.name]
     assert page["manufacturer_company"] is None  # no company "Nintendo" in the catalog
 
-    for bad in ({"generation": 0}, {"discontinued": 99}, {"descriptions": {"xx": "?"}}):
+    for bad in ({"generation": 0}, {"discontinued": 99}, {"descriptions": {"no language": "?"}}):
         assert api.patch(path, bad).status_code == 400, bad
     unknown = "00000000-0000-0000-0000-000000000000"
     assert api.patch(path, {"predecessors": [unknown]}).status_code == 400

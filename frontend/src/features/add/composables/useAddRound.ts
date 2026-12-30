@@ -167,7 +167,6 @@ export function useAddRound(options: {
       source: { kind: 'import', provider, externalId: external_id },
       ahead: isAhead({
         release_date,
-        release_date_end: null,
         release_precision: release_precision as Precision,
       }),
       region: isRegion(region) ? region : 'pal',
@@ -258,7 +257,6 @@ export function useAddRound(options: {
             edition: edition.trim(),
             release_precision: 'day',
             release_date: null,
-            release_date_end: null,
             publisher: null,
             series: [],
             franchises: [],

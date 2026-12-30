@@ -1,5 +1,5 @@
 <script setup lang="ts" generic="T">
-import { Plus } from '@lucide/vue'
+import { Check, Plus } from '@lucide/vue'
 import { useI18n } from 'vue-i18n'
 import { cn } from '@/lib/utils'
 
@@ -12,6 +12,8 @@ defineProps<{
   label: (option: T) => string
   uses?: (option: T) => number | undefined
   isCreate?: (option: T) => boolean
+  /** Picked ones stay in the list, ticked. */
+  isPicked?: (option: T) => boolean
   loading?: boolean
 }>()
 const emit = defineEmits<{ pick: [option: T]; highlight: [index: number] }>()
@@ -42,6 +44,11 @@ const { t } = useI18n()
       @mousedown.prevent="emit('pick', option)"
       @mousemove="emit('highlight', i)"
     >
+      <Check
+        v-if="isPicked"
+        :class="cn('size-3.5 text-primary', !isPicked(option) && 'invisible')"
+        :data-picked="isPicked(option)"
+      />
       <Plus v-if="isCreate?.(option)" class="size-3.5 text-muted-foreground" />
       <span class="min-w-0 flex-1 truncate">{{ label(option) }}</span>
       <span

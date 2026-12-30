@@ -141,7 +141,7 @@ def test_description_and_image(api: Any) -> None:
     # An empty text removes its language; unknown languages are refused.
     page = api.patch(path, {"descriptions": {"de": " "}}).json()
     assert page["descriptions"] == {"en": "Osaka."}
-    assert api.patch(path, {"descriptions": {"fr": "Osaka"}}).status_code == 400
+    assert api.patch(path, {"descriptions": {"f": "Osaka"}}).status_code == 400
 
     def upload(content: bytes, name: str) -> Any:
         return api.client.post(f"/api{path}/image", {"file": SimpleUploadedFile(name, content)})

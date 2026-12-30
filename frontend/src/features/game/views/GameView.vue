@@ -16,21 +16,29 @@ import {
 import { computed, ref } from 'vue'
 import { coverFrame } from '@/lib/coverFrame'
 import { useI18n } from 'vue-i18n'
-import { useRouter } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import DetailPage from '@/components/app/DetailPage.vue'
 import PlatformBadge from '@/components/app/PlatformBadge.vue'
 import UnreviewedBadge from '@/components/app/UnreviewedBadge.vue'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { DropdownMenuItem, DropdownMenuSeparator } from '@/components/ui/dropdown-menu'
-import type { Item, Release } from '@/api/types'
+import type { Item, Release, Work } from '@/api/types'
 import { useFactsOnOpen } from '@/features/integrations/composables/useFacts'
 import { canEdit, useLibrary } from '@/features/library/composables/useLibraries'
 import { useProviders } from '@/features/library/composables/useReference'
 import AddToListMenu from '@/features/lists/components/AddToListMenu.vue'
 import WatchButton from '@/features/watchlist/components/WatchButton.vue'
 import DeleteCopyDialog from '@/features/works/components/DeleteCopyDialog.vue'
-import { copiesPerRelease, useCopyActions } from '@/features/works/composables/useCopyActions'
+import DeleteEntryDialog from '@/features/works/components/DeleteEntryDialog.vue'
+import MoveCopyDialog from '@/features/works/components/MoveCopyDialog.vue'
+import MergeWorkDialog from '@/features/works/components/MergeWorkDialog.vue'
+import MoveReleaseDialog from '@/features/works/components/MoveReleaseDialog.vue'
+import {
+  copiesPerRelease,
+  useCopyActions,
+  type DoomedEntry,
+} from '@/features/works/composables/useCopyActions'
 import { useWorkTrackings } from '@/features/works/composables/useWork'
 import { useAuthStore } from '@/stores/auth'
 import { editorPage } from '@/lib/editor'
@@ -43,6 +51,7 @@ import GameVideos from '../components/GameVideos.vue'
 import PlayRating from '../components/PlayRating.vue'
 import PlayStates from '../components/PlayStates.vue'
 import RelatedLinks from '../components/RelatedLinks.vue'
+import OwnText from '../components/OwnText.vue'
 import ReleaseFacts from '../components/ReleaseFacts.vue'
 import ReleaseTimeline from '../components/ReleaseTimeline.vue'
 import SeriesSection from '../components/SeriesSection.vue'
@@ -56,6 +65,7 @@ import { useSections, type Section } from '../composables/useSections'
  * which sections there are (no "this copy" without a copy). See
  * docs/concept-detail-page.md. */
 const { t, n } = useI18n()
+const route = useRoute()
 const router = useRouter()
 const auth = useAuthStore()
 const {
@@ -148,12 +158,59 @@ const playPlatforms = computed(() => {
 const releasePending = computed(
   () => release.value?.review_status === 'pending' || !!release.value?.pending_barcodes.length,
 )
+/** A copy's menu has one way into the editor: who may change the catalog edits everything there,
+ * everybody else their copy. */
+const copyEdit = computed(() => {
+  if (!item.value || !release.value) return null
+  const catalog = !!work.data.value?.can_edit || releases.value.some((r) => r.can_edit)
+  if (editable.value)
+    return {
+      to: editorPage({ item: item.value }),
+      label: catalog ? t('actions.edit') : t('items.editCopy'),
+    }
+  return catalog
+    ? { to: editorPage({ release: release.value }, route.fullPath), label: t('actions.edit') }
+    : null
+})
+/** The pencils at the sections on the release and the game: into the editor on that level;
+ * from a copy's page its context stays, so the way back leads here. */
+const levelEdit = (level: 'release' | 'work') => {
+  const to =
+    item.value && editable.value
+      ? { item: item.value }
+      : focus.value === 'work' || !release.value
+        ? { workId: workId.value }
+        : { release: release.value }
+  const own = 'item' in to ? 'item' : 'release' in to ? 'release' : 'work'
+  return editorPage(to, route.fullPath, level === own ? undefined : level)
+}
 const hasLinks = computed(
   () => focus.value !== 'work' || Object.values(release.value?.facts ?? {}).some((f) => f.url),
 )
 
 const videos = computed(() => (work.data.value?.videos ?? []).filter((v) => !v.hidden))
 
+const relocating = ref<Item | null>(null)
+const relocatingRelease = ref<Release | null>(null)
+const merging = ref<Work | null>(null)
+/** None of the releases is it: a new one, begun as the present one, takes the copy along. */
+const addRelease = (copy: Item) =>
+  router.push({
+    name: 'editor',
+    params: { workId: copy.release.work_id },
+    query: { release: 'new', move: copy.id },
+  })
+const doomed = ref<DoomedEntry | null>(null)
+function doom() {
+  if (focus.value === 'work') doomed.value = { level: 'work', id: workId.value, title: title.value }
+  else if (release.value) {
+    const { id, platform, region, edition } = release.value
+    const box = [platform.name, t(`choices.region.${region}`), edition].filter(Boolean).join(' · ')
+    doomed.value = { level: 'release', id, title: box }
+  }
+}
+const leaveDeleted = ({ level }: DoomedEntry) =>
+  router.push(level === 'work' ? '/' : { name: 'work', params: { workId: workId.value } })
 const removing = ref<Item | null>(null)
 function deleted(copy: Item) {
   void router.push({ name: 'work', params: { workId: copy.release.work_id } })
@@ -167,6 +224,7 @@ function deleted(copy: Item) {
         :title="title"
         :release="release"
         :focus="focus"
+        :about="(focus === 'work' && work.data.value) || release"
         :cover="cover"
         :cover-pending="focus === 'work' && !work.data.value?.cover_url && copiesPending"
         :menu-label="t(`game.actions.${focus}`)"
@@ -192,6 +250,11 @@ function deleted(copy: Item) {
         </template>
 
         <template #menu>
+          <DropdownMenuItem v-if="copyEdit" as-child>
+            <RouterLink data-testid="menu-edit" :to="copyEdit.to">
+              <Pencil class="size-4" /> {{ copyEdit.label }}
+            </RouterLink>
+          </DropdownMenuItem>
           <AddToListMenu v-if="focus !== 'work'" sub :release-id="release.id" :item-id="item?.id" />
           <template v-if="item && editable">
             <DropdownMenuItem
@@ -201,10 +264,13 @@ function deleted(copy: Item) {
             >
               <RotateCcw class="size-4" /> {{ t('items.giveBack') }}
             </DropdownMenuItem>
+            <DropdownMenuItem data-testid="move-item" @select="relocating = item">
+              <ArrowRightLeft class="size-4" /> {{ t('works.moveCopy.title') }}
+            </DropdownMenuItem>
           </template>
-          <template v-if="focus !== 'work' && (release.can_edit || findCover || auth.isAdmin)">
+          <template v-if="focus !== 'work' && ((!item && release.can_edit) || findCover)">
             <DropdownMenuSeparator />
-            <DropdownMenuItem v-if="release.can_edit" as-child>
+            <DropdownMenuItem v-if="!item && release.can_edit" as-child>
               <RouterLink data-testid="edit-release" :to="editorPage({ release }, $route.fullPath)">
                 <Pencil class="size-4" /> {{ t('items.page.editRelease') }}
               </RouterLink>
@@ -221,33 +287,27 @@ function deleted(copy: Item) {
                 <ImageIcon class="size-4" /> {{ t('integrations.covers.search') }}
               </RouterLink>
             </DropdownMenuItem>
-            <DropdownMenuItem v-if="auth.isAdmin" as-child>
-              <RouterLink
-                data-testid="move-release"
-                :to="{
-                  name: 'release-move',
-                  params: { releaseId: release.id },
-                  query: { back: $route.fullPath },
-                }"
-              >
-                <ArrowRightLeft class="size-4" /> {{ t('works.moveRelease') }} …
-              </RouterLink>
+            <DropdownMenuItem
+              v-if="auth.isAdmin"
+              data-testid="move-release"
+              @select="relocatingRelease = release"
+            >
+              <ArrowRightLeft class="size-4" /> {{ t('works.moveRelease') }}
             </DropdownMenuItem>
           </template>
-          <template v-if="work.data.value?.can_edit || auth.isAdmin">
+          <template v-if="(!item && work.data.value?.can_edit) || auth.isAdmin">
             <DropdownMenuSeparator />
-            <DropdownMenuItem v-if="work.data.value?.can_edit" as-child>
+            <DropdownMenuItem v-if="!item && work.data.value?.can_edit" as-child>
               <RouterLink data-testid="edit-work" :to="editorPage({ workId }, $route.fullPath)">
                 <Pencil class="size-4" /> {{ t('items.page.editGame') }}
               </RouterLink>
             </DropdownMenuItem>
-            <DropdownMenuItem v-if="auth.isAdmin" as-child>
-              <RouterLink
-                data-testid="merge-work"
-                :to="{ name: 'work-merge', params: { workId }, query: { back: $route.fullPath } }"
-              >
-                <Merge class="size-4" /> {{ t('works.mergeMenu') }}
-              </RouterLink>
+            <DropdownMenuItem
+              v-if="auth.isAdmin"
+              data-testid="merge-work"
+              @select="merging = work.data.value ?? null"
+            >
+              <Merge class="size-4" /> {{ t('works.mergeMenu') }}
             </DropdownMenuItem>
             <DropdownMenuItem v-if="auth.isAdmin && metadataSource" as-child>
               <RouterLink
@@ -270,6 +330,13 @@ function deleted(copy: Item) {
               @select="removing = item"
             >
               <Trash2 class="size-4" /> {{ t('works.deleteCopy') }}
+            </DropdownMenuItem>
+          </template>
+          <template v-if="!item && auth.isAdmin">
+            <DropdownMenuSeparator />
+            <DropdownMenuItem variant="destructive" :data-testid="`delete-${focus}`" @select="doom">
+              <Trash2 class="size-4" />
+              {{ t(`works.deleteEntry.${focus === 'work' ? 'work' : 'release'}`) }}
             </DropdownMenuItem>
           </template>
         </template>
@@ -382,6 +449,14 @@ function deleted(copy: Item) {
           testid="release-section"
         >
           <template v-if="releasePending" #badges><UnreviewedBadge /></template>
+          <template v-if="release.can_edit" #actions>
+            <Button as-child size="icon-sm" variant="ghost" data-testid="section-edit-release">
+              <RouterLink :to="levelEdit('release')" :aria-label="t('items.page.editRelease')">
+                <Pencil class="size-4" />
+              </RouterLink>
+            </Button>
+          </template>
+          <OwnText :texts="release.remarks" class="mb-6" />
           <ReleaseFacts :release="release" :item="item" />
         </GameSection>
 
@@ -389,6 +464,14 @@ function deleted(copy: Item) {
           <template v-if="work.data.value?.review_status === 'pending'" #badges>
             <UnreviewedBadge />
           </template>
+          <template v-if="work.data.value?.can_edit" #actions>
+            <Button as-child size="icon-sm" variant="ghost" data-testid="section-edit-work">
+              <RouterLink :to="levelEdit('work')" :aria-label="t('items.page.editGame')">
+                <Pencil class="size-4" />
+              </RouterLink>
+            </Button>
+          </template>
+          <OwnText :texts="work.data.value?.remarks" class="mb-6" />
           <GameFacts :release="release" :releases="releases" :sources="factSources" />
         </GameSection>
 
@@ -435,5 +518,15 @@ function deleted(copy: Item) {
       </GameHead>
     </template>
   </DetailPage>
+  <MoveCopyDialog v-model:item="relocating" :library-id="libraryId" @missing="addRelease" />
+  <MoveReleaseDialog
+    v-model:release="relocatingRelease"
+    :follow="(moved) => router.push({ name: 'work', params: { workId: moved.work_id } })"
+  />
+  <MergeWorkDialog
+    v-model:work="merging"
+    :follow="(merged) => router.replace({ name: 'work', params: { workId: merged.id } })"
+  />
+  <DeleteEntryDialog v-model:entry="doomed" :leave="leaveDeleted" />
   <DeleteCopyDialog v-model:item="removing" :library-id="libraryId" @deleted="deleted" />
 </template>

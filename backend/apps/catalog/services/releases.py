@@ -68,7 +68,6 @@ def create_release(data: ReleaseIn, user: User) -> Release:
         product_code=data.product_code.strip(),
         release_number=data.release_number,
         release_date=data.release_date,
-        release_date_end=data.release_date_end,
         release_precision=data.release_precision,
         publisher=terms.resolve_one(Company, data.publisher),
     )
@@ -79,6 +78,13 @@ def create_release(data: ReleaseIn, user: User) -> Release:
     return release
 
 
+def _set_texts(entry: Work | Release, data: WorkPatch | ReleasePatch) -> None:
+    if data.summaries is not None:
+        entry.summaries = merge_descriptions(entry.summaries, data.summaries)
+    if data.remarks is not None:
+        entry.remarks = merge_descriptions(entry.remarks, data.remarks)
+
+
 @transaction.atomic
 def update_release(release: Release, data: ReleasePatch) -> Release:
     fields = data.model_dump(exclude_unset=True)
@@ -87,6 +93,7 @@ def update_release(release: Release, data: ReleasePatch) -> Release:
         release.title = "" if title == release.work.title else title
     if fields.get("platform_id"):
         release.platform = _platform(fields["platform_id"])
+    _set_texts(release, data)
     for name in ("region", "release_precision", "age_rating", "product_code"):
         if fields.get(name) is not None:
             setattr(release, name, fields[name])
@@ -94,7 +101,6 @@ def update_release(release: Release, data: ReleasePatch) -> Release:
         release.edition = terms.clean(fields["edition"])
     for name in (  # may be cleared
         "release_date",
-        "release_date_end",
         "release_number",
         "players_offline",
         "players_online",
@@ -117,8 +123,9 @@ def update_work(work: Work, data: WorkPatch) -> Work:
         if not title:
             raise HttpError(400, _("A title is required."))
         work.title = title
-    if data.summaries is not None:
-        work.summaries = merge_descriptions(work.summaries, data.summaries)
+    if data.media_type is not None:
+        work.media_type = data.media_type
+    _set_texts(work, data)
     if "first_release_date" in fields:
         work.first_release_date = fields["first_release_date"]
     for name in ("game_modes", "perspectives"):

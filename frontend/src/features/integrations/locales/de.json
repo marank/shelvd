@@ -104,7 +104,7 @@
       "taken": "Cover übernommen",
       "none": "Keine Cover gefunden. Ändere oben den Suchbegriff, z. B. ohne Edition.",
       "noSources": "Keine Cover-Quelle eingerichtet. Ein Admin kann TheGamesDB oder ScreenScraper unter „Integrationen“ einschalten – ein Bild per Adresse geht auch ohne.",
-      "search": "Cover suchen …",
+      "search": "Cover suchen",
       "searching": "sucht …",
       "found": "{n} Cover",
       "nothing": "nichts gefunden",

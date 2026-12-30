@@ -30,9 +30,11 @@ function useInvalidateAll() {
     )
 }
 
+/** `refresh` once nothing shows the game it came from any more: with its last release that
+ * is gone. */
 export function useMoveRelease() {
-  const invalidate = useInvalidateAll()
-  return useMutation({
+  const refresh = useInvalidateAll()
+  const move = useMutation({
     mutationFn: ({
       releaseId,
       workId,
@@ -48,13 +50,14 @@ export function useMoveRelease() {
           body: { work_id: workId ?? null, title: title ?? '' },
         }),
       ),
-    onSuccess: invalidate,
   })
+  return { move, refresh }
 }
 
+/** `refresh` once nothing shows the game that's gone any more. */
 export function useMergeWork() {
-  const invalidate = useInvalidateAll()
-  return useMutation({
+  const refresh = useInvalidateAll()
+  const merge = useMutation({
     mutationFn: ({ workId, targetId }: { workId: string; targetId: string }) =>
       unwrap(
         api.POST('/api/catalog/works/{work_id}/merge', {
@@ -62,6 +65,6 @@ export function useMergeWork() {
           body: { target_id: targetId },
         }),
       ),
-    onSuccess: invalidate,
   })
+  return { merge, refresh }
 }

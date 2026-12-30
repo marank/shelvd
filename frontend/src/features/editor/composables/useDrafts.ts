@@ -1,7 +1,9 @@
 import { computed, shallowRef, type Ref } from 'vue'
-import type { Item, Release, Work } from '@/api/types'
+import type { Item, Release, Schemas, Work } from '@/api/types'
 import type { FieldLevel } from '@/lib/itemFields'
 import { SPECS, type EditorIn, type ItemForm, type ReleaseForm, type WorkForm } from '../fields'
+import { NEW_ITEM } from './blankItem'
+import { NEW } from './blankRelease'
 
 interface AnySpec {
   read: (source: unknown) => unknown
@@ -80,15 +82,32 @@ export function useDrafts(
         id: entry.id,
         fields: Object.keys(edits.value[entry.id] ?? {}).filter((name) => differs(entry, name)),
       }))
-      .filter((change) => change.fields.length),
+      // A new copy needs nothing entered to be one.
+      .filter((change) => change.fields.length || change.id === NEW_ITEM),
   )
   const patch = ({ level, id, fields }: Change) =>
     Object.assign({}, ...fields.map((f) => specsOf(level)[f]!.write(edits.value[id]![f]))) as object
   const of = (level: FieldLevel) => changes.value.filter((c) => c.level === level)
   const body = computed<EditorIn>(() => ({
     work: of('work').map(patch)[0] ?? null,
-    releases: of('release').map((c) => ({ ...patch(c), id: c.id })),
-    items: of('item').map((c) => ({ ...patch(c), id: c.id })),
+    releases: of('release')
+      .filter((c) => c.id !== NEW)
+      .map((c) => ({ ...patch(c), id: c.id })),
+    new_releases: of('release')
+      .filter((c) => c.id === NEW)
+      .map((c) => patch(c) as Schemas['ReleaseNew']),
+    items: of('item')
+      .filter((c) => c.id !== NEW_ITEM)
+      .map((c) => ({ ...patch(c), id: c.id })),
+    new_items: items.value
+      .filter((item) => item.id === NEW_ITEM)
+      .map((item) => ({
+        ...of('item')
+          .filter((c) => c.id === NEW_ITEM)
+          .map(patch)[0],
+        library_id: item.library_id,
+        release_id: item.release.id,
+      })),
   }))
 
   return {
@@ -98,9 +117,17 @@ export function useDrafts(
       const change = changes.value.find((c) => c.id === id)
       return !!change && (name === undefined || change.fields.includes(name))
     },
+    /** Whether anything was entered, whatever it is worth. */
+    touched: (id: string) => Object.keys(edits.value[id] ?? {}).length > 0,
     undo(id: string, name: string) {
       const entry = entries.value.find((e) => e.id === id)
       if (entry) set(entry, name, specsOf(entry.level)[name]!.read(entry.source))
+    },
+    /** Enters what another entry holds (unsaved changes included) as this one's. */
+    copyFrom(level: FieldLevel, from: string, to: string, except: string[] = []) {
+      const [source, target] = [form(level, from), form(level, to)] as Record<string, unknown>[]
+      for (const name of Object.keys(specsOf(level)))
+        if (!except.includes(name)) target![name] = source![name]
     },
     discard: () => (edits.value = {}),
     workForm: (id: string) => form('work', id) as WorkForm,

@@ -1,5 +1,6 @@
 import type { RouteLocationRaw } from 'vue-router'
 import type { Item, Release } from '@/api/types'
+import type { FieldLevel } from '@/lib/itemFields'
 
 type Target =
   | { workId: string }
@@ -7,8 +8,9 @@ type Target =
   | { item: { id: string; release: Pick<Release, 'work_id'> } & Partial<Item> }
 
 /** The editor (`/edit/<game>`), opened on the game, one of its releases or a copy. `back` is
- * where saving and Back lead; without it, to the page of what was opened. */
-export function editorPage(target: Target, back?: string): RouteLocationRaw {
+ * where saving and Back lead; without it, to the page of what was opened. `level`: edit the
+ * release or game above what was opened. */
+export function editorPage(target: Target, back?: string, level?: FieldLevel): RouteLocationRaw {
   const workId =
     'workId' in target
       ? target.workId
@@ -21,6 +23,7 @@ export function editorPage(target: Target, back?: string): RouteLocationRaw {
     query: {
       ...('release' in target ? { release: target.release.id } : {}),
       ...('item' in target ? { item: target.item.id } : {}),
+      ...(level ? { level } : {}),
       ...(back ? { back } : {}),
     },
   }

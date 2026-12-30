@@ -24,6 +24,8 @@ const props = defineProps<{
   title: string
   release: Release
   focus: Focus
+  /** Whose description it is: the game's, or the release's with the game's below it. */
+  about: Pick<Release, 'summary' | 'summary_language'>
   cover: { src: string | null; aspect: number | null; frame?: CoverFrame | null }
   /** Wait with the cover (it may still change). */
   coverPending?: boolean
@@ -34,9 +36,9 @@ const props = defineProps<{
 const { t, locale } = useI18n()
 
 const expanded = ref(false)
-const summary = computed(() => props.release.summary.trim())
+const summary = computed(() => props.about.summary.trim())
 /** The text is in another language than the reader's (theirs has none). */
-const summaryLanguage = computed(() => otherLanguage(props.release.summary_language, locale.value))
+const summaryLanguage = computed(() => otherLanguage(props.about.summary_language, locale.value))
 const longSummary = computed(() => summary.value.length > 320)
 
 /** The game's series (all of them: "The Legend of Zelda" and "… Ocarina of Time") and who

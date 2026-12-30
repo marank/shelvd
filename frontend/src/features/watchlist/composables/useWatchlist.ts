@@ -86,10 +86,7 @@ export function useUpdateTracking() {
   })
 }
 
-export type ReleaseDateFields = Pick<
-  Release,
-  'release_precision' | 'release_date' | 'release_date_end'
->
+export type ReleaseDateFields = Pick<Release, 'release_precision' | 'release_date'>
 
 /** Change a release's date from its wishlist entry (it's catalog data: for everyone). */
 export function useUpdateReleaseDate() {

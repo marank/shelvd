@@ -15,10 +15,12 @@ if TYPE_CHECKING:
 
 
 class ShownRelease:
-    """Reads like a `Release`; only title and cover may come from the copy."""
+    """Reads like a `Release`; only title, cover and descriptions may come from
+    the copy."""
 
-    def __init__(self, item: Item) -> None:
+    def __init__(self, item: Item, *, public: bool = False) -> None:
         self._item = item
+        self._public = public  # leaves out what the copy says in words
         self._release: Release = item.release
 
     def __getattr__(self, name: str) -> Any:
@@ -43,6 +45,11 @@ class ShownRelease:
     @property
     def cover_aspect(self) -> float | None:
         return self._item.cover_aspect
+
+    @property
+    def summaries_shown(self) -> dict[str, str]:
+        own = {} if self._public else self._item.summaries
+        return {**self._release.summaries_shown, **own}
 
     @property
     def cover_source(self) -> str:

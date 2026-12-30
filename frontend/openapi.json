@@ -1383,6 +1383,65 @@
             "SessionAuth": []
           }
         ]
+      },
+      "delete": {
+        "operationId": "apps_catalog_api_catalog_delete_release",
+        "summary": "Delete Release",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "release_id",
+            "schema": {
+              "format": "uuid",
+              "title": "Release Id",
+              "type": "string"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "catalog"
+        ],
+        "security": [
+          {
+            "SessionAuth": []
+          }
+        ]
       }
     },
     "/api/catalog/releases/{release_id}/cover": {
@@ -1741,6 +1800,65 @@
             "SessionAuth": []
           }
         ]
+      },
+      "delete": {
+        "operationId": "apps_catalog_api_catalog_delete_work",
+        "summary": "Delete Work",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "work_id",
+            "schema": {
+              "format": "uuid",
+              "title": "Work Id",
+              "type": "string"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "catalog"
+        ],
+        "security": [
+          {
+            "SessionAuth": []
+          }
+        ]
       }
     },
     "/api/catalog/videos/{video_id}/image": {
@@ -2090,6 +2208,75 @@
         ]
       }
     },
+    "/api/catalog/works/{work_id}/duplicate": {
+      "post": {
+        "operationId": "apps_catalog_api_catalog_duplicate",
+        "summary": "Duplicate",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "work_id",
+            "schema": {
+              "format": "uuid",
+              "title": "Work Id",
+              "type": "string"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkOut"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        },
+        "description": "The game and its releases once more, without covers, barcodes and copies.",
+        "tags": [
+          "catalog"
+        ],
+        "security": [
+          {
+            "SessionAuth": []
+          }
+        ]
+      }
+    },
     "/api/catalog/works/{work_id}/merge": {
       "post": {
         "operationId": "apps_catalog_api_catalog_merge",
@@ -2162,6 +2349,104 @@
           },
           "required": true
         },
+        "security": [
+          {
+            "SessionAuth": []
+          }
+        ]
+      }
+    },
+    "/api/catalog/releases/{release_id}/uses": {
+      "get": {
+        "operationId": "apps_catalog_api_catalog_get_release_uses",
+        "summary": "Get Release Uses",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "release_id",
+            "schema": {
+              "format": "uuid",
+              "title": "Release Id",
+              "type": "string"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UsesOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        },
+        "description": "What keeps this release from being deleted (admins).",
+        "tags": [
+          "catalog"
+        ],
+        "security": [
+          {
+            "SessionAuth": []
+          }
+        ]
+      }
+    },
+    "/api/catalog/works/{work_id}/uses": {
+      "get": {
+        "operationId": "apps_catalog_api_catalog_get_work_uses",
+        "summary": "Get Work Uses",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "work_id",
+            "schema": {
+              "format": "uuid",
+              "title": "Work Id",
+              "type": "string"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UsesOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        },
+        "description": "What keeps this game from being deleted (admins).",
+        "tags": [
+          "catalog"
+        ],
         "security": [
           {
             "SessionAuth": []
@@ -10835,8 +11120,15 @@
           }
         ],
         "responses": {
-          "204": {
-            "description": "No Content"
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EditorOut"
+                }
+              }
+            }
           },
           "400": {
             "description": "Bad Request",
@@ -15356,7 +15648,6 @@
           "quarter",
           "half",
           "year",
-          "window",
           "tba"
         ],
         "title": "DatePrecision",
@@ -15571,18 +15862,6 @@
             ],
             "title": "Release Date"
           },
-          "release_date_end": {
-            "anyOf": [
-              {
-                "format": "date",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Release Date End"
-          },
           "release_precision": {
             "$ref": "#/components/schemas/DatePrecision"
           },
@@ -15644,6 +15923,20 @@
           "summary_language": {
             "title": "Summary Language",
             "type": "string"
+          },
+          "summaries": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "title": "Summaries",
+            "type": "object"
+          },
+          "remarks": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "title": "Remarks",
+            "type": "object"
           },
           "game_modes": {
             "items": {
@@ -15775,7 +16068,6 @@
           "franchises",
           "first_release_date",
           "release_date",
-          "release_date_end",
           "release_precision",
           "sort_date",
           "is_released",
@@ -15786,6 +16078,8 @@
           "genres",
           "summary",
           "summary_language",
+          "summaries",
+          "remarks",
           "game_modes",
           "perspectives",
           "languages",
@@ -15918,18 +16212,6 @@
             ],
             "title": "Release Date"
           },
-          "release_date_end": {
-            "anyOf": [
-              {
-                "format": "date",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Release Date End"
-          },
           "release_precision": {
             "allOf": [
               {
@@ -16029,6 +16311,34 @@
             ],
             "title": "Title"
           },
+          "summaries": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "type": "string"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Summaries"
+          },
+          "remarks": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "type": "string"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Remarks"
+          },
           "platform_id": {
             "anyOf": [
               {
@@ -16106,18 +16416,6 @@
               }
             ],
             "title": "Release Date"
-          },
-          "release_date_end": {
-            "anyOf": [
-              {
-                "format": "date",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Release Date End"
           },
           "release_precision": {
             "anyOf": [
@@ -16260,6 +16558,13 @@
             "title": "Summaries",
             "type": "object"
           },
+          "remarks": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "title": "Remarks",
+            "type": "object"
+          },
           "series": {
             "items": {
               "$ref": "#/components/schemas/TermOut"
@@ -16396,6 +16701,7 @@
           "summary",
           "summary_language",
           "summaries",
+          "remarks",
           "series",
           "franchises",
           "first_release_date",
@@ -16501,6 +16807,16 @@
             ],
             "title": "Title"
           },
+          "media_type": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MediaType"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "summaries": {
             "anyOf": [
               {
@@ -16514,6 +16830,20 @@
               }
             ],
             "title": "Summaries"
+          },
+          "remarks": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "type": "string"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Remarks"
           },
           "series": {
             "anyOf": [
@@ -16741,6 +17071,43 @@
           "target_id"
         ],
         "title": "MergeWorkIn",
+        "type": "object"
+      },
+      "UsesOut": {
+        "description": "What is tied to a game or release and keeps it from being deleted.",
+        "properties": {
+          "copies": {
+            "default": 0,
+            "title": "Copies",
+            "type": "integer"
+          },
+          "wishes": {
+            "default": 0,
+            "title": "Wishes",
+            "type": "integer"
+          },
+          "list_entries": {
+            "default": 0,
+            "title": "List Entries",
+            "type": "integer"
+          },
+          "plays": {
+            "default": 0,
+            "title": "Plays",
+            "type": "integer"
+          },
+          "others": {
+            "default": 0,
+            "title": "Others",
+            "type": "integer"
+          },
+          "last_release": {
+            "default": false,
+            "title": "Last Release",
+            "type": "boolean"
+          }
+        },
+        "title": "UsesOut",
         "type": "object"
       },
       "ReviewEntryOut": {
@@ -18413,6 +18780,20 @@
             "title": "Notes",
             "type": "string"
           },
+          "summaries": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "title": "Summaries",
+            "type": "object"
+          },
+          "remarks": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "title": "Remarks",
+            "type": "object"
+          },
           "active_loan": {
             "anyOf": [
               {
@@ -18453,6 +18834,8 @@
           "current_value",
           "tags",
           "notes",
+          "summaries",
+          "remarks",
           "active_loan",
           "played",
           "created_at"
@@ -19094,6 +19477,34 @@
               }
             ],
             "title": "Title Override"
+          },
+          "summaries": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "type": "string"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Summaries"
+          },
+          "remarks": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "type": "string"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Remarks"
           }
         },
         "title": "ItemPatch",
@@ -19933,6 +20344,33 @@
         "title": "DraftIn",
         "type": "object"
       },
+      "EditorOut": {
+        "description": "The releases and copies that were added, in the order they were sent.",
+        "properties": {
+          "added": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "title": "Added",
+            "type": "array"
+          },
+          "added_items": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "title": "Added Items",
+            "type": "array"
+          }
+        },
+        "required": [
+          "added",
+          "added_items"
+        ],
+        "title": "EditorOut",
+        "type": "object"
+      },
       "EditorIn": {
         "description": "What the editor of a game changed, on every level at once. Only what is sent changes.",
         "properties": {
@@ -19954,6 +20392,14 @@
             "title": "Releases",
             "type": "array"
           },
+          "new_releases": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/ReleaseNew"
+            },
+            "title": "New Releases",
+            "type": "array"
+          },
           "items": {
             "default": [],
             "items": {
@@ -19961,6 +20407,24 @@
             },
             "title": "Items",
             "type": "array"
+          },
+          "new_items": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/ItemNew"
+            },
+            "title": "New Items",
+            "type": "array"
+          },
+          "own": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/OwnEdit"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "title": "EditorIn",
@@ -20124,6 +20588,34 @@
             ],
             "title": "Title Override"
           },
+          "summaries": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "type": "string"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Summaries"
+          },
+          "remarks": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "type": "string"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Remarks"
+          },
           "id": {
             "format": "uuid",
             "title": "Id",
@@ -20134,6 +20626,274 @@
           "id"
         ],
         "title": "ItemEdit",
+        "type": "object"
+      },
+      "ItemNew": {
+        "description": "A further copy of one of the game's releases.",
+        "properties": {
+          "release_id": {
+            "format": "uuid",
+            "title": "Release Id",
+            "type": "string"
+          },
+          "format": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ItemFormat"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "status": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ItemStatus"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "condition": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Condition"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "completeness": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Completeness"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "location_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Location Id"
+          },
+          "owner_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Owner Id"
+          },
+          "acquired_on": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Acquired On"
+          },
+          "purchase_price": {
+            "anyOf": [
+              {
+                "maximum": 999999.99,
+                "minimum": -999999.99,
+                "type": "number"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Purchase Price"
+          },
+          "current_value": {
+            "anyOf": [
+              {
+                "maximum": 99999999.99,
+                "minimum": -99999999.99,
+                "type": "number"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Current Value"
+          },
+          "tags": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tags"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          },
+          "title_override": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title Override"
+          },
+          "summaries": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "type": "string"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Summaries"
+          },
+          "remarks": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "type": "string"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Remarks"
+          },
+          "library_id": {
+            "format": "uuid",
+            "title": "Library Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "release_id",
+          "library_id"
+        ],
+        "title": "ItemNew",
+        "type": "object"
+      },
+      "OwnEdit": {
+        "description": "What the person says of the game for themselves alone.",
+        "properties": {
+          "rating": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PlayRatingIn"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "states": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/PlayStateEdit"
+            },
+            "title": "States",
+            "type": "array"
+          }
+        },
+        "title": "OwnEdit",
+        "type": "object"
+      },
+      "PlayRatingIn": {
+        "properties": {
+          "rating": {
+            "maximum": 10,
+            "minimum": 1,
+            "title": "Rating",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "rating"
+        ],
+        "title": "PlayRatingIn",
+        "type": "object"
+      },
+      "PlayStateEdit": {
+        "properties": {
+          "status": {
+            "$ref": "#/components/schemas/PlayStatus"
+          },
+          "completed": {
+            "default": false,
+            "title": "Completed",
+            "type": "boolean"
+          },
+          "finished_on": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Finished On"
+          },
+          "platform_id": {
+            "format": "uuid",
+            "title": "Platform Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "status",
+          "platform_id"
+        ],
+        "title": "PlayStateEdit",
         "type": "object"
       },
       "ReleaseEdit": {
@@ -20148,6 +20908,34 @@
               }
             ],
             "title": "Title"
+          },
+          "summaries": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "type": "string"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Summaries"
+          },
+          "remarks": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "type": "string"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Remarks"
           },
           "platform_id": {
             "anyOf": [
@@ -20226,18 +21014,6 @@
               }
             ],
             "title": "Release Date"
-          },
-          "release_date_end": {
-            "anyOf": [
-              {
-                "format": "date",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Release Date End"
           },
           "release_precision": {
             "anyOf": [
@@ -20323,6 +21099,203 @@
           "id"
         ],
         "title": "ReleaseEdit",
+        "type": "object"
+      },
+      "ReleaseNew": {
+        "description": "A further release of the game.",
+        "properties": {
+          "title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
+          },
+          "summaries": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "type": "string"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Summaries"
+          },
+          "remarks": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "type": "string"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Remarks"
+          },
+          "platform_id": {
+            "format": "uuid",
+            "title": "Platform Id",
+            "type": "string"
+          },
+          "region": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Region"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "edition": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Edition"
+          },
+          "age_rating": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Age Rating"
+          },
+          "product_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Product Code"
+          },
+          "release_number": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Release Number"
+          },
+          "release_date": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Release Date"
+          },
+          "release_precision": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DatePrecision"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "publisher": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TermRef"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "release_developers": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/TermRef"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Release Developers"
+          },
+          "players_offline": {
+            "anyOf": [
+              {
+                "maximum": 999,
+                "minimum": 1,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Players Offline"
+          },
+          "players_online": {
+            "anyOf": [
+              {
+                "maximum": 9999,
+                "minimum": 1,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Players Online"
+          },
+          "barcodes": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Barcodes",
+            "type": "array"
+          },
+          "item_ids": {
+            "default": [],
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "title": "Item Ids",
+            "type": "array"
+          }
+        },
+        "required": [
+          "platform_id"
+        ],
+        "title": "ReleaseNew",
         "type": "object"
       },
       "ProviderOut": {
@@ -21368,21 +22341,6 @@
           "rating"
         ],
         "title": "PlayRatingOut",
-        "type": "object"
-      },
-      "PlayRatingIn": {
-        "properties": {
-          "rating": {
-            "maximum": 10,
-            "minimum": 1,
-            "title": "Rating",
-            "type": "integer"
-          }
-        },
-        "required": [
-          "rating"
-        ],
-        "title": "PlayRatingIn",
         "type": "object"
       },
       "PlayStateOut": {

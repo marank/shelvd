@@ -11,36 +11,24 @@
     "noCopies": "No copy in this library yet. Add one with “+” next to a release or track it.",
     "othersTracking": "Tracked by others",
     "trackedBy": "{user}: {status}",
-    "release": "Release",
     "searchGame": "Search a game …",
     "releaseCount": "{n} release | {n} releases",
     "noGames": "No matching game.",
-    "pickGame": "Pick a game.",
     "moveRelease": "Move release",
-    "moveReleaseHint": "To another game or as a game of its own. Copies come along; nothing else changes in the libraries.",
+    "moveReleaseHint": "To another game. Its copies come along, nothing else changes in the libraries.",
     "move": "Move",
     "releaseMoved": "Release moved",
-    "whereTo": "Where to?",
-    "modes": {
-      "existing": "To another game",
-      "existingHint": "e.g. the Complete Edition to the base game.",
-      "own": "As a game of its own",
-      "ownHint": "If it's really a different game, e.g. a remake."
-    },
     "newGameTitle": "Title of the new game",
     "mergeGame": "Merge with another game",
-    "mergeHint": "When two entries are the same game – like the base version and the Complete Edition.",
+    "mergeHint": "When two entries are the same game. All releases and their copies go to the other game, this entry disappears.",
     "merge": "Merge",
     "merged": "Merged into “{title}”",
-    "thisGame": "This game",
-    "mergeMoves": "All releases (and so copies) go to the target; this entry disappears. Undo with “Move release”.",
     "mergeInto": "Merge into",
-    "mergeIntoHint": "The game that stays.",
     "releaseActions": "Actions for this release",
     "editCopy": "Edit copy",
     "gameActions": "Actions for this game",
-    "mergeMenu": "Merge …",
-    "matchData": "Match game data …",
+    "mergeMenu": "Merge",
+    "matchData": "Match game data",
     "noCopiesOfRelease": "No copy of this release in this library yet.",
     "inLibrary": "In {library}",
     "kicker": "Game · {n} release | Game · {n} releases",
@@ -67,6 +55,36 @@
     "copiesValue": "Your copies' value",
     "number": "Number",
     "removeCover": "Remove cover",
-    "coverRemoved": "Cover removed"
+    "coverRemoved": "Cover removed",
+    "moveCopy": {
+      "title": "Move copy",
+      "hint": "To another release of this game. Everything of its own stays: place, condition, purchase, title and cover.",
+      "missing": "Mine isn’t listed",
+      "done": "Copy moved",
+      "newHint": "Filled in with the present release: change what is different on yours. Your copy moves here when you save.",
+      "review": "The new release stays “Unreviewed” until an admin approves it.",
+      "same": "This release exists already. Change what is different on yours, or move the copy there."
+    },
+    "deleteEntry": {
+      "work": "Delete game",
+      "release": "Delete release",
+      "hint": {
+        "work": "“{title}” is deleted from the catalog with all of its releases, covers and barcodes. This can’t be undone.",
+        "release": "“{title}” is deleted from the catalog with its cover and barcodes. This can’t be undone."
+      },
+      "blocked": "It can be deleted once nothing is tied to it any more:",
+      "lastRelease": "This is the only release. Delete the game instead.",
+      "done": "“{title}” deleted",
+      "uses": {
+        "copies": "{n} copy in a library | {n} copies in libraries",
+        "wishes": "{n} entry on a wishlist | {n} entries on wishlists",
+        "list_entries": "{n} entry in a list | {n} entries in lists",
+        "plays": "{n} play status or rating | {n} play statuses or ratings",
+        "others": "{n} other entry | {n} other entries"
+      }
+    },
+    "asOwnGame": "Make it a game of its own",
+    "toOtherGame": "To another game after all",
+    "ownGameHint": "If it really is a different game, such as a remake."
   }
 }

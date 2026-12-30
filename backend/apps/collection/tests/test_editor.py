@@ -5,11 +5,13 @@ from typing import Any
 
 import pytest
 from django.core.files.uploadedfile import SimpleUploadedFile
+from django.utils.translation import override
 from PIL import Image
 
 from apps.accounts.models import User
 from apps.catalog.models import Barcode, Release, ReviewStatus
 from apps.collection.models import Item, Library, LibraryMember, Role
+from apps.collection.schemas import PublicItemOut
 
 
 @pytest.fixture
@@ -41,7 +43,7 @@ def test_every_level_in_one_go(api: Any, zelda: Item) -> None:
             "items": [{"id": str(zelda.pk), "title_override": "My Zelda", "condition": "good"}],
         },
     )
-    assert saved.status_code == 204, saved.content
+    assert saved.status_code == 200, saved.content
     work = api.get(f"/catalog/works/{release.work_id}").json()
     assert (work["title"], work["game_modes"]) == ("Breath of the Wild", ["Single player"])
     assert (work["perspectives"], work["languages"]) == (["Third person"], {"German": ["audio"]})
@@ -60,7 +62,7 @@ def test_every_level_in_one_go(api: Any, zelda: Item) -> None:
 
     # Only what is sent changes.
     body = {"releases": [{"id": str(release.pk), "players_offline": None}]}
-    assert api.patch(f"/editor/{release.work_id}", body).status_code == 204
+    assert api.patch(f"/editor/{release.work_id}", body).status_code == 200
     release.refresh_from_db()
     assert (release.players_offline, release.edition) == (None, "Limited")
     assert release.barcodes.count() == 1
@@ -96,14 +98,14 @@ def test_each_level_asks_for_its_own_rights(
     assert other_api.patch(url, copy).status_code == 403
     member.role = Role.EDITOR
     member.save()
-    assert other_api.patch(url, copy).status_code == 204
+    assert other_api.patch(url, copy).status_code == 200
     assert other_api.patch(url, {"work": {"title": "x"}}).status_code == 403
     assert other_api.patch(url, {**copy, **release}).status_code == 403
     # What bob entered himself he may correct until it is reviewed.
     Release.objects.filter(pk=zelda.release_id).update(
         created_by=other, review_status=ReviewStatus.PENDING
     )
-    assert other_api.patch(url, release).status_code == 204
+    assert other_api.patch(url, release).status_code == 200
 
 
 def test_a_release_without_cover_shows_the_games(
@@ -120,3 +122,134 @@ def test_a_release_without_cover_shows_the_games(
     assert other_api.delete(url).status_code == 403
     removed = api.delete(url).json()
     assert (removed["cover_url"], removed["cover_source"]) == (None, "")
+
+
+def test_a_new_release_is_saved_with_the_rest(
+    api: Any, other_api: Any, stocked: dict[str, Item], zelda: Item
+) -> None:
+    url, platform = f"/editor/{zelda.release.work_id}", str(stocked["sonic"].release.platform_id)
+    new = {"platform_id": platform, "edition": "Steelbook", "barcodes": ["4006381333931"]}
+    saved = api.patch(url, {"work": {"title": "Renamed"}, "new_releases": [new]})
+    assert saved.status_code == 200, saved.content
+    [added] = saved.json()["added"]
+    release = Release.objects.get(pk=added)
+    assert (release.work_id, str(release.platform_id)) == (zelda.release.work_id, platform)
+    assert (release.display_title, release.edition) == ("Renamed", "Steelbook")
+    assert release.review_status == ReviewStatus.APPROVED
+    assert [b.code for b in release.barcodes.all()] == ["4006381333931"]
+
+    # Not without a platform, and only by those who edit a library.
+    assert api.patch(url, {"new_releases": [{"edition": "x"}]}).status_code == 422
+    assert other_api.patch(url, {"new_releases": [{"platform_id": platform}]}).status_code == 403
+
+
+def test_descriptions_come_down_language_by_language(api: Any, zelda: Item) -> None:
+    url, release = f"/editor/{zelda.release.work_id}", str(zelda.release_id)
+    copy = f"/items/{zelda.pk}"
+    body = {
+        "work": {"summaries": {"de": "Spiel", "en": "Game"}, "remarks": {"en": "On the game"}},
+        "releases": [{"id": release, "summaries": {"en": "Box"}, "remarks": {"en": "On the box"}}],
+        "items": [{"id": str(zelda.pk), "summaries": {"fr": "Copie"}, "remarks": {"en": "Mine"}}],
+    }
+    assert api.patch(url, body).status_code == 200
+
+    def read(language: str) -> Any:
+        return api.client.get(f"/api{copy}", headers={"accept-language": language})
+
+    shown = read("en").json()
+    assert (shown["release"]["summary"], shown["release"]["summary_language"]) == ("Box", "en")
+    assert read("de").json()["release"]["summary"] == "Spiel"
+    # Each level keeps what is its own; what is said beside it isn't handed on.
+    assert (shown["summaries"], shown["release"]["summaries"]) == ({"fr": "Copie"}, {"en": "Box"})
+    assert shown["remarks"] == {"en": "Mine"}
+    assert shown["release"]["remarks"] == {"en": "On the box"}
+    work = api.get(f"/catalog/works/{zelda.release.work_id}").json()
+    assert work["remarks"] == {"en": "On the game"}
+
+    # Emptied, the level above shows again. Public pages never get the copy's words.
+    mine = {"id": str(zelda.pk), "summaries": {"en": "My words", "fr": ""}}
+    assert api.patch(url, {"items": [mine]}).status_code == 200
+    assert read("en").json()["release"]["summary"] == "My words"
+    zelda = Item.objects.get(pk=zelda.pk)
+    with override("en"):
+        public = PublicItemOut.from_orm(zelda).model_dump()
+    assert public["release"]["summary"] == "Box"
+    assert not {"remarks", "summaries"} & set(public)
+
+
+def test_own_play_status_and_rating_go_along(api: Any, zelda: Item) -> None:
+    release = zelda.release
+    path = f"/editor/{release.work_id}"
+    state = {
+        "platform_id": str(release.platform_id),
+        "status": "finished",
+        "completed": True,
+        "finished_on": "2026-05-04",
+    }
+    own = {"rating": {"rating": 9}, "states": [state]}
+    copy = {"id": str(zelda.pk), "notes": "Done"}
+    assert api.patch(path, {"items": [copy], "own": own}).status_code == 200
+    played = api.get(f"/items/{zelda.pk}").json()["played"]
+    assert (played["status"], played["completed"], played["rating"]) == ("finished", True, 9)
+
+    # Left out, the rating stays; null takes it back.
+    states = {"states": [{**state, "status": "dropped"}]}
+    assert api.patch(path, {"own": states}).status_code == 200
+    played = api.get(f"/items/{zelda.pk}").json()["played"]
+    assert (played["status"], played["finished_on"], played["rating"]) == ("dropped", None, 9)
+    assert api.patch(path, {"own": {"rating": None}}).status_code == 200
+    assert api.get(f"/items/{zelda.pk}").json()["played"]["rating"] is None
+
+    # With the rest or not at all.
+    body = {"own": {"rating": {"rating": 3}, "states": [{**state, "platform_id": str(zelda.pk)}]}}
+    assert api.patch(path, body).status_code == 404
+    assert api.get(f"/items/{zelda.pk}").json()["played"]["rating"] is None
+
+
+def test_a_new_copy_is_saved_with_the_rest(
+    api: Any, stocked: dict[str, Item], zelda: Item, other_api: Any
+) -> None:
+    path = f"/editor/{zelda.release.work_id}"
+    new = {
+        "library_id": str(zelda.library_id),
+        "release_id": str(zelda.release_id),
+        "condition": "good",
+        "tags": ["Signed"],
+        "remarks": {"en": "The second one"},
+    }
+    saved = api.patch(path, {"new_items": [new]})
+    assert saved.status_code == 200, saved.content
+    [added] = saved.json()["added_items"]
+    copy = Item.objects.get(pk=added)
+    assert (copy.release_id, copy.condition, copy.format) == (zelda.release_id, "good", "physical")
+    assert [tag.name for tag in copy.tags.all()] == ["Signed"]
+    assert copy.remarks == {"en": "The second one"}
+
+    # Only of this game's releases, and only in a library one may edit.
+    foreign = {**new, "release_id": str(stocked["sonic"].release_id)}
+    assert api.patch(path, {"new_items": [foreign]}).status_code == 400
+    assert other_api.patch(path, {"new_items": [new]}).status_code == 404
+
+
+def test_a_copy_moves_to_the_release_that_is_added(
+    other: User, other_api: Any, zelda: Item, stocked: dict[str, Item]
+) -> None:
+    """Whoever edits the library may do that; the release waits for its review."""
+    LibraryMember.objects.create(library=zelda.library, user=other, role=Role.EDITOR)
+    path = f"/editor/{zelda.release.work_id}"
+    new = {
+        "platform_id": str(zelda.release.platform_id),
+        "region": "jp",
+        "item_ids": [str(zelda.pk)],
+    }
+    saved = other_api.patch(path, {"new_releases": [new]})
+    assert saved.status_code == 200, saved.content
+    zelda.refresh_from_db()
+    assert str(zelda.release_id) == saved.json()["added"][0]
+    assert zelda.release.review_status == ReviewStatus.PENDING
+
+    # Another game's copy can't come along; then no release is added either.
+    count = Release.objects.count()
+    foreign = {**new, "item_ids": [str(stocked["sonic"].pk)]}
+    assert other_api.patch(path, {"new_releases": [foreign]}).status_code == 400
+    assert Release.objects.count() == count

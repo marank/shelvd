@@ -26,6 +26,7 @@ export const CHOICES = {
     finished: true,
     dropped: true,
   }),
+  media_type: allValues<Schemas['MediaType']>({ game: true, video: true, toy: true }),
   region: allValues<Schemas['Region']>({
     pal: true,
     de: true,

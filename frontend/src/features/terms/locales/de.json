@@ -47,7 +47,7 @@
     "movesHint": "Diese Spiele bekommen den gewählten Eintrag.",
     "merged": "Zusammengeführt mit „{name}“.",
     "actions": "Aktionen",
-    "mergeMenu": "Mit anderem Eintrag zusammenführen…",
+    "mergeMenu": "Mit anderem Eintrag zusammenführen",
     "years": "Zeitraum",
     "inLibrary": "In {library}",
     "related": "Häufig zusammen mit",
@@ -71,7 +71,7 @@
     "removeImage": "Entfernen",
     "imageSaved": "Bild gespeichert.",
     "describe": {
-      "menu": "Beschreibung von {source} …",
+      "menu": "Beschreibung von {source}",
       "title": "Beschreibung von {source}",
       "hint": "Welcher Eintrag bei {source} ist es? Sein Text wird die Beschreibung – in jeder Sprache, die es gibt, mit Quellenangabe.",
       "take": "Übernehmen",
@@ -103,7 +103,7 @@
     },
     "onlyIn": "Nur auf {language}",
     "images": {
-      "menu": "Bild wählen …",
+      "menu": "Bild wählen",
       "choose": "Aus Quellen wählen",
       "title": "Bild wählen",
       "hint": "Alle Bilder der verknüpften Einträge, auch ältere Logos. Ein Klick macht es zum Bild der Seite.",

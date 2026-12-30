@@ -14,11 +14,10 @@ export const PRECISIONS = allValues<Precision>({
   quarter: true,
   half: true,
   year: true,
-  window: true,
   tba: true,
 })
 
-export type Dated = Pick<Release, 'release_date' | 'release_date_end' | 'release_precision'>
+export type Dated = Pick<Release, 'release_date' | 'release_precision'>
 
 function parse(value: string | null | undefined): Date | null {
   if (!value) return null
@@ -56,11 +55,6 @@ export function formatReleaseDate(release: Dated, locale: string, tba = 'TBA'): 
       return `H${start.getMonth() < 6 ? 1 : 2} ${year}`
     case 'year':
       return String(year)
-    case 'window': {
-      const end = parse(release.release_date_end) ?? start
-      const short: Intl.DateTimeFormatOptions = { day: '2-digit', month: '2-digit' }
-      return `${fmt(short)}–${fmt({ ...short, year: 'numeric' }, end)}`
-    }
     case 'day':
       return fmt({ day: '2-digit', month: '2-digit', year: 'numeric' })
   }
@@ -84,8 +78,6 @@ export function periodEnd(release: Dated): Date | null {
       return new Date(y, m < 6 ? 6 : 12, 0)
     case 'year':
       return new Date(y, 12, 0)
-    case 'window':
-      return parse(release.release_date_end) ?? start
     case 'day':
       return start
   }
@@ -103,7 +95,7 @@ export function relativeHint(release: Dated, locale: string, now = new Date()): 
   const today = new Date(now.getFullYear(), now.getMonth(), now.getDate())
   if (end < today) return ''
   const rtf = new Intl.RelativeTimeFormat(locale, { numeric: 'auto' })
-  const fine = precision === 'day' || precision === 'week' || precision === 'window'
+  const fine = precision === 'day' || precision === 'week'
   const target = fine ? start : end
   const days = Math.round((target.getTime() - today.getTime()) / 86_400_000)
   if (fine && days <= 0) return rtf.format(0, 'day')

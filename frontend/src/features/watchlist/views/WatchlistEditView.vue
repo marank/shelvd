@@ -128,12 +128,10 @@ const dateText = (r: Release) => formatReleaseDate(r, locale.value, t('dates.tba
 const date = ref<ReleaseDateFields>({
   release_precision: 'tba',
   release_date: null,
-  release_date_end: null,
 })
 const dateOf = (r: ReleaseDateFields): ReleaseDateFields => ({
   release_precision: r.release_precision,
   release_date: r.release_date,
-  release_date_end: r.release_date_end,
 })
 watch(
   release,

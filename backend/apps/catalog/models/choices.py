@@ -37,7 +37,6 @@ class DatePrecision(models.TextChoices):
     QUARTER = "quarter"
     HALF = "half"
     YEAR = "year"
-    WINDOW = "window"  # explicit start and end
     TBA = "tba"
 
 

@@ -11,7 +11,7 @@
     "lend": "Verleihen",
     "lendTitle": "„{title}“ verleihen",
     "lent": "Verliehen",
-    "newPerson": "Neue Person …",
+    "newPerson": "Neue Person",
     "dueOn": "Zurück bis",
     "since": "seit {date}",
     "overdue": "überfällig seit {date}",
@@ -72,17 +72,9 @@
       "thisCopy": "Dieses Exemplar"
     },
     "release": {
-      "title": "Andere Ausgabe",
-      "which": "Welche Schachtel ist das?",
-      "whichHint": "Die Ausgaben dieses Spiels im Katalog. Das Exemplar behält alles Eigene: Ort, Zustand, Kauf, Titel und Cover.",
       "current": "bisher",
       "pending": "Ungeprüft",
-      "other": "Eine andere, die hier fehlt",
-      "new": "Neue Ausgabe",
-      "newHint": "Vorausgefüllt mit der bisherigen Ausgabe: ändere nur, was bei deiner Schachtel anders ist.",
-      "newHintReview": "Vorausgefüllt mit der bisherigen Ausgabe: ändere nur, was bei deiner Schachtel anders ist. Die neue Ausgabe ist sofort nutzbar und bleibt „Ungeprüft“, bis ein Admin sie freigibt.",
-      "same": "Diese Ausgabe gibt es schon. Das Exemplar wird dorthin umgehängt, es entsteht keine zweite.",
-      "moved": "Exemplar umgehängt"
+      "new": "Neue Ausgabe"
     }
   }
 }

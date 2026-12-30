@@ -32,7 +32,8 @@ just setup && just migrate
 **Dev: start all** (`just dev-backend` and `just dev-frontend`) runs Django on `BACKEND_PORT`
 (8000) and Vite on `APP_PORT` (8080) → <http://localhost:8080>. Periodic jobs run with
 `just scheduler` when needed. PostgreSQL like CI: `just db-up`, then `DB_TYPE=postgres` and
-`DB_HOST=localhost` in `.env`.
+`DB_HOST=localhost` in `.env`. A second SQLite database, e.g. to try something out:
+`SQLITE_PATH` (with a `DATA_DIR` of its own for the covers).
 
 Camera scanning needs a secure context: `localhost` works, a phone on the LAN only over https
 (or type/scan with a USB scanner into the barcode field). Set `DEV_HTTPS=true` in `.env`: Vite

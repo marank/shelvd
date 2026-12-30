@@ -33,6 +33,7 @@ function stubElementMethod(name: keyof Element, value: () => unknown) {
     Object.defineProperty(Element.prototype, name, { value, configurable: true, writable: true })
 }
 stubElementMethod('scrollIntoView', () => {})
+stubElementMethod('getAnimations', () => [])
 
 afterEach(() => {
   cleanup()

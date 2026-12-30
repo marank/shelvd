@@ -253,7 +253,6 @@
     "tba": "TBA",
     "precision": "Genauigkeit",
     "start": "Datum",
-    "end": "Bis",
     "month": "Monat",
     "tbaHint": "Noch kein Termin bekannt.",
     "released": "Erschienen",
@@ -265,7 +264,6 @@
       "quarter": "Quartal",
       "half": "Halbjahr",
       "year": "Jahr",
-      "window": "Zeitraum",
       "tba": "TBA"
     }
   },
@@ -387,5 +385,12 @@
     "create": "„{name}“ neu anlegen",
     "remove": "{name} entfernen",
     "none": "Keine Treffer"
+  },
+  "texts": {
+    "languages": "Sprachen",
+    "add": "Sprache",
+    "find": "Sprache suchen …",
+    "take": "Text übernehmen",
+    "remove": "{language} entfernen"
   }
 }

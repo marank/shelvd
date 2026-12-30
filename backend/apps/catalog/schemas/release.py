@@ -5,6 +5,7 @@ from uuid import UUID
 from ninja import Field, Schema
 
 from apps.accounts.models import User
+from apps.core.services.language import description_for
 
 from ..models import DatePrecision, Region, Release, ReviewStatus
 from ..selectors.play_times import PlayTimes, play_times
@@ -36,7 +37,6 @@ class ReleaseOut(Schema):
     franchises: list[TermOut]
     first_release_date: date | None  # of the game, for the game's detail block
     release_date: date | None
-    release_date_end: date | None
     release_precision: DatePrecision
     sort_date: date
     is_released: bool
@@ -45,8 +45,10 @@ class ReleaseOut(Schema):
     developers: list[TermOut]  # the game's
     release_developers: list[TermOut]  # this release's own, besides the game's
     genres: list[TermOut]
-    summary: str  # the game's, in the reader's language, else another
+    summary: str  # its own or the game's, in the reader's language, else another
     summary_language: str  # which one ("" without any)
+    summaries: dict[str, str]  # its own only, by language
+    remarks: dict[str, str]  # more about this release alone, by language
     # How it's played (the game's, in IGDB's English names) and how many on this platform.
     game_modes: list[str]
     perspectives: list[str]
@@ -110,11 +112,11 @@ class ReleaseOut(Schema):
 
     @staticmethod
     def resolve_summary(obj: Release) -> str:
-        return obj.work.summary
+        return description_for(obj.summaries_shown)[0]
 
     @staticmethod
     def resolve_summary_language(obj: Release) -> str:
-        return obj.work.summary_language
+        return description_for(obj.summaries_shown)[1]
 
     @staticmethod
     def resolve_game_modes(obj: Release) -> list[str]:
@@ -160,7 +162,6 @@ class ReleaseIn(Schema):
     series: list[TermRef] = []
     franchises: list[TermRef] = []
     release_date: date | None = None
-    release_date_end: date | None = None
     release_precision: DatePrecision = DatePrecision.DAY
     publisher: TermRef | None = None
     developers: list[TermRef] = []
@@ -173,6 +174,9 @@ class ReleasePatch(Schema):
     """Fields of one release. The game itself (genres, developers, summary) is WorkPatch."""
 
     title: str | None = None
+    # Texts by language; one left out stays, an empty one removes it (the game's shows).
+    summaries: dict[str, str] | None = None
+    remarks: dict[str, str] | None = None
     platform_id: UUID | None = None
     region: Region | None = None
     edition: str | None = None
@@ -180,7 +184,6 @@ class ReleasePatch(Schema):
     product_code: str | None = None
     release_number: int | None = None
     release_date: date | None = None
-    release_date_end: date | None = None
     release_precision: DatePrecision | None = None
     # A picked company; null removes the publisher.
     publisher: TermRef | None = None

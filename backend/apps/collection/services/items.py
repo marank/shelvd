@@ -9,6 +9,7 @@ from apps.catalog.models import Release
 from apps.core.services import remote
 from apps.core.services.files import delete_files_on_commit
 from apps.core.services.images import store_image
+from apps.core.services.language import merge_descriptions
 from apps.providers.services import covers
 
 from ..models import Item, Library, Location, Person, Tag
@@ -111,6 +112,9 @@ def update_item(item: Item, data: ItemPatch) -> Item:
             values.pop(name)
     if "title_override" in values:
         values["title_override"] = values["title_override"].strip()
+    for name in ("summaries", "remarks"):
+        if name in values:
+            values[name] = merge_descriptions(getattr(item, name), values[name] or {})
     previous = item.release
     for name, value in values.items():
         setattr(item, name, value)

@@ -3,7 +3,13 @@
 import { X } from '@lucide/vue'
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import NativeSelect from '@/components/app/NativeSelect.vue'
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select'
 import { useChoiceLabel } from '@/lib/itemFields'
 import { LANGUAGES, type Languages } from '../fields'
 
@@ -18,12 +24,9 @@ const named = (names: string[]) =>
 const rows = computed(() => named(Object.keys(model.value)))
 const others = computed(() => named(LANGUAGES.filter((name) => !(name in model.value))))
 
-const add = computed({
-  get: () => '',
-  set: (name: string) => {
-    if (name) model.value = { ...model.value, [name]: [] }
-  },
-})
+function add(name: unknown) {
+  model.value = { ...model.value, [String(name)]: [] }
+}
 function toggle(name: string, kind: (typeof KINDS)[number]) {
   const has = model.value[name] ?? []
   model.value = {
@@ -76,16 +79,21 @@ function remove(name: string) {
         </tr>
       </tbody>
     </table>
-    <NativeSelect
-      v-model="add"
-      class="sm:w-60"
-      :aria-label="t('editor.addLanguage')"
-      data-testid="add-language"
-    >
-      <option value="">{{ t('editor.addLanguage') }}</option>
-      <option v-for="option in others" :key="option.value" :value="option.value">
-        {{ option.label }}
-      </option>
-    </NativeSelect>
+    <!-- Holds no value: what is picked becomes a row above. -->
+    <!-- eslint-disable-next-line vuejs-accessibility/form-control-has-label -- the trigger carries the label -->
+    <Select model-value="" @update:model-value="add">
+      <SelectTrigger
+        class="w-full sm:w-60"
+        :aria-label="t('editor.addLanguage')"
+        data-testid="add-language"
+      >
+        <SelectValue :placeholder="t('editor.addLanguage')" />
+      </SelectTrigger>
+      <SelectContent>
+        <SelectItem v-for="option in others" :key="option.value" :value="option.value">
+          {{ option.label }}
+        </SelectItem>
+      </SelectContent>
+    </Select>
   </div>
 </template>

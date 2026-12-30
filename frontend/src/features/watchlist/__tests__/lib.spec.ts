@@ -15,10 +15,9 @@ describe('wishSections', () => {
           release_date: '2026-11-09',
           sort_date: '2026-11-09',
         }),
-        entry('a-window', {
-          release_precision: 'window',
+        entry('a-day', {
+          release_precision: 'day',
           release_date: '2026-11-09',
-          release_date_end: '2026-11-20',
           sort_date: '2026-11-09',
         }),
         entry('half', {
@@ -41,7 +40,7 @@ describe('wishSections', () => {
       'en',
     )
     expect(coming!.dates.map((g) => [g.kind, g.label, g.entries.map((e) => e.id)])).toEqual([
-      ['month', 'November 2026', ['a-window', 'b-week']],
+      ['month', 'November 2026', ['a-day', 'b-week']],
       ['year', '2026', ['half']],
       ['month', 'January 2027', ['jan']],
       ['year', '2027', ['year']],

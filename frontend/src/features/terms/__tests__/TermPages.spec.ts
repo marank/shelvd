@@ -369,13 +369,20 @@ describe('term pages', () => {
     const name = q('#term-name') as HTMLInputElement
     name.value = 'Nintendo Co.'
     name.dispatchEvent(new Event('input'))
-    // One text per language, the reader's first.
-    expect(qa('textarea').map((a) => a.id)).toEqual(['term-description-en', 'term-description-de'])
-    expect(pageText()).toContain('Description (German)')
+    // A tab per language that has a text; any other can be added.
+    expect(qa('textarea').map((a) => a.id)).toEqual(['term-description-en'])
     const description = q('#term-description-en') as HTMLTextAreaElement
     expect(description.value).toBe('Kyoto.')
     description.value = 'Kyoto, since 1889.'
     description.dispatchEvent(new Event('input'))
+    q('[data-testid="term-description-add-language"]').click()
+    await settle()
+    const language = q('#term-description-language') as HTMLInputElement
+    language.value = 'Germ'
+    language.dispatchEvent(new Event('input'))
+    await settle()
+    language.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }))
+    await settle()
     const german = q('#term-description-de') as HTMLTextAreaElement
     german.value = 'Kyōto.'
     german.dispatchEvent(new Event('input'))
@@ -480,8 +487,8 @@ describe('term pages', () => {
     )
     // Wikipedia first, then IGDB.
     expect(qa('[data-testid^="term-describe-empty-"]').map((a) => a.textContent.trim())).toEqual([
-      'Description from Wikipedia …',
-      'Description from IGDB …',
+      'Description from Wikipedia',
+      'Description from IGDB',
     ])
     q('[data-testid="term-describe-empty-wikipedia"]').click()
     await vi.waitFor(() => expect(q('[data-testid="take-Q11"]')).not.toBeNull())
@@ -710,7 +717,7 @@ describe('term pages', () => {
     q('[data-testid="term-image-choose"]').click()
     await vi.waitFor(() => expect(q('[data-testid="term-images-none"]')).not.toBeNull())
     expect(q('[data-testid="term-images-none"]').textContent).toContain(
-      'Description from Wikipedia …',
+      'Description from Wikipedia',
     )
 
     await router.push('/series/s-1/image')

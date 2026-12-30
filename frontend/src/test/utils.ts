@@ -207,6 +207,16 @@ export async function openMenu(testId: string): Promise<void> {
   await settle()
 }
 
+/** Opens a select by its trigger's test id and takes an option by its text. */
+export async function pickOption(testId: string, option: string): Promise<void> {
+  await openMenu(testId)
+  const find = () =>
+    [...document.querySelectorAll('[role="option"]')].find((o) => o.textContent.trim() === option)
+  await vi.waitFor(() => expect(find()).toBeDefined())
+  find()!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }))
+  await settle()
+}
+
 /** Types into a TermPicker/EditionInput, waits for the wanted suggestion and takes it
  * with Enter. */
 export async function pickTerm(selector: string, text: string, option: string): Promise<void> {

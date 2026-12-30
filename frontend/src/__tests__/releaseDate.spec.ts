@@ -3,16 +3,11 @@ import { defineComponent, h, ref } from 'vue'
 import type { Release } from '@/api/types'
 import { formatReleaseDate, isOut, periodEnd, relativeHint } from '@/lib/releaseDate'
 import DatePrecisionInput from '@/components/app/DatePrecisionInput.vue'
-import { renderComponent, settle } from '@/test/utils'
+import { renderComponent, settle, pickOption } from '@/test/utils'
 
-const d = (
-  release_precision: Release['release_precision'],
-  release_date: string | null,
-  release_date_end: string | null = null,
-) => ({
+const d = (release_precision: Release['release_precision'], release_date: string | null) => ({
   release_precision,
   release_date,
-  release_date_end,
 })
 const now = new Date(2026, 10, 1) // 1 Nov 2026
 
@@ -26,10 +21,6 @@ describe('release dates', () => {
     expect(formatReleaseDate(d('half', '2026-07-01'), 'en')).toBe('H2 2026')
     expect(formatReleaseDate(d('half', '2026-01-01'), 'en')).toBe('H1 2026')
     expect(formatReleaseDate(d('year', '2027-01-01'), 'en')).toBe('2027')
-    expect(formatReleaseDate(d('window', '2026-05-05', '2026-06-01'), 'de')).toBe(
-      '05.05.–01.06.2026',
-    )
-    expect(formatReleaseDate(d('window', '2026-05-05'), 'de')).toBe('05.05.–05.05.2026')
     expect(formatReleaseDate(d('tba', null), 'de', 'TBA')).toBe('TBA')
     expect(formatReleaseDate(d('day', null), 'de')).toBe('')
   })
@@ -40,7 +31,6 @@ describe('release dates', () => {
     expect(periodEnd(d('week', '2026-03-16'))).toEqual(new Date(2026, 2, 22))
     expect(periodEnd(d('half', '2026-01-01'))).toEqual(new Date(2026, 5, 30))
     expect(periodEnd(d('year', '2026-01-01'))).toEqual(new Date(2026, 11, 31))
-    expect(periodEnd(d('window', '2026-01-01', '2026-02-01'))).toEqual(new Date(2026, 1, 1))
     expect(periodEnd(d('tba', null))).toBeNull()
     expect(isOut(d('day', '2026-10-01'), now)).toBe(true)
     expect(isOut(d('quarter', '2026-10-01'), now)).toBe(false)
@@ -72,38 +62,29 @@ describe('release dates', () => {
     const value = new Proxy({} as typeof model.value, {
       get: (_, key) => model.value[key as keyof typeof model.value],
     })
-    const click = async (id: string) => {
+    const press = async (id: string) => {
       await wrapper.find(`[data-testid="${id}"]`).trigger('click')
       await settle()
     }
-    const change = async (id: string, v: string) => {
-      const select = wrapper.find(`[data-testid="${id}"]`)
-      ;(select.element as HTMLSelectElement).value = v
-      await select.trigger('change')
-      await settle()
-    }
-    await click('precision-quarter')
+    await pickOption('date-precision', 'Quarter')
     expect(value.release_precision).toBe('quarter')
-    await change('date-quarter', '3')
+    await press('date-part-Q4')
     expect(value.release_date).toBe('2026-10-01')
-    await change('date-year', '2027')
+    await pickOption('date-year', '2027')
     expect(value.release_date).toBe('2027-10-01')
-    await click('precision-month')
-    await change('date-month', '2')
+    await pickOption('date-precision', 'Month')
+    await pickOption('date-month', 'February')
     expect(value.release_date).toBe('2027-02-01')
-    await click('precision-half')
-    await change('date-half', '7')
+    await pickOption('date-precision', 'Half year')
+    await press('date-part-H2')
     expect(value.release_date).toBe('2027-07-01')
-    await click('precision-window')
-    await wrapper.find('[data-testid="date-end"]').setValue('2027-08-01')
-    await settle()
-    expect(value.release_date_end).toBe('2027-08-01')
+    await pickOption('date-precision', 'Day')
     await wrapper.find('[data-testid="date-start"]').setValue('')
     await settle()
     expect(value.release_date).toBeNull()
-    await click('precision-tba')
+    await pickOption('date-precision', 'TBA')
     expect(model.value).toEqual(d('tba', null))
-    await click('precision-year')
+    await pickOption('date-precision', 'Year')
     expect(value.release_precision).toBe('year')
     expect(value.release_date).toMatch(/^\d{4}-01-01$/)
   })

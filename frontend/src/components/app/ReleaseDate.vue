@@ -5,7 +5,7 @@ import type { Release } from '@/api/types'
 import { formatReleaseDate, relativeHint } from '@/lib/releaseDate'
 
 const props = defineProps<{
-  release: Pick<Release, 'release_date' | 'release_date_end' | 'release_precision'>
+  release: Pick<Release, 'release_date' | 'release_precision'>
   /** Show "in 3 weeks" under the date. */
   hint?: boolean
 }>()

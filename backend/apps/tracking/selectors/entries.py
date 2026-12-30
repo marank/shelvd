@@ -86,7 +86,7 @@ def moment(release: Release) -> Hashable:
     unknown = release.release_date is None and release.release_precision != DatePrecision.TBA
     if release.is_released or unknown:  # a date nobody knows doesn't make it one to come
         return "out"
-    return release.release_precision, release.release_date, release.release_date_end
+    return release.release_precision, release.release_date
 
 
 def _key(row: Tracking) -> Hashable:

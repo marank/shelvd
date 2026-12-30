@@ -22,6 +22,7 @@ class WorkOut(Schema):
     summary: str  # in the reader's language, else another
     summary_language: str  # which one ("" without any)
     summaries: dict[str, str]  # every language's, for editing
+    remarks: dict[str, str]  # more about the game alone, by language
     # With ids: the edit form picks these (TermRef); names alone are on ReleaseOut.
     series: list[TermOut]
     franchises: list[TermOut]
@@ -76,8 +77,10 @@ class WorkOut(Schema):
 
 class WorkPatch(Schema):
     title: str | None = None
-    # Texts by language ("de", "en"); a language left out stays, an empty text removes it.
+    media_type: MediaType | None = None
+    # Texts by language ("de", "pt-BR"); one left out stays, an empty one removes it.
     summaries: dict[str, str] | None = None
+    remarks: dict[str, str] | None = None
     series: list[TermRef] | None = None
     franchises: list[TermRef] | None = None
     first_release_date: date | None = None

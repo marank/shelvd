@@ -104,7 +104,7 @@
       "taken": "Cover taken over",
       "none": "No covers found. Change the search above, e.g. without the edition.",
       "noSources": "No cover source set up. An admin can switch on TheGamesDB or ScreenScraper under “Integrations” – a picture by its address works without one.",
-      "search": "Find a cover …",
+      "search": "Find a cover",
       "searching": "searching …",
       "found": "{n} cover | {n} covers",
       "nothing": "nothing found",

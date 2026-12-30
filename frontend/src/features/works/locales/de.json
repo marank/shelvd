@@ -11,36 +11,24 @@
     "noCopies": "Noch kein Exemplar in dieser Bibliothek. Lege eins über „+“ bei einer Ausgabe an oder merke es vor.",
     "othersTracking": "Von anderen vorgemerkt",
     "trackedBy": "{user}: {status}",
-    "release": "Ausgabe",
     "searchGame": "Spiel suchen …",
     "releaseCount": "{n} Ausgabe | {n} Ausgaben",
     "noGames": "Kein passendes Spiel gefunden.",
-    "pickGame": "Wähle ein Spiel aus.",
     "moveRelease": "Ausgabe verschieben",
-    "moveReleaseHint": "Zu einem anderen Spiel oder als eigenes Spiel. Die Exemplare ziehen mit, in den Bibliotheken ändert sich sonst nichts.",
+    "moveReleaseHint": "Zu einem anderen Spiel. Die Exemplare ziehen mit, in den Sammlungen ändert sich sonst nichts.",
     "move": "Verschieben",
     "releaseMoved": "Ausgabe verschoben",
-    "whereTo": "Wohin?",
-    "modes": {
-      "existing": "Zu einem anderen Spiel",
-      "existingHint": "z. B. die Complete Edition zum Grundspiel.",
-      "own": "Als eigenes Spiel",
-      "ownHint": "Wenn es inhaltlich ein anderes Spiel ist, z. B. ein Remake."
-    },
     "newGameTitle": "Titel des neuen Spiels",
     "mergeGame": "Mit anderem Spiel zusammenführen",
-    "mergeHint": "Wenn zwei Einträge dasselbe Spiel sind – etwa Grundversion und Complete Edition.",
+    "mergeHint": "Wenn zwei Einträge dasselbe Spiel sind. Alle Ausgaben samt Exemplaren wandern zum anderen Spiel, dieser Eintrag verschwindet.",
     "merge": "Zusammenführen",
     "merged": "Zusammengeführt in „{title}“",
-    "thisGame": "Dieses Spiel",
-    "mergeMoves": "Alle Ausgaben (und damit Exemplare) wandern zum Ziel; dieser Eintrag verschwindet. Rückgängig über „Ausgabe verschieben“.",
     "mergeInto": "Zusammenführen mit",
-    "mergeIntoHint": "Das Spiel, das bleiben soll.",
     "releaseActions": "Aktionen für diese Ausgabe",
     "editCopy": "Exemplar bearbeiten",
     "gameActions": "Aktionen für dieses Spiel",
-    "mergeMenu": "Zusammenführen …",
-    "matchData": "Spieldaten abgleichen …",
+    "mergeMenu": "Zusammenführen",
+    "matchData": "Spieldaten abgleichen",
     "noCopiesOfRelease": "Von dieser Ausgabe gibt es in dieser Bibliothek noch kein Exemplar.",
     "inLibrary": "In {library}",
     "kicker": "Spiel · {n} Ausgabe | Spiel · {n} Ausgaben",
@@ -67,6 +55,36 @@
     "copiesValue": "Wert deiner Exemplare",
     "number": "Nummer",
     "removeCover": "Cover entfernen",
-    "coverRemoved": "Cover entfernt"
+    "coverRemoved": "Cover entfernt",
+    "moveCopy": {
+      "title": "Exemplar verschieben",
+      "hint": "Zu einer anderen Ausgabe dieses Spiels. Alles Eigene bleibt: Ort, Zustand, Kauf, Titel und Cover.",
+      "missing": "Meine ist nicht dabei",
+      "done": "Exemplar verschoben",
+      "newHint": "Vorausgefüllt mit der bisherigen Ausgabe: Ändere, was bei dir anders ist. Beim Speichern zieht dein Exemplar hierher um.",
+      "review": "Bis ein Admin sie freigibt, bleibt die neue Ausgabe „Ungeprüft“.",
+      "same": "Diese Ausgabe gibt es schon. Ändere, was bei dir anders ist, oder verschiebe das Exemplar dorthin."
+    },
+    "deleteEntry": {
+      "work": "Spiel löschen",
+      "release": "Ausgabe löschen",
+      "hint": {
+        "work": "„{title}“ wird mit allen Ausgaben, Covern und Barcodes aus dem Katalog gelöscht. Das lässt sich nicht rückgängig machen.",
+        "release": "„{title}“ wird mit Cover und Barcodes aus dem Katalog gelöscht. Das lässt sich nicht rückgängig machen."
+      },
+      "blocked": "Löschen geht erst, wenn nichts mehr daran hängt:",
+      "lastRelease": "Das ist die einzige Ausgabe. Lösche stattdessen das Spiel.",
+      "done": "„{title}“ gelöscht",
+      "uses": {
+        "copies": "{n} Exemplar in einer Sammlung | {n} Exemplare in Sammlungen",
+        "wishes": "{n} Eintrag auf einer Wunschliste | {n} Einträge auf Wunschlisten",
+        "list_entries": "{n} Eintrag in einer Liste | {n} Einträge in Listen",
+        "plays": "{n} Spielstatus oder Bewertung | {n} Spielstatus oder Bewertungen",
+        "others": "{n} weiterer Eintrag | {n} weitere Einträge"
+      }
+    },
+    "asOwnGame": "Eigenes Spiel daraus machen",
+    "toOtherGame": "Doch zu einem anderen Spiel",
+    "ownGameHint": "Wenn es inhaltlich ein anderes Spiel ist, z. B. ein Remake."
   }
 }

@@ -29,8 +29,11 @@ class Work(TimeStampedModel, Reviewed, Created):
 
     title = models.CharField(max_length=300)
     media_type = models.CharField(max_length=10, choices=MediaType.choices, default=MediaType.GAME)
-    # What it is about, per language: {"de": …, "en": …}.
+    # What it is about, per language: {"de": …, "en": …}. Its releases and
+    # copies show it in every language they have no text of their own in.
     summaries = models.JSONField(_("descriptions"), default=dict, blank=True)
+    # More about the game alone, per language: nothing below shows it.
+    remarks = models.JSONField(_("additional descriptions"), default=dict, blank=True)
     # "The Legend of Zelda"; several for crossovers ("Mario", "Mario Kart").
     series = models.ManyToManyField("catalog.Series", blank=True, related_name="works")
     franchises = models.ManyToManyField("catalog.Franchise", blank=True, related_name="works")

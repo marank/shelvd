@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { nextTick } from 'vue'
 import { keys } from '@/features/library/composables/queryKeys'
-import { mockApi, pageText, renderComponent, settle } from '@/test/utils'
+import { mockApi, pageText, renderComponent, settle, pickOption } from '@/test/utils'
 import WatchlistEditView from '../views/WatchlistEditView.vue'
 import { $, $$, LIB, libraries, submitForm, tracking, type, upcoming } from './fixtures'
 
@@ -132,8 +132,7 @@ describe('WatchlistEditView', () => {
     expect($('h1').textContent).toContain('Metroid Prime 4')
     // Ordered: it may arrive any day, whatever its date.
     expect($$('[data-testid="arrived"]')).toHaveLength(1)
-    $('[data-testid="precision-tba"]').click()
-    await nextTick()
+    await pickOption('date-precision', 'TBA')
     expect(($('#tracking-library') as HTMLSelectElement).value).toBe('lib-3')
     expect(($('#tracking-price') as HTMLInputElement).value).toBe('20.00')
     expect(($('[data-testid="status-preordered"]') as HTMLInputElement).checked).toBe(true)

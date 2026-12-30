@@ -28,6 +28,7 @@ from ..schemas import (
     ReleaseIn,
     ReleaseOut,
     ReleasePatch,
+    UsesOut,
     WorkOut,
     WorkPatch,
     WorkSummaryOut,
@@ -36,7 +37,9 @@ from ..selectors.terms import Edition, PlatformGames
 from ..selectors.works import WorkSummary
 from ..services import platforms as platform_service
 from ..services import releases as service
+from ..services import removal
 from ..services import videos as video_service
+from ..services.duplicate import duplicate_work
 from ..services.merge import merge_works, move_release
 from ..services.platforms import PICTURES
 from ..services.review import require_edit
@@ -258,6 +261,15 @@ def move(request: HttpRequest, release_id: UUID, payload: MoveReleaseIn) -> Rele
     return releases().get(pk=release_id)
 
 
+@router.post("works/{work_id}/duplicate", response={201: WorkOut, **ERRORS})
+def duplicate(request: HttpRequest, work_id: UUID) -> Status[Work]:
+    """The game and its releases once more, without covers, barcodes and copies."""
+    user = current_user(request)
+    require_admin(user)
+    copy = duplicate_work(get_object_or_404(Work, pk=work_id), user)
+    return Status(201, works().get(pk=copy.pk))
+
+
 @router.post("works/{work_id}/merge", response={200: WorkOut, **ERRORS})
 def merge(request: HttpRequest, work_id: UUID, payload: MergeWorkIn) -> Work:
     """Merge this game into the target: all releases (and so all copies) move there."""
@@ -266,6 +278,34 @@ def merge(request: HttpRequest, work_id: UUID, payload: MergeWorkIn) -> Work:
     target = get_object_or_404(Work, pk=payload.target_id)
     merge_works(source, target)
     return works().get(pk=target.pk)
+
+
+@router.get("releases/{release_id}/uses", response={200: UsesOut, 404: ErrorOut})
+def get_release_uses(request: HttpRequest, release_id: UUID) -> UsesOut:
+    """What keeps this release from being deleted (admins)."""
+    require_admin(current_user(request))
+    return removal.release_uses(get_object_or_404(Release, pk=release_id))
+
+
+@router.delete("releases/{release_id}", response={204: None, **ERRORS})
+def delete_release(request: HttpRequest, release_id: UUID) -> Status[None]:
+    require_admin(current_user(request))
+    removal.delete_release(get_object_or_404(Release, pk=release_id))
+    return Status(204, None)
+
+
+@router.get("works/{work_id}/uses", response={200: UsesOut, 404: ErrorOut})
+def get_work_uses(request: HttpRequest, work_id: UUID) -> UsesOut:
+    """What keeps this game from being deleted (admins)."""
+    require_admin(current_user(request))
+    return removal.work_uses(get_object_or_404(Work, pk=work_id))
+
+
+@router.delete("works/{work_id}", response={204: None, **ERRORS})
+def delete_work(request: HttpRequest, work_id: UUID) -> Status[None]:
+    require_admin(current_user(request))
+    removal.delete_work(get_object_or_404(Work, pk=work_id))
+    return Status(204, None)
 
 
 def _picture_routes(slot: Literal["image", "photo", "frame"]) -> None:

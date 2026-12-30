@@ -37,7 +37,7 @@
       "statusOn": "Spielstatus auf {platform}",
       "completed": "100 %",
       "finishedOn": "am",
-      "add": "Weitere Plattform …",
+      "add": "Weitere Plattform",
       "rating": "Deine Bewertung",
       "rate": "Mit {value} von 10 bewerten"
     },

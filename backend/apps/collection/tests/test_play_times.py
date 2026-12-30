@@ -38,7 +38,7 @@ def test_the_first_source_that_knows_counts(api: Any, stocked: dict[str, Item]) 
     # An admin's own figures go before everything.
     entered = {"main": 45.5, "extra": 0, "complete": None}
     saved = api.patch(f"/editor/{work.pk}", {"work": {"play_times": entered}})
-    assert saved.status_code == 204, saved.content
+    assert saved.status_code == 200, saved.content
     assert shown() == {"source": "manual", "main": 45.5, "extra": None, "complete": None}
     assert api.get(f"/catalog/works/{work.pk}").json()["play_times"]["main"] == 45.5
     assert titles(where="game.time_main>=45", sort="game.title") == [work.title]

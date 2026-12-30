@@ -21,6 +21,7 @@ import {
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { Item } from '@/api/types'
+import OwnText from './OwnText.vue'
 import { useFieldLabel, useFieldValue, type ItemFieldKey } from '@/lib/itemFields'
 
 const props = defineProps<{ item: Item }>()
@@ -122,6 +123,7 @@ const groups = computed(() =>
       </div>
     </div>
 
+    <OwnText :texts="item.remarks" class="border-t px-4 py-3 first:border-t-0" />
     <p
       v-if="item.notes"
       class="border-t px-4 py-3 text-sm whitespace-pre-line text-muted-foreground"

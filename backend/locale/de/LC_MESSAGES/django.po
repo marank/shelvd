@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-29 19:50+0100\n"
+"POT-Creation-Date: 2026-12-30 01:48+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -337,8 +337,9 @@ msgstr "Bild"
 msgid "photo"
 msgstr "Foto"
 
-#: apps/catalog/models/platform.py:67 apps/catalog/models/term.py:24
-#: apps/catalog/models/work.py:33 apps/collection/models/library.py:14
+#: apps/catalog/models/platform.py:67 apps/catalog/models/release.py:39
+#: apps/catalog/models/term.py:24 apps/catalog/models/work.py:34
+#: apps/collection/models/item.py:73 apps/collection/models/library.py:14
 #: apps/sharing/models/custom_list.py:15
 msgid "descriptions"
 msgstr "Beschreibungen"
@@ -359,11 +360,16 @@ msgstr "Plattform"
 msgid "platforms"
 msgstr "Plattformen"
 
-#: apps/catalog/models/release.py:80
+#: apps/catalog/models/release.py:41 apps/catalog/models/work.py:36
+#: apps/collection/models/item.py:74
+msgid "additional descriptions"
+msgstr "Zusätzliche Beschreibungen"
+
+#: apps/catalog/models/release.py:83
 msgid "release"
 msgstr "Veröffentlichung"
 
-#: apps/catalog/models/release.py:81
+#: apps/catalog/models/release.py:84
 msgid "releases"
 msgstr "Veröffentlichungen"
 
@@ -379,11 +385,11 @@ msgstr "geprüft"
 msgid "series"
 msgstr "Serie"
 
-#: apps/catalog/models/work.py:64
+#: apps/catalog/models/work.py:67
 msgid "work"
 msgstr "Werk"
 
-#: apps/catalog/models/work.py:65
+#: apps/catalog/models/work.py:68
 msgid "works"
 msgstr "Werke"
 
@@ -403,11 +409,16 @@ msgstr "Video"
 msgid "videos"
 msgstr "Videos"
 
-#: apps/catalog/services/merge.py:72
+#: apps/catalog/services/duplicate.py:43
+#, python-format
+msgid "%(title)s (copy)"
+msgstr "%(title)s (Kopie)"
+
+#: apps/catalog/services/merge.py:73
 msgid "The release already belongs to this game."
 msgstr "Die Ausgabe gehört bereits zu diesem Spiel."
 
-#: apps/catalog/services/merge.py:99
+#: apps/catalog/services/merge.py:101
 msgid "A game can't be merged into itself."
 msgstr "Ein Spiel kann nicht mit sich selbst zusammengeführt werden."
 
@@ -447,7 +458,7 @@ msgstr "Eine Plattform mit diesem Namen gibt es schon."
 msgid "This platform is still in use and can't be deleted."
 msgstr "Diese Plattform wird noch verwendet und kann nicht gelöscht werden."
 
-#: apps/catalog/services/releases.py:48 apps/catalog/services/releases.py:118
+#: apps/catalog/services/releases.py:48 apps/catalog/services/releases.py:124
 msgid "A title is required."
 msgstr "Ein Titel ist erforderlich."
 
@@ -455,13 +466,24 @@ msgstr "Ein Titel ist erforderlich."
 msgid "Unknown work."
 msgstr "Unbekanntes Werk."
 
-#: apps/catalog/services/releases.py:180 apps/providers/api/lookup.py:78
+#: apps/catalog/services/releases.py:187 apps/providers/api/lookup.py:78
 msgid "This is not a valid barcode."
 msgstr "Das ist kein gültiger Barcode."
 
-#: apps/catalog/services/releases.py:184
+#: apps/catalog/services/releases.py:191
 msgid "This barcode already belongs to another release."
 msgstr "Dieser Barcode gehört bereits zu einer anderen Veröffentlichung."
+
+#: apps/catalog/services/removal.py:57
+msgid "A game's only release can't be deleted. Delete the game instead."
+msgstr ""
+"Die einzige Ausgabe eines Spiels lässt sich nicht löschen. Lösche "
+"stattdessen das Spiel."
+
+#: apps/catalog/services/removal.py:59
+msgid "It can't be deleted: copies or people's entries depend on it."
+msgstr ""
+"Löschen geht nicht: Es hängen noch Exemplare oder Einträge anderer daran."
 
 #: apps/catalog/services/terms.py:53
 msgid "A picked entry doesn't exist (any more)."
@@ -505,8 +527,8 @@ msgstr "Ein Eintrag kann nicht mit sich selbst zusammengeführt werden."
 #: apps/providers/services/descriptions.py:113
 #: apps/providers/services/descriptions.py:318
 #: apps/providers/services/importer.py:61
-#: apps/providers/services/metadata.py:94
-#: apps/providers/services/metadata.py:374
+#: apps/providers/services/metadata.py:93
+#: apps/providers/services/metadata.py:370
 msgid "The source did not answer. Try again later."
 msgstr "Die Quelle antwortet nicht. Versuche es später erneut."
 
@@ -545,11 +567,11 @@ msgstr "Neuzugang"
 msgid "new arrivals"
 msgstr "Neuzugänge"
 
-#: apps/collection/models/item.py:80
+#: apps/collection/models/item.py:84
 msgid "item"
 msgstr "Exemplar"
 
-#: apps/collection/models/item.py:81
+#: apps/collection/models/item.py:85
 msgid "items"
 msgstr "Exemplare"
 
@@ -639,23 +661,23 @@ msgstr "Nur wer eine Bibliothek bearbeitet, kann Spiele hinzufügen."
 msgid "The list of new arrivals is full. Save it first."
 msgstr "Die Liste der Neuzugänge ist voll. Speichere sie zuerst."
 
-#: apps/collection/services/editor.py:36 apps/collection/services/items.py:25
-#: apps/sharing/services/lists.py:20 apps/tracking/services/tracking.py:57
-#: apps/tracking/services/tracking.py:144
+#: apps/collection/services/editor.py:47 apps/collection/services/editor.py:77
+#: apps/collection/services/items.py:26 apps/sharing/services/lists.py:20
+#: apps/tracking/services/tracking.py:57 apps/tracking/services/tracking.py:144
 msgid "Unknown release."
 msgstr "Unbekannte Veröffentlichung."
 
-#: apps/collection/services/editor.py:48 apps/collection/services/loans.py:16
+#: apps/collection/services/editor.py:69 apps/collection/services/loans.py:16
 #: apps/sharing/services/lists.py:28
 msgid "Unknown item."
 msgstr "Unbekanntes Exemplar."
 
-#: apps/collection/services/items.py:29
+#: apps/collection/services/items.py:30
 #: apps/collection/services/locations.py:17
 msgid "Unknown location."
 msgstr "Unbekannter Ort."
 
-#: apps/collection/services/items.py:32 apps/collection/services/loans.py:20
+#: apps/collection/services/items.py:33 apps/collection/services/loans.py:20
 msgid "Unknown person."
 msgstr "Unbekannte Person."
 
@@ -736,7 +758,7 @@ msgstr "Dieses SVG enthält Skripte oder Links und kann nicht verwendet werden."
 msgid "Only SVG, JPEG, PNG and WebP images are supported."
 msgstr "Nur SVG-, JPEG-, PNG- und WebP-Bilder werden unterstützt."
 
-#: apps/core/services/language.py:31
+#: apps/core/services/language.py:43
 #, python-format
 msgid "Unknown language: %(code)s"
 msgstr "Unbekannte Sprache: %(code)s"
@@ -826,7 +848,7 @@ msgstr "Das Cover konnte nicht geladen werden."
 
 #: apps/providers/services/descriptions.py:92
 #: apps/providers/services/facts.py:196 apps/providers/services/facts.py:209
-#: apps/providers/services/metadata.py:85
+#: apps/providers/services/metadata.py:84
 msgid "This integration is switched off."
 msgstr "Diese Integration ist ausgeschaltet."
 
@@ -848,7 +870,7 @@ msgid "This source is not configured."
 msgstr "Diese Quelle ist nicht eingerichtet."
 
 #: apps/providers/services/importer.py:63
-#: apps/providers/services/metadata.py:376
+#: apps/providers/services/metadata.py:372
 msgid "The source does not know this game."
 msgstr "Die Quelle kennt dieses Spiel nicht."
 

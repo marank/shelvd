@@ -234,11 +234,20 @@ describe('the game page focused on a copy', () => {
       'https://howlongtobeat.com/game/1',
     )
 
-    // The menu: copy, release and game together.
+    // The release's and the game's sections lead to their part of the editor.
+    expect(q('[data-testid="section-edit-release"]')!.getAttribute('href')).toBe(
+      '/edit/work-1?item=item-1&level=release&back=/items/item-1',
+    )
+    expect(q('[data-testid="section-edit-work"]')!.getAttribute('href')).toBe(
+      '/edit/work-1?item=item-1&level=work&back=/items/item-1',
+    )
+
+    // The menu: copy, release and game together, with one way into the editor.
     await openMenu()
-    expect(
-      shown('return-copy', 'edit-release', 'find-cover', 'move-release', 'edit-work', 'merge-work'),
-    ).toHaveLength(6)
+    expect(shown('return-copy', 'find-cover', 'move-release', 'merge-work')).toHaveLength(4)
+    expect(shown('edit-release', 'edit-work')).toEqual([])
+    expect(text('[data-testid="menu-edit"]').trim()).toBe('Edit')
+    expect(q('[data-testid="menu-edit"]')!.getAttribute('href')).toBe('/edit/work-1?item=item-1')
     expect(q('[data-testid="match-metadata"]')!.getAttribute('href')).toContain(
       '/works/work-1/metadata/igdb',
     )
@@ -251,13 +260,31 @@ describe('the game page focused on a copy', () => {
     await vi.waitFor(() => expect(router.currentRoute.value.path).toBe('/works/work-1'))
   })
 
+  it('offers who only keeps copies to edit the copy', async () => {
+    const fixed = { ...release, can_edit: false }
+    const own = { ...item, active_loan: null, release: fixed }
+    mockApi(
+      routes('editor', {
+        'GET /api/items/item-1': own,
+        'GET /api/libraries/lib-1/items/item-1': own,
+        'GET /api/catalog/works/work-1': makeWork({ can_edit: false, releases: [fixed] }),
+      }),
+    )
+    await renderApp('/items/item-1', { user: plainUser })
+    await vi.waitFor(() => expect(q('[data-testid="edit-copy"]')).not.toBeNull())
+    await openMenu()
+    expect(text('[data-testid="menu-edit"]').trim()).toBe('Edit copy')
+    expect(shown('edit-release', 'edit-work', 'merge-work')).toEqual([])
+    expect(shown('section-edit-release', 'section-edit-work')).toEqual([])
+  })
+
   it('is read-only for viewers', async () => {
     const own = { ...item, active_loan: null, release: { ...release, can_edit: false } }
     mockApi(
       routes('viewer', {
         'GET /api/items/item-1': own,
         'GET /api/libraries/lib-1/items/item-1': own,
-        'GET /api/catalog/works/work-1': makeWork({ can_edit: false, releases: [release] }),
+        'GET /api/catalog/works/work-1': makeWork({ can_edit: false, releases: [own.release] }),
       }),
     )
     await renderApp('/items/item-1', { user: plainUser })
@@ -265,7 +292,7 @@ describe('the game page focused on a copy', () => {
     expect(shown('edit-copy', 'lend-copy', 'add-copy')).toEqual([])
     await openMenu()
     expect(
-      shown('edit-release', 'edit-work', 'find-cover', 'delete-copy', 'return-copy', 'merge-work'),
+      shown('menu-edit', 'edit-release', 'edit-work', 'find-cover', 'delete-copy', 'merge-work'),
     ).toEqual([])
   })
 

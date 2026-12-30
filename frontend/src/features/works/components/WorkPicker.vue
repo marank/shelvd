@@ -29,7 +29,11 @@ const results = useWorkSearch(query, () => props.exclude)
         :placeholder="t('works.searchGame')"
       />
     </label>
-    <ul v-if="results.data.value?.length" class="divide-y rounded-lg border bg-card" role="listbox">
+    <ul
+      v-if="results.data.value?.length"
+      class="divide-y overflow-y-auto rounded-lg border bg-card"
+      role="listbox"
+    >
       <li v-for="work in results.data.value" :key="work.id">
         <button
           type="button"
@@ -38,7 +42,7 @@ const results = useWorkSearch(query, () => props.exclude)
           data-testid="work-option"
           :class="
             cn(
-              'flex w-full items-center gap-3 px-3 py-2 text-left hover:bg-accent/50',
+              'flex w-full items-center gap-3 px-3 py-2.5 text-left hover:bg-accent/50',
               selected === work.id && 'bg-accent',
             )
           "

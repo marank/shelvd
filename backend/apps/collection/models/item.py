@@ -68,6 +68,10 @@ class Item(TimeStampedModel):
     )
     cover_override_width = models.PositiveIntegerField(null=True, blank=True, editable=False)
     cover_override_height = models.PositiveIntegerField(null=True, blank=True, editable=False)
+    # Descriptions per language: its own where they say something else than the release's,
+    # and more about this copy alone. Like notes neither is on public pages.
+    summaries = models.JSONField(_("descriptions"), default=dict, blank=True)
+    remarks = models.JSONField(_("additional descriptions"), default=dict, blank=True)
 
     # What a viewer may see of the active loan ("all", or ViewerLoans); set per request.
     loan_visibility: str = "all"

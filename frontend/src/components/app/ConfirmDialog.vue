@@ -12,7 +12,7 @@ import {
 } from '@/components/ui/dialog'
 import { Spinner } from '@/components/ui/spinner'
 
-/** Confirmation for destructive actions. */
+/** Confirmation for actions that can't simply be undone, destructive unless `harmless`. */
 defineProps<{
   title: string
   description?: string
@@ -20,6 +20,7 @@ defineProps<{
   busy?: boolean
   error?: string
   disabled?: boolean
+  harmless?: boolean
 }>()
 const open = defineModel<boolean>('open', { default: false })
 const emit = defineEmits<{ confirm: [] }>()
@@ -40,7 +41,7 @@ const { t } = useI18n()
       <DialogFooter>
         <Button variant="outline" @click="open = false">{{ t('actions.cancel') }}</Button>
         <Button
-          variant="destructive"
+          :variant="harmless ? 'default' : 'destructive'"
           data-testid="confirm-button"
           :disabled="busy || disabled"
           @click="emit('confirm')"

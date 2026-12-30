@@ -15,5 +15,5 @@ const entries = computed(() =>
 </script>
 
 <template>
-  <DetailFields class="@xl:col-span-2" :entries="entries" />
+  <DetailFields class="@lg:col-span-2" :entries="entries" />
 </template>

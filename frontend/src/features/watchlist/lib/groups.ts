@@ -23,7 +23,7 @@ export interface WishSection {
   dates: DateGroup[]
 }
 
-const FINE = new Set(['day', 'week', 'month', 'window'])
+const FINE = new Set(['day', 'week', 'month'])
 
 /** A date nobody knows doesn't make a game one that isn't out: only TBA says so. */
 export function sectionOf({ status, release }: Tracking): SectionKind {

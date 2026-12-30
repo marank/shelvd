@@ -6,6 +6,13 @@ import type { Item } from '@/api/types'
 import { useItemMutations } from '@/features/items/composables/useItem'
 import { editorPage } from '@/lib/editor'
 
+/** A game or release about to be deleted. */
+export interface DoomedEntry {
+  level: 'work' | 'release'
+  id: string
+  title: string
+}
+
 /** How many copies this library has of each release (release id → count). */
 export function copiesPerRelease(copies: MaybeRefOrGetter<Item[]>) {
   return computed(() => {

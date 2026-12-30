@@ -24,12 +24,6 @@ export default [
     redirect: (to) => ({ name: 'editor', params: { workId: to.params.workId }, query: to.query }),
   },
   {
-    path: '/works/:workId/merge',
-    name: 'work-merge',
-    meta: { admin: true },
-    component: () => import('@/features/works/views/MergeWorkView.vue'),
-  },
-  {
     path: '/releases/new',
     name: 'release-new',
     component: () => import('@/features/add/views/ReleaseNewView.vue'),
@@ -45,12 +39,6 @@ export default [
     component: EditorEntry,
   },
   {
-    path: '/releases/:releaseId/move',
-    name: 'release-move',
-    meta: { admin: true },
-    component: () => import('@/features/works/views/MoveReleaseView.vue'),
-  },
-  {
     path: '/items/:itemId',
     name: 'item',
     component: GamePage,
@@ -59,11 +47,6 @@ export default [
     path: '/items/:itemId/edit',
     name: 'item-edit',
     component: EditorEntry,
-  },
-  {
-    path: '/items/:itemId/release',
-    name: 'item-release',
-    component: () => import('@/features/items/views/ItemReleaseView.vue'),
   },
   {
     path: '/items/:itemId/lend',

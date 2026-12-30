@@ -102,7 +102,13 @@ function add() {
         :aria-invalid="!!problem"
         @keydown.enter.prevent="add"
       />
-      <Button type="button" variant="outline" data-testid="video-add" @click="add">
+      <Button
+        type="button"
+        variant="outline"
+        class="h-9 pointer-coarse:h-10"
+        data-testid="video-add"
+        @click="add"
+      >
         <Plus class="size-4" /> {{ t('editor.videos.add') }}
       </Button>
     </div>

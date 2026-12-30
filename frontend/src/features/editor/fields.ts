@@ -1,18 +1,19 @@
 /**
  * What the editor can change, and on which of the three levels it sits. Each entry says how
  * a value is read from the API object and what of a patch it becomes; what isn't a plain
- * value (covers are stored at once) is only named, so the search finds it.
+ * value (covers are stored at once, play status and rating are the person's: usePlayDraft)
+ * is only named, so the search finds it.
  */
 import type { Item, ItemPatch, Release, Schemas, Video, Work, WorkPatch } from '@/api/types'
 import { splitList } from '@/features/works/composables/form'
 import { termRefs, type PickedTerm } from '@/features/works/composables/useTerms'
 import type { FieldLevel } from '@/lib/itemFields'
-import { textsOf } from '@/lib/texts'
+import { textsOf, type Texts } from '@/lib/texts'
 
 type ReleaseEdit = Omit<Schemas['ReleaseEdit'], 'id'>
 export type EditorIn = Schemas['EditorIn']
 export type Languages = NonNullable<WorkPatch['languages']>
-type ReleaseDateValue = Pick<Release, 'release_precision' | 'release_date' | 'release_date_end'>
+type ReleaseDateValue = Pick<Release, 'release_precision' | 'release_date'>
 
 interface Spec<Source, Patch, Value> {
   read: (source: Source) => Value
@@ -40,11 +41,18 @@ export interface PlayTimesForm {
 export type VideoForm = Omit<Video, 'id'>
 const terms = (list: PickedTerm[]): PickedTerm[] => list.map(({ id, name }) => ({ id, name }))
 
+const trimmed = (texts: Texts): Texts =>
+  Object.fromEntries(Object.entries(texts).map(([code, text]) => [code, text.trim()]))
+
 const work = spec<Work, WorkPatch>()
 const WORK = {
   title: work(
     (w) => w.title,
     (v) => ({ title: v.trim() }),
+  ),
+  media_type: work(
+    (w): string | null => w.media_type,
+    (v) => ({ media_type: v as Work['media_type'] }),
   ),
   franchises: work(
     (w) => terms(w.franchises),
@@ -91,8 +99,13 @@ const WORK = {
   ),
   summaries: work(
     (w) => textsOf(w.summaries),
-    (v) => ({ summaries: Object.fromEntries(Object.entries(v).map(([k, x]) => [k, x.trim()])) }),
+    (v) => ({ summaries: trimmed(v) }),
   ),
+  remarks: work(
+    (w) => textsOf(w.remarks),
+    (v) => ({ remarks: trimmed(v) }),
+  ),
+
   videos: work(
     (w): VideoForm[] =>
       w.videos.map(({ youtube_id, name, hidden, source }) => ({
@@ -109,6 +122,14 @@ const WORK = {
 
 const release = spec<Release, ReleaseEdit>()
 const RELEASE = {
+  summaries: release(
+    (r) => textsOf(r.summaries),
+    (v) => ({ summaries: trimmed(v) }),
+  ),
+  remarks: release(
+    (r) => textsOf(r.remarks),
+    (v) => ({ remarks: trimmed(v) }),
+  ),
   // The API gives the title shown: a release without one of its own shows the game's.
   title: release(
     (r) => (r.title === r.work_title ? '' : r.title),
@@ -130,12 +151,10 @@ const RELEASE = {
     (r): ReleaseDateValue => ({
       release_precision: r.release_precision,
       release_date: r.release_date,
-      release_date_end: r.release_date_end,
     }),
     (v) => ({
       release_precision: v.release_precision,
       release_date: v.release_date,
-      release_date_end: v.release_date_end,
     }),
   ),
   publisher: release(
@@ -175,6 +194,14 @@ const RELEASE = {
 const item = spec<Item, ItemPatch>()
 const choice = (value: string | null) => value
 const ITEM = {
+  summaries: item(
+    (i) => textsOf(i.summaries),
+    (v) => ({ summaries: trimmed(v) }),
+  ),
+  remarks: item(
+    (i) => textsOf(i.remarks),
+    (v) => ({ remarks: trimmed(v) }),
+  ),
   title: item(
     (i) => i.title_override,
     (v) => ({ title_override: v.trim() }),
@@ -242,6 +269,7 @@ const LABELS: Record<FieldLevel, Record<string, string>> = {
   work: {
     title: 'fields.title',
     cover: 'fields.cover',
+    media_type: 'itemFields.game.kind',
     franchises: 'fields.franchises',
     series: 'fields.series',
     first_release_date: 'itemFields.game.first_release',
@@ -252,8 +280,11 @@ const LABELS: Record<FieldLevel, Record<string, string>> = {
     languages: 'itemFields.game.languages',
     play_times: 'works.playTime',
     summaries: 'fields.summary',
+    remarks: 'editor.remarks.work',
     videos: 'game.videos.title',
-  } satisfies Record<keyof typeof WORK | 'cover', string>,
+    play_status: 'itemObjects.play',
+    rating: 'game.play.rating',
+  } satisfies Record<keyof typeof WORK | 'cover' | 'play_status' | 'rating', string>,
   release: {
     title: 'fields.title',
     cover: 'fields.cover',
@@ -269,6 +300,8 @@ const LABELS: Record<FieldLevel, Record<string, string>> = {
     product_code: 'fields.product_code',
     release_number: 'fields.release_number',
     barcodes: 'fields.barcodes',
+    summaries: 'fields.summary',
+    remarks: 'editor.remarks.release',
   } satisfies Record<keyof typeof RELEASE | 'cover', string>,
   item: {
     title: 'fields.title',
@@ -284,7 +317,11 @@ const LABELS: Record<FieldLevel, Record<string, string>> = {
     current_value: 'fields.current_value',
     tags: 'fields.tags',
     notes: 'fields.notes',
-  } satisfies Record<keyof typeof ITEM | 'cover', string>,
+    summaries: 'fields.summary',
+    remarks: 'editor.remarks.item',
+    play_status: 'itemObjects.play',
+    rating: 'game.play.rating',
+  } satisfies Record<keyof typeof ITEM | 'cover' | 'play_status' | 'rating', string>,
 }
 
 export const labelKey = ({ level, name }: EditorFieldRef) => LABELS[level][name] ?? name
@@ -292,6 +329,46 @@ export const labelKey = ({ level, name }: EditorFieldRef) => LABELS[level][name]
 export const EDITOR_FIELDS: EditorFieldRef[] = (['work', 'release', 'item'] as const).flatMap(
   (level) => Object.keys(LABELS[level]).map((name) => ({ level, name })),
 )
+
+/** How a level's fields are put together on the page: by what they are about. Every field
+ * is in exactly one group (labels: editor.groups.<level>.<group>). The basics come first,
+ * hold whatever is required and are as high on every level. */
+export const GROUPS: Record<FieldLevel, Record<string, string[]>> = {
+  work: {
+    basics: ['title', 'media_type', 'first_release_date'],
+    cover: ['cover'],
+    series: ['franchises', 'series', 'developers'],
+    play: ['genres', 'game_modes', 'perspectives'],
+    languages: ['languages'],
+    times: ['play_times'],
+    texts: ['summaries', 'remarks', 'videos'],
+    own: ['play_status', 'rating'],
+  },
+  release: {
+    basics: ['title', 'platform_id', 'edition'],
+    cover: ['cover'],
+    date: ['date', 'region', 'publisher', 'release_developers'],
+    players: ['players_offline', 'players_online', 'age_rating'],
+    numbers: ['product_code', 'release_number', 'barcodes'],
+    texts: ['summaries', 'remarks'],
+  },
+  item: {
+    basics: ['title', 'format', 'status'],
+    cover: ['cover'],
+    state: ['condition', 'completeness'],
+    place: ['location_id', 'owner_id'],
+    purchase: ['acquired_on', 'purchase_price', 'current_value'],
+    texts: ['summaries', 'remarks'],
+    notes: ['tags', 'notes'],
+    own: ['play_status', 'rating'],
+  },
+}
+/** What can't stay empty (what is said then: editor.required.*). */
+const REQUIRED = ['work.title', 'release.platform_id']
+export const isRequired = ({ level, name }: EditorFieldRef) => REQUIRED.includes(`${level}.${name}`)
+export const groupFields = (level: FieldLevel, group: string) => GROUPS[level][group] ?? []
+export const groupOf = ({ level, name }: EditorFieldRef) =>
+  Object.keys(GROUPS[level]).find((group) => groupFields(level, group).includes(name)) ?? ''
 
 /** The values IGDB knows, in its English names (labels: choices.<choice>.*). */
 export const GAME_MODES = [

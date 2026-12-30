@@ -191,6 +191,23 @@
   );
 }
 
+/* In the editor every box is as high as a term picker with a term in it (TermPicker). */
+.boxes :is([data-slot='input'], [data-slot='select-trigger'], select) {
+  height: 2.25rem;
+  @media (pointer: coarse) {
+    height: 2.5rem;
+  }
+}
+
+.boxes [data-slot='input-box'] {
+  min-height: 2.25rem;
+}
+@media (pointer: coarse) {
+  .boxes [data-slot='input-box'] {
+    min-height: 2.5rem;
+  }
+}
+
 /* Motion: short and quiet, and none for those who asked their system for less. What appears
    fades in (`page`, `unfold`, `rise` for tiles, one after the other); a cover flies from its
    tile to the game's page (lib/flyCover.ts). */
@@ -268,10 +285,11 @@
     }
   }
   [data-slot='collapsible-content'][data-state='open'] {
-    animation: fold-down 0.2s ease-out;
+    animation: fold-down var(--fold, 0.2s) ease-out;
   }
   [data-slot='collapsible-content'][data-state='closed'] {
-    animation: fold-up 0.2s ease-out;
+    /* Stays folded until it is taken away, or it would flash open for a moment. */
+    animation: fold-up var(--fold, 0.2s) ease-out forwards;
   }
 }
 @keyframes appear {

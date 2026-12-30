@@ -32,7 +32,7 @@ def test_a_game_has_a_description_per_language(
     assert (body["summary"], body["summary_language"]) == ("Link wakes up.", "en")
     shown = api.get(f"/catalog/releases/{release.pk}").json()
     assert (shown["summary"], shown["summary_language"]) == ("Link wakes up.", "en")
-    assert api.patch(path, {"summaries": {"xx": "?"}}).status_code == 400
+    assert api.patch(path, {"summaries": {"no language": "?"}}).status_code == 400
 
 
 def test_entered_by_hand_with_both(api: Any, library: Library, switch: Platform) -> None:
@@ -57,7 +57,7 @@ def test_libraries_and_lists(api: Any, anon_api: Any, kind: str) -> None:
     changed = api.patch(path, {"descriptions": {"en": ""}}).json()
     assert (changed["description"], changed["descriptions"]) == ("Alles.", {"de": "Alles."})
     assert changed["name"] == "Mine"
-    assert api.patch(path, {"descriptions": {"xx": "?"}}).status_code == 400
+    assert api.patch(path, {"descriptions": {"no language": "?"}}).status_code == 400
     token = api.post(f"{path}/public-link").json()["public_token"]
     assert anon_api.get(f"/public/{kind}/{token}").json()["description"] == "Alles."
 
@@ -93,3 +93,16 @@ def test_open_proposals_are_carried_over() -> None:
 def test_without_any_text() -> None:
     assert description_for({}) == ("", "")
     assert description_for({"fr": "Tout."}, "en-GB") == ("Tout.", "fr")
+
+
+def test_any_language_is_fine(api: Any) -> None:
+    made = api.post("/libraries", {"name": "Mine", "descriptions": {"FR": "Une.", "pt-br": "Uma."}})
+    assert made.json()["descriptions"] == {"fr": "Une.", "pt-BR": "Uma."}
+
+
+def test_a_regional_text_stands_in_for_its_language() -> None:
+    texts = {"en": "Colour", "pt-BR": "Cor", "fr": "Couleur"}
+    assert description_for(texts, "pt") == ("Cor", "pt-BR")
+    assert description_for({**texts, "pt": "Côr"}, "pt") == ("Côr", "pt")
+    assert description_for({"fr": "Couleur"}, "ja") == ("Couleur", "fr")
+    assert description_for({"fr": ""}, "fr") == ("", "")

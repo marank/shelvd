@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // The cover of one level: its own, or what is shown without one. Stored at once, not with
 // the other changes.
-import { Image as ImageIcon, ImageOff, ImageUp } from '@lucide/vue'
+import { Image as ImageIcon, ImageOff, ImageUp, RotateCcw } from '@lucide/vue'
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute } from 'vue-router'
@@ -13,8 +13,12 @@ import { useWorkCover } from '@/features/works/composables/useWork'
 import { coverFrame } from '@/lib/coverFrame'
 import type { FieldLevel } from '@/lib/itemFields'
 import { useAuthStore } from '@/stores/auth'
+import { NEW_ITEM } from '../composables/blankItem'
+import { NEW } from '../composables/blankRelease'
 import { useEditor } from '../composables/useEditor'
+import { useImageFacts } from '../composables/useImageFacts'
 import EditorField from './EditorField.vue'
+import ShownInstead from './ShownInstead.vue'
 
 const props = defineProps<{ level: FieldLevel }>()
 const { t } = useI18n()
@@ -31,7 +35,7 @@ const shown = computed(() => {
   if (props.level === 'release')
     return {
       of: release.value!,
-      own: !!release.value!.cover_url && !release.value!.cover_from_game,
+      own: editor.ownCover('release'),
       frame: coverFrame(release.value),
     }
   return {
@@ -40,9 +44,15 @@ const shown = computed(() => {
     frame: coverFrame(item.value!.release),
   }
 })
+const { pixels, format, size } = useImageFacts(() => shown.value.of.cover_url)
+const facts = computed(() => ({ pixels: pixels.value, format: format.value, size: size.value }))
+/** What is still to be saved has nowhere to put a cover. */
+const unsaved = computed(() => [NEW, NEW_ITEM].includes(editor.ids.value[props.level]))
 /** Admins search for a release's cover, a library's editors for a copy's. */
 const search = computed(() =>
-  editor.release.value && (props.level === 'item' || (props.level === 'release' && auth.isAdmin))
+  editor.release.value &&
+  !unsaved.value &&
+  (props.level === 'item' || (props.level === 'release' && auth.isAdmin))
     ? {
         name: 'cover-search',
         params: { releaseId: editor.release.value.id },
@@ -90,18 +100,32 @@ function remove() {
 
 <template>
   <EditorField :level="level" name="cover" group wide>
-    <div class="flex items-start gap-4">
-      <CoverImage
-        :src="shown.of.cover_url"
-        :aspect="shown.of.cover_aspect"
-        :frame="shown.frame"
-        :title="shown.of.title"
-        :class="shown.own ? 'w-24 shrink-0' : 'w-24 shrink-0 opacity-50'"
-      />
-      <div class="flex min-w-0 flex-col items-start gap-1.5">
-        <p v-if="!shown.own" class="text-xs text-muted-foreground" data-testid="cover-inherited">
-          {{ t(`editor.coverFrom.${level}`) }}
-        </p>
+    <!-- Picture, what it is, what can be done with it. As high on every level, whatever the
+         cover's shape and the buttons there are. -->
+    <div
+      class="grid grid-cols-[auto_minmax(0,1fr)] gap-4 @lg:grid-cols-[auto_minmax(0,1fr)_12rem] @lg:gap-6"
+    >
+      <div class="flex h-48 w-32 items-start @lg:h-52 @lg:w-36">
+        <CoverImage
+          :src="shown.of.cover_url"
+          :aspect="shown.of.cover_aspect"
+          :frame="shown.frame"
+          :title="shown.of.title"
+          :class="shown.own ? 'max-h-full w-full' : 'max-h-full w-full opacity-50'"
+        />
+      </div>
+      <div class="min-w-0">
+        <dl class="grid gap-2.5" data-testid="cover-facts">
+          <div v-for="(value, name) in facts" :key="name">
+            <dt class="font-mono text-[11px] tracking-wider text-muted-foreground uppercase">
+              {{ t(`editor.image.${name}`) }}
+            </dt>
+            <dd class="tabular text-sm">{{ value || '–' }}</dd>
+          </div>
+        </dl>
+        <ShownInstead class="mt-3" :level="level" />
+      </div>
+      <div class="col-span-2 flex min-h-34 flex-col gap-2 pointer-coarse:min-h-40 @lg:col-span-1">
         <input
           ref="input"
           type="file"
@@ -111,10 +135,22 @@ function remove() {
           :data-testid="`cover-input-${level}`"
           @change="upload"
         />
-        <Button type="button" size="sm" variant="outline" @click="input?.click()">
+        <Button
+          v-if="!unsaved"
+          type="button"
+          variant="outline"
+          class="justify-start"
+          @click="input?.click()"
+        >
           <ImageUp class="size-4" /> {{ t('items.uploadCover') }}
         </Button>
-        <Button v-if="search" as-child size="sm" variant="outline" data-testid="find-cover">
+        <Button
+          v-if="search"
+          as-child
+          variant="outline"
+          class="justify-start"
+          data-testid="find-cover"
+        >
           <RouterLink :to="search">
             <ImageIcon class="size-4" /> {{ t('integrations.covers.search') }}
           </RouterLink>
@@ -122,15 +158,17 @@ function remove() {
         <Button
           v-if="shown.own"
           type="button"
-          size="sm"
-          variant="ghost"
+          variant="outline"
+          class="justify-start"
           :data-testid="`cover-remove-${level}`"
           @click="remove"
         >
-          <ImageOff class="size-4" />
-          {{ level === 'item' ? t('editor.useOriginal') : t('works.removeCover') }}
+          <component :is="level === 'work' ? ImageOff : RotateCcw" class="size-4" />
+          {{ level === 'work' ? t('works.removeCover') : t('editor.useOriginal') }}
         </Button>
-        <p class="text-xs text-muted-foreground">{{ t('editor.coverAtOnce') }}</p>
+        <p class="text-xs text-muted-foreground">
+          {{ t(unsaved ? 'editor.coverLater' : 'editor.coverAtOnce') }}
+        </p>
         <p v-if="error" class="text-sm text-destructive" role="alert">{{ error }}</p>
       </div>
     </div>

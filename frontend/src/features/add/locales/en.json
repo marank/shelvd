@@ -44,7 +44,7 @@
     "own": {
       "open": "Enter the game yourself",
       "for": "Enter “{title}” yourself for:",
-      "other": "Other …",
+      "other": "Other",
       "full": "Enter with all details"
     },
     "settings": {

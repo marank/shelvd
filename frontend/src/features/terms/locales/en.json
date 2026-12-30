@@ -47,7 +47,7 @@
     "movesHint": "These games get the picked entry.",
     "merged": "Merged into “{name}”.",
     "actions": "Actions",
-    "mergeMenu": "Merge with another entry…",
+    "mergeMenu": "Merge with another entry",
     "years": "Years",
     "inLibrary": "In {library}",
     "related": "Often together with",
@@ -71,7 +71,7 @@
     "removeImage": "Remove",
     "imageSaved": "Picture saved.",
     "describe": {
-      "menu": "Description from {source} …",
+      "menu": "Description from {source}",
       "title": "Description from {source}",
       "hint": "Which entry at {source} is it? Its text becomes the description – in every language there is, with the source credited.",
       "take": "Use",
@@ -103,7 +103,7 @@
     },
     "onlyIn": "Only in {language}",
     "images": {
-      "menu": "Choose picture …",
+      "menu": "Choose picture",
       "choose": "Choose from sources",
       "title": "Choose picture",
       "hint": "Every picture of the linked entries, older logos too. One click makes it the page's picture.",

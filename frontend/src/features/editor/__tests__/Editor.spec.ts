@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { api } from '@/api/client'
 import type { Item } from '@/api/types'
 import { i18n } from '@/i18n'
@@ -8,13 +8,14 @@ import {
   mockApi,
   pageText,
   pickerChips as chips,
+  pickOption,
   pickTerm,
   plainUser,
   renderApp,
   settle,
   type ApiCall,
 } from '@/test/utils'
-import { EDITOR_FIELDS, GAME_MODES, LANGUAGES, PERSPECTIVES } from '../fields'
+import { EDITOR_FIELDS, GAME_MODES, GROUPS, LANGUAGES, PERSPECTIVES } from '../fields'
 
 const release = makeRelease({ id: 'rel-1', work_id: 'work-1', edition: 'Booster' })
 const german = makeRelease({ id: 'rel-2', work_id: 'work-1', region: 'de' })
@@ -41,7 +42,10 @@ function routes(extra: Record<string, unknown> = {}, items: Item[] = [item], rol
     'GET /api/libraries/lib-1/locations': [],
     'GET /api/libraries/lib-1/people': [],
     'GET /api/watchlist': [],
-    'PATCH /api/editor/work-1': { status: 204 },
+    'GET /api/catalog/platforms': [release.platform],
+    'GET /api/play': [],
+    'GET /api/play/ratings/work-1': { rating: null },
+    'PATCH /api/editor/work-1': { added: [], added_items: [] },
     ...extra,
   }
 }
@@ -84,6 +88,17 @@ async function submit() {
   $('form')!.dispatchEvent(new Event('submit'))
   await settle()
 }
+/** Saved, it leads to the page of what was opened, which is loaded only then. */
+const left = () => vi.waitFor(() => expect(q('editor')).toBeNull())
+/** With room (a desktop) every group lies open, on a phone they are folded in. */
+const screen = (wide: boolean) =>
+  vi.stubGlobal('matchMedia', (query: string) => ({
+    matches: wide && query.includes('min-width: 1024px'),
+    media: query,
+    addEventListener: () => {},
+    removeEventListener: () => {},
+  }))
+beforeEach(() => screen(true))
 const saved = (calls: ApiCall[]) => calls.find((c) => c.path === '/api/editor/work-1')?.body
 
 describe('the editor', () => {
@@ -101,13 +116,29 @@ describe('the editor', () => {
         .replace(/[^a-z0-9]+/g, '_')
         .replace(/^_|_$/g, '')
     const keys = [
-      ...EDITOR_FIELDS.map((f) => `editor.hints.${f.level}.${f.name}`),
+      // A platform is called and explained by what the game is.
+      ...EDITOR_FIELDS.filter((f) => f.name !== 'platform_id').map(
+        (f) => `editor.hints.${f.level}.${f.name}`,
+      ),
+      ...['game', 'video', 'toy'].flatMap((kind) =>
+        ['label', 'hint', 'choose', 'none'].map((word) => `editor.platform.${kind}.${word}`),
+      ),
+      ...Object.entries(GROUPS).flatMap(([level, groups]) =>
+        Object.keys(groups).map((group) => `editor.groups.${level}.${group}`),
+      ),
       ...GAME_MODES.map((v) => `choices.game_mode.${slug(v)}`),
       ...PERSPECTIVES.map((v) => `choices.perspective.${slug(v)}`),
       ...LANGUAGES.map((v) => `choices.language.${slug(v)}`),
     ]
     for (const locale of ['de', 'en'] as const)
       expect(keys.filter((k) => !i18n.global.te(k, locale))).toEqual([])
+  })
+
+  it('has every field in one group', () => {
+    const grouped = Object.entries(GROUPS).flatMap(([level, groups]) =>
+      Object.values(groups).flatMap((names) => names.map((name) => `${level}.${name}`)),
+    )
+    expect(grouped.sort()).toEqual(EDITOR_FIELDS.map((f) => `${f.level}.${f.name}`).sort())
   })
 
   it('takes the old addresses into the game’s editor', async () => {
@@ -136,11 +167,11 @@ describe('the editor', () => {
     )
     const { router } = await renderApp('/edit/work-1?item=item-1')
     await shown('editor-item')
-    // The copy is open, what applies to everybody is folded in.
+    // The copy is what one sees, what applies to everybody is above it in the tree.
     expect($('#item-title')).not.toBeNull()
     expect([$('#work-title'), $('#release-edition')]).toEqual([null, null])
     expect(q('reach-item')!.textContent).toContain('Meine Spiele')
-    expect(q('reach-work')!.textContent).toContain('all 2 releases')
+    expect(q('tree-item-1')!.getAttribute('aria-current')).toBe('true')
     expect((q('edit-save') as HTMLButtonElement).disabled).toBe(true)
 
     await type('#item-notes', 'Mint')
@@ -148,24 +179,23 @@ describe('the editor', () => {
     await type('#item-tags', 'Steelbook, signed ,')
     await click('original-title')
 
-    await click('toggle-release')
+    await click('tree-rel-1')
+    expect(q('editor-item')).toBeNull()
+    expect(router.currentRoute.value.fullPath).toBe('/edit/work-1?item=item-1&level=release')
     await type('#release-players_offline', '4')
     await type('#release-edition', 'Deluxe')
     $('[aria-label="Remove Nintendo"]')!.click()
-    ;(await shown('precision-tba')).click()
+    await pickOption('date-precision', 'TBA')
     await type('#release-barcodes', '4006381 333931')
     await key('#release-barcodes', 'Enter')
 
-    await click('toggle-work')
+    await click('tree-work-1')
+    expect(q('reach-work')!.textContent).toContain('all collections')
     await pickTerm('#work-genres', 'Par', 'Party')
     expect(chips('#work-genres')).toEqual(['Racing', 'Party'])
-    $('[data-edit="work.game_modes"] [data-value="Co-operative"]')!.click()
-    const add = q('add-language') as HTMLSelectElement
-    for (const language of ['German', 'French']) {
-      add.value = language
-      add.dispatchEvent(new Event('change'))
-      await settle()
-    }
+    await pickTerm('#work-game_modes', 'Co', 'Co-op')
+    await pickOption('add-language', 'German')
+    await pickOption('add-language', 'French')
     $('[data-language="German"] [data-kind="audio"]')!.click()
     await settle()
     await type('[data-testid="play-time-main"]', '12.5')
@@ -190,7 +220,6 @@ describe('the editor', () => {
           publisher: null,
           release_precision: 'tba',
           release_date: null,
-          release_date_end: null,
           barcodes: ['0045496420253', '4006381333931'],
         },
       ],
@@ -203,23 +232,102 @@ describe('the editor', () => {
           title_override: '',
         },
       ],
+      new_releases: [],
+      new_items: [],
+      own: null,
     })
     await vi.waitFor(() => expect(router.currentRoute.value.path).toBe('/items/item-1'))
   })
 
-  it('shows which title and cover apply', async () => {
+  it('says at the field which title and cover are shown instead', async () => {
     mockApi(routes())
-    await renderApp('/edit/work-1?item=item-1')
-    await shown('value-chain')
-    const applies = (level: string, of: string) =>
-      $(`[data-testid="chain-${level}"] [data-testid="chain-${of}"]`)!.dataset.applies === 'true'
-    expect(applies('item', 'title')).toBe(true)
+    await renderApp('/edit/work-1?item=item-1&level=release')
+    await shown('editor-release')
+    // Nothing of its own: the game's title, as the placeholder.
+    expect(q('inherited-release-title')!.title).toBe('Taken from the game')
+    expect($<HTMLInputElement>('#release-title')!.placeholder).toBe('Mario Kart 8 Deluxe')
+    // From there to the cover that counts.
+    await click('cover-below-release')
+    await shown('editor-item')
+    expect(q('cover-own-item')!.textContent).toBe('A cover of its own')
+
+    expect(q('replaced-item-title')!.title).toBe('Replaces the game’s value')
     await click('original-title')
-    expect([applies('item', 'title'), applies('work', 'title')]).toEqual([false, true])
-    // From there to the field: its level opens, the field says what it is for.
-    $('[data-testid="chain-release"] [data-testid="chain-title"]')!.click()
+    expect(q('inherited-item-title')!.title).toBe('Taken from the game')
+    await click('tree-rel-1')
+    await type('#release-title', 'MK8 DX')
+    expect(q('replaced-release-title')).not.toBeNull()
+    await click('tree-item-1')
+    expect(q('inherited-item-title')!.title).toBe('Taken from the release')
+    expect($<HTMLInputElement>('#item-title')!.placeholder).toBe('MK8 DX')
+    // The game takes nothing from anywhere.
+    await click('tree-work-1')
+    expect(q('inherited-work-title')).toBeNull()
+    expect(q('cover-below-work')).toBeNull()
+  })
+
+  it('folds the groups in on a phone and says what is in them', async () => {
+    screen(false)
+    mockApi(routes({ 'GET /api/libraries/lib-1/locations': [place] }))
+    await renderApp('/edit/work-1?item=item-1')
+    await shown('editor-item')
+    const summary = (group: string) => q(`summary-${group}`)!.textContent
+    // Only the basics lie open.
+    const open = [...document.querySelectorAll<HTMLElement>('[data-edit]')]
+    expect(open.map((field) => field.dataset.edit)).toEqual([
+      'item.title',
+      'item.format',
+      'item.status',
+    ])
+    await click('group-item-basics')
+    await vi.waitFor(() => expect(summary('item-place')).toContain('Office › Box'))
+    expect(summary('item-basics')).toContain('My MK8')
+    expect(summary('item-purchase')).toContain('49.90')
+    expect(summary('item-notes')).toBe('Nothing entered')
+
+    await click('group-item-notes')
+    await type('#item-notes', 'Mint')
+    await click('group-item-notes')
+    expect($('#item-notes')).toBeNull()
+    expect(summary('item-notes')).toBe('Mint')
+    await click('changes-toggle')
+    expect(q('changes-toggle')!.textContent).toContain('1 change')
+
+    await click('tree-rel-1')
+    expect(summary('release-basics')).toContain('Booster')
+    // The tree is behind the line that says where one is.
+    const toggle = q('tree-toggle')!
+    expect(toggle.textContent).toMatch(/Game › Switch$/)
+    toggle.click()
     await settle()
-    expect(document.activeElement?.id).toBe('release-title')
+    expect(toggle.getAttribute('aria-expanded')).toBe('true')
+    await click('tree-rel-2')
+    expect(toggle.getAttribute('aria-expanded')).toBe('false')
+    await vi.waitFor(() => expect(summary('release-basics')).not.toContain('Booster'))
+    await click('tree-work-1')
+    expect(summary('work-series')).not.toBe('')
+
+    // The search opens the group its field is in.
+    await click('open-finder')
+    await type('[data-testid="field-finder"]', 'pegi')
+    await key('[data-testid="field-finder"]', 'Enter')
+    expect(document.activeElement?.id).toBe('release-age_rating')
+    expect(q('open-finder')).not.toBeNull()
+  })
+
+  it('folds the branches of the tree', async () => {
+    mockApi(routes())
+    await renderApp('/edit/work-1?release=rel-2')
+    await shown('tree-item-1')
+    expect(q('fold-rel-2')).toBeNull() // no copy of it here
+    await click('fold-rel-1')
+    expect(q('tree-item-1')).toBeNull()
+    // What the search leads to unfolds its branch.
+    await type('[data-testid="field-finder"]', 'shelf')
+    ;(await shown('find-item-location_id')).dispatchEvent(new MouseEvent('mousedown'))
+    await vi.waitFor(() => expect(q('tree-item-1')).not.toBeNull())
+    await click('fold-work-1')
+    expect(q('tree-rel-1')).toBeNull()
   })
 
   it('finds where something is changed', async () => {
@@ -266,14 +374,20 @@ describe('the editor', () => {
   })
 
   it('stays open with the error when saving fails', async () => {
-    mockApi(
+    const calls = mockApi(
       routes({
         'PATCH /api/editor/work-1': { status: 400, body: { detail: 'A title is required.' } },
       }),
     )
     const { router } = await renderApp('/edit/work-1')
     await shown('editor-work')
+    // Nothing is sent without what has to be there: the field is shown instead.
     await type('#work-title', '')
+    await click('tree-rel-1')
+    await submit()
+    await vi.waitFor(() => expect(document.activeElement?.id).toBe('work-title'))
+    expect(saved(calls)).toBeUndefined()
+    await type('#work-title', 'MK8')
     await submit()
     await vi.waitFor(() => expect(q('edit-error')?.textContent).toBe('A title is required.'))
     expect(router.currentRoute.value.name).toBe('editor')
@@ -329,7 +443,7 @@ describe('the editor for people who only keep copies', () => {
     for (const id of [
       'editor-work',
       'editor-release',
-      'value-chain',
+      'tree-toggle',
       'field-finder',
       'new-release',
     ])
@@ -337,14 +451,21 @@ describe('the editor for people who only keep copies', () => {
     // One copy: nothing to choose from.
     expect(q('editor-tree')).toBeNull()
     expect(q('editor-catalog')!.textContent).toContain('Booster')
-    expect(q('other-release')!.getAttribute('href')).toBe('/items/item-1/release')
+    // Another box is another release, chosen in a dialog.
+    await click('other-release')
+    await shown('move-copy-dialog')
+    await key('[data-testid="move-copy-dialog"]', 'Escape')
     await click('original-title')
     await submit()
     expect(saved(calls)).toEqual({
       work: null,
       releases: [],
       items: [{ id: 'item-1', title_override: '' }],
+      new_releases: [],
+      new_items: [],
+      own: null,
     })
+    await left()
   })
 
   it('keeps a description per language and the trailers', async () => {
@@ -357,8 +478,10 @@ describe('the editor for people who only keep copies', () => {
     )
     await renderApp('/edit/work-1')
     await shown('editor-work')
-    if (!$('#work-title')) await click('toggle-work')
     expect($<HTMLTextAreaElement>('#work-summary-en')!.value).toBe('Karts.')
+    await click('work-summary-add-language')
+    await type('#work-summary-language', 'German')
+    await key('#work-summary-language', 'Enter')
     await type('#work-summary-de', ' Autos. ')
 
     await type('#work-videos', 'https://example.org/clip')
@@ -381,6 +504,7 @@ describe('the editor for people who only keep copies', () => {
         ],
       },
     })
+    await left()
   })
 
   it('removes a trailer of one’s own', async () => {
@@ -390,10 +514,10 @@ describe('the editor for people who only keep copies', () => {
     )
     await renderApp('/edit/work-1')
     await shown('editor-work')
-    if (!$('#work-title')) await click('toggle-work')
     await click('video-remove')
     await submit()
     expect(saved(calls)).toMatchObject({ work: { videos: [] } })
+    await left()
   })
 
   it('offers their copies when there are several', async () => {
@@ -401,9 +525,9 @@ describe('the editor for people who only keep copies', () => {
     await renderApp('/edit/work-1', { user: plainUser })
     await shown('tree-item-2')
     expect(q('tree-item-1')!.getAttribute('aria-current')).toBe('true')
-    expect(q('tree-work')).toBeNull()
+    expect(q('tree-work-1')!.tagName).toBe('DIV')
     // Told apart by number, place and what became of them; the release is only a heading.
-    expect(q('tree-item-1')!.textContent).toContain('Copy 1 · Box')
+    expect(q('tree-item-1')!.textContent).toMatch(/Copy 1.*Box/)
     expect(q('tree-item-2')!.textContent).toMatch(/Copy 2.*Sold/)
     expect(q('tree-rel-1')!.tagName).toBe('DIV')
   })
@@ -426,7 +550,7 @@ describe('the editor for people who only keep copies', () => {
     )
     await renderApp('/edit/work-1?release=rel-1', { user: plainUser })
     await shown('editor-release')
-    await click('toggle-work')
+    await click('tree-work-1')
     expect($('#work-title')).toBeNull()
     expect(q('editor-work')!.textContent).toContain('Racing')
     expect(q('merge-work')).toBeNull()

@@ -18,6 +18,7 @@ from ..models import (
     ItemStatus,
     ViewerLoans,
 )
+from ..models.shown_release import ShownRelease
 from ..selectors.grouping import active_loan
 from .loan import LoanRef
 from .location import LocationRef
@@ -58,6 +59,8 @@ class ItemOut(Schema):
     current_value: Decimal | None
     tags: list[str]
     notes: str
+    summaries: dict[str, str]  # its own only, by language
+    remarks: dict[str, str]  # more about this copy alone, by language
     active_loan: LoanRef | None
     played: PlayedOut
     created_at: datetime
@@ -120,7 +123,7 @@ class PublicItemOut(Schema):
 
     @staticmethod
     def resolve_release(obj: Item) -> Any:
-        return obj.shown
+        return ShownRelease(obj, public=True)
 
     @staticmethod
     def resolve_completeness(obj: Item) -> str | None:
@@ -158,3 +161,6 @@ class ItemPatch(Schema):
     notes: str | None = None
     # "" shows the release's title again.
     title_override: str | None = None
+    # Texts by language; one left out stays, an empty one removes it.
+    summaries: dict[str, str] | None = None
+    remarks: dict[str, str] | None = None

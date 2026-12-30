@@ -1,5 +1,5 @@
 from .draft import DraftIn, DraftOut
-from .editor import EditorIn, ItemEdit, ReleaseEdit
+from .editor import EditorIn, EditorOut, ItemEdit, ItemNew, OwnEdit, ReleaseEdit, ReleaseNew
 from .item import ItemIn, ItemOut, ItemPatch, PublicItemOut
 from .item_page import ItemPageOut
 from .library import LibraryIn, LibraryOut, LibraryPatch, MemberIn, MemberOut, MemberPatch
@@ -14,9 +14,11 @@ __all__ = [
     "DraftIn",
     "DraftOut",
     "EditorIn",
+    "EditorOut",
     "GroupNodeOut",
     "ItemEdit",
     "ItemIn",
+    "ItemNew",
     "ItemOut",
     "ItemPageOut",
     "ItemPatch",
@@ -36,12 +38,14 @@ __all__ = [
     "OverviewIn",
     "OverviewOut",
     "OverviewPatch",
+    "OwnEdit",
     "OwnedReleaseOut",
     "PersonIn",
     "PersonOut",
     "PersonPatch",
     "PublicItemOut",
     "ReleaseEdit",
+    "ReleaseNew",
     "SectionOut",
     "TreeOut",
 ]

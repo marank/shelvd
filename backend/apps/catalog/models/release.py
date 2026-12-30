@@ -35,6 +35,10 @@ class Release(TimeStampedModel, Reviewed, Created):
     edition = models.CharField(max_length=200, blank=True)
     # Free text as printed: "USK 12", "PEGI 16", "Everyone 10+", "12+".
     age_rating = models.CharField(max_length=40, blank=True)
+    # Per language, where it says something else than the game's (see `summaries_shown`).
+    summaries = models.JSONField(_("descriptions"), default=dict, blank=True)
+    # More about this release alone, per language.
+    remarks = models.JSONField(_("additional descriptions"), default=dict, blank=True)
     # Code on the case/cartridge, e.g. "LA-H-A39ZA-EUR".
     product_code = models.CharField(max_length=60, blank=True)
     # Numbered limited runs (Super Rare Games #42 …).
@@ -44,7 +48,6 @@ class Release(TimeStampedModel, Reviewed, Created):
     players_online = models.PositiveSmallIntegerField(null=True, blank=True)
     # First day of the release period; see release_precision ("Q3 2026" → 2026-07-01).
     release_date = models.DateField(null=True, blank=True)
-    release_date_end = models.DateField(null=True, blank=True)  # only for WINDOW
     release_precision = models.CharField(
         max_length=10, choices=DatePrecision.choices, default=DatePrecision.DAY
     )
@@ -84,10 +87,8 @@ class Release(TimeStampedModel, Reviewed, Created):
         return f"{self.display_title} ({self.platform}, {self.region})"
 
     def save(self, *args: Any, **kwargs: Any) -> None:
-        start, end = period(self.release_precision, self.release_date, self.release_date_end)
-        self.release_date = start
-        self.release_date_end = end if self.release_precision == DatePrecision.WINDOW else None
-        self.sort_date = sort_date(self.release_precision, start, end)
+        self.release_date, _ = period(self.release_precision, self.release_date)
+        self.sort_date = sort_date(self.release_precision, self.release_date)
         if kwargs.get("update_fields") is not None:
             kwargs["update_fields"] = {*kwargs["update_fields"], "release_date", "sort_date"}
         super().save(*args, **kwargs)
@@ -114,13 +115,17 @@ class Release(TimeStampedModel, Reviewed, Created):
         return is_released(
             self.release_precision,
             self.release_date,
-            self.release_date_end,
             timezone.localdate(),
         )
 
     @property
     def display_title(self) -> str:
         return self.title or self.work.title
+
+    @property
+    def summaries_shown(self) -> dict[str, str]:
+        """The descriptions by language: its own, for the others the game's."""
+        return {**self.work.summaries, **self.summaries}
 
     @property
     def year(self) -> int | None:

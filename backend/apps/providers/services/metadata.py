@@ -31,7 +31,6 @@ PRECISION_RANK = {
     DatePrecision.MONTH: 2,
     DatePrecision.QUARTER: 3,
     DatePrecision.HALF: 4,
-    DatePrecision.WINDOW: 4,
     DatePrecision.YEAR: 5,
     DatePrecision.TBA: 6,
 }
@@ -283,9 +282,7 @@ def _date_change_kind(release: Release, released: date, precision: str) -> str:
         < PRECISION_RANK[DatePrecision(release.release_precision)]
     ):
         # Only a date within our period makes it more exact; one outside contradicts it.
-        first, last = period(
-            release.release_precision, release.release_date, release.release_date_end
-        )
+        first, last = period(release.release_precision, release.release_date)
         inside = first is None or last is None or first <= released <= last
         return "precise" if inside else "differs"
     if precision == release.release_precision and released != release.release_date:
@@ -305,7 +302,6 @@ def _release_date_changes(release: Release, record: GameRecord) -> list[Change]:
 
     def set_date() -> None:
         release.release_date, release.release_precision = released, precision
-        release.release_date_end = None
 
     return [
         Change(

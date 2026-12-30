@@ -7,10 +7,9 @@ import { keys } from '@/features/library/composables/queryKeys'
 export function useWork(workId: MaybeRefOrGetter<string>) {
   return useQuery({
     queryKey: computed(() => keys.work(toValue(workId))),
-    queryFn: () =>
-      unwrap(
-        api.GET('/api/catalog/works/{work_id}', { params: { path: { work_id: toValue(workId) } } }),
-      ),
+    // The key's game, not the caller's present one: others may use the same query longer.
+    queryFn: ({ queryKey: [, id = ''] }) =>
+      unwrap(api.GET('/api/catalog/works/{work_id}', { params: { path: { work_id: id } } })),
     enabled: computed(() => !!toValue(workId)),
   })
 }
@@ -75,5 +74,20 @@ export function useWorkTrackings(workId: MaybeRefOrGetter<string>) {
     queryFn: () =>
       unwrap(api.GET('/api/watchlist', { params: { query: { work: toValue(workId) } } })),
     enabled: computed(() => !!toValue(workId)),
+  })
+}
+
+/** The game and its releases once more (admins). */
+export function useDuplicateWork() {
+  const client = useQueryClient()
+  return useMutation({
+    mutationFn: (workId: string) =>
+      unwrap(
+        api.POST('/api/catalog/works/{work_id}/duplicate', {
+          params: { path: { work_id: workId } },
+        }),
+      ),
+    // Overviews count games.
+    onSuccess: () => client.invalidateQueries(),
   })
 }

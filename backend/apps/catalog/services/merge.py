@@ -37,9 +37,10 @@ def _fill(target: Work, source: Work, *, cover: bool) -> None:
     moves over only if the source goes away (`cover`): a shared file would be deleted
     with either game's cover."""
     changed = []
-    if summaries := {**source.summaries, **target.summaries}:
-        target.summaries = summaries
-        changed.append("summaries")
+    for name in ("summaries", "remarks"):
+        if texts := {**getattr(source, name), **getattr(target, name)}:
+            setattr(target, name, texts)
+            changed.append(name)
     if not target.first_release_date and source.first_release_date:
         target.first_release_date = source.first_release_date
         changed.append("first_release_date")
@@ -75,6 +76,7 @@ def move_release(release: Release, target: Work | None, title: str = "") -> Work
             title=title.strip() or release.display_title,
             media_type=source.media_type,
             summaries=source.summaries,
+            remarks=source.remarks,
             first_release_date=release.release_date or source.first_release_date,
         )
         target.genres.set(source.genres.all())

@@ -1,7 +1,39 @@
 {
   "editor": {
     "tree": "Choose game, release or copy",
-    "releases": "Releases",
+    "fold": "Fold {name}",
+    "unfold": "Unfold {name}",
+    "groups": {
+      "work": {
+        "basics": "Basics",
+        "cover": "Cover",
+        "series": "Franchise, series & developers",
+        "play": "Genres & game modes",
+        "languages": "Languages",
+        "times": "Play time",
+        "texts": "Descriptions & trailers",
+        "own": "Your progress"
+      },
+      "release": {
+        "basics": "Basics",
+        "cover": "Cover",
+        "date": "Date, region & publisher",
+        "players": "Players & age rating",
+        "numbers": "Numbers & barcodes",
+        "texts": "Descriptions"
+      },
+      "item": {
+        "basics": "Basics",
+        "cover": "Cover",
+        "state": "Condition & completeness",
+        "place": "Place & owner",
+        "purchase": "Purchase & value",
+        "notes": "Tags & notes",
+        "texts": "Descriptions",
+        "own": "Your progress"
+      }
+    },
+    "empty": "Nothing entered",
     "find": "Where do I change …?",
     "findNone": "No matching field.",
     "changed": "Changed",
@@ -13,23 +45,11 @@
     "locked": "Only admins can change this",
     "useOriginal": "Use original",
     "coverAtOnce": "Saved right away.",
-    "addLanguage": "Add language …",
+    "addLanguage": "Add language",
     "gone": "This entry doesn’t exist (any more).",
-    "coverFrom": {
-      "work": "No cover of its own. A release’s cover is shown.",
-      "release": "No cover of its own. The game’s cover is shown.",
-      "item": "Cover from the catalog."
-    },
     "reach": {
-      "work": "Applies to {n} release, in every collection | Applies to all {n} releases, in every collection",
-      "release": "Applies to this release, in every collection",
-      "item": "Applies only in “{library}”"
-    },
-    "chain": {
-      "title": "Title and cover",
-      "hint": "Copy before release before game: the marked value is shown.",
-      "applies": "shown",
-      "none": "not set"
+      "catalog": "Applies to all collections",
+      "library": "Applies to “{library}” only"
     },
     "catalog": {
       "title": "Catalog data",
@@ -55,12 +75,15 @@
         "languages": "Audio, subtitles and menus per language.",
         "play_times": "Hours for the story, with extras, everything. Empty = from the sources.",
         "summaries": "Description of the game per language. Where one is missing, the other is shown.",
-        "videos": "From the data source, or your own from YouTube."
+        "videos": "From the data source, or your own from YouTube.",
+        "media_type": "For ratings and data matching. The explorer goes by the platform’s kind.",
+        "remarks": "Only shown for the game, not handed on.",
+        "play_status": "How far you are on which platform.",
+        "rating": "Counts for the whole game, whatever the platform."
       },
       "release": {
         "title": "Only if the box has a different title. Empty = the game’s title.",
         "cover": "Cover of this box.",
-        "platform_id": "Console or system of this release.",
         "region": "Sales region of this release.",
         "edition": "E.g. Limited Edition or Game of the Year.",
         "date": "Release date of this release, as exact as known.",
@@ -71,7 +94,9 @@
         "players_online": "Maximum online.",
         "product_code": "The manufacturer’s number on box or cartridge.",
         "release_number": "Number within a numbered line.",
-        "barcodes": "Scanned codes lead to this release."
+        "barcodes": "Scanned codes lead to this release.",
+        "remarks": "Only shown for this release, not handed on.",
+        "summaries": "Text about this release. Languages without one show the game’s."
       },
       "item": {
         "title": "Own title for this copy. Empty = title from the catalog.",
@@ -86,7 +111,11 @@
         "purchase_price": "Price paid.",
         "current_value": "Value today. The explorer adds it up.",
         "tags": "Free keywords, e.g. steelbook.",
-        "notes": "Free text about this copy."
+        "notes": "Free text about this copy.",
+        "remarks": "Only shown for this copy, never on public pages.",
+        "summaries": "Text about this copy. Languages without one show the release’s.",
+        "play_status": "How far you are on this platform. Counts for all of your copies for it.",
+        "rating": "Counts for the whole game, whatever the platform."
       }
     },
     "words": {
@@ -102,12 +131,16 @@
         "languages": "subtitles voices German",
         "play_times": "Length duration hours HowLongToBeat",
         "summaries": "description text German English",
-        "videos": "video YouTube clip"
+        "videos": "video YouTube clip",
+        "media_type": "Media type figure amiibo film",
+        "remarks": "description extra text notes",
+        "play_status": "played finished started done 100 % completed",
+        "rating": "score stars points"
       },
       "release": {
         "title": "name",
         "cover": "picture box packshot",
-        "platform_id": "console system",
+        "platform_id": "console system platform medium Blu-ray DVD line amiibo",
         "region": "country PAL",
         "edition": "version GOTY special",
         "date": "year",
@@ -117,7 +150,9 @@
         "players_offline": "number of players co-op",
         "players_online": "number of players multiplayer",
         "product_code": "serial number article number",
-        "barcodes": "EAN GTIN UPC scan"
+        "barcodes": "EAN GTIN UPC scan",
+        "remarks": "description extra text notes",
+        "summaries": "text translation language"
       },
       "item": {
         "title": "name",
@@ -130,7 +165,11 @@
         "purchase_price": "money paid",
         "current_value": "money price worth",
         "tags": "keyword steelbook",
-        "notes": "comment"
+        "notes": "comment",
+        "remarks": "description extra text notes",
+        "summaries": "text translation language",
+        "play_status": "played finished started done 100 % completed",
+        "rating": "score stars points"
       }
     },
     "videos": {
@@ -142,6 +181,77 @@
       "show": "Show video",
       "invalid": "This isn’t the address of a YouTube video.",
       "known": "This video is already there."
+    },
+    "origin": {
+      "general": "For all releases without a cover of their own",
+      "own": "A cover of its own",
+      "from": {
+        "work": "Taken from the game",
+        "release": "Taken from the release"
+      },
+      "none": "No cover stored here.",
+      "replaces": {
+        "work": "Replaces the game’s value",
+        "release": "Replaces the release’s value"
+      },
+      "shown": {
+        "work": "The cover shown is generated.",
+        "release": "Shows the release’s cover.",
+        "lent": "Shows the earliest release’s cover."
+      }
+    },
+    "image": {
+      "pixels": "Resolution",
+      "format": "Format",
+      "size": "File size"
+    },
+    "releases": "{n} release | {n} releases",
+    "insteadCover": "Your copy has its own cover",
+    "coverLater": "You can add a cover once it is saved.",
+    "required": {
+      "mark": "Required",
+      "missing": "Still to be filled in: {field}."
+    },
+    "platform": {
+      "game": {
+        "label": "Platform",
+        "hint": "Console or system of this release.",
+        "choose": "Choose a platform …",
+        "none": "No platform added yet"
+      },
+      "video": {
+        "label": "Medium",
+        "hint": "What the film comes on, e.g. DVD or Blu-ray.",
+        "choose": "Choose a medium …",
+        "none": "No medium added yet"
+      },
+      "toy": {
+        "label": "Line",
+        "hint": "The line the figure belongs to, e.g. amiibo.",
+        "choose": "Choose a line …",
+        "none": "No line added yet"
+      }
+    },
+    "remarks": {
+      "work": "More about the game",
+      "release": "More about this release",
+      "item": "More about this copy"
+    },
+    "own": {
+      "private": "Only you see this. It stays even when the copy is sold."
+    },
+    "newItem": "New copy",
+    "actions": {
+      "title": "Actions",
+      "duplicate": {
+        "work": "Duplicate game",
+        "release": "Duplicate release",
+        "item": "Duplicate copy"
+      },
+      "saveFirst": "Save your changes first.",
+      "duplicateHint": "Adds a copy of “{title}” with all of its releases ({n}) to the catalog right away. Covers, barcodes, product codes, trailers, play times, links to data sources and your copies are left out.",
+      "duplicateNow": "Duplicate",
+      "duplicated": "“{title}” added"
     }
   }
 }

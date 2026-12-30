@@ -18,7 +18,7 @@
     "noResultsHint": "Search looks at title, platform, publisher, developer, genre, place, people, notes and barcodes.",
     "editView": "Edit view",
     "newView": "New view",
-    "saveAsNew": "Save as new view …",
+    "saveAsNew": "Save as new view",
     "duplicateView": "Duplicate view",
     "copySuffix": "(copy)",
     "deleteViewHint": "“{name}” will be deleted. Games and other views stay unchanged.",

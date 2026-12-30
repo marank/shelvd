@@ -82,66 +82,52 @@ describe('another release for a copy', () => {
     await settle()
   }
 
+  const element = (id: string) => document.querySelector<HTMLButtonElement>(`[data-testid="${id}"]`)
+  const pages = (extra: Record<string, unknown> = {}) =>
+    routes({
+      'GET /api/catalog/works/work-1': game(),
+      'GET /api/libraries/lib-1/items': { items: [item], count: 1 },
+      'GET /api/play': [],
+      'GET /api/play/ratings/work-1': { rating: null },
+      'GET /api/catalog/platforms': [release.platform],
+      ...extra,
+    })
+
   it('moves the copy to another of the game’s releases', async () => {
     const calls = mockApi(
-      routes({
-        'GET /api/catalog/works/work-1': game(),
-        'PATCH /api/libraries/lib-1/items/item-1': { ...item, release: german },
-      }),
+      pages({ 'PATCH /api/libraries/lib-1/items/item-1': { ...item, release: german } }),
     )
-    const { router } = await renderApp('/items/item-1/release')
+    await renderApp('/edit/work-1?item=item-1')
+    await choose('move-item')
+    await choose('choose-rel-1')
+    // Where it is already is no move.
+    expect(element('confirm-move')!.disabled).toBe(true)
     await choose('choose-rel-de')
-    expect(pageText()).toContain('Copy · Collection')
-    await submit()
-    await vi.waitFor(() => expect(router.currentRoute.value.name).toBe('item'))
+    await choose('confirm-move')
+    await vi.waitFor(() => expect(element('move-copy-dialog')).toBeNull())
     expect(calls.find((c) => c.method === 'PATCH')!.body).toEqual({ release_id: 'rel-de' })
-    expect(calls.some((c) => c.method === 'POST')).toBe(false)
   })
 
-  it('makes a new release from the present one and moves the copy there', async () => {
-    const british = makeRelease({ id: 'rel-uk', work_id: 'work-1', region: 'uk' })
+  it('begins a new release as the present one and takes the copy along', async () => {
     const calls = mockApi(
-      routes({
-        'GET /api/catalog/works/work-1': game(),
-        'POST /api/catalog/releases': british,
-        'PATCH /api/libraries/lib-1/items/item-1': { ...item, release: british },
-      }),
+      pages({ 'PATCH /api/editor/work-1': { added: ['rel-uk'], added_items: [] } }),
     )
-    const { router } = await renderApp('/items/item-1/release')
-    await choose('choose-new')
-    // Filled in from the present release: that one exists, so nothing new would be made.
-    expect(document.querySelector('[data-testid="same-release"]')).not.toBeNull()
-    const region = document.querySelector('#nr-region') as HTMLSelectElement
-    region.value = 'uk'
-    region.dispatchEvent(new Event('change'))
-    await settle()
-    expect(document.querySelector('[data-testid="same-release"]')).toBeNull()
-    await submit()
-    await vi.waitFor(() => expect(router.currentRoute.value.name).toBe('item'))
-    expect(calls.find((c) => c.method === 'POST')!.body).toMatchObject({
-      work_id: 'work-1',
-      title: 'Mario Kart 8 Deluxe',
-      platform_id: release.platform.id,
-      region: 'uk',
+    const { router } = await renderApp('/edit/work-1?item=item-1')
+    await choose('move-item')
+    await choose('release-missing')
+    await vi.waitFor(() => expect(element('moving-hint')).not.toBeNull())
+    // As it is, it would be the same release a second time.
+    await choose('edit-save')
+    expect(calls.some((c) => c.method === 'PATCH')).toBe(false)
+    await type('#release-edition', 'Steelbook')
+    await choose('edit-save')
+    await vi.waitFor(() => expect(router.currentRoute.value.query.item).toBe('item-1'))
+    expect(calls.find((c) => c.method === 'PATCH')!.body).toMatchObject({
+      new_releases: [
+        { platform_id: release.platform.id, edition: 'Steelbook', item_ids: ['item-1'] },
+      ],
     })
-    expect(calls.find((c) => c.method === 'PATCH')!.body).toEqual({ release_id: 'rel-uk' })
-  })
-
-  it('takes the release that is there instead of a second one, and changes nothing for the same', async () => {
-    const calls = mockApi(routes({ 'GET /api/catalog/works/work-1': game() }))
-    const { router } = await renderApp('/items/item-1/release')
-    await choose('choose-new')
-    await submit()
-    await vi.waitFor(() => expect(router.currentRoute.value.name).toBe('item'))
-    expect(calls.some((c) => c.method === 'POST' || c.method === 'PATCH')).toBe(false)
-  })
-
-  it('is closed for viewers', async () => {
-    mockApi({ ...routes(), ...layoutRoutes(makeLibrary({ role: 'viewer' })) })
-    await renderApp('/items/item-1/release')
-    await vi.waitFor(() =>
-      expect(document.querySelector('[data-testid="forbidden"]')).not.toBeNull(),
-    )
+    expect(router.currentRoute.value.query.move).toBeUndefined()
   })
 })
 
