@@ -299,7 +299,8 @@ function deleted(copy: Item) {
             <DropdownMenuSeparator />
             <DropdownMenuItem v-if="!item && work.data.value?.can_edit" as-child>
               <RouterLink data-testid="edit-work" :to="editorPage({ workId }, $route.fullPath)">
-                <Pencil class="size-4" /> {{ t('items.page.editGame') }}
+                <Pencil class="size-4" />
+                {{ t(focus === 'work' ? 'actions.edit' : 'items.page.editGame') }}
               </RouterLink>
             </DropdownMenuItem>
             <DropdownMenuItem v-if="focus === 'work' && auth.isAdmin" as-child>

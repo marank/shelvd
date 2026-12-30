@@ -157,6 +157,22 @@ describe('the editor', () => {
     await shown('editor-gone')
   })
 
+  it('leads back as a step in the history where it can', async () => {
+    mockApi(routes())
+    const { router } = await renderApp('/edit/work-1?item=item-1&back=/lists')
+    await shown('edit-back')
+    const back = vi.spyOn(router, 'back').mockImplementation(() => {})
+    const { history } = router.options
+    const state = vi.spyOn(history, 'state', 'get').mockReturnValue({ back: '/lists' })
+    await click('edit-back')
+    expect(back).toHaveBeenCalledOnce()
+    // Come here from elsewhere: to the page named.
+    state.mockReturnValue({ back: '/works/work-1' })
+    await click('edit-back')
+    await vi.waitFor(() => expect(router.currentRoute.value.path).toBe('/lists'))
+    expect(back).toHaveBeenCalledOnce()
+  })
+
   it('opens the level one came for and saves all of them in one go', async () => {
     const calls = mockApi(
       routes({

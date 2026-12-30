@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // The cover of one level: its own, or what is shown without one. Stored at once, not with
 // the other changes.
-import { Image as ImageIcon, ImageOff, ImageUp, RotateCcw } from '@lucide/vue'
+import { Image as ImageIcon, ImageOff, ImageUp } from '@lucide/vue'
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute } from 'vue-router'
@@ -93,7 +93,7 @@ function remove() {
     release: () => releases.removeCover.mutateAsync(id),
     item: () => items.removeCover.mutateAsync(id),
   }
-  void run(drop[props.level], props.level === 'item' ? 'items.coverReset' : 'works.coverRemoved')
+  void run(drop[props.level], 'works.coverRemoved')
 }
 </script>
 
@@ -162,8 +162,7 @@ function remove() {
           :data-testid="`cover-remove-${level}`"
           @click="remove"
         >
-          <component :is="level === 'work' ? ImageOff : RotateCcw" class="size-4" />
-          {{ level === 'work' ? t('works.removeCover') : t('editor.useOriginal') }}
+          <ImageOff class="size-4" /> {{ t('works.removeCover') }}
         </Button>
         <p class="text-xs text-muted-foreground">
           {{ t(unsaved ? 'editor.coverLater' : 'editor.coverAtOnce') }}

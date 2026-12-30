@@ -110,8 +110,8 @@ async function returnLoan(loanId: string) {
     <template #menu>
       <template v-if="editable">
         <DropdownMenuItem v-if="compact" as-child>
-          <RouterLink data-testid="edit-copy" :to="editorPage({ item })">
-            <Pencil class="size-4" /> {{ t('items.editCopy') }}
+          <RouterLink data-testid="edit-copy" :to="editorPage({ item }, $route.fullPath)">
+            <Pencil class="size-4" /> {{ t('actions.edit') }}
           </RouterLink>
         </DropdownMenuItem>
         <DropdownMenuItem v-if="!item.active_loan" as-child>
@@ -153,8 +153,8 @@ async function returnLoan(loanId: string) {
     <HeroStats :extra="stats" />
     <div v-if="editable && !compact" class="flex flex-wrap gap-2">
       <Button as-child data-testid="edit-copy">
-        <RouterLink :to="editorPage({ item })">
-          <Pencil class="size-4" /> {{ t('items.editCopy') }}
+        <RouterLink :to="editorPage({ item }, $route.fullPath)">
+          <Pencil class="size-4" /> {{ t('actions.edit') }}
         </RouterLink>
       </Button>
     </div>

@@ -387,6 +387,7 @@ describe('the game page focused on the game', () => {
     await vi.waitFor(() => expect(text('[data-testid="others-tracking"]')).toContain('bob'))
     expect(shown('link-work', 'link-release')).toEqual([])
     await openMenu()
+    expect(text('[data-testid="edit-work"]').trim()).toBe('Edit')
     expect(shown('edit-work', 'merge-work', 'edit-release', 'delete-copy')).toEqual([
       'edit-work',
       'merge-work',

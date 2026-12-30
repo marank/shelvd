@@ -22,7 +22,6 @@
     "deleteCopy": "Delete copy",
     "deleteHint": "“{title}” will be removed from this library. The game data in the catalog stays.",
     "deleted": "Copy deleted",
-    "coverReset": "Catalog cover is used again",
     "borrowerHint": "Pick a known person or enter a new name.",
     "loanDetails": "Loan",
     "tagsHint": "e.g. Steelbook, signed",

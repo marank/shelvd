@@ -111,6 +111,15 @@ describe('a copy opened from the explorer', () => {
     expect(own).toContain('89.90')
     // Lent: the loan shows (only then).
     expect(document.querySelector('[data-testid="active-loan"]')!.textContent).toContain('Max')
+    // The editor is told to lead back here, not to the copy's page.
+    document
+      .querySelector('[data-testid="copy-column"] [aria-haspopup="menu"]')!
+      .dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }))
+    await vi.waitFor(() =>
+      expect(document.querySelector('[data-testid="edit-copy"]')?.getAttribute('href')).toContain(
+        'item=item-1&back=/',
+      ),
+    )
     // The library's copies of the game, the clicked one marked; another selects it.
     await vi.waitFor(() =>
       expect(document.querySelectorAll('[data-testid="column-copy"]')).toHaveLength(2),

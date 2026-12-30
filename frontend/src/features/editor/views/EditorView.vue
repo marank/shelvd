@@ -85,6 +85,12 @@ const back = computed<RouteLocationRaw>(() => {
     return { name: 'release', params: { releaseId: release.value.id } }
   return { name: 'work', params: { workId: editor.workId.value } }
 })
+/** As a step back in the history where that leads there: a list is then where it was left. */
+function goBack(to = back.value) {
+  const { fullPath } = router.resolve(to)
+  if (router.options.history.state.back === fullPath) router.back()
+  else void router.push(to)
+}
 const showTree = computed(() => !simple.value || (can.value.item && editor.items.value.length > 1))
 
 const catalogOpen = ref(true)
@@ -119,7 +125,7 @@ async function save() {
   if (added.item) await router.replace(editor.branch({ item: added.item }))
   else if (added.release) await router.replace(editor.branch({ release: added.release }))
   editor.discard()
-  if (!added.item && !added.release) void router.push(target)
+  if (!added.item && !added.release) goBack(target)
 }
 
 const removing = ref<Item | null>(null)
@@ -201,13 +207,14 @@ useEventListener(window, 'beforeunload', (event) => {
   >
     <header class="flex flex-wrap items-end gap-x-6 gap-y-3 border-b px-4 py-3 md:px-6">
       <div class="min-w-0 flex-1 basis-60">
-        <RouterLink
-          :to="back"
+        <a
+          :href="router.resolve(back).href"
           class="mb-1 inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground"
           data-testid="edit-back"
+          @click.exact.prevent="goBack()"
         >
           <ArrowLeft class="size-3.5" /> {{ t('actions.back') }}
-        </RouterLink>
+        </a>
         <h1 class="text-lg font-semibold tracking-tight break-words">
           {{ simple && item ? item.title : work.title }}
         </h1>
