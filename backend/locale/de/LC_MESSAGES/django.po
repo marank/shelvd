@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-30 01:48+0100\n"
+"POT-Creation-Date: 2026-12-30 23:13+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -466,7 +466,7 @@ msgstr "Ein Titel ist erforderlich."
 msgid "Unknown work."
 msgstr "Unbekanntes Werk."
 
-#: apps/catalog/services/releases.py:187 apps/providers/api/lookup.py:78
+#: apps/catalog/services/releases.py:187 apps/providers/api/lookup.py:86
 msgid "This is not a valid barcode."
 msgstr "Das ist kein gültiger Barcode."
 
@@ -805,7 +805,7 @@ msgstr "Spielstatus"
 msgid "play states"
 msgstr "Spielstatus"
 
-#: apps/providers/api/facts.py:101
+#: apps/providers/api/facts.py:92
 msgid "This cover source isn't set up."
 msgstr "Diese Cover-Quelle ist nicht eingerichtet."
 
@@ -822,7 +822,7 @@ msgstr "Unbekannte Integration."
 msgid "Fill in all required fields first."
 msgstr "Bitte zuerst alle Pflichtfelder ausfüllen."
 
-#: apps/providers/api/lookup.py:90
+#: apps/providers/api/lookup.py:98
 msgid "Enter a title to search for."
 msgstr "Gib einen Titel für die Suche ein."
 
@@ -838,11 +838,11 @@ msgstr "Integration"
 msgid "integrations"
 msgstr "Integrationen"
 
-#: apps/providers/services/covers.py:172
+#: apps/providers/services/covers.py:176
 msgid "Unknown cover."
 msgstr "Unbekanntes Cover."
 
-#: apps/providers/services/covers.py:185 apps/providers/services/covers.py:188
+#: apps/providers/services/covers.py:189 apps/providers/services/covers.py:192
 msgid "The cover couldn't be loaded."
 msgstr "Das Cover konnte nicht geladen werden."
 
@@ -923,32 +923,32 @@ msgstr "Claude hat die Antwort darauf abgelehnt."
 msgid "The answer got too long. Ask for less at once."
 msgstr "Die Antwort wurde zu lang. Frag nach weniger auf einmal."
 
-#: apps/providers/sources/igdb.py:345
+#: apps/providers/sources/igdb.py:359
 #: apps/providers/sources/screenscraper.py:132
 #: apps/providers/sources/thegamesdb.py:91
 #: apps/providers/sources/wikipedia.py:308
 msgid "OK"
 msgstr "OK"
 
-#: apps/providers/sources/igdb.py:510
+#: apps/providers/sources/igdb.py:559
 #, python-format
 msgid "Generation %(n)s"
 msgstr "Generation %(n)s"
 
-#: apps/providers/sources/igdb.py:510
+#: apps/providers/sources/igdb.py:559
 msgid "Platform"
 msgstr "Plattform"
 
-#: apps/providers/sources/igdb.py:516 apps/providers/sources/igdb.py:583
+#: apps/providers/sources/igdb.py:565 apps/providers/sources/igdb.py:632
 msgid "Logo"
 msgstr "Logo"
 
-#: apps/providers/sources/igdb.py:575
+#: apps/providers/sources/igdb.py:624
 #, python-format
 msgid "Company, founded %(year)s"
 msgstr "Firma, gegründet %(year)s"
 
-#: apps/providers/sources/igdb.py:577
+#: apps/providers/sources/igdb.py:626
 msgid "Company"
 msgstr "Firma"
 

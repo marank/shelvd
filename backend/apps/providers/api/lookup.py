@@ -25,6 +25,7 @@ from ..schemas import (
 from ..services import gtin, lookup
 from ..services.importer import bring_in
 from ..services.integrations import DEFINITIONS, config
+from ..sources.registry import cover_sources
 
 router = Router(tags=["lookup"])
 ERRORS = {400: ErrorOut, 404: ErrorOut, 409: ErrorOut, 502: ErrorOut}
@@ -65,8 +66,15 @@ def search_out(result: lookup.SearchResult) -> SearchOut:
 def providers(request: HttpRequest) -> list[ProviderOut]:
     """Which external services are switched on and set up, so the UI can explain
     missing results and credit them."""
+    with_covers = {source.name for source in cover_sources()}
     return [
-        ProviderOut(name=d.key, label=d.name, kind=d.kind, enabled=config(d.key).active)
+        ProviderOut(
+            name=d.key,
+            label=d.name,
+            kind=d.kind,
+            enabled=config(d.key).active,
+            covers=d.key in with_covers,
+        )
         for d in DEFINITIONS.values()
     ]
 

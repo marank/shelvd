@@ -1,4 +1,4 @@
-"""Cover search across covers sources (TheGamesDB, ScreenScraper).
+"""Cover search across covers sources (TheGamesDB, ScreenScraper, IGDB).
 
 Candidates reach the browser only as opaque tokens (the image URL, encrypted): some
 sources put credentials into image URLs. Previews and the chosen cover are fetched by
@@ -20,10 +20,10 @@ from django.conf import settings
 from django.utils.translation import gettext as _
 from ninja.errors import HttpError
 
-from apps.catalog.models import Release
+from apps.catalog.models import COVER_FIELDS, Release, Work
 from apps.core.services.images import replace_file
 
-from ..sources.base import CoverRecord, CoverSource, ProviderError
+from ..sources.base import CoverRecord, CoverSource, LinkedCoverSource, ProviderError
 from ..sources.registry import cover_sources
 from .integrations import decrypt, encrypt, record_error, record_ok
 
@@ -79,18 +79,22 @@ class Found:
     error: str = ""
 
 
-def search(release: Release, source: CoverSource, query: str = "") -> Found:
-    """Covers of one source; `query` replaces the title, else the title and then its
-    shorter forms are tried until one finds something. The page asks every source in a
+def search(work: Work, source: CoverSource, query: str = "", platform_slug: str = "") -> Found:
+    """Covers of one source; `query` replaces the title. Without one a game linked to the
+    source is looked up there, else the title and then its shorter forms are tried until
+    one finds something. The page asks every source in a
     request of its own: a slow or failing one holds up nobody else, and says so."""
-    titles = [query.strip()] if query.strip() else search_titles(release.work.title)
+    titles = [query.strip()] if query.strip() else search_titles(work.title)
+    linked = "" if query.strip() else str(work.external_ids.get(source.name) or "")
     records: list[CoverRecord] = []
     ends = monotonic() + DEADLINE
     try:
+        if linked and isinstance(source, LinkedCoverSource):
+            records = source.covers_of(linked)[:PER_SOURCE]
         for title in titles:
-            records = source.covers(title, release.platform.slug)[:PER_SOURCE]
             if records or monotonic() >= ends:
                 break
+            records = source.covers(title, platform_slug)[:PER_SOURCE]
     except ProviderError as exc:
         record_error(source.name, str(exc))
         return Found(source.name, [], str(exc))
@@ -196,3 +200,11 @@ def apply(release: Release, token: str) -> Release:
     release.cover_source = str(source)
     release.save()
     return release
+
+
+def apply_to_work(work: Work, token: str) -> Work:
+    """The game's general cover, shown where a release has none."""
+    content, content_type = fetch(token)
+    replace_file(work.cover, f"cover.{IMAGE_TYPES[content_type]}", content)
+    work.save(update_fields=[*COVER_FIELDS, "updated_at"])
+    return work

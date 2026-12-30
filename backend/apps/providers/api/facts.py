@@ -1,8 +1,8 @@
 """Play times and scores of a game, and covers from covers sources (mounted under /catalog).
 
 Refreshing what's outdated happens for everyone; choosing a match, forcing a refresh or
-taking a release cover is for admins (the catalog is theirs). Copies take covers through
-the items API."""
+taking a cover for a game or release is for admins (the catalog is theirs). Copies take
+covers through the items API."""
 
 from uuid import UUID
 
@@ -15,9 +15,10 @@ from ninja.errors import HttpError
 
 from apps.accounts.api.auth import current_user
 from apps.accounts.selectors import require_admin
+from apps.catalog.api.catalog import works
 from apps.catalog.models import Release, Work
-from apps.catalog.schemas import FactOut, ReleaseOut
-from apps.catalog.services.releases import set_cover_from_url
+from apps.catalog.schemas import FactOut, ReleaseOut, WorkOut
+from apps.catalog.services.releases import set_cover_from_url, set_work_cover_from_url
 from apps.collection.services.access import require_contributor
 from apps.core.api.errors import ErrorOut
 
@@ -85,21 +86,11 @@ def unpin_fact(request: HttpRequest, work_id: UUID, source: str) -> Status[None]
     return Status(204, None)
 
 
-@router.get(
-    "releases/{release_id}/cover-candidates",
-    response={200: CoverSearchOut, **ERRORS},
-)
-def cover_candidates(
-    request: HttpRequest, release_id: UUID, source: str, q: str = ""
-) -> CoverSearchOut:
-    """The covers one source has; `q` searches for something else than the game's title.
-    For a release's cover (admins) or a copy's own cover (editors)."""
-    require_contributor(current_user(request))
-    release = get_object_or_404(Release.objects.select_related("work", "platform"), pk=release_id)
+def _candidates(work: Work, source: str, query: str, platform_slug: str = "") -> CoverSearchOut:
     asked = next((s for s in cover_sources() if s.name == source), None)
     if asked is None:
         raise HttpError(404, _("This cover source isn't set up."))
-    found = covers.search(release, asked, q)
+    found = covers.search(work, asked, query, platform_slug)
     return CoverSearchOut(
         source=found.source,
         error=found.error,
@@ -116,6 +107,29 @@ def cover_candidates(
             for c in found.candidates
         ],
     )
+
+
+@router.get(
+    "releases/{release_id}/cover-candidates",
+    response={200: CoverSearchOut, **ERRORS},
+)
+def cover_candidates(
+    request: HttpRequest, release_id: UUID, source: str, q: str = ""
+) -> CoverSearchOut:
+    """The covers one source has; `q` searches for something else than the game's title.
+    For a release's cover (admins) or a copy's own cover (editors)."""
+    require_contributor(current_user(request))
+    release = get_object_or_404(Release.objects.select_related("work", "platform"), pk=release_id)
+    return _candidates(release.work, source, q, release.platform.slug)
+
+
+@router.get("works/{work_id}/cover-candidates", response={200: CoverSearchOut, **ERRORS})
+def work_cover_candidates(
+    request: HttpRequest, work_id: UUID, source: str, q: str = ""
+) -> CoverSearchOut:
+    """The same for the game's general cover, whatever the platform."""
+    require_admin(current_user(request))
+    return _candidates(get_object_or_404(Work, pk=work_id), source, q)
 
 
 @router.get("cover-preview", response={200: None, **ERRORS})
@@ -140,3 +154,18 @@ def cover_url(request: HttpRequest, release_id: UUID, payload: CoverUrlIn) -> Re
     require_admin(current_user(request))
     release = get_object_or_404(Release, pk=release_id)
     return set_cover_from_url(release, payload.url, settings.COVER_MAX_MB, payload.trim)
+
+
+@router.post("works/{work_id}/cover-from", response={200: WorkOut, **ERRORS})
+def work_cover_from(request: HttpRequest, work_id: UUID, payload: CoverIn) -> Work:
+    require_admin(current_user(request))
+    covers.apply_to_work(get_object_or_404(Work, pk=work_id), payload.token)
+    return works().get(pk=work_id)
+
+
+@router.post("works/{work_id}/cover-url", response={200: WorkOut, **ERRORS})
+def work_cover_url(request: HttpRequest, work_id: UUID, payload: CoverUrlIn) -> Work:
+    require_admin(current_user(request))
+    work = get_object_or_404(Work, pk=work_id)
+    set_work_cover_from_url(work, payload.url, settings.COVER_MAX_MB, payload.trim)
+    return works().get(pk=work_id)

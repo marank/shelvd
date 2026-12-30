@@ -87,7 +87,9 @@ answers the next scan of that code without asking anyone.
   (`catalog/selectors/play_times.py`). HowLongToBeat is no longer asked: it has no API, and since
   December 2026 its site answers automated requests with a browser check that shelvd does not go
   around. The times read before stay (`hltb` facts) and are shown with their source.
-- **Cover search** (TheGamesDB, ScreenScraper) per release: candidates reach the browser only as
+- **Cover search** per game and per release (TheGamesDB, ScreenScraper, IGDB): IGDB has a general
+  cover per game and often others for Europe, Japan and Korea, none per platform; a game linked to it is
+  looked up by its id, everything else by title. Candidates reach the browser only as
   encrypted tokens (ScreenScraper puts credentials into image URLs); previews and the chosen cover are
   fetched by the server from the source's own hosts over https, without redirects.
   When a game is added (scan, search), IGDB's cover, one picture for the whole game, goes on the work.

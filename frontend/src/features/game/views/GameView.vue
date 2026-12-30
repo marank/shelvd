@@ -302,6 +302,18 @@ function deleted(copy: Item) {
                 <Pencil class="size-4" /> {{ t('items.page.editGame') }}
               </RouterLink>
             </DropdownMenuItem>
+            <DropdownMenuItem v-if="focus === 'work' && auth.isAdmin" as-child>
+              <RouterLink
+                data-testid="find-cover"
+                :to="{
+                  name: 'game-cover-search',
+                  params: { workId },
+                  query: { back: $route.fullPath },
+                }"
+              >
+                <ImageIcon class="size-4" /> {{ t('integrations.covers.search') }}
+              </RouterLink>
+            </DropdownMenuItem>
             <DropdownMenuItem
               v-if="auth.isAdmin"
               data-testid="merge-work"

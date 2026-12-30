@@ -107,7 +107,7 @@ function routes(role = 'owner', extra: Record<string, unknown> = {}) {
     'GET /api/libraries/lib-1/items': { count: 2, items: [item, other] },
     'GET /api/watchlist': [],
     'GET /api/lookup/providers': [
-      { name: 'thegamesdb', label: 'TheGamesDB', kind: 'covers', enabled: true },
+      { name: 'thegamesdb', label: 'TheGamesDB', kind: 'covers', enabled: true, covers: true },
       { name: 'igdb', label: 'IGDB', kind: 'metadata', enabled: true },
     ],
     'GET /api/catalog/franchises/fr-mario': term('fr-mario', 'Mario'),

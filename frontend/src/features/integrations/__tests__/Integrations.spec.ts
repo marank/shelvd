@@ -10,7 +10,9 @@ function provider(name: string, kind: string, enabled = false): Provider {
     igdb: 'IGDB', opencritic: 'OpenCritic',
     thegamesdb: 'TheGamesDB', screenscraper: 'ScreenScraper',
   } // prettier-ignore
-  return { name, label: labels[name]!, kind, enabled }
+  // IGDB has covers beside its metadata.
+  const covers = enabled && (kind === 'covers' || name === 'igdb')
+  return { name, label: labels[name]!, kind, enabled, covers }
 }
 
 const providers = (on: string[] = []) => [
@@ -375,6 +377,44 @@ describe('facts and covers', () => {
       expect(
         calls.filter((c) => c.query.get('q') === 'As Dusk Falls').map((c) => c.query.get('source')),
       ).toEqual(['thegamesdb', 'screenscraper']),
+    )
+  })
+
+  it('finds a cover for the game itself, IGDB first', async () => {
+    const calls = mockApi(
+      routes({
+        'GET /api/lookup/providers': providers(['igdb', 'thegamesdb']),
+        'GET /api/catalog/works/:id': makeWork(),
+        'GET /api/catalog/works/:id/cover-candidates': ({ query }: { query: URLSearchParams }) =>
+          found(query.get('source')!, query.get('source') === 'igdb' ? [
+            { source: 'igdb', title: 'Mario Kart 8 Deluxe', region: 'jp', platform: '', width: 600, height: 800, token: 'tok/2' },
+          ] : []),
+        'POST /api/catalog/works/:id/cover-from': makeWork(),
+        'POST /api/catalog/works/:id/cover-url': makeWork(),
+      }),
+    ) // prettier-ignore
+    const { router } = await renderApp('/works/work-1/covers?back=/works/work-1')
+    await vi.waitFor(() =>
+      expect(document.querySelector('[data-testid="cover-candidate"]')).not.toBeNull(),
+    )
+    expect(pageText()).toContain('Covers for the game')
+    expect(
+      calls.filter((c) => c.path.endsWith('cover-candidates')).map((c) => c.query.get('source')),
+    ).toEqual(['igdb', 'thegamesdb'])
+    q('[data-testid="cover-candidate"]').click()
+    await vi.waitFor(() => expect(router.currentRoute.value.path).toBe('/works/work-1'))
+    const taken = calls.find((c) => c.method === 'POST' && c.path.endsWith('cover-from'))!
+    expect(taken.path).toBe('/api/catalog/works/work-1/cover-from')
+    expect(taken.body).toEqual({ token: 'tok/2' })
+
+    await router.push('/works/work-1/covers?back=/works/work-1')
+    await vi.waitFor(() =>
+      expect(document.querySelector('[data-testid="cover-address"]')).not.toBeNull(),
+    )
+    await input('[data-testid="cover-address"]', 'https://shop.example/box.png')
+    q('[data-testid="cover-link"]').dispatchEvent(new Event('submit'))
+    await vi.waitFor(() =>
+      expect(calls.some((c) => c.path === '/api/catalog/works/work-1/cover-url')).toBe(true),
     )
   })
 

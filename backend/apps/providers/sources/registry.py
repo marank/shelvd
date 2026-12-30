@@ -46,7 +46,8 @@ def fact_source(name: str) -> FactSource | None:
 
 
 def cover_sources() -> list[CoverSource]:
-    return [s for s in (TheGamesDBSource(), ScreenScraperSource()) if s.enabled()]
+    sources: tuple[CoverSource, ...] = (TheGamesDBSource(), ScreenScraperSource(), IGDBSource())
+    return [s for s in sources if s.enabled()]
 
 
 # Sources of add-ons' integrations (see backend/addons), for their "Test" button.

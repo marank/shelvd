@@ -13,11 +13,13 @@ from PIL import Image
 from apps.accounts.models import User
 from apps.catalog.models import Platform, Release, WorkFact
 from apps.collection.models import Item, Library
+from apps.core.services import remote
 from apps.providers.services import covers, facts
 from apps.providers.services.importer import import_record
 from apps.providers.services.integrations import config, encrypt, save
 from apps.providers.sources import GameRecord, ProviderError
 from apps.providers.sources.base import FactRecord
+from apps.providers.sources.igdb import IGDBSource
 from apps.providers.sources.opencritic import OpenCriticSource
 from apps.providers.sources.screenscraper import ScreenScraperSource
 from apps.providers.sources.thegamesdb import TheGamesDBSource
@@ -420,7 +422,7 @@ def test_cover_sources_failing(db: None, mario: Release, monkeypatch: pytest.Mon
     save("thegamesdb", enabled=True, secrets={"api_key": "k"})
     monkeypatch.setattr("httpx.get", router({}))
     # The page shows which source failed and why; the integrations page keeps it too.
-    failed = covers.search(mario, TheGamesDBSource())
+    failed = covers.search(mario.work, TheGamesDBSource())
     assert failed.candidates == []
     assert "TheGamesDB" in failed.error
     assert config("thegamesdb").row.last_error == failed.error  # type: ignore[union-attr]
@@ -599,7 +601,7 @@ def test_cover_search_stops_at_the_deadline(
             return []
 
     monkeypatch.setattr(covers, "monotonic", lambda: clock[0])
-    assert covers.search(mario, Slow()).candidates == []
+    assert covers.search(mario.work, Slow()).candidates == []
     assert asked == ["Super Mario Odyssey: Special Edition"]
 
 
@@ -615,8 +617,6 @@ def test_cover_from_a_pasted_address(
 ) -> None:
     """A shop's photo of the box, cut to the box: as the release's cover (admins) or as
     one copy's own."""
-    from apps.core.services import remote
-
     photo = Image.new("RGBA", (300, 200), (0, 0, 0, 0))
     photo.paste((200, 20, 20, 255), (100, 10, 220, 190))
     buffer = io.BytesIO()
@@ -644,3 +644,87 @@ def test_cover_from_a_pasted_address(
     # What the address serves isn't a picture.
     monkeypatch.setattr(remote, "fetch", lambda url, max_bytes: b"<html>")
     assert api.post(path, {"url": address}).status_code == 400
+
+
+IGDB_COVERS = {
+    "id": 7,
+    "name": "Super Mario Odyssey",
+    "cover": {"image_id": "world"},
+    "game_localizations": [
+        {"name": "オデッセイ", "region": {"identifier": "ja-JP"}, "cover": {"image_id": "japan"}},
+        {"region": {"identifier": "EU"}, "cover": {"image_id": "europe"}},
+        {"name": "오디세이", "region": {"identifier": "ko-KR"}},
+    ],
+}
+
+
+@pytest.fixture
+def igdb_covers(db: None, monkeypatch: pytest.MonkeyPatch) -> list[str]:
+    """IGDB with one game's covers; the queries it gets."""
+    save("igdb", enabled=True, secrets={"client_id": "id", "client_secret": "secret"})
+    asked: list[str] = []
+
+    def games(url: str, **kwargs: Any) -> httpx.Response:
+        asked.append(kwargs["content"])
+        return response(json=[] if "where id = 404;" in asked[-1] else [IGDB_COVERS])
+
+    token = {"access_token": "t", "expires_in": 3600}
+    monkeypatch.setattr(
+        "httpx.post",
+        router({"https://id.twitch.tv": lambda *a, **k: response(json=token),
+                "https://api.igdb.com": games}),
+    )  # fmt: skip
+    monkeypatch.setattr(
+        "httpx.get",
+        router(
+            {"https://images.igdb.com": lambda *a, **k: response(content=PNG, ctype="image/png")}
+        ),
+    )
+    return asked
+
+
+def test_igdb_covers(igdb_covers: list[str], mario: Release) -> None:
+    """The general cover and those of the regions that have one."""
+    found = IGDBSource().covers("Mario")
+    assert [(c.title, c.region) for c in found] == [
+        ("Super Mario Odyssey", ""),
+        ("オデッセイ", "jp"),
+        ("Super Mario Odyssey", "pal"),
+    ]
+    assert found[0].url.endswith("/world.jpg")
+    assert IGDBSource().covers_of("x") == []
+    # A linked game is looked up; a typed title, or a link that leads nowhere, is searched.
+    igdb_covers.clear()
+    work = mario.work
+    work.external_ids = {"igdb": "7"}
+    assert len(covers.search(work, IGDBSource()).candidates) == 3
+    covers.search(work, IGDBSource(), "Luigi")
+    work.external_ids = {"igdb": "404"}
+    covers.search(work, IGDBSource())
+    assert [q.split(";")[0].split(" ")[0] for q in igdb_covers] == [
+        "fields", "search", "fields", "search",
+    ]  # fmt: skip
+
+
+def test_game_cover_from_igdb(
+    igdb_covers: list[str], mario: Release, api: Any, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    listed = {p["name"]: p["covers"] for p in api.get("/lookup/providers").json()}
+    assert (listed["igdb"], listed["thegamesdb"], listed["wikipedia"]) == (True, False, False)
+    path = f"/catalog/works/{mario.work_id}"
+    assert api.get(f"{path}/cover-candidates", {"source": "thegamesdb"}).status_code == 404
+    answer = api.get(f"{path}/cover-candidates", {"source": "igdb"}).json()
+    token = answer["candidates"][0]["token"]
+    assert api.post(f"{path}/cover-from", {"token": token}).json()["has_cover"] is True
+    mario.refresh_from_db()
+    assert mario.work.cover
+    assert not mario.cover
+
+    picture = io.BytesIO()
+    Image.new("RGB", (30, 40), "red").save(picture, "PNG")
+    monkeypatch.setattr(remote, "fetch", lambda url, max_bytes: picture.getvalue())
+    before = mario.work.cover.name
+    taken = api.post(f"{path}/cover-url", {"url": "https://shop.example/x.png", "trim": False})
+    assert taken.status_code == 200
+    mario.work.refresh_from_db()
+    assert mario.work.cover.name != before

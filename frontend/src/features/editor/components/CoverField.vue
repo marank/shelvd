@@ -48,21 +48,20 @@ const { pixels, format, size } = useImageFacts(() => shown.value.of.cover_url)
 const facts = computed(() => ({ pixels: pixels.value, format: format.value, size: size.value }))
 /** What is still to be saved has nowhere to put a cover. */
 const unsaved = computed(() => [NEW, NEW_ITEM].includes(editor.ids.value[props.level]))
-/** Admins search for a release's cover, a library's editors for a copy's. */
-const search = computed(() =>
-  editor.release.value &&
-  !unsaved.value &&
-  (props.level === 'item' || (props.level === 'release' && auth.isAdmin))
-    ? {
-        name: 'cover-search',
-        params: { releaseId: editor.release.value.id },
-        query: {
-          back: route.fullPath,
-          ...(props.level === 'item' ? { item: editor.ids.value.item } : {}),
-        },
-      }
-    : null,
-)
+/** Admins search for a game's or release's cover, a library's editors for a copy's. */
+const search = computed(() => {
+  const { level } = props
+  if (unsaved.value || (level !== 'item' && !auth.isAdmin)) return null
+  const query = { back: route.fullPath }
+  if (level === 'work')
+    return { name: 'game-cover-search', params: { workId: editor.workId.value }, query }
+  if (!editor.release.value) return null
+  return {
+    name: 'cover-search',
+    params: { releaseId: editor.release.value.id },
+    query: level === 'item' ? { ...query, item: editor.ids.value.item } : query,
+  }
+})
 
 const input = ref<HTMLInputElement | null>(null)
 const error = ref('')

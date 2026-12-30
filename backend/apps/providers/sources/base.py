@@ -8,7 +8,7 @@ from __future__ import annotations
 from collections.abc import Callable, Generator
 from dataclasses import dataclass, field
 from datetime import date
-from typing import Any, Literal, Protocol
+from typing import Any, Literal, Protocol, runtime_checkable
 
 
 class ProviderError(Exception):
@@ -279,6 +279,14 @@ class CoverSource(Protocol):
     def covers(self, title: str, platform_slug: str = "") -> list[CoverRecord]: ...
 
     def test(self) -> str: ...
+
+
+@runtime_checkable
+class LinkedCoverSource(CoverSource, Protocol):
+    """A covers source whose ids games are linked to (`Work.external_ids`): for a linked
+    game nothing has to be searched."""
+
+    def covers_of(self, external_id: str) -> list[CoverRecord]: ...
 
 
 @dataclass(frozen=True)

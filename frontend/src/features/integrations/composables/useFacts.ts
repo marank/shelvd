@@ -10,7 +10,7 @@ function useInvalidateCatalog() {
   const client = useQueryClient()
   return () =>
     Promise.all(
-      [['works'], ['releases'], ['items'], ['trackings'], ['tree']].map((queryKey) =>
+      [['works'], ['releases'], ['items'], ['trackings'], ['tree'], ['terms']].map((queryKey) =>
         client.invalidateQueries({ queryKey }),
       ),
     )
@@ -84,31 +84,41 @@ export function useUnpinFact() {
   })
 }
 
-/** Covers for a release, every source asked on its own: a slow one holds up nobody, and
- * each says what it found or why not. An empty query searches the release's title (and
- * shorter forms of it). */
+/** What a cover is for: the game itself, or one of its releases. */
+export type CoverTarget = { work: string } | { release: string }
+
+/** Covers for a game or release, every source asked on its own: a slow one holds up
+ * nobody, and each says what it found or why not. An empty query searches the title (and
+ * shorter forms of it), or the entry the game is linked to. */
 export function useCoverSearch(
-  releaseId: MaybeRefOrGetter<string>,
+  target: MaybeRefOrGetter<CoverTarget>,
   sources: MaybeRefOrGetter<string[]>,
   query: MaybeRefOrGetter<string> = '',
 ) {
   return useQueries({
-    queries: computed(() =>
-      toValue(sources).map((source) => ({
-        queryKey: ['covers', toValue(releaseId), source, toValue(query)],
-        queryFn: () =>
-          unwrap(
-            api.GET('/api/catalog/releases/{release_id}/cover-candidates', {
-              params: {
-                path: { release_id: toValue(releaseId) },
-                query: { source, q: toValue(query) },
-              },
-            }),
-          ),
-        retry: false,
-        staleTime: 5 * 60 * 1000,
-      })),
-    ),
+    queries: computed(() => {
+      const of = toValue(target)
+      return toValue(sources).map((source) => {
+        const asked = { source, q: toValue(query) }
+        return {
+          queryKey: ['covers', of, source, asked.q],
+          queryFn: () =>
+            'work' in of
+              ? unwrap(
+                  api.GET('/api/catalog/works/{work_id}/cover-candidates', {
+                    params: { path: { work_id: of.work }, query: asked },
+                  }),
+                )
+              : unwrap(
+                  api.GET('/api/catalog/releases/{release_id}/cover-candidates', {
+                    params: { path: { release_id: of.release }, query: asked },
+                  }),
+                ),
+          retry: false,
+          staleTime: 5 * 60 * 1000,
+        }
+      })
+    }),
   })
 }
 
@@ -118,29 +128,55 @@ export const coverPreview = (token: string) =>
 export function useApplyCover() {
   const invalidate = useInvalidateCatalog()
   return useMutation({
-    mutationFn: ({ releaseId, token }: { releaseId: string; token: string }) =>
-      unwrap(
-        api.POST('/api/catalog/releases/{release_id}/cover-from', {
-          params: { path: { release_id: releaseId } },
-          body: { token },
-        }),
-      ),
+    mutationFn: async ({ target, token }: { target: CoverTarget; token: string }) => {
+      const body = { token }
+      if ('work' in target)
+        await unwrap(
+          api.POST('/api/catalog/works/{work_id}/cover-from', {
+            params: { path: { work_id: target.work } },
+            body,
+          }),
+        )
+      else
+        await unwrap(
+          api.POST('/api/catalog/releases/{release_id}/cover-from', {
+            params: { path: { release_id: target.release } },
+            body,
+          }),
+        )
+    },
     onSuccess: invalidate,
   })
 }
 
-/** The picture at a pasted address (a shop's photo of the box) as the release's cover;
- * `trim` cuts the plain border around the box. */
+/** The picture at a pasted address (a shop's photo of the box) as the cover; `trim` cuts
+ * the plain border around the box. */
 export function useCoverFromUrl() {
   const invalidate = useInvalidateCatalog()
   return useMutation({
-    mutationFn: ({ releaseId, url, trim }: { releaseId: string; url: string; trim: boolean }) =>
-      unwrap(
-        api.POST('/api/catalog/releases/{release_id}/cover-url', {
-          params: { path: { release_id: releaseId } },
-          body: { url, trim },
-        }),
-      ),
+    mutationFn: async ({
+      target,
+      ...body
+    }: {
+      target: CoverTarget
+      url: string
+      trim: boolean
+    }) => {
+      if ('work' in target)
+        await unwrap(
+          api.POST('/api/catalog/works/{work_id}/cover-url', {
+            params: { path: { work_id: target.work } },
+            body,
+          }),
+        )
+      else
+        await unwrap(
+          api.POST('/api/catalog/releases/{release_id}/cover-url', {
+            params: { path: { release_id: target.release } },
+            body,
+          }),
+        )
+    },
     onSuccess: invalidate,
   })
 }

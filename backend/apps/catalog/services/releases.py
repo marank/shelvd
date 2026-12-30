@@ -203,6 +203,11 @@ def set_work_cover(work: Work, upload: UploadedFile[bytes], max_mb: int) -> Work
     return work
 
 
+def set_work_cover_from_url(work: Work, url: str, max_mb: int, trim: bool = True) -> Work:
+    """The picture at an address somebody pasted as the game's general cover."""
+    return set_work_cover(work, remote.cover_from(url, max_mb, trim), max_mb)
+
+
 def remove_work_cover(work: Work) -> Work:
     if work.cover:
         work.cover.delete(save=False)

@@ -1173,6 +1173,26 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/api/catalog/works/{work_id}/cover-candidates': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * Work Cover Candidates
+     * @description The same for the game's general cover, whatever the platform.
+     */
+    get: operations['apps_providers_api_facts_work_cover_candidates']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/api/catalog/cover-preview': {
     parameters: {
       query?: never
@@ -1221,6 +1241,40 @@ export interface paths {
      * @description The picture at a pasted address as the release's cover.
      */
     post: operations['apps_providers_api_facts_cover_url']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/catalog/works/{work_id}/cover-from': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /** Work Cover From */
+    post: operations['apps_providers_api_facts_work_cover_from']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/catalog/works/{work_id}/cover-url': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /** Work Cover Url */
+    post: operations['apps_providers_api_facts_work_cover_url']
     delete?: never
     options?: never
     head?: never
@@ -5266,6 +5320,8 @@ export interface components {
       kind: string
       /** Enabled */
       enabled: boolean
+      /** Covers */
+      covers: boolean
     }
     /** BarcodeLookupOut */
     BarcodeLookupOut: {
@@ -9672,6 +9728,58 @@ export interface operations {
       }
     }
   }
+  apps_providers_api_facts_work_cover_candidates: {
+    parameters: {
+      query: {
+        source: string
+        q?: string
+      }
+      header?: never
+      path: {
+        work_id: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['CoverSearchOut']
+        }
+      }
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorOut']
+        }
+      }
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorOut']
+        }
+      }
+      /** @description Bad Gateway */
+      502: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorOut']
+        }
+      }
+    }
+  }
   apps_providers_api_facts_cover_preview: {
     parameters: {
       query: {
@@ -9794,6 +9902,112 @@ export interface operations {
         }
         content: {
           'application/json': components['schemas']['ReleaseOut']
+        }
+      }
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorOut']
+        }
+      }
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorOut']
+        }
+      }
+      /** @description Bad Gateway */
+      502: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorOut']
+        }
+      }
+    }
+  }
+  apps_providers_api_facts_work_cover_from: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        work_id: string
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['CoverIn']
+      }
+    }
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['WorkOut']
+        }
+      }
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorOut']
+        }
+      }
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorOut']
+        }
+      }
+      /** @description Bad Gateway */
+      502: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorOut']
+        }
+      }
+    }
+  }
+  apps_providers_api_facts_work_cover_url: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        work_id: string
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['CoverUrlIn']
+      }
+    }
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['WorkOut']
         }
       }
       /** @description Bad Request */

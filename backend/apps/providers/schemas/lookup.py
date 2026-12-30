@@ -54,3 +54,4 @@ class ProviderOut(Schema):
     label: str
     kind: str  # metadata | facts | covers | playtime | assistant
     enabled: bool
+    covers: bool  # can be asked for covers now (IGDB has them beside its metadata)

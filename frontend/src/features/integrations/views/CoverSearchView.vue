@@ -12,31 +12,49 @@ import { Spinner } from '@/components/ui/spinner'
 import { useItemById, useItemMutations, useRelease } from '@/features/items/composables/useItem'
 import { useProviders } from '@/features/library/composables/useReference'
 import { backTarget } from '@/features/works/composables/form'
+import { useWork } from '@/features/works/composables/useWork'
 import { keyboard } from '@/lib/keyboard'
 import {
   coverPreview,
   useApplyCover,
   useCoverFromUrl,
   useCoverSearch,
+  type CoverTarget,
 } from '../composables/useFacts'
 
-/** Covers from the covers sources for one release; clicking one stores it locally – as the
- * release's cover (catalog), or with `?item=…` only as that copy's own cover. */
+/** Covers from the covers sources for a game or one release; clicking one stores it locally –
+ * as the cover of that (catalog), or with `?item=…` only as that copy's own cover. */
 const { t } = useI18n()
 const route = useRoute()
 const router = useRouter()
-const releaseId = computed(() => String(route.params.releaseId))
+const workId = computed(() => String(route.params.workId ?? ''))
+const releaseId = computed(() => String(route.params.releaseId ?? ''))
+const target = computed<CoverTarget>(() =>
+  workId.value ? { work: workId.value } : { release: releaseId.value },
+)
+const work = useWork(workId)
 const release = useRelease(releaseId)
 const providers = useProviders()
 const sourceLabel = (name: string) =>
   providers.data.value?.find((p) => p.name === name)?.label ?? name
-const sources = computed(() =>
-  (providers.data.value ?? []).filter((p) => p.kind === 'covers' && p.enabled).map((p) => p.name),
-)
+// IGDB's covers belong to the game: first for one, after the box art for a release.
+const sources = computed(() => {
+  const able = (providers.data.value ?? []).filter((p) => p.covers)
+  const boxes = able.filter((p) => p.kind === 'covers')
+  const games = able.filter((p) => p.kind !== 'covers')
+  return (workId.value ? [...games, ...boxes] : [...boxes, ...games]).map((p) => p.name)
+})
 const hasSources = computed(() => sources.value.length > 0)
 // The field starts with the game's title, so a search is changed rather than typed anew.
 // Left as it is, the server also tries the title's shorter forms (without the edition).
-const title = computed(() => release.data.value?.title ?? '')
+const title = computed(() => work.data.value?.title ?? release.data.value?.title ?? '')
+const about = computed(() =>
+  [title.value, release.data.value?.platform.name].filter(Boolean).join(' · '),
+)
+const description = computed(() => {
+  if (itemId.value) return 'integrations.covers.descriptionCopy'
+  return workId.value ? 'integrations.covers.descriptionGame' : 'integrations.covers.description'
+})
 const typed = ref('')
 const query = ref('')
 watch(
@@ -53,7 +71,7 @@ function search() {
 }
 // Every source answers on its own: what it found shows as soon as it is there, and each
 // says whether it is still searching, found nothing or failed.
-const answers = useCoverSearch(releaseId, sources, query)
+const answers = useCoverSearch(target, sources, query)
 const states = computed(() =>
   sources.value.map((name, i) => {
     const answer = answers.value[i]
@@ -111,7 +129,7 @@ async function takeAddress() {
     if (itemId.value) {
       await coverFromUrl.mutateAsync({ id: itemId.value, url, trim: trim.value })
     } else {
-      await applyUrl.mutateAsync({ releaseId: releaseId.value, url, trim: trim.value })
+      await applyUrl.mutateAsync({ target: target.value, url, trim: trim.value })
     }
     toast.success(t('integrations.covers.taken'))
     leave()
@@ -132,7 +150,7 @@ async function take(token: string) {
     if (itemId.value) {
       await coverFrom.mutateAsync({ id: itemId.value, token })
     } else {
-      await apply.mutateAsync({ releaseId: releaseId.value, token })
+      await apply.mutateAsync({ target: target.value, token })
     }
     toast.success(t('integrations.covers.taken'))
     leave()
@@ -155,11 +173,9 @@ async function take(token: string) {
     <header>
       <h1 class="text-lg font-semibold tracking-tight">{{ t('integrations.covers.title') }}</h1>
       <p class="text-sm text-muted-foreground">
-        <span v-if="release.data.value" class="font-medium text-foreground">
-          {{ release.data.value.title }} · {{ release.data.value.platform.name }}
-        </span>
+        <span v-if="title" class="font-medium text-foreground">{{ about }}</span>
         –
-        {{ t(itemId ? 'integrations.covers.descriptionCopy' : 'integrations.covers.description') }}
+        {{ t(description) }}
       </p>
     </header>
 

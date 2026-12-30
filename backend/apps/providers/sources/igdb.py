@@ -31,6 +31,7 @@ from ..services.integrations import Config, config
 from .base import (
     METADATA_FIELDS,
     CompanyFacts,
+    CoverRecord,
     DescriptionRecord,
     EntryRef,
     GameRecord,
@@ -44,6 +45,8 @@ from .names import normalize, variants, without_generic
 TOKEN_URL = "https://id.twitch.tv/oauth2/token"  # noqa: S105  endpoint address, not a secret
 API_URL = "https://api.igdb.com/v4"
 COVER_URL = "https://images.igdb.com/igdb/image/upload/t_cover_big_2x/{image_id}.jpg"
+# A cover to choose: 1080 px high. The originals have up to 6000 px and several MB.
+FULL_COVER_URL = "https://images.igdb.com/igdb/image/upload/t_1080p/{image_id}.jpg"
 LOGO_URL = "https://images.igdb.com/igdb/image/upload/t_logo_med/{image_id}.png"
 IMAGE_HOST = "images.igdb.com"
 IMAGE_TYPES = {"image/png", "image/jpeg", "image/webp"}
@@ -173,6 +176,13 @@ GENRES_DE = {
 # How IGDB's alternative names mark a language's title ("German title").
 TITLE_COMMENTS = {"de": "german"}
 
+# IGDB's regions of localized covers → our Region values.
+COVER_REGIONS = {"EU": "pal", "ja-JP": "jp", "ko-KR": "kr"}
+COVER_FIELDS = (
+    "name,cover.image_id,game_localizations.name,"
+    "game_localizations.region.identifier,game_localizations.cover.image_id"
+)
+
 # The critics' average and the players', each out of 100.
 # Mods and updates: listed by IGDB as games, but nothing anyone could own a copy of.
 NO_GAMES = "game_type != (5,14)"
@@ -260,6 +270,9 @@ class IGDBSource(GetFromAll):
     name = "igdb"
     catalog = True
     fields = METADATA_FIELDS
+    hosts: tuple[str, ...] = (IMAGE_HOST,)
+    # Its covers belong to the game, not to a platform's box: chosen by hand for a release.
+    automatic = False
 
     def __init__(self, cfg: Config | None = None) -> None:
         self.cfg = cfg or config("igdb")
@@ -411,6 +424,39 @@ class IGDBSource(GetFromAll):
         )
         found = {str(row["game_id"]): hours(row) for row in rows if row.get("game_id") is not None}
         return {game: times for game, times in found.items() if times}
+
+    # --- CoverSource ------------------------------------------------------------------
+    def covers(self, title: str, platform_slug: str = "") -> list[CoverRecord]:
+        """Covers of the games a title finds; they are the same for every platform."""
+        games = self._query(
+            "games",
+            f"search {_quote(title)}; fields {COVER_FIELDS}; where {NO_GAMES}; limit 15;",
+        )
+        return [cover for game in games for cover in self._covers(game)]
+
+    def covers_of(self, external_id: str) -> list[CoverRecord]:
+        if not external_id.isdigit():
+            return []
+        games = self._query("games", f"fields {COVER_FIELDS}; where id = {int(external_id)};")
+        return [cover for game in games for cover in self._covers(game)]
+
+    def _covers(self, game: dict[str, Any]) -> list[CoverRecord]:
+        """A game's general cover, then those of its regions."""
+        name = str(game.get("name", ""))
+        found = [(name, "", game.get("cover") or {})]
+        for local in game.get("game_localizations") or []:
+            region = COVER_REGIONS.get(str((local.get("region") or {}).get("identifier")), "")
+            found.append((str(local.get("name") or name), region, local.get("cover") or {}))
+        return [
+            CoverRecord(
+                source=self.name,
+                url=FULL_COVER_URL.format(image_id=cover["image_id"]),
+                title=title,
+                region=region,
+            )
+            for title, region, cover in found
+            if cover.get("image_id")
+        ]
 
     # --- DescriptionSource (companies and platforms: IGDB's series have no text) ------
     def describe(self, query: str, kind: str, language: str = "en") -> list[DescriptionRecord]:

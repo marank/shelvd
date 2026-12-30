@@ -31,6 +31,12 @@ export default [
     component: () => import('@/features/integrations/views/MetadataReviewView.vue'),
   },
   {
+    path: '/works/:workId/covers',
+    name: 'game-cover-search',
+    meta: { admin: true },
+    component: () => import('@/features/integrations/views/CoverSearchView.vue'),
+  },
+  {
     path: '/releases/:releaseId/covers',
     name: 'cover-search',
     component: () => import('@/features/integrations/views/CoverSearchView.vue'),
