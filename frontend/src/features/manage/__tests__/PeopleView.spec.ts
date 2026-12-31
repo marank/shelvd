@@ -40,9 +40,11 @@ describe('PeopleView', () => {
     expect(exists('[data-testid=person-delete]')).toBe(false)
 
     const owned = $$('[data-testid=person-owned]')[0]!
-    expect(owned.attributes('href')).toBe(`/l/${LIB}?g=owner&p=p1`)
+    expect(owned.attributes('href')).toBe(`/l/${LIB}?g=owner.name&p=p1`)
     await owned.trigger('click')
-    await vi.waitFor(() => expect(router.currentRoute.value.query).toEqual({ g: 'owner', p: 'p1' }))
+    await vi.waitFor(() =>
+      expect(router.currentRoute.value.query).toEqual({ g: 'owner.name', p: 'p1' }),
+    )
   })
 
   it('shows an empty state with a create button for editors', async () => {

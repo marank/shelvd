@@ -20,6 +20,7 @@ import { Spinner } from '@/components/ui/spinner'
 import { canEdit, useLibrary } from '@/features/library/composables/useLibraries'
 import { usePeople } from '@/features/library/composables/useReference'
 import ConfirmDialog from '@/components/app/ConfirmDialog.vue'
+import { groupItems } from '@/lib/groupItems'
 import { errorMessage } from '../composables/format'
 import { usePersonMutations } from '../composables/usePersonMutations'
 
@@ -34,11 +35,8 @@ const rows = computed(() =>
   [...(people.data.value ?? [])].sort((a, b) => a.name.localeCompare(b.name)),
 )
 
-const explorerLink = (field: 'owner' | 'borrower', person: Person) => ({
-  name: 'explorer',
-  params: { libraryId: libraryId.value },
-  query: { g: field, p: person.id },
-})
+const itemsBy = (field: 'owner.name' | 'loan.to', person: Person) =>
+  groupItems(libraryId.value, field, person.id)
 
 const { remove } = usePersonMutations(libraryId)
 
@@ -145,12 +143,12 @@ async function confirmDelete() {
           </div>
           <div class="flex flex-wrap items-center gap-1">
             <Button as-child variant="ghost" size="sm">
-              <RouterLink :to="explorerLink('owner', person)" data-testid="person-owned">
+              <RouterLink :to="itemsBy('owner.name', person)" data-testid="person-owned">
                 {{ t('manage.people.ownedItems') }}
               </RouterLink>
             </Button>
             <Button v-if="editable" as-child variant="ghost" size="sm">
-              <RouterLink :to="explorerLink('borrower', person)" data-testid="person-lent">
+              <RouterLink :to="itemsBy('loan.to', person)" data-testid="person-lent">
                 {{ t('manage.people.lentItems') }}
               </RouterLink>
             </Button>

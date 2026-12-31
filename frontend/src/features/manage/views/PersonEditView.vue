@@ -17,6 +17,7 @@ import { canEdit, useLibrary } from '@/features/library/composables/useLibraries
 import { usePeople } from '@/features/library/composables/useReference'
 import ConfirmDialog from '@/components/app/ConfirmDialog.vue'
 import { keyboard } from '@/lib/keyboard'
+import { groupItems } from '@/lib/groupItems'
 import { errorMessage, formatDate } from '../composables/format'
 import { useLoans } from '../composables/useLoans'
 import { usePersonMutations } from '../composables/usePersonMutations'
@@ -202,7 +203,7 @@ async function confirmDelete() {
           <div class="flex flex-wrap gap-2">
             <Button as-child variant="outline" size="sm">
               <RouterLink
-                :to="explorerLink({ g: 'owner', p: personId })"
+                :to="groupItems(libraryId, 'owner.name', personId)"
                 data-testid="person-owned"
               >
                 {{ t('manage.people.ownedItems') }}

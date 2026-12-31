@@ -62,7 +62,7 @@ describe('PersonEditView', () => {
     expect(first!.text()).toContain('→')
     expect(second!.text()).not.toContain('→')
     expect(first!.find('a').attributes('href')).toBe(`/l/${LIB}?item=i1`)
-    expect($('[data-testid=person-owned]').attributes('href')).toBe(`/l/${LIB}?g=owner&p=p2`)
+    expect($('[data-testid=person-owned]').attributes('href')).toBe(`/l/${LIB}?g=owner.name&p=p2`)
     expect(calls.find((c) => c.path.endsWith('/loans'))?.query.get('open')).toBe('true')
 
     await $('#person-name').setValue('Zoë')

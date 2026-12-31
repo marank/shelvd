@@ -17,6 +17,7 @@ import { useLocations } from '@/features/library/composables/useReference'
 import { cn } from '@/lib/utils'
 import ConfirmDialog from '@/components/app/ConfirmDialog.vue'
 import NativeSelect from '@/components/app/NativeSelect.vue'
+import { groupItems } from '@/lib/groupItems'
 import { errorMessage } from '../composables/format'
 import {
   KIND_ICONS,
@@ -132,11 +133,7 @@ async function save() {
   }
 }
 
-const itemsLink = computed(() => ({
-  name: 'explorer',
-  params: { libraryId: libraryId.value },
-  query: { g: 'location', p: locationId.value },
-}))
+const itemsLink = computed(() => groupItems(libraryId.value, 'location.path', locationId.value))
 
 const deleteOpen = ref(false)
 const deleteError = ref('')

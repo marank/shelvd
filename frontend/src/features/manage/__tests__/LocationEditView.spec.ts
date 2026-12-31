@@ -59,7 +59,7 @@ describe('LocationEditView', () => {
     expect($('[data-testid=location-path]').text()).toBe('Living room › Shelf')
     expect($('[data-testid=location-count]').text()).toBe('7 items')
     expect($('[data-testid=location-items]').attributes('href')).toBe(
-      `/l/${LIB}?g=location&p=shelf`,
+      `/l/${LIB}?g=location.path&p=shelf`,
     )
     // all five kinds as radio cards
     expect($$('input[name=location-kind]')).toHaveLength(5)

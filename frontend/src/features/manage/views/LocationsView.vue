@@ -13,6 +13,7 @@ import { Spinner } from '@/components/ui/spinner'
 import { canEdit, useLibrary } from '@/features/library/composables/useLibraries'
 import { useLocations } from '@/features/library/composables/useReference'
 import ConfirmDialog from '@/components/app/ConfirmDialog.vue'
+import { groupItems } from '@/lib/groupItems'
 import LocationNode from '../components/LocationNode.vue'
 import NativeSelect from '@/components/app/NativeSelect.vue'
 import { errorMessage } from '../composables/format'
@@ -42,11 +43,7 @@ function toggle(id: string) {
 }
 
 function showItems(location: Location) {
-  void router.push({
-    name: 'explorer',
-    params: { libraryId: libraryId.value },
-    query: { g: 'location', p: location.id },
-  })
+  void router.push(groupItems(libraryId.value, 'location.path', location.id))
 }
 
 const { create, remove } = useLocationMutations(libraryId)

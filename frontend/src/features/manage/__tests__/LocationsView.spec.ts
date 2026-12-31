@@ -57,7 +57,7 @@ describe('LocationsView', () => {
 
     await $('[data-testid=location-box] [data-testid=location-items]').trigger('click')
     await vi.waitFor(() => expect(router.currentRoute.value.name).toBe('explorer'))
-    expect(router.currentRoute.value.query).toEqual({ g: 'location', p: 'box' })
+    expect(router.currentRoute.value.query).toEqual({ g: 'location.path', p: 'box' })
   })
 
   it('shows an empty state and load errors', async () => {
