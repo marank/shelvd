@@ -1,6 +1,7 @@
 # ruff: noqa: E501  (title tables read better unwrapped)
 import io
 from collections.abc import Callable
+from datetime import date
 from pathlib import Path
 from typing import Any
 
@@ -160,3 +161,29 @@ def test_merge_tells_others_to_move_their_rows() -> None:
     finally:
         work_merged.disconnect(receiver)
     assert seen == [("Old", "New")]
+
+
+def test_a_first_release_keeps_its_precision(
+    api: Any, make_release: Callable[..., Release], switch: Platform, nds: Platform
+) -> None:
+    known, empty = make_release("Known", switch), make_release("Empty", switch)
+    Work.objects.filter(pk=known.work_id).update(
+        first_release_date="2027-01-01", first_release_precision="year"
+    )
+
+    def first(work_id: Any) -> tuple[str, str]:
+        body = api.get(f"/catalog/works/{work_id}").json()
+        return body["first_release_date"], body["first_release_precision"]
+
+    copy = api.post(f"/catalog/works/{known.work_id}/duplicate", {}).json()["id"]
+    assert first(copy) == ("2027-01-01", "year")
+    # A release that becomes a game of its own brings its date, else the game's.
+    dated = Release.objects.create(
+        work=known.work, platform=nds, release_date=date(2027, 4, 1), release_precision="quarter"
+    )
+    bare = Release.objects.create(work=known.work, platform=nds, region="na")
+    for release, expected in ((dated, ("2027-04-01", "quarter")), (bare, ("2027-01-01", "year"))):
+        release.refresh_from_db()
+        assert first(move_release(release, None, "Own").pk) == expected
+    api.post(f"/catalog/works/{known.work_id}/merge", {"target_id": str(empty.work_id)})
+    assert first(empty.work_id) == ("2027-01-01", "year")

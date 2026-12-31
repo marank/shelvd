@@ -19,6 +19,14 @@ export const PRECISIONS = allValues<Precision>({
 
 export type Dated = Pick<Release, 'release_date' | 'release_precision'>
 
+/** When the game first came out anywhere, as a date with its precision. */
+export const firstRelease = (
+  of: Pick<Release, 'first_release_date' | 'first_release_precision'>,
+): Dated => ({
+  release_date: of.first_release_date,
+  release_precision: of.first_release_precision,
+})
+
 function parse(value: string | null | undefined): Date | null {
   if (!value) return null
   const [y, m, d] = value.split('-').map(Number)
@@ -81,6 +89,14 @@ export function periodEnd(release: Dated): Date | null {
     case 'day':
       return start
   }
+}
+
+/** The same as "2027-03-31", to sort by; null when unknown. */
+export function lastDay(release: Dated): string | null {
+  const end = periodEnd(release)
+  if (!end) return null
+  const two = (n: number) => String(n).padStart(2, '0')
+  return `${end.getFullYear()}-${two(end.getMonth() + 1)}-${two(end.getDate())}`
 }
 
 /**

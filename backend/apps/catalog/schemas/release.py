@@ -36,6 +36,7 @@ class ReleaseOut(Schema):
     series: list[TermOut]
     franchises: list[TermOut]
     first_release_date: date | None  # of the game, for the game's detail block
+    first_release_precision: DatePrecision
     release_date: date | None
     release_precision: DatePrecision
     sort_date: date
@@ -85,6 +86,10 @@ class ReleaseOut(Schema):
     @staticmethod
     def resolve_first_release_date(obj: Release) -> date | None:
         return obj.work.first_release_date
+
+    @staticmethod
+    def resolve_first_release_precision(obj: Release) -> str:
+        return obj.work.first_release_precision
 
     @staticmethod
     def resolve_work_title(obj: Release) -> str:

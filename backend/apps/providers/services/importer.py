@@ -92,6 +92,7 @@ def _store_record(
             title=record.title,
             summaries=record.summaries,
             first_release_date=record.first_release_date,
+            first_release_precision=record.first_release_precision,
             game_modes=record.game_modes,
             perspectives=record.perspectives,
             languages=record.languages,

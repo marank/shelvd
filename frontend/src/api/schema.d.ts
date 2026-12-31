@@ -3492,6 +3492,7 @@ export interface components {
       franchises: components['schemas']['TermOut'][]
       /** First Release Date */
       first_release_date: string | null
+      first_release_precision: components['schemas']['DatePrecision']
       /** Release Date */
       release_date: string | null
       release_precision: components['schemas']['DatePrecision']
@@ -3744,6 +3745,7 @@ export interface components {
       franchises: components['schemas']['TermOut'][]
       /** First Release Date */
       first_release_date: string | null
+      first_release_precision: components['schemas']['DatePrecision']
       /** Genres */
       genres: components['schemas']['TermOut'][]
       /** Developers */
@@ -3821,6 +3823,7 @@ export interface components {
       franchises?: components['schemas']['TermRef'][] | null
       /** First Release Date */
       first_release_date?: string | null
+      first_release_precision?: components['schemas']['DatePrecision'] | null
       /** Genres */
       genres?: components['schemas']['TermRef'][] | null
       /** Developers */

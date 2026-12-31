@@ -44,12 +44,13 @@ def _lines(name: str) -> tuple[list[Series], list[Franchise]]:
 def series_overview(ctx: Context, q: SeriesOverviewInput) -> dict[str, Any]:
     library = find_library(ctx, q.library)
     series, franchises = _lines(q.name)
-    works = list(
+    works = sorted(
         Work.objects.filter(Q(series__in=series) | Q(franchises__in=franchises))
         .exclude(media_type=MediaType.TOY)  # figures of the series are no games of it
         .distinct()
-        .order_by("first_release_date", "title")
-        .prefetch_related("releases__platform")
+        .order_by("title", "pk")
+        .prefetch_related("releases__platform"),
+        key=lambda work: work.first_sort_date,
     )
     ids = [work.pk for work in works]
     owned: dict[Any, set[str]] = {}
@@ -75,6 +76,8 @@ def series_overview(ctx: Context, q: SeriesOverviewInput) -> dict[str, Any]:
                 "first_released": work.first_release_date.isoformat()
                 if work.first_release_date
                 else None,
+                # The date is the first day of the period; this says how long that is.
+                "first_released_precision": work.first_release_precision,
                 "in_collection": work.pk in owned,
                 "owned_on": sorted(owned.get(work.pk, ())),
                 "known_platforms": sorted({r.platform.name for r in work.releases.all()}),

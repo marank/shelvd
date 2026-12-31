@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { Input } from '@/components/ui/input'
+import DatePrecisionInput from '@/components/app/DatePrecisionInput.vue'
 import ChoiceSelect from '@/features/items/components/ChoiceSelect.vue'
 import { useChoiceOptions } from '@/features/items/components/options'
 import TermPicker from '@/features/works/components/TermPicker.vue'
@@ -32,8 +32,8 @@ const form = computed(() => editor.workForm(editor.workId.value))
         :options="options('media_type')"
       />
     </EditorField>
-    <EditorField level="work" name="first_release_date">
-      <Input id="work-first_release_date" v-model="form.first_release_date" type="date" />
+    <EditorField level="work" name="first_release_date" group>
+      <DatePrecisionInput v-model="form.first_release_date" />
     </EditorField>
   </EditorGroup>
   <EditorGroup level="work" name="cover">

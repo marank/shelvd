@@ -85,6 +85,13 @@ def _set_texts(entry: Work | Release, data: WorkPatch | ReleasePatch) -> None:
         entry.remarks = merge_descriptions(entry.remarks, data.remarks)
 
 
+def _set_first_release(work: Work, data: WorkPatch) -> None:
+    if "first_release_date" in data.model_fields_set:
+        work.first_release_date = data.first_release_date
+    if data.first_release_precision is not None:
+        work.first_release_precision = data.first_release_precision
+
+
 @transaction.atomic
 def update_release(release: Release, data: ReleasePatch) -> Release:
     fields = data.model_dump(exclude_unset=True)
@@ -126,8 +133,7 @@ def update_work(work: Work, data: WorkPatch) -> Work:
     if data.media_type is not None:
         work.media_type = data.media_type
     _set_texts(work, data)
-    if "first_release_date" in fields:
-        work.first_release_date = fields["first_release_date"]
+    _set_first_release(work, data)
     for name in ("game_modes", "perspectives"):
         if fields.get(name) is not None:
             setattr(work, name, _names(fields[name]))

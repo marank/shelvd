@@ -139,11 +139,10 @@ class TermDetail(TypedDict):
 
 
 def _games(works: QuerySet[Work]) -> list[Work]:
-    return list(
-        works.distinct()
-        .prefetch_related("releases__platform", "genres", "series", "franchises", "developers")
-        .order_by("first_release_date", "title")
+    found = works.distinct().prefetch_related(
+        "releases__platform", "genres", "series", "franchises", "developers"
     )
+    return sorted(found.order_by("title", "pk"), key=lambda work: work.first_sort_date)
 
 
 def _work(work: Work, platform: Platform | None = None) -> TermWork:

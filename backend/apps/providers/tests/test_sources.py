@@ -1,3 +1,4 @@
+from datetime import datetime
 from typing import Any
 
 import httpx
@@ -98,18 +99,81 @@ def test_igdb_precision_and_regions(igdb: list[str]) -> None:
         "name": "Soon",
         "platforms": [{"id": 130, "name": "Nintendo Switch"}],
         "release_dates": [
-            {"platform": 130, "date": 4102444800, "release_region": 1, "category": 5},
-            {"platform": 130, "release_region": 5, "category": 7},
-            {"platform": 130, "date": 4102444800, "release_region": 1, "category": 0},
+            {"platform": 130, "date": 4102444800, "release_region": 1, "date_format": 5},
+            {"platform": 130, "release_region": 5, "date_format": 7},
+            {"platform": 130, "date": 4102444800, "release_region": 1, "date_format": 0},
         ],
     }
     record = IGDBSource()._records(game, None)[0]
     assert record.release_precision == "quarter"
     assert record.regional_dates["jp"] == (None, "tba")
     assert record.regional_dates["pal"][1] == "quarter"
-    only_tba = {**game, "release_dates": [{"platform": 130, "release_region": 2, "category": 7}]}
+    only_tba = {**game, "release_dates": [{"platform": 130, "release_region": 2, "date_format": 7}]}
     tba = IGDBSource()._records(only_tba, None)[0]
     assert (tba.release_precision, tba.release_date, tba.region) == ("tba", None, "na")
+
+
+@pytest.mark.parametrize(
+    ("date_format", "day", "expected"),
+    [
+        (0, "2027-05-20", ("2027-05-20", "day")),
+        (1, "2027-05-01", ("2027-05-01", "month")),
+        (2, "2027-12-31", ("2027-01-01", "year")),
+        (3, "2027-03-31", ("2027-01-01", "quarter")),
+        (4, "2027-06-30", ("2027-04-01", "quarter")),
+        (5, "2027-09-30", ("2027-07-01", "quarter")),
+        (6, "2027-12-31", ("2027-10-01", "quarter")),
+        (7, None, ("None", "tba")),
+    ],
+)
+def test_igdb_date_formats(
+    igdb: list[str], date_format: int, day: str | None, expected: tuple[str, str]
+) -> None:
+    """IGDB dates a quarter or year by its last day, the catalog by its first."""
+    entry: dict[str, Any] = {"platform": 130, "release_region": 8, "date_format": date_format}
+    if day:
+        entry["date"] = int(datetime.fromisoformat(f"{day}T00:00:00+00:00").timestamp())
+    game = {
+        "id": 3,
+        "name": "Later",
+        "platforms": [{"id": 130, "name": "Nintendo Switch"}],
+        "release_dates": [entry],
+    }
+    record = IGDBSource()._records(game, None)[0]
+    assert (str(record.release_date), record.release_precision) == expected
+    released, precision = record.regional_dates["world"]
+    assert (str(released), precision) == expected
+
+
+def test_igdb_first_release_is_as_exact_as_its_entry(igdb: list[str]) -> None:
+    end_of_year = 1830211200  # 2027-12-31
+    entry = {"platform": 130, "release_region": 8, "date": end_of_year, "date_format": 2}
+    game: dict[str, Any] = {
+        "id": 4,
+        "name": "Later",
+        "first_release_date": end_of_year,
+        "platforms": [{"id": 130, "name": "Nintendo Switch"}],
+        "release_dates": [entry],
+    }
+
+    def first(**changed: Any) -> tuple[str, str]:
+        record = IGDBSource()._records({**game, **changed}, None)[0]
+        return str(record.first_release_date), record.first_release_precision
+
+    assert first() == ("2027-01-01", "year")
+    # Of several for that day the most exact.
+    assert first(release_dates=[entry, {**entry, "date_format": 6}]) == ("2027-10-01", "quarter")
+    assert first(release_dates=[entry, {**entry, "date_format": 0}]) == ("2027-12-31", "day")
+    # From nowhere: the day it is.
+    assert first(release_dates=[]) == ("2027-12-31", "day")
+    announced = {"platform": 130, "release_region": 8, "date_format": 7}
+    assert first(first_release_date=None, release_dates=[announced]) == ("None", "tba")
+    assert first(first_release_date=None, release_dates=[]) == ("None", "day")
+
+
+def test_igdb_asks_for_the_date_format(igdb: list[str]) -> None:
+    IGDBSource().search("Mario")
+    assert "release_dates.date_format" in igdb[0]
 
 
 def test_igdb_europe_wins_over_australia(db: None) -> None:

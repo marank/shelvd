@@ -4,7 +4,7 @@ from uuid import UUID
 
 from ninja import Schema
 
-from ..models import MediaType, Release, ReviewStatus, Work, WorkVideo
+from ..models import DatePrecision, MediaType, Release, ReviewStatus, Work, WorkVideo
 from ..selectors.play_times import PlayTimes, entered
 from ..selectors.videos import in_order
 from .fact import PlayTimesIn, PlayTimesOut
@@ -26,7 +26,8 @@ class WorkOut(Schema):
     # With ids: the edit form picks these (TermRef); names alone are on ReleaseOut.
     series: list[TermOut]
     franchises: list[TermOut]
-    first_release_date: date | None
+    first_release_date: date | None  # first day of the period
+    first_release_precision: DatePrecision
     genres: list[TermOut]
     developers: list[TermOut]
     # How it's played, in IGDB's English names.
@@ -84,6 +85,7 @@ class WorkPatch(Schema):
     series: list[TermRef] | None = None
     franchises: list[TermRef] | None = None
     first_release_date: date | None = None
+    first_release_precision: DatePrecision | None = None
     genres: list[TermRef] | None = None
     developers: list[TermRef] | None = None
     game_modes: list[str] | None = None

@@ -34,7 +34,10 @@ const value = useFieldValue()
 const texts = computed((): Partial<Record<ItemFieldKey, string>> => {
   const first = props.release.first_release_date
   if (!first) return {}
-  const earliest = props.releases.find((r) => r.release_date === first)
+  const earliest = props.releases.find(
+    (r) =>
+      r.release_date === first && r.release_precision === props.release.first_release_precision,
+  )
   const date = value.parts('game.first_release', props.release).join('')
   const platform = firstText(earliest?.platform.short_name, earliest?.platform.name)
   return { 'game.first_release': platform ? `${date} (${platform})` : date }

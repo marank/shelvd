@@ -68,12 +68,12 @@ class Names:
             return self._term(model, name)
         if field in ("modes", "perspectives", "tags"):
             return self._word(field, name)
-        if field == "release_date":
+        if field in ("release_date", "first_release_date"):
             try:
                 read_period(name)
             except ValueError as exc:
                 raise UnclearError(
-                    f'release_date: "{name}" is not a date; write 2017-04-28, 2017-04, '
+                    f'{field}: "{name}" is not a date; write 2017-04-28, 2017-04, '
                     "2017-Q2, 2017-H1, 2017 or tba."
                 ) from exc
             name = name.lower() if name.lower() == "tba" else name.upper()

@@ -25,6 +25,7 @@ from django.conf import settings
 from django.core.cache import cache
 from django.utils.translation import gettext as _
 
+from apps.catalog.models.dates import earliest, period
 from apps.catalog.models.work_video import YOUTUBE_ID
 
 from ..services.integrations import Config, config
@@ -127,25 +128,44 @@ def _release_dates(game: dict[str, Any]) -> list[dict[str, Any]]:
     return real + [d for d in dates if d.get("platform") not in known]
 
 
-def _first_date(game: dict[str, Any]) -> date | None:
-    """IGDB's own first date counts early access for buyers of a dearer edition, too."""
-    first = game.get("first_release_date")
-    real = [d["date"] for d in _release_dates(game) if isinstance(d.get("date"), int)]
-    early = {d.get("date") for d in game.get("release_dates") or []} - set(real)
-    return _date(min(real) if real and first in early else first)
-
-
-# IGDB release date category → our DatePrecision ("Q3 2026", "TBD", …).
+# IGDB's date formats (the ids of its endpoint `date_formats`) → our DatePrecision. They
+# replaced `category`, which had the same numbers and is no longer answered.
 PRECISIONS = {
-    0: "day",
-    1: "month",
-    2: "year",
-    3: "quarter",
-    4: "quarter",
-    5: "quarter",
-    6: "quarter",
-    7: "tba",
+    0: "day",  # YYYYMMDD
+    1: "month",  # YYYYMM
+    2: "year",  # YYYY
+    3: "quarter",  # YYYYQ1
+    4: "quarter",  # YYYYQ2
+    5: "quarter",  # YYYYQ3
+    6: "quarter",  # YYYYQ4
+    7: "tba",  # TBD
 }
+
+
+def _released(entry: dict[str, Any]) -> tuple[date | None, str]:
+    """A release date's first day and precision. IGDB gives a quarter's
+    or year's last day."""
+    precision = PRECISIONS.get(entry.get("date_format", 0), "day")
+    first, _last = period(precision, _date(entry.get("date")))
+    return (first, precision) if first else (None, "tba")
+
+
+def _first_date(game: dict[str, Any]) -> tuple[date | None, str]:
+    """When it first came out anywhere. IGDB's own first date is a bare day: how exact it
+    is stands in the entry it comes from. It counts early access for buyers of a dearer
+    edition, too."""
+    entries = game.get("release_dates") or []
+    first = game.get("first_release_date")
+    if not isinstance(first, int):
+        dated = any(isinstance(d.get("date"), int) for d in entries)
+        return None, "tba" if entries and not dated else "day"
+    real = [d["date"] for d in _release_dates(game) if isinstance(d.get("date"), int)]
+    early = {d.get("date") for d in entries} - set(real)
+    if real and first in early:
+        first = min(real)
+    found = earliest(_released(d) for d in entries if d.get("date") == first)
+    return found if found[0] else (_date(first), "day")
+
 
 # IGDB's fixed genre list in German (other languages keep IGDB's English names).
 GENRES_DE = {
@@ -187,12 +207,16 @@ COVER_FIELDS = (
 # Mods and updates: listed by IGDB as games, but nothing anyone could own a copy of.
 NO_GAMES = "game_type != (5,14)"
 SCORE_FIELDS = "aggregated_rating,aggregated_rating_count,rating"
+DATE_FIELDS = (
+    "release_dates.platform,release_dates.date,release_dates.release_region,"
+    "release_dates.date_format,release_dates.status"
+)
 VIDEO_FIELDS = "videos.video_id,videos.name"
 FIELDS = (
     "name,alternative_names.name,alternative_names.comment,summary,first_release_date,cover.image_id,genres.name,"
     "involved_companies.company.name,involved_companies.developer,involved_companies.publisher,"
-    "platforms.name,release_dates.platform,release_dates.date,release_dates.release_region,"
-    "release_dates.category,release_dates.status,url,franchises.name,collections.name,game_modes.name,"
+    "platforms.name,"
+    f"{DATE_FIELDS},url,franchises.name,collections.name,game_modes.name,"
     "player_perspectives.name,multiplayer_modes.platform,multiplayer_modes.offlinemax,"
     "multiplayer_modes.offlinecoopmax,multiplayer_modes.onlinemax,multiplayer_modes.onlinecoopmax,"
     "language_supports.language.name,language_supports.language_support_type.name,"
@@ -393,6 +417,19 @@ class IGDBSource(GetFromAll):
             f"fields hastily,normally,completely,count; where game_id = {int(external_id)};",
         )
         return self._records(games[0], platform_external_id, language, times[0] if times else {})
+
+    def dates(self, external_ids: list[str]) -> dict[str, list[GameRecord]]:
+        """Many games' release dates in one request, by id: a record per platform that says
+        nothing else but title and platform."""
+        ids = ",".join(str(int(i)) for i in external_ids if i.isdigit())
+        if not ids:
+            return {}
+        games = self._query(
+            "games",
+            f"fields name,platforms.name,first_release_date,{DATE_FIELDS}; where id = ({ids}); "
+            f"limit {UPDATE_BATCH};",
+        )
+        return {str(game["id"]): self._records(game, None) for game in games}
 
     def updates(self, external_ids: list[str]) -> dict[str, GameUpdate]:
         """Many games' ratings and videos in one request, by id."""
@@ -694,6 +731,7 @@ class IGDBSource(GetFromAll):
             return [str(x["name"]) for x in game.get(key) or [] if x.get("name")]
 
         play_times = hours(times)
+        first, first_precision = _first_date(game)
         records = []
         for platform in platforms:
             platform_id = str(platform["id"]) if platform.get("id") is not None else None
@@ -713,7 +751,8 @@ class IGDBSource(GetFromAll):
                     release_date=released,
                     release_precision=precision,
                     regional_dates=regional,
-                    first_release_date=_first_date(game),
+                    first_release_date=first,
+                    first_release_precision=first_precision,
                     publisher=publishers[0] if publishers else "",
                     developers=developers,
                     genres=self._genres(game, language),
@@ -774,9 +813,7 @@ class IGDBSource(GetFromAll):
             region = REGIONS.get(entry.get("release_region", 0))
             if entry.get("platform") != platform_id or region is None or region in result:
                 continue
-            released = _date(entry.get("date"))
-            precision = PRECISIONS.get(entry.get("category", 0), "day") if released else "tba"
-            result[region] = (released, precision)
+            result[region] = _released(entry)
         return result
 
     @staticmethod
@@ -793,8 +830,4 @@ class IGDBSource(GetFromAll):
             key=lambda d: (REGIONS.get(d.get("release_region", 0)) != "pal", *_region_rank(d))
         )
         best = dates[0]
-        precision = PRECISIONS.get(best.get("category", 0), "day")
-        released = _date(best.get("date"))
-        if released is None:
-            precision = "tba"
-        return REGIONS.get(best.get("release_region", 0)), released, precision
+        return REGIONS.get(best.get("release_region", 0)), *_released(best)

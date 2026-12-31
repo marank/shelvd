@@ -3,8 +3,8 @@ from datetime import date
 
 import pytest
 
-from apps.catalog.models import Platform, Release
-from apps.catalog.models.dates import FAR_FUTURE, is_released, period, sort_date
+from apps.catalog.models import Platform, Release, Work
+from apps.catalog.models.dates import FAR_FUTURE, earliest, is_released, period, sort_date
 
 
 @pytest.mark.parametrize(
@@ -45,3 +45,24 @@ def test_release_normalizes_on_save(make_release: Callable[..., Release], switch
     release.release_precision = "tba"
     release.save()
     assert release.year is None
+
+
+def test_earliest_is_out_first_and_most_exact() -> None:
+    year, quarter = (date(2027, 1, 1), "year"), (date(2027, 1, 1), "quarter")
+    assert earliest([year, quarter, (None, "tba")]) == quarter
+    assert earliest([year, (date(2027, 12, 31), "day")]) == (date(2027, 12, 31), "day")
+    assert earliest([(None, "tba"), (None, "day")]) == (None, "tba")
+    assert earliest([]) == (None, "day")
+
+
+def test_the_game_normalizes_on_save(db: None) -> None:
+    work = Work.objects.create(
+        title="Later", first_release_date=date(2027, 3, 31), first_release_precision="quarter"
+    )
+    assert work.first_release_date == date(2027, 1, 1)
+    assert work.first_sort_date == date(2027, 3, 31)
+    work.first_release_precision = "tba"
+    work.save(update_fields=["first_release_precision"])
+    work = Work.objects.get(pk=work.pk)
+    assert (work.first_release_date, work.first_sort_date) == (None, FAR_FUTURE)
+    assert Work(title="Unknown").first_release_precision == "day"

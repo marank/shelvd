@@ -207,6 +207,8 @@ describe('the editor', () => {
 
     await click('tree-work-1')
     expect(q('reach-work')!.textContent).toContain('all collections')
+    await pickOption('date-precision', 'Year')
+    await pickOption('date-year', '2027')
     await pickTerm('#work-genres', 'Par', 'Party')
     expect(chips('#work-genres')).toEqual(['Racing', 'Party'])
     await pickTerm('#work-game_modes', 'Co', 'Co-op')
@@ -223,6 +225,8 @@ describe('the editor', () => {
     // Only what was changed; a language with nothing ticked is none.
     expect(saved(calls)).toEqual({
       work: {
+        first_release_precision: 'year',
+        first_release_date: '2027-05-01',
         genres: [{ id: 'genre-racing' }, { id: 'genre-party' }],
         game_modes: ['Co-operative'],
         languages: { German: ['audio'] },

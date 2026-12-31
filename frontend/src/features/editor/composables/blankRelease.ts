@@ -34,6 +34,7 @@ export function blankRelease(work: Work, name: string): Release {
     series: work.series,
     franchises: work.franchises,
     first_release_date: work.first_release_date,
+    first_release_precision: work.first_release_precision,
     release_date: null,
     release_precision: 'day',
     sort_date: '',

@@ -25,6 +25,8 @@ from django.conf import settings
 from django.utils import translation
 from django.utils.translation import gettext as _
 
+from apps.catalog.models.dates import earliest
+
 from ..services.integrations import Config, config
 from .base import (
     CompanyFacts,
@@ -134,18 +136,24 @@ def _claim_ids(entity: dict[str, Any], prop: str) -> set[str]:
     return ids
 
 
-def _first_release(entity: dict[str, Any]) -> date | None:
-    """The earliest publication date (P577) given to the day."""
-    dates = []
+# How exact Wikidata's dates are (its numbers) → our DatePrecision.
+PRECISIONS = {9: "year", 10: "month", 11: "day"}
+
+
+def _first_release(entity: dict[str, Any]) -> tuple[date | None, str]:
+    """The earliest publication date (P577) and how exact it is: day, month or year."""
+    dates: list[tuple[date | None, str]] = []
     for claim in entity.get("claims", {}).get("P577", []):
         value = claim.get("mainsnak", {}).get("datavalue", {}).get("value")
-        if not isinstance(value, dict) or value.get("precision") != 11:
+        if not isinstance(value, dict) or value.get("precision") not in PRECISIONS:
             continue
         try:
-            dates.append(date.fromisoformat(str(value["time"])[1:11]))
+            # What isn't known is 00: "+2017-00-00T00:00:00Z".
+            day = str(value["time"])[1:11].replace("-00", "-01")
+            dates.append((date.fromisoformat(day), PRECISIONS[value["precision"]]))
         except KeyError, ValueError:
             continue
-    return min(dates) if dates else None
+    return earliest(dates)
 
 
 def _values(entity: dict[str, Any], prop: str) -> list[Any]:
@@ -770,7 +778,8 @@ class WikipediaSource(GetFromAll):
                 provider=self.name,
                 external_id=qid,
                 title=DISAMBIGUATION.sub("", article),
-                first_release_date=_first_release(entity),
+                first_release_date=_first_release(entity)[0],
+                first_release_precision=_first_release(entity)[1],
                 summaries=texts.get(qid, {}),
             )
             for qid, entity, article in games

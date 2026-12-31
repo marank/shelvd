@@ -16094,6 +16094,9 @@
             ],
             "title": "First Release Date"
           },
+          "first_release_precision": {
+            "$ref": "#/components/schemas/DatePrecision"
+          },
           "release_date": {
             "anyOf": [
               {
@@ -16311,6 +16314,7 @@
           "series",
           "franchises",
           "first_release_date",
+          "first_release_precision",
           "release_date",
           "release_precision",
           "sort_date",
@@ -16835,6 +16839,9 @@
             ],
             "title": "First Release Date"
           },
+          "first_release_precision": {
+            "$ref": "#/components/schemas/DatePrecision"
+          },
           "genres": {
             "items": {
               "$ref": "#/components/schemas/TermOut"
@@ -16949,6 +16956,7 @@
           "series",
           "franchises",
           "first_release_date",
+          "first_release_precision",
           "genres",
           "developers",
           "game_modes",
@@ -17128,6 +17136,16 @@
               }
             ],
             "title": "First Release Date"
+          },
+          "first_release_precision": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DatePrecision"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "genres": {
             "anyOf": [

@@ -10,7 +10,7 @@ from apps.catalog.models import Company, Genre, Platform, Release, Work
 from apps.providers.services.integrations import save
 
 from .conftest import PNG
-from .fakes import router
+from .fakes import IGDB_GAME, router
 
 
 @pytest.fixture
@@ -171,3 +171,38 @@ def test_errors(api: Any, mario: Release, monkeypatch: pytest.MonkeyPatch) -> No
     monkeypatch.setattr("httpx.post", router({}))  # unreachable
     assert api.get(f"{url}/candidates").status_code == 502
     assert api.post(url, {"external_id": "1", "changes": []}).status_code == 502
+
+
+def test_a_coarser_first_release_never_replaces_an_exact_one(
+    api: Any,
+    igdb: list[str],
+    monkeypatch: pytest.MonkeyPatch,
+    make_release: Callable[..., Release],
+    switch: Platform,
+) -> None:
+    work = make_release("Mario", switch).work
+    path = f"/catalog/works/{work.pk}/metadata/igdb"
+
+    def offered(ours: tuple[str | None, str]) -> tuple[str, bool] | None:
+        Work.objects.filter(pk=work.pk).update(
+            first_release_date=ours[0], first_release_precision=ours[1]
+        )
+        return ids(api.get(f"{path}/26758").json()["changes"]).get("first_release_date")
+
+    # The source knows 27 October 2017.
+    assert offered((None, "tba")) == ("fill", True)
+    assert offered(("2017-01-01", "year")) == ("precise", True)
+    assert offered(("2018-01-01", "year")) == ("differs", False)
+    assert offered(("2017-10-27", "day")) is None
+
+    # Now only the year.
+    last_day = 1514678400
+    entry = {"platform": 130, "release_region": 1, "date": last_day, "date_format": 2}
+    monkeypatch.setitem(IGDB_GAME, "first_release_date", last_day)
+    monkeypatch.setitem(IGDB_GAME, "release_dates", [entry])
+    assert offered(("2017-10-27", "day")) is None
+    assert offered(("2017-12-31", "day")) is None
+    assert offered((None, "day")) == ("fill", True)
+    api.post(path, {"external_id": "26758", "changes": ["work.first_release_date"]})
+    work.refresh_from_db()
+    assert (str(work.first_release_date), work.first_release_precision) == ("2017-01-01", "year")

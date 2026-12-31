@@ -18,7 +18,7 @@ class VideoInline(admin.TabularInline[WorkVideo, Work]):
 
 @admin.register(Work)
 class WorkAdmin(admin.ModelAdmin[Work]):
-    list_display = ["title", "media_type", "first_release_date"]
+    list_display = ["title", "media_type", "first_release_date", "first_release_precision"]
     list_filter = ["media_type", "genres"]
     search_fields = ["title"]
     filter_horizontal = ["genres", "developers"]

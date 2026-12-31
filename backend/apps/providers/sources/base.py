@@ -34,6 +34,7 @@ class GameRecord:
     # Every region's (date, precision) for this platform, e.g. {"pal": (…, "day")}.
     regional_dates: dict[str, tuple[date | None, str]] = field(default_factory=dict)
     first_release_date: date | None = None
+    first_release_precision: str = "day"
     publisher: str = ""
     developers: list[str] = field(default_factory=list)
     genres: list[str] = field(default_factory=list)

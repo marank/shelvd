@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { defineComponent, h, ref } from 'vue'
 import type { Release } from '@/api/types'
-import { formatReleaseDate, isOut, periodEnd, relativeHint } from '@/lib/releaseDate'
+import { formatReleaseDate, isOut, lastDay, periodEnd, relativeHint } from '@/lib/releaseDate'
 import DatePrecisionInput from '@/components/app/DatePrecisionInput.vue'
 import { renderComponent, settle, pickOption } from '@/test/utils'
 
@@ -12,6 +12,13 @@ const d = (release_precision: Release['release_precision'], release_date: string
 const now = new Date(2026, 10, 1) // 1 Nov 2026
 
 describe('release dates', () => {
+  it('sorts by the last day of the period', () => {
+    expect(lastDay(d('year', '2027-01-01'))).toBe('2027-12-31')
+    expect(lastDay(d('quarter', '2027-01-01'))).toBe('2027-03-31')
+    expect(lastDay(d('day', '2027-03-05'))).toBe('2027-03-05')
+    expect(lastDay(d('tba', null))).toBeNull()
+  })
+
   it('formats every precision', () => {
     expect(formatReleaseDate(d('day', '2017-04-28'), 'de')).toBe('28.04.2017')
     expect(formatReleaseDate(d('week', '2026-03-16'), 'de')).toBe('KW 12 2026')

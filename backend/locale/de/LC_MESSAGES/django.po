@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-30 23:13+0100\n"
+"POT-Creation-Date: 2026-12-31 01:09+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -338,7 +338,7 @@ msgid "photo"
 msgstr "Foto"
 
 #: apps/catalog/models/platform.py:67 apps/catalog/models/release.py:39
-#: apps/catalog/models/term.py:24 apps/catalog/models/work.py:34
+#: apps/catalog/models/term.py:24 apps/catalog/models/work.py:36
 #: apps/collection/models/item.py:73 apps/collection/models/library.py:14
 #: apps/sharing/models/custom_list.py:15
 msgid "descriptions"
@@ -360,7 +360,7 @@ msgstr "Plattform"
 msgid "platforms"
 msgstr "Plattformen"
 
-#: apps/catalog/models/release.py:41 apps/catalog/models/work.py:36
+#: apps/catalog/models/release.py:41 apps/catalog/models/work.py:38
 #: apps/collection/models/item.py:74
 msgid "additional descriptions"
 msgstr "Zusätzliche Beschreibungen"
@@ -385,11 +385,11 @@ msgstr "geprüft"
 msgid "series"
 msgstr "Serie"
 
-#: apps/catalog/models/work.py:67
+#: apps/catalog/models/work.py:74
 msgid "work"
 msgstr "Werk"
 
-#: apps/catalog/models/work.py:68
+#: apps/catalog/models/work.py:75
 msgid "works"
 msgstr "Werke"
 
@@ -409,16 +409,16 @@ msgstr "Video"
 msgid "videos"
 msgstr "Videos"
 
-#: apps/catalog/services/duplicate.py:43
+#: apps/catalog/services/duplicate.py:44
 #, python-format
 msgid "%(title)s (copy)"
 msgstr "%(title)s (Kopie)"
 
-#: apps/catalog/services/merge.py:73
+#: apps/catalog/services/merge.py:74
 msgid "The release already belongs to this game."
 msgstr "Die Ausgabe gehört bereits zu diesem Spiel."
 
-#: apps/catalog/services/merge.py:101
+#: apps/catalog/services/merge.py:106
 msgid "A game can't be merged into itself."
 msgstr "Ein Spiel kann nicht mit sich selbst zusammengeführt werden."
 
@@ -458,7 +458,7 @@ msgstr "Eine Plattform mit diesem Namen gibt es schon."
 msgid "This platform is still in use and can't be deleted."
 msgstr "Diese Plattform wird noch verwendet und kann nicht gelöscht werden."
 
-#: apps/catalog/services/releases.py:48 apps/catalog/services/releases.py:124
+#: apps/catalog/services/releases.py:48 apps/catalog/services/releases.py:131
 msgid "A title is required."
 msgstr "Ein Titel ist erforderlich."
 
@@ -466,11 +466,11 @@ msgstr "Ein Titel ist erforderlich."
 msgid "Unknown work."
 msgstr "Unbekanntes Werk."
 
-#: apps/catalog/services/releases.py:187 apps/providers/api/lookup.py:86
+#: apps/catalog/services/releases.py:193 apps/providers/api/lookup.py:86
 msgid "This is not a valid barcode."
 msgstr "Das ist kein gültiger Barcode."
 
-#: apps/catalog/services/releases.py:191
+#: apps/catalog/services/releases.py:197
 msgid "This barcode already belongs to another release."
 msgstr "Dieser Barcode gehört bereits zu einer anderen Veröffentlichung."
 
@@ -528,7 +528,7 @@ msgstr "Ein Eintrag kann nicht mit sich selbst zusammengeführt werden."
 #: apps/providers/services/descriptions.py:318
 #: apps/providers/services/importer.py:61
 #: apps/providers/services/metadata.py:93
-#: apps/providers/services/metadata.py:370
+#: apps/providers/services/metadata.py:378
 msgid "The source did not answer. Try again later."
 msgstr "Die Quelle antwortet nicht. Versuche es später erneut."
 
@@ -631,7 +631,7 @@ msgstr "Tag"
 msgid "tags"
 msgstr "Tags"
 
-#: apps/collection/selectors/conditions.py:165
+#: apps/collection/selectors/conditions.py:171
 msgid "Invalid filter."
 msgstr "Ungültiger Filter."
 
@@ -870,7 +870,7 @@ msgid "This source is not configured."
 msgstr "Diese Quelle ist nicht eingerichtet."
 
 #: apps/providers/services/importer.py:63
-#: apps/providers/services/metadata.py:372
+#: apps/providers/services/metadata.py:380
 msgid "The source does not know this game."
 msgstr "Die Quelle kennt dieses Spiel nicht."
 
@@ -923,32 +923,32 @@ msgstr "Claude hat die Antwort darauf abgelehnt."
 msgid "The answer got too long. Ask for less at once."
 msgstr "Die Antwort wurde zu lang. Frag nach weniger auf einmal."
 
-#: apps/providers/sources/igdb.py:359
+#: apps/providers/sources/igdb.py:382
 #: apps/providers/sources/screenscraper.py:132
 #: apps/providers/sources/thegamesdb.py:91
-#: apps/providers/sources/wikipedia.py:308
+#: apps/providers/sources/wikipedia.py:316
 msgid "OK"
 msgstr "OK"
 
-#: apps/providers/sources/igdb.py:559
+#: apps/providers/sources/igdb.py:593
 #, python-format
 msgid "Generation %(n)s"
 msgstr "Generation %(n)s"
 
-#: apps/providers/sources/igdb.py:559
+#: apps/providers/sources/igdb.py:593
 msgid "Platform"
 msgstr "Plattform"
 
-#: apps/providers/sources/igdb.py:565 apps/providers/sources/igdb.py:632
+#: apps/providers/sources/igdb.py:599 apps/providers/sources/igdb.py:666
 msgid "Logo"
 msgstr "Logo"
 
-#: apps/providers/sources/igdb.py:624
+#: apps/providers/sources/igdb.py:658
 #, python-format
 msgid "Company, founded %(year)s"
 msgstr "Firma, gegründet %(year)s"
 
-#: apps/providers/sources/igdb.py:626
+#: apps/providers/sources/igdb.py:660
 msgid "Company"
 msgstr "Firma"
 
@@ -995,8 +995,8 @@ msgstr "OK – heute %(used)s von %(limit)s Abfragen"
 msgid "OK – %(n)s requests left this month"
 msgstr "OK – noch %(n)s Abfragen in diesem Monat"
 
-#: apps/providers/sources/wikipedia.py:706
-#: apps/providers/sources/wikipedia.py:762
+#: apps/providers/sources/wikipedia.py:714
+#: apps/providers/sources/wikipedia.py:770
 msgid "Source: Wikipedia, CC BY-SA 4.0"
 msgstr "Quelle: Wikipedia, CC BY-SA 4.0"
 

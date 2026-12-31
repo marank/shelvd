@@ -14,7 +14,7 @@ from django.utils.translation import gettext as _
 from ninja.errors import HttpError
 
 from ..models import Item
-from .conditions import FACT_FIELDS, field_value
+from .conditions import FACT_FIELDS, field_value, first_release
 from .grouping import FIELDS, NONE_KEY, active_loan, played, sort_title
 
 SortKey = Callable[[Item], object | None]
@@ -44,7 +44,7 @@ def _text(value: str | None) -> str | None:
 SORT_KEYS: dict[str, SortKey] = {
     **{field: _group(field) for field in FIELDS if field not in {"game.letter", "release.decade"}},
     "game.title": lambda i: sort_title(i.display_title),
-    "game.first_release": lambda i: i.shown.work.first_release_date,
+    "game.first_release": first_release,
     "release.edition": lambda i: _text(i.shown.edition),
     "release.date": lambda i: i.shown.sort_date,
     "release.number": lambda i: i.shown.release_number,

@@ -46,6 +46,7 @@ export function release(overrides: Partial<Release> = {}): Release {
     release_number: null,
     series: [],
     first_release_date: null,
+    first_release_precision: 'day',
     facts: {},
     play_times: null,
     release_date: '2017-04-28',

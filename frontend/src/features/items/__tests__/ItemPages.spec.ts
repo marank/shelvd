@@ -49,6 +49,7 @@ function routes(extra: Record<string, unknown> = {}) {
       media_type: 'game',
       summary: '',
       first_release_date: null,
+      first_release_precision: 'day',
       genres: [],
       developers: [],
       cover_url: null,

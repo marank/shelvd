@@ -128,6 +128,7 @@ def _work_text_changes(work: Work, game: GameRecord) -> list[Change]:
 
     def set_first() -> None:
         work.first_release_date = game.first_release_date
+        work.first_release_precision = game.first_release_precision
 
     # Another title is only ever offered (the catalog's may be the better one).
     if game.title and work.title.strip() != game.title.strip():
@@ -143,14 +144,18 @@ def _work_text_changes(work: Work, game: GameRecord) -> list[Change]:
             )
         )
     changes += _summary_changes(work, game)
-    if game.first_release_date and work.first_release_date != game.first_release_date:
+    kind = _date_change_kind(
+        (work.first_release_date, work.first_release_precision),
+        (game.first_release_date, game.first_release_precision),
+    )
+    if kind:
         changes.append(
             Change(
                 "work.first_release_date",
                 "first_release_date",
-                "differs" if work.first_release_date else "fill",
-                Value(date=work.first_release_date),
-                Value(date=game.first_release_date),
+                kind,
+                Value(date=work.first_release_date, precision=work.first_release_precision),
+                Value(date=game.first_release_date, precision=game.first_release_precision),
                 None,
                 set_first,
             )
@@ -273,19 +278,22 @@ def _release_changes(release: Release, record: GameRecord) -> list[Change]:
     ]
 
 
-def _date_change_kind(release: Release, released: date, precision: str) -> str:
+type Dated = tuple[date | None, str]  # first day and precision
+
+
+def _date_change_kind(ours: Dated, theirs: Dated) -> str:
     """ "fill", "precise" (more exact within our period), "differs" or "" (nothing to offer)."""
-    if release.release_date is None:
+    (current, present), (released, precision) = ours, theirs
+    if released is None:
+        return ""
+    if current is None:
         return "fill"
-    if (
-        PRECISION_RANK[DatePrecision(precision)]
-        < PRECISION_RANK[DatePrecision(release.release_precision)]
-    ):
+    if PRECISION_RANK[DatePrecision(precision)] < PRECISION_RANK[DatePrecision(present)]:
         # Only a date within our period makes it more exact; one outside contradicts it.
-        first, last = period(release.release_precision, release.release_date)
+        first, last = period(present, current)
         inside = first is None or last is None or first <= released <= last
         return "precise" if inside else "differs"
-    if precision == release.release_precision and released != release.release_date:
+    if precision == present and released != current:
         return "differs"
     return ""
 
@@ -294,9 +302,9 @@ def _release_date_changes(release: Release, record: GameRecord) -> list[Change]:
     released, precision = record.regional_dates.get(
         release.region, (record.release_date, record.release_precision)
     )
-    if released is None:
-        return []
-    kind = _date_change_kind(release, released, precision)
+    kind = _date_change_kind(
+        (release.release_date, release.release_precision), (released, precision)
+    )
     if not kind:
         return []
 

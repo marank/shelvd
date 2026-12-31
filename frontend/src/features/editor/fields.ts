@@ -8,6 +8,7 @@ import type { Item, ItemPatch, Release, Schemas, Video, Work, WorkPatch } from '
 import { splitList } from '@/features/works/composables/form'
 import { termRefs, type PickedTerm } from '@/features/works/composables/useTerms'
 import type { FieldLevel } from '@/lib/itemFields'
+import { firstRelease } from '@/lib/releaseDate'
 import { textsOf, type Texts } from '@/lib/texts'
 
 type ReleaseEdit = Omit<Schemas['ReleaseEdit'], 'id'>
@@ -62,10 +63,10 @@ const WORK = {
     (w) => terms(w.series),
     (v) => ({ series: termRefs(v) }),
   ),
-  first_release_date: work(
-    (w) => w.first_release_date ?? '',
-    (v) => ({ first_release_date: v || null }),
-  ),
+  first_release_date: work(firstRelease, (v) => ({
+    first_release_precision: v.release_precision,
+    first_release_date: v.release_date,
+  })),
   developers: work(
     (w) => terms(w.developers),
     (v) => ({ developers: termRefs(v) }),

@@ -22,6 +22,7 @@ const release = makeRelease({
   players_offline: 4,
   players_online: 12,
   first_release_date: '1998-11-21',
+  first_release_precision: 'day',
   franchises: [{ id: 'fr-mario', name: 'Mario' }],
   series: [{ id: 'series-mk', name: 'Mario Kart' }],
   game_modes: ['Single player', 'Split screen', 'Hover racing'],
@@ -419,10 +420,28 @@ describe('play info', () => {
     expect(label('game.languages', 'Klingon')).toBe('Klingon')
   })
 
+  it('says no more of the first release than is known', async () => {
+    const dated = { release_date: '2027-01-01', release_precision: 'day' } as const
+    const coarse = {
+      ...release,
+      ...dated,
+      first_release_date: '2027-01-01',
+      first_release_precision: 'quarter' as const,
+    }
+    mockApi(routes('owner', { 'GET /api/catalog/works/work-1': makeWork({ releases: [coarse] }) }))
+    await renderApp('/works/work-1')
+    await vi.waitFor(() => expect(q('[data-field="game.first_release"]')).not.toBeNull())
+    const shown = q('[data-field="game.first_release"]')!.textContent
+    expect(shown).toContain('Q1 2027')
+    // Out on 1 January on some platform isn't "some time in the first quarter".
+    expect(shown).not.toContain('(')
+  })
+
   it('goes without a first release, play times and known sources', async () => {
     const bare = {
       ...release,
       first_release_date: null,
+      first_release_precision: 'day' as const,
       languages: {},
       play_times: null,
       facts: {

@@ -43,7 +43,8 @@ def _fill(target: Work, source: Work, *, cover: bool) -> None:
             changed.append(name)
     if not target.first_release_date and source.first_release_date:
         target.first_release_date = source.first_release_date
-        changed.append("first_release_date")
+        target.first_release_precision = source.first_release_precision
+        changed += ["first_release_date", "first_release_precision"]
     if cover and not target.cover and source.cover:
         target.cover = source.cover  # the file moves over (no copy)
         changed += ["cover", "cover_width", "cover_height"]
@@ -72,12 +73,16 @@ def move_release(release: Release, target: Work | None, title: str = "") -> Work
     if target is not None and target.pk == source.pk:
         raise HttpError(400, _("The release already belongs to this game."))
     if target is None:
+        first, precision = source.first_release_date, source.first_release_precision
+        if release.release_date:
+            first, precision = release.release_date, release.release_precision
         target = Work.objects.create(
             title=title.strip() or release.display_title,
             media_type=source.media_type,
             summaries=source.summaries,
             remarks=source.remarks,
-            first_release_date=release.release_date or source.first_release_date,
+            first_release_date=first,
+            first_release_precision=precision,
         )
         target.genres.set(source.genres.all())
         target.developers.set(source.developers.all())

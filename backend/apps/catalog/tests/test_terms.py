@@ -1,3 +1,4 @@
+import datetime
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any
@@ -5,7 +6,7 @@ from typing import Any
 from django.core.files.base import ContentFile
 from django.core.files.uploadedfile import SimpleUploadedFile
 
-from apps.catalog.models import Company, Genre, Platform, Release, Series
+from apps.catalog.models import Company, Genre, Platform, Release, Series, Work
 from apps.catalog.tests.test_platforms import SVG, png
 
 UNKNOWN = "00000000-0000-0000-0000-000000000000"
@@ -106,6 +107,15 @@ def test_term_page_lists_games(
     ]
     assert [p["slug"] for p in page["published"][1]["platforms"]] == ["nds", "switch"]
     assert page["published"][1]["cover_url"] is None
+    # "2001" as a whole ends after a day in it; without any date a game comes last.
+    Work.objects.filter(pk=pikmin.work_id).update(first_release_precision="year")
+    early = make_release("Pikmin Demo", switch, publisher="Nintendo").work
+    make_release("Announced", switch, publisher="Nintendo")
+    early.first_release_date = datetime.date(2001, 6, 1)
+    early.save()
+    page = api.get(f"/catalog/companies/{nintendo.pk}").json()
+    titles = [w["title"] for w in page["published"]]
+    assert titles == ["Metroid", "Pikmin Demo", "Pikmin", "Announced"]
     # What these games have in common besides Nintendo.
     assert [(r["kind"], r["name"], r["count"]) for r in page["related"]] == [
         ("genres", "Action", 1),

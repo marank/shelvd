@@ -1,5 +1,6 @@
 import secrets
-from typing import TYPE_CHECKING
+from datetime import date
+from typing import TYPE_CHECKING, Any
 
 from django.db import models
 from django.utils.translation import gettext_lazy as _
@@ -7,7 +8,8 @@ from django.utils.translation import gettext_lazy as _
 from apps.core.models import TimeStampedModel
 from apps.core.services.language import description_for
 
-from .choices import MediaType
+from .choices import DatePrecision, MediaType
+from .dates import period, sort_date
 from .review import Created, Reviewed
 
 if TYPE_CHECKING:
@@ -37,7 +39,12 @@ class Work(TimeStampedModel, Reviewed, Created):
     # "The Legend of Zelda"; several for crossovers ("Mario", "Mario Kart").
     series = models.ManyToManyField("catalog.Series", blank=True, related_name="works")
     franchises = models.ManyToManyField("catalog.Franchise", blank=True, related_name="works")
+    # First released anywhere: the first day of the period, as on a release ("Q1 2027" →
+    # 2027-01-01). No date with "day": unknown; with "tba": announced without one.
     first_release_date = models.DateField(null=True, blank=True)
+    first_release_precision = models.CharField(
+        max_length=10, choices=DatePrecision.choices, default=DatePrecision.DAY
+    )
     # How it's played (from IGDB, in its English names): "Single player", "Co-operative" …
     game_modes = models.JSONField(default=list, blank=True)
     perspectives = models.JSONField(default=list, blank=True)  # "Third person" …
@@ -69,6 +76,17 @@ class Work(TimeStampedModel, Reviewed, Created):
 
     def __str__(self) -> str:
         return self.title
+
+    def save(self, *args: Any, **kwargs: Any) -> None:
+        self.first_release_date, _ = period(self.first_release_precision, self.first_release_date)
+        if kwargs.get("update_fields") is not None:
+            kwargs["update_fields"] = {*kwargs["update_fields"], "first_release_date"}
+        super().save(*args, **kwargs)
+
+    @property
+    def first_sort_date(self) -> date:
+        """The end of the first release's period (far future if unknown), as a release's."""
+        return sort_date(self.first_release_precision, self.first_release_date)
 
     @property
     def summary(self) -> str:

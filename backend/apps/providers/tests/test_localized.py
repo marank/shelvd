@@ -13,7 +13,7 @@ from apps.providers.services.integrations import save
 from apps.providers.sources import ProviderError, metadata_source, metadata_sources
 from apps.providers.sources.base import CompanyFacts, EntryRef
 from apps.providers.sources.igdb import IGDBSource
-from apps.providers.sources.wikipedia import WikipediaSource
+from apps.providers.sources.wikipedia import WikipediaSource, _first_release
 
 from .fakes import IGDB_GAME, host, response, router
 
@@ -136,6 +136,7 @@ def test_wikipedia_finds_games_with_an_article(wikipedia: list[dict[str, Any]]) 
     assert found[0].first_release_date
     assert found[0].first_release_date.isoformat() == "2017-10-27"
     assert found[1].summaries == {}
+    assert found[0].first_release_precision == "day"
     assert found[1].first_release_date is None
     assert wikipedia[0]["language"] == "de"
     assert wikipedia[1]["sitefilter"] == "dewiki"
@@ -807,3 +808,23 @@ def test_unusable_picture(
     # Only the source's own hosts.
     foreign = encrypt('{"source": "wikipedia", "url": "https://example.com/x.svg"}')
     assert api.get("/catalog/term-image-preview", {"token": foreign}).status_code == 502
+
+
+@pytest.mark.parametrize(
+    ("times", "expected"),
+    [
+        ([("+2027-00-00", 9)], ("2027-01-01", "year")),
+        ([("+2027-00-00", 9), ("+2027-03-00", 10)], ("2027-03-01", "month")),
+        ([("+2027-03-00", 10), ("+2027-03-05", 11)], ("2027-03-05", "day")),
+        ([("+1900-00-00", 7)], ("None", "day")),  # a century
+    ],
+)
+def test_wikidata_dates_as_exact_as_given(
+    times: list[tuple[str, int]], expected: tuple[str, str]
+) -> None:
+    claims = [
+        {"mainsnak": {"datavalue": {"value": {"time": f"{day}T00:00:00Z", "precision": exact}}}}
+        for day, exact in times
+    ]
+    released, precision = _first_release({"claims": {"P577": claims}})
+    assert (str(released), precision) == expected

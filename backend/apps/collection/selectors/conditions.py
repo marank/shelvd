@@ -111,6 +111,12 @@ def _fact(key: str) -> Callable[[Item], Comparable | None]:
     return lambda item: field_value(item, key)
 
 
+def first_release(item: Item) -> date | None:
+    """When the game first came out: the end of the period, as for a release's date."""
+    work = item.shown.work
+    return work.first_sort_date if work.first_release_date else None
+
+
 def _loan_date(item: Item, name: str) -> date | None:
     loan = active_loan(item)
     value = getattr(loan, name) if loan else None
@@ -122,7 +128,7 @@ def _count(value: int | None) -> Decimal | None:
 
 
 NUMBERS: dict[str, Callable[[Item], Comparable | None]] = {
-    "game.first_release": lambda i: i.shown.work.first_release_date,
+    "game.first_release": first_release,
     "release.year": lambda i: Decimal(i.shown.year) if i.shown.year else None,
     "release.number": lambda i: (
         Decimal(i.shown.release_number) if i.shown.release_number is not None else None

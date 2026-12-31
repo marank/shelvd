@@ -40,7 +40,10 @@ class NewValues(ToolInput):
     franchises: Names = Field(None, description='Game: its brands, e.g. "Mario" (all).')
     modes: Names = Field(None, description='Game: modes, e.g. "Single player" (all).')
     perspectives: Names = Field(None, description='Game: e.g. "Side view" (all).')
-    first_release_date: date | None = Field(None, description="Game: first released anywhere.")
+    first_release_date: str | None = Field(
+        None,
+        description="Game: first released anywhere; written like release_date, as exact as known.",
+    )
     summary_de: str | None = Field(
         None, max_length=5000, description="Game: what it is about, in German."
     )

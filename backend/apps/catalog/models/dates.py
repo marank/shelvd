@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import calendar
+from collections.abc import Iterable
 from datetime import date, timedelta
 
 from .choices import DatePrecision
@@ -39,6 +40,17 @@ def sort_date(precision: str, start: date | None) -> date:
     """The day a release is surely out: the end of its period (unknown: far future)."""
     _, last = period(precision, start)
     return last or FAR_FUTURE
+
+
+def earliest(dates: Iterable[tuple[date | None, str]]) -> tuple[date | None, str]:
+    """Of several (first day, precision) the one that is surely out first; of those that
+    end on the same day the most exact. Without any date: "tba" if one says so."""
+    given = list(dates)
+    known = [(start, precision) for start, precision in given if start is not None]
+    if known:
+        return min(known, key=lambda d: (sort_date(d[1], d[0]), -d[0].toordinal()))
+    tba = any(precision == DatePrecision.TBA for _, precision in given)
+    return None, (DatePrecision.TBA if tba else DatePrecision.DAY).value
 
 
 def is_released(precision: str, start: date | None, today: date) -> bool:

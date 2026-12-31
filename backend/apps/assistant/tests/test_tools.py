@@ -186,6 +186,7 @@ def test_a_series_with_its_gaps(
         ("Metroid Dread", True, [switch.name]),
     ]
     first = result["entries"][0]
+    assert (first["first_released"], first["first_released_precision"]) == ("1986-01-01", "day")
     assert (first["play_status"], first["my_rating"]) == ("finished", 8)
     assert first["known_platforms"] == [nds.name]
     # A part of the name will do where only one fits.

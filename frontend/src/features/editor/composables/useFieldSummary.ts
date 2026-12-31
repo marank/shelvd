@@ -53,7 +53,8 @@ export function useFieldSummary() {
       franchises: () => names(work().franchises),
       series: () => names(work().series),
       developers: () => names(work().developers),
-      first_release_date: () => day(work().first_release_date),
+      first_release_date: () =>
+        formatReleaseDate(work().first_release_date, locale.value, t('dates.tba')),
       media_type: () => chosen('media_type', work().media_type),
       genres: () => names(work().genres),
       game_modes: () => work().game_modes.map((v) => choice('game_mode', v)),

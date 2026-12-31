@@ -13,7 +13,7 @@
 import { Disc3, Gamepad2, Package, type LucideIcon } from '@lucide/vue'
 import { useI18n } from 'vue-i18n'
 import type { Item, Release } from '@/api/types'
-import { formatReleaseDate } from './releaseDate'
+import { firstRelease, formatReleaseDate, lastDay } from './releaseDate'
 import { platformPage, termPage, type TermKind, type TermRef } from './terms'
 
 export type FieldLevel = 'work' | 'release' | 'item'
@@ -82,7 +82,12 @@ const ITEM_FIELDS = {
     choice: 'language',
     get: (r) => Object.keys(r.languages),
   },
-  'game.first_release': { kind: 'date', get: (r) => r.first_release_date },
+  'game.first_release': {
+    kind: 'date',
+    get: firstRelease,
+    // The end of the period, as the server sorts: "2027" comes after "March 2027".
+    sort: (r) => lastDay(firstRelease(r)),
+  },
   'game.kind': { kind: 'choice', choice: 'media_type', get: (r) => r.platform.media_type },
   'game.time_main': { kind: 'hours', get: (r) => r.play_times?.main },
   'game.time_extra': { kind: 'hours', get: (r) => r.play_times?.extra },

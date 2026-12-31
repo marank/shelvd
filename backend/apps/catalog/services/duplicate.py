@@ -15,6 +15,7 @@ WORK_FIELDS = (
     "summaries",
     "remarks",
     "first_release_date",
+    "first_release_precision",
     "game_modes",
     "perspectives",
     "languages",

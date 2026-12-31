@@ -22,7 +22,6 @@ from apps.catalog.models import (
     Franchise,
     Genre,
     Platform,
-    Release,
     Series,
 )
 from apps.collection.models import Location, Person
@@ -143,8 +142,7 @@ PERIODS = {
 }
 
 
-def write_period(release: Release) -> str:
-    precision, start = release.release_precision, release.release_date
+def write_period(precision: str, start: date | None) -> str:
     if precision == DatePrecision.TBA:
         return "tba"
     if start is None:
@@ -173,9 +171,20 @@ def read_period(text: str) -> tuple[str, date | None]:
     raise ValueError(text)
 
 
-def _period_patch(values: Values) -> dict[str, Any]:
-    precision, start = read_period(values[0]["name"]) if values else (DatePrecision.DAY.value, None)
-    return {"release_precision": precision, "release_date": start}
+def _period(level: Level, name: str, precision_name: str) -> ChangeField:
+    """A date with its precision, written as one value."""
+
+    def patch(values: Values) -> dict[str, Any]:
+        unknown = (DatePrecision.DAY.value, None)
+        precision, start = read_period(values[0]["name"]) if values else unknown
+        return {precision_name: precision, name: start}
+
+    return ChangeField(
+        name,
+        level,
+        lambda entry: plain(write_period(getattr(entry, precision_name), getattr(entry, name))),
+        patch,
+    )
 
 
 FIELDS: dict[str, ChangeField] = {
@@ -188,7 +197,7 @@ FIELDS: dict[str, ChangeField] = {
         _terms("work", "franchises", Franchise),
         _names("work", "modes", "game_modes"),
         _names("work", "perspectives", "perspectives"),
-        _optional("work", "first_release_date"),
+        _period("work", "first_release_date", "first_release_precision"),
         *(_summary(code) for code, _name in settings.LANGUAGES),
         _text("release", "release_title", "title"),
         _link("release", "platform", Platform, needed=True),
@@ -202,7 +211,7 @@ FIELDS: dict[str, ChangeField] = {
             Company,
         ),
         _terms("release", "release_developers", Company, "developers"),
-        ChangeField("release_date", "release", lambda r: plain(write_period(r)), _period_patch),
+        _period("release", "release_date", "release_precision"),
         _text("release", "age_rating"),
         _text("release", "product_code"),
         _optional("release", "release_number"),

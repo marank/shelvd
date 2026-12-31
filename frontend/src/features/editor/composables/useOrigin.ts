@@ -27,7 +27,7 @@ export function useOrigin() {
    * without a date of their own, the studios without others of their own. */
   function ofGame(name: string) {
     const work = editor.workForm(editor.workId.value)
-    if (name === 'date') return work.first_release_date.slice(0, 4)
+    if (name === 'date') return work.first_release_date.release_date?.slice(0, 4) ?? ''
     if (name === 'release_developers')
       return work.developers.map((company) => company.name).join(', ')
     return ''

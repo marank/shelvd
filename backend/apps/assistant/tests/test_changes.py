@@ -140,11 +140,13 @@ def test_unknown_names_come_back_with_similar_ones(ctx: Context, stocked: dict[s
         ctx,
         {**sonic, "set": {"publisher": "Nintedno", "platform": "Swich"}},
         {**sonic, "set": {"release_date": "spring", "modes": ["Koop"]}},
+        {**sonic, "set": {"first_release_date": "2017-13-01"}},
     )
     assert '"Nintendo"' in said
     assert "Ask the person" in said
     assert "No platform" in said
     assert "not a date" in said
+    assert 'first_release_date: "2017-13-01"' in said
     assert "not used yet" in said
 
 
@@ -221,7 +223,7 @@ def test_every_kind_of_field(api: Any, ctx: Context, stocked: dict[str, Item]) -
             "set": {
                 "title": "Breath of the Wild",
                 "series": ["Zelda"],
-                "first_release_date": "2017-03-03",
+                "first_release_date": "2017-q1",
                 "modes": ["Single player"],
                 "edition": "Limited Edition",
                 "region": "jp",
@@ -246,14 +248,15 @@ def test_every_kind_of_field(api: Any, ctx: Context, stocked: dict[str, Item]) -
     assert not work.developers.exists()
     assert release.publisher is None
     assert (release.edition, release.region, release.release_number) == ("Limited Edition", "jp", 7)
-    assert write_period(release) == "2017-Q1"
+    assert write_period(work.first_release_precision, work.first_release_date) == "2017-Q1"
+    assert write_period(release.release_precision, release.release_date) == "2017-Q1"
     assert (item.completeness, str(item.acquired_on), item.notes) == ("complete", "2020-01-02", "")
 
 
 @pytest.mark.parametrize("text", ["2017-04-28", "2017-04", "2017-Q3", "2017-H2", "2017", "tba"])
 def test_release_dates_read_as_they_are_written(text: str) -> None:
     precision, start = read_period(text)
-    assert write_period(Release(release_precision=precision, release_date=start)) == text
+    assert write_period(precision, start) == text
 
 
 def test_the_catalog_takes_an_admin(

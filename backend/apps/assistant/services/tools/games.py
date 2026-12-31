@@ -18,7 +18,12 @@ from django.utils.timezone import localdate
 
 from apps.accounts.models import User
 from apps.collection.models import Item, ItemStatus, Library
-from apps.collection.selectors.conditions import fact_value, field_value, play_time
+from apps.collection.selectors.conditions import (
+    fact_value,
+    field_value,
+    first_release,
+    play_time,
+)
 from apps.collection.selectors.grouping import played
 from apps.collection.selectors.items import base_queryset, list_items, mark_played
 from apps.play.selectors.states import states_of
@@ -114,8 +119,8 @@ SORTS: dict[str, tuple[Callable[[Game], Any], bool]] = {
     "longest": (lambda g: g.hours, True),
     "best_rated": (lambda g: g.score, True),
     "my_favourites": (lambda g: played(g.item).rating, True),
-    "newest": (lambda g: g.item.release.work.first_release_date, True),
-    "oldest": (lambda g: g.item.release.work.first_release_date, False),
+    "newest": (lambda g: first_release(g.item), True),
+    "oldest": (lambda g: first_release(g.item), False),
     "recently_added": (lambda g: g.added, True),
 }
 

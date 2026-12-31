@@ -27,6 +27,8 @@ def test_every_level_in_one_go(api: Any, zelda: Item) -> None:
         {
             "work": {
                 "title": "Breath of the Wild",
+                "first_release_date": "2027-05-01",
+                "first_release_precision": "year",
                 "game_modes": ["Single player", " Single player ", ""],
                 "perspectives": ["Third person"],
                 "languages": {"German": ["audio", "audio"], "Klingon": []},
@@ -46,6 +48,8 @@ def test_every_level_in_one_go(api: Any, zelda: Item) -> None:
     assert saved.status_code == 200, saved.content
     work = api.get(f"/catalog/works/{release.work_id}").json()
     assert (work["title"], work["game_modes"]) == ("Breath of the Wild", ["Single player"])
+    assert (work["first_release_date"], work["first_release_precision"]) == ("2027-01-01", "year")
+    assert work["releases"][0]["first_release_precision"] == "year"
     assert (work["perspectives"], work["languages"]) == (["Third person"], {"German": ["audio"]})
     assert [genre["name"] for genre in work["genres"]] == ["Adventure"]
     [shown] = work["releases"]

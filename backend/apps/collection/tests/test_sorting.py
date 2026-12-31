@@ -1,3 +1,4 @@
+from datetime import date
 from decimal import Decimal
 from typing import Any
 
@@ -58,3 +59,19 @@ def test_public_sort_ignores_private_fields(
     response = anon_api.get("/public/libraries/tok/items", {"sort": "-copy.value"})
     # The value isn't public: sorted by title only.
     assert next(i["title"] for i in response.json()["items"]) == "Mario Kart 8 Deluxe"
+
+
+def test_a_coarse_first_release_counts_from_its_end(
+    api: Any, library: Library, stocked: dict[str, Item]
+) -> None:
+    dates = {"mk8": ("2027-01-01", "year"), "zelda": ("2027-03-05", "day"), "sonic": (None, "tba")}
+    for name, (start, precision) in dates.items():
+        work = stocked[name].release.work
+        work.first_release_date = date.fromisoformat(start) if start else None
+        work.first_release_precision = precision
+        work.save()
+    kart, zelda, sonic = "Mario Kart 8 Deluxe", "Zelda: Breath of the Wild", "Sonic Rush"
+    assert titles(api, library, "game.first_release") == [zelda, kart, sonic]
+    assert titles(api, library, "-game.first_release") == [kart, zelda, sonic]
+    assert titles(api, library, "game.title", where="game.first_release<=2027-06-30") == [zelda]
+    assert titles(api, library, "game.title", where="game.first_release!?") == [sonic]
