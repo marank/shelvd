@@ -232,6 +232,7 @@
     "value": "Wert {value}"
   },
   "errors": {
+    "serverAway": "Der Server ist gerade nicht erreichbar. Es geht weiter, sobald er antwortet.",
     "generic": "Etwas ist schiefgelaufen.",
     "notFound": "Nicht gefunden.",
     "offline": "Der Server ist nicht erreichbar.",

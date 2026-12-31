@@ -1,6 +1,7 @@
 import { createRouter, createWebHistory, type RouteRecordRaw, type Router } from 'vue-router'
 import { collect } from '@/addons'
 import { loadAddons } from '@/addons/loader'
+import { serverUp } from '@/api/server'
 import { useAuthStore } from '@/stores/auth'
 import { installReturnPosition } from './returnPosition'
 
@@ -53,7 +54,8 @@ const RELOAD_KEY = 'shelvd.chunk-reload'
  * a real error and is left to the console. */
 export function installChunkReload(
   router: Router,
-  reload = (url: string) => window.location.assign(url),
+  // Not while the server is being restarted: the tab would be left with an error page.
+  reload: (url: string) => void = (url) => void serverUp().then(() => window.location.assign(url)),
 ): void {
   router.onError((error, to) => {
     const message = error instanceof Error ? error.message : String(error)

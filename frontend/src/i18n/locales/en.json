@@ -232,6 +232,7 @@
     "value": "Value {value}"
   },
   "errors": {
+    "serverAway": "The server can’t be reached right now. This page goes on as soon as it answers.",
     "generic": "Something went wrong.",
     "notFound": "Not found.",
     "offline": "The server can't be reached.",

@@ -2,6 +2,7 @@ import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
 import { api } from '@/api/client'
 import { unwrap } from '@/api/errors'
+import { ensureThere } from '@/api/server'
 import type { User } from '@/api/types'
 
 export const useAuthStore = defineStore('auth', () => {
@@ -13,8 +14,10 @@ export const useAuthStore = defineStore('auth', () => {
   /** May add games to the catalog (unreviewed until an admin approves them). */
   const canContribute = computed(() => !!user.value?.can_contribute)
 
+  /** Nobody is signed in only if the server says so: it throws while that is away. */
   async function fetchMe(): Promise<User | null> {
-    const { data } = await api.GET('/api/auth/me')
+    const { data, response } = await api.GET('/api/auth/me')
+    ensureThere(response)
     user.value = data ?? null
     return user.value
   }

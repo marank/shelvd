@@ -1,3 +1,5 @@
+import { ensureThere } from './server'
+
 export function getCsrfToken(): string | undefined {
   return document.cookie
     .split('; ')
@@ -6,5 +8,5 @@ export function getCsrfToken(): string | undefined {
 }
 
 export async function ensureCsrf(): Promise<void> {
-  if (!getCsrfToken()) await fetch('/api/auth/csrf', { credentials: 'same-origin' })
+  if (!getCsrfToken()) ensureThere(await fetch('/api/auth/csrf', { credentials: 'same-origin' }))
 }
