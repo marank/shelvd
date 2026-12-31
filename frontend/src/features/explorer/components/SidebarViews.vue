@@ -134,7 +134,9 @@ const deleting = ref<Overview>()
               @done="renamingId = undefined"
             />
           </div>
-          <template v-else>
+          <!-- The row alone, without the tree below it: only the mouse, the keyboard or an open
+               menu here brings up the buttons, not the focus a click leaves behind. -->
+          <div v-else class="group/view relative">
             <SidebarMenuButton
               :is-active="onExplorer && o.id === activeOverviewId && !activePath.length"
               class="pr-8"
@@ -146,7 +148,7 @@ const deleting = ref<Overview>()
               <!-- Comes and goes with the ⋮ beside it. -->
               <UsersRound
                 v-if="o.mine && o.shared"
-                class="ml-auto text-muted-foreground transition-opacity group-focus-within/menu-item:opacity-100 group-hover/menu-item:opacity-100 group-has-[[data-sidebar=menu-action][aria-expanded=true]]/menu-item:opacity-100 md:opacity-0"
+                class="ml-auto text-muted-foreground transition-opacity group-hover/view:opacity-100 group-has-focus-visible/view:opacity-100 group-has-aria-expanded/view:opacity-100 md:opacity-0"
                 :aria-label="t('explorer.isShared')"
                 data-testid="view-shared"
               />
@@ -162,7 +164,7 @@ const deleting = ref<Overview>()
               @rename="renamingId = o.id"
               @delete="deleting = o"
             />
-          </template>
+          </div>
           <div
             v-if="o.id === activeOverviewId && groupBy.length && tree.data.value?.nodes.length"
             class="mt-0.5 mb-1 ml-2 border-l pl-1"
