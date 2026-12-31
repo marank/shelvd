@@ -21,7 +21,7 @@ import { openLibrary, useCurrentLibrary } from '@/features/library/composables/u
 import ConfirmDialog from '@/components/app/ConfirmDialog.vue'
 import { keyboard } from '@/lib/keyboard'
 import ReleaseHeader from '../components/ReleaseHeader.vue'
-import { sectionOf } from '../lib/groups'
+import { stageOf } from '../lib/groups'
 import { versionName } from '../lib/platforms'
 import { formatReleaseDate } from '@/lib/releaseDate'
 import { useWork } from '@/features/works/composables/useWork'
@@ -152,7 +152,7 @@ const showTakeOver = computed(
   () =>
     !!tracking.data.value?.is_mine &&
     (several.value || !ownedIn.value.length) &&
-    sectionOf(tracking.data.value) !== 'coming',
+    stageOf(tracking.data.value) !== 'coming',
 )
 
 const error = ref('')

@@ -218,6 +218,17 @@
   .unfold {
     animation: unfold 0.2s ease-out;
   }
+  /* A section of a list (browse/slideSections.ts). Folded in it is out of the way at once, so
+     what comes after it can move up while it fades. */
+  .fold-in {
+    animation: appear 0.2s ease-out;
+  }
+  .fold-away {
+    position: absolute;
+    inset-inline: 0;
+    animation: fade-away 0.2s ease-out forwards;
+    pointer-events: none;
+  }
   .pop {
     animation: pop 0.3s ease-out;
   }
@@ -298,6 +309,11 @@
 }
 @keyframes appear {
   from {
+    opacity: 0;
+  }
+}
+@keyframes fade-away {
+  to {
     opacity: 0;
   }
 }

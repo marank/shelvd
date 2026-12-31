@@ -1,13 +1,19 @@
 <script setup lang="ts">
-import { Pencil, Plus, Trash2, Users } from '@lucide/vue'
-import { computed, ref } from 'vue'
+import { Gamepad2, HandCoins, Pencil, Plus, Trash2, Users } from '@lucide/vue'
+import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { toast } from 'vue-sonner'
 import { useRoute } from 'vue-router'
 import type { Person } from '@/api/types'
-import { Alert, AlertDescription } from '@/components/ui/alert'
-import { Badge } from '@/components/ui/badge'
+import ConfirmDialog from '@/components/app/ConfirmDialog.vue'
+import { useConfirm } from '@/components/app/useConfirm'
+import BrowseCollection from '@/components/browse/BrowseCollection.vue'
+import BrowseControls from '@/components/browse/BrowseControls.vue'
+import BrowsePage from '@/components/browse/BrowsePage.vue'
+import EntryMenu from '@/components/browse/EntryMenu.vue'
+import { localSource } from '@/components/browse/source'
+import { useBrowse } from '@/components/browse/useBrowse'
 import { Button } from '@/components/ui/button'
+import { DropdownMenuItem, DropdownMenuSeparator } from '@/components/ui/dropdown-menu'
 import {
   Empty,
   EmptyContent,
@@ -16,174 +22,162 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from '@/components/ui/empty'
-import { Spinner } from '@/components/ui/spinner'
+import { groupItems } from '@/lib/groupItems'
 import { canEdit, useLibrary } from '@/features/library/composables/useLibraries'
 import { usePeople } from '@/features/library/composables/useReference'
-import ConfirmDialog from '@/components/app/ConfirmDialog.vue'
-import { groupItems } from '@/lib/groupItems'
-import { errorMessage } from '../composables/format'
+import TermMark from '@/features/terms/components/TermMark.vue'
 import { usePersonMutations } from '../composables/usePersonMutations'
 
+/** Who owns copies in this library or borrows them. */
 const { t } = useI18n()
 const route = useRoute()
 const libraryId = computed(() => String(route.params.libraryId ?? ''))
 const library = useLibrary(libraryId)
 const editable = computed(() => canEdit(library.data.value?.role))
-
 const people = usePeople(libraryId)
-const rows = computed(() =>
-  [...(people.data.value ?? [])].sort((a, b) => a.name.localeCompare(b.name)),
-)
 
 const itemsBy = (field: 'owner.name' | 'loan.to', person: Person) =>
   groupItems(libraryId.value, field, person.id)
-
-const { remove } = usePersonMutations(libraryId)
-
-const newLink = computed(() => ({ name: 'person-new', params: { libraryId: libraryId.value } }))
-const editLink = (person: Person) => ({
+const newPage = computed(() => ({ name: 'person-new', params: { libraryId: libraryId.value } }))
+const editPage = (person: Person) => ({
   name: 'person-edit',
   params: { libraryId: libraryId.value, personId: person.id },
 })
 
-// Delete
-const deleting = ref<Person | null>(null)
-const deleteError = ref('')
-const deleteOpen = computed({
-  get: () => !!deleting.value,
-  set: (value) => {
-    if (!value) deleting.value = null
+const source = localSource(
+  {
+    id: (person: Person) => person.id,
+    title: (person) => person.name,
+    titleKey: 'name',
+    // Who may not change a person sees what they own.
+    to: (person) => (editable.value ? editPage(person) : itemsBy('owner.name', person)),
   },
+  () => ({
+    name: { label: t('fields.name'), text: (person) => person.name },
+    loans: {
+      label: t('manage.people.lentItems'),
+      text: ({ open_loans: n }) => (n ? t('manage.people.openLoans', { n }, n) : ''),
+      cell: ({ open_loans: n }) => (n ? String(n) : ''),
+      sort: (person) => person.open_loans ?? 0,
+      mono: true,
+      numeric: true,
+    },
+    email: { label: t('fields.email'), text: (person) => person.email, mono: true },
+    notes: { label: t('fields.notes'), text: (person) => person.notes },
+  }),
+)
+const browse = useBrowse({
+  source,
+  entries: people.data,
+  list: 'people',
+  layout: 'list',
+  layouts: ['list', 'table'],
+  words: (person) => `${person.email} ${person.notes}`,
 })
-function startDelete(person: Person) {
-  deleting.value = person
-  deleteError.value = ''
-}
-async function confirmDelete() {
-  const person = deleting.value
-  if (!person) return
-  try {
-    await remove.mutateAsync(person.id)
-    toast.success(t('manage.people.deleted', { name: person.name }))
-    deleting.value = null
-  } catch (e) {
-    deleteError.value = errorMessage(e, t('errors.generic'))
-  }
-}
+const { groups, count, sort, layout, size } = browse
+/** Contact details and loans are for editors; the server doesn't send them to others. */
+const fields = computed((): Parameters<typeof source.label>[0][] =>
+  editable.value ? ['loans', 'email', 'notes'] : ['notes'],
+)
+const status = computed(() => t('manage.people.count', { n: count.value }, count.value))
+
+const { remove } = usePersonMutations(libraryId)
+const deleting = useConfirm(async (person: Person) => {
+  await remove.mutateAsync(person.id)
+  return t('manage.people.deleted', { name: person.name })
+})
 </script>
 
 <template>
-  <div class="flex min-w-0 flex-1 flex-col" data-testid="PeopleView">
-    <header class="flex flex-wrap items-center justify-between gap-3 border-b px-4 py-3 md:px-6">
-      <div class="min-w-0">
-        <h1 class="text-lg font-semibold tracking-tight">{{ t('manage.people.title') }}</h1>
-        <p class="text-sm text-muted-foreground">{{ t('manage.people.subtitle') }}</p>
-      </div>
-      <Button v-if="editable" as-child>
-        <RouterLink :to="newLink" data-testid="person-new">
-          <Plus />
-          {{ t('manage.people.add') }}
-        </RouterLink>
-      </Button>
-    </header>
+  <BrowsePage
+    :title="t('manage.people.title')"
+    :count="people.data.value && count"
+    :status="status"
+    :error="people.error.value"
+    data-testid="PeopleView"
+  >
+    <template #path>{{ library.data.value?.name }}</template>
+    <template #controls>
+      <BrowseControls :source="source" :browse="browse">
+        <Button v-if="editable" as-child size="sm">
+          <RouterLink :to="newPage" data-testid="person-new">
+            <Plus /> {{ t('manage.people.add') }}
+          </RouterLink>
+        </Button>
+      </BrowseControls>
+    </template>
 
-    <div class="p-4 md:px-6">
-      <div v-if="people.isPending.value" class="flex justify-center py-10">
-        <Spinner class="size-6" />
-      </div>
-      <Alert v-else-if="people.isError.value" variant="destructive">
-        <AlertDescription>{{
-          errorMessage(people.error.value, t('errors.generic'))
-        }}</AlertDescription>
-      </Alert>
-      <Empty v-else-if="!rows.length" class="border" data-testid="people-empty">
-        <EmptyHeader>
-          <EmptyMedia variant="icon"><Users /></EmptyMedia>
-          <EmptyTitle>{{ t('manage.people.emptyTitle') }}</EmptyTitle>
-          <EmptyDescription>{{ t('manage.people.emptyHint') }}</EmptyDescription>
-        </EmptyHeader>
-        <EmptyContent v-if="editable">
-          <Button as-child variant="outline">
-            <RouterLink :to="newLink" data-testid="person-new-empty">
-              <Plus />
-              {{ t('manage.people.add') }}
+    <BrowseCollection
+      :source="source"
+      :groups="groups"
+      :fields="fields"
+      :layout="layout"
+      :size="size"
+      :pending="people.isPending.value"
+      :sort="sort"
+      @sort-by="browse.sortBy"
+      @toggle="browse.toggle"
+    >
+      <template #picture="{ entry }">
+        <TermMark :name="entry.name" :image-url="null" class="size-full" />
+      </template>
+      <template v-if="editable" #actions="{ entry }">
+        <EntryMenu :label="t('manage.people.actions', { name: entry.name })">
+          <DropdownMenuItem as-child>
+            <RouterLink :to="itemsBy('owner.name', entry)" data-testid="person-owned">
+              <Gamepad2 /> {{ t('manage.people.ownedItems') }}
             </RouterLink>
-          </Button>
-        </EmptyContent>
-      </Empty>
-      <ul v-else class="divide-y rounded-lg border bg-card">
-        <li
-          v-for="person in rows"
-          :key="person.id"
-          data-testid="person-row"
-          class="flex flex-col gap-2 p-3 sm:flex-row sm:items-center"
-        >
-          <div class="min-w-0 flex-1">
-            <div class="flex flex-wrap items-center gap-2">
-              <span class="font-medium">{{ person.name }}</span>
-              <Badge
-                v-if="editable && person.open_loans"
-                variant="secondary"
-                class="font-mono tabular-nums"
-                data-testid="person-loans"
-              >
-                {{ t('manage.people.openLoans', person.open_loans ?? 0) }}
-              </Badge>
-            </div>
-            <div
-              v-if="person.email"
-              class="truncate font-mono text-xs text-muted-foreground"
-              data-testid="person-email"
-            >
-              {{ person.email }}
-            </div>
-            <div v-if="person.notes" class="line-clamp-2 text-sm text-muted-foreground">
-              {{ person.notes }}
-            </div>
-          </div>
-          <div class="flex flex-wrap items-center gap-1">
-            <Button as-child variant="ghost" size="sm">
-              <RouterLink :to="itemsBy('owner.name', person)" data-testid="person-owned">
-                {{ t('manage.people.ownedItems') }}
+          </DropdownMenuItem>
+          <DropdownMenuItem as-child>
+            <RouterLink :to="itemsBy('loan.to', entry)" data-testid="person-lent">
+              <HandCoins /> {{ t('manage.people.lentItems') }}
+            </RouterLink>
+          </DropdownMenuItem>
+          <DropdownMenuSeparator />
+          <DropdownMenuItem as-child>
+            <RouterLink :to="editPage(entry)" data-testid="person-edit">
+              <Pencil /> {{ t('actions.edit') }}
+            </RouterLink>
+          </DropdownMenuItem>
+          <DropdownMenuItem
+            variant="destructive"
+            data-testid="person-delete"
+            @select="deleting.ask(entry)"
+          >
+            <Trash2 /> {{ t('actions.delete') }}
+          </DropdownMenuItem>
+        </EntryMenu>
+      </template>
+      <template #empty>
+        <p v-if="people.data.value?.length" class="text-sm text-muted-foreground">
+          {{ t('browse.nothingFound') }}
+        </p>
+        <Empty v-else class="mx-auto max-w-lg border" data-testid="people-empty">
+          <EmptyHeader>
+            <EmptyMedia variant="icon"><Users /></EmptyMedia>
+            <EmptyTitle>{{ t('manage.people.emptyTitle') }}</EmptyTitle>
+            <EmptyDescription>{{ t('manage.people.emptyHint') }}</EmptyDescription>
+          </EmptyHeader>
+          <EmptyContent v-if="editable">
+            <Button as-child variant="outline">
+              <RouterLink :to="newPage" data-testid="person-new-empty">
+                <Plus /> {{ t('manage.people.add') }}
               </RouterLink>
             </Button>
-            <Button v-if="editable" as-child variant="ghost" size="sm">
-              <RouterLink :to="itemsBy('loan.to', person)" data-testid="person-lent">
-                {{ t('manage.people.lentItems') }}
-              </RouterLink>
-            </Button>
-            <template v-if="editable">
-              <Button as-child variant="ghost" size="icon-sm">
-                <RouterLink
-                  :to="editLink(person)"
-                  data-testid="person-edit"
-                  :aria-label="t('actions.edit')"
-                >
-                  <Pencil />
-                </RouterLink>
-              </Button>
-              <Button
-                variant="ghost"
-                size="icon-sm"
-                data-testid="person-delete"
-                :aria-label="t('actions.delete')"
-                @click="startDelete(person)"
-              >
-                <Trash2 />
-              </Button>
-            </template>
-          </div>
-        </li>
-      </ul>
-    </div>
+          </EmptyContent>
+        </Empty>
+      </template>
+    </BrowseCollection>
 
-    <ConfirmDialog
-      v-model:open="deleteOpen"
-      :title="t('manage.people.deleteTitle', { name: deleting?.name ?? '' })"
-      :description="t('manage.people.deleteHint')"
-      :busy="remove.isPending.value"
-      :error="deleteError"
-      @confirm="confirmDelete"
-    />
-  </div>
+    <template #aside>
+      <ConfirmDialog
+        v-model:open="deleting.open"
+        :title="t('manage.people.deleteTitle', { name: deleting.entry?.name ?? '' })"
+        :description="t('manage.people.deleteHint')"
+        :busy="deleting.busy"
+        :error="deleting.error"
+        @confirm="deleting.confirm"
+      />
+    </template>
+  </BrowsePage>
 </template>

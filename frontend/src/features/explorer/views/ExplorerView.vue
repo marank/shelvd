@@ -1,12 +1,16 @@
 <script setup lang="ts">
-import { coverFrame, framedAspect } from '@/lib/coverFrame'
-import { onKeyStroke, useElementSize, useMediaQuery } from '@vueuse/core'
-import { ChevronRight, SearchX } from '@lucide/vue'
+import { onKeyStroke, useMediaQuery } from '@vueuse/core'
+import { ChevronRight, HandCoins, SearchX } from '@lucide/vue'
 import { computed, defineAsyncComponent, nextTick, ref, useTemplateRef, watchEffect } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useQueryClient } from '@tanstack/vue-query'
 import { useRouter } from 'vue-router'
 import { toast } from 'vue-sonner'
+import PlatformBadge from '@/components/app/PlatformBadge.vue'
+import BrowsePage from '@/components/browse/BrowsePage.vue'
+import BrowseCollection from '@/components/browse/BrowseCollection.vue'
+import type { Group } from '@/components/browse/source'
+import { useCollapsed } from '@/components/browse/useCollapsed'
 import { Button } from '@/components/ui/button'
 import {
   Empty,
@@ -16,7 +20,6 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from '@/components/ui/empty'
-import { Skeleton } from '@/components/ui/skeleton'
 import { Spinner } from '@/components/ui/spinner'
 import type { GroupNode, Item, Section } from '@/api/types'
 import { canEdit, useLibrary } from '@/features/library/composables/useLibraries'
@@ -27,13 +30,10 @@ import { useGroupLabel } from '@/lib/labels'
 import { useUiStore } from '@/stores/ui'
 import DetailPane from '../components/DetailPane.vue'
 import FolderGrid from '../components/FolderGrid.vue'
-import ItemCard from '../components/ItemCard.vue'
-import ItemRows from '../components/ItemRows.vue'
 import ViewControls from '../components/ViewControls.vue'
 import ViewMenu from '../components/ViewMenu.vue'
 import ViewNameInput from '../components/ViewNameInput.vue'
 import { NO_FIELD_CHANGES, useExplorerState } from '../composables/useExplorerState'
-import { justify } from '../composables/justify'
 import {
   PRESENTATIONS,
   formatSort,
@@ -44,6 +44,7 @@ import {
   useFieldLabel,
 } from '@/lib/itemFields'
 import { useItems, useTree } from '../composables/useItems'
+import { useItemSource } from '../composables/useItemSource'
 import { useKeepPlace } from '../composables/useKeepPlace'
 import { useLoadAhead } from '../composables/useLoadAhead'
 import { useSaveOverview } from '../composables/useOverviews'
@@ -82,64 +83,42 @@ const loaded = computed(() => items.data.value?.pages.flatMap((page) => page.ite
 
 // --- table column sort: only while the page is open (not in the URL, never saved) ------
 const columnSort = ref<SortLevel | null>(null)
+const source = useItemSource()
 const sortItems = useFieldSort()
 const tableSorted = computed(() => state.layout.value === 'table' && !!columnSort.value)
 // --- sections: the list in groups under collapsible headings ---------------------------
-interface Group {
-  /** Unique per list; the section's key, or '' without sections. */
-  key: string
-  section: Section | null
-  /** Its loaded rows, in the order they're shown. */
-  items: Item[]
-  open: boolean
-}
 const sections = computed<Section[]>(() =>
   state.section.value ? (items.data.value?.pages[0]?.sections ?? []) : [],
 )
-const collapseKey = computed(() => `${state.libraryId.value}|${state.section.value}`)
-const collapsed = computed(() => new Set(ui.collapsed[collapseKey.value] ?? []))
-function setCollapsed(keys: string[]) {
-  const next = { ...ui.collapsed }
-  if (keys.length) next[collapseKey.value] = keys
-  else delete next[collapseKey.value]
-  ui.collapsed = next
-}
-function toggleSection(key: string) {
-  const keys = new Set(collapsed.value)
-  if (keys.has(key)) keys.delete(key)
-  else keys.add(key)
-  setCollapsed([...keys])
-}
-const allCollapsed = computed(
-  () => sections.value.length > 0 && sections.value.every((s) => collapsed.value.has(s.key)),
+const folded = useCollapsed(
+  () => `${state.libraryId.value}|${state.section.value}`,
+  () => sections.value.map((s) => s.key),
 )
-function toggleAll() {
-  setCollapsed(allCollapsed.value ? [] : sections.value.map((s) => s.key))
-}
 
 function ordered(list: Item[]): Item[] {
   return tableSorted.value ? sortItems(list, columnSort.value!.key, columnSort.value!.desc) : list
 }
-const groups = computed<Group[]>(() => {
-  if (!sections.value.length)
-    return [{ key: '', section: null, items: ordered(loaded.value), open: true }]
-  return sections.value.map((section) => ({
-    key: section.key,
-    section,
-    items: ordered(loaded.value.slice(section.start, section.start + section.count)),
-    open: !collapsed.value.has(section.key),
+const groups = computed<Group<Item>[]>(() => {
+  if (!sections.value.length) return [{ key: '', entries: ordered(loaded.value), open: true }]
+  return sections.value.map(({ key, field, label: name, count, value, start }) => ({
+    key,
+    heading: {
+      label: label(field, key, name),
+      count,
+      note: Number(value) > 0 ? n(Number(value), 'currency') : undefined,
+    },
+    entries: ordered(loaded.value.slice(start, start + count)),
+    open: folded.isOpen(key),
   }))
 })
 /** Items in the order they're shown (and arrow keys walk); folded-in sections don't count. */
-const shown = computed(() => groups.value.flatMap((g) => (g.open ? g.items : [])))
+const shown = computed(() => groups.value.flatMap((g) => (g.open ? g.entries : [])))
 /** Whether an open section still has rows to load (folded-in ones need none). */
 const wantMore = computed(
   () =>
     items.hasNextPage.value &&
     (!sections.value.length ||
-      sections.value.some(
-        (s) => !collapsed.value.has(s.key) && s.start + s.count > loaded.value.length,
-      )),
+      sections.value.some((s) => folded.isOpen(s.key) && s.start + s.count > loaded.value.length)),
 )
 /** Header click: ascending → descending → the view's own order. */
 function sortBy(key: ItemFieldKey) {
@@ -181,7 +160,8 @@ const folders = computed(() =>
     : [],
 )
 
-const scroller = useTemplateRef<HTMLElement>('scroller')
+const page = useTemplateRef<InstanceType<typeof BrowsePage>>('page')
+const scroller = () => page.value?.scroller ?? null
 useLoadAhead({
   scroller,
   end: useTemplateRef<HTMLElement>('end'),
@@ -216,7 +196,11 @@ async function saveView() {
 }
 
 /** The view's own fields for this layout, else its defaults. */
-const shownFields = computed(() => fieldsFor(state.fields.value, state.layout.value))
+const shownFields = computed(() => {
+  const fields = fieldsFor(state.fields.value, state.layout.value)
+  // A row of the list has the platform's badge anyway.
+  return state.layout.value === 'list' ? fields.filter((key) => key !== 'platform.name') : fields
+})
 
 const saveAsNewTo = computed(() => ({
   name: 'overview-new',
@@ -238,6 +222,14 @@ const renaming = ref(false)
 const deleting = ref(false)
 
 // --- items and the detail column -------------------------------------------------------
+/** Grid and list have a size each. */
+const pictureSize = computed({
+  get: () => (state.layout.value === 'list' ? ui.listSize : ui.gridSize),
+  set: (value) => {
+    if (state.layout.value === 'list') ui.listSize = value
+    else ui.gridSize = value
+  },
+})
 const paneOpen = computed(() => ui.detailPane && desktop.value && !!state.itemId.value)
 
 /** Shows a copy in the detail column, at once with what the list knows of it. */
@@ -247,11 +239,11 @@ function select(item: Item) {
 }
 
 /** With the detail column on, a click selects; otherwise it opens the copy's page. */
-function openItem(item: Item, event?: MouseEvent) {
+function openItem(item: Item, event: Event) {
   if (ui.detailPane && desktop.value) return select(item)
   // The page starts with what the list knows, so the cover has somewhere to fly to at once.
   rememberItem(client, item)
-  void flyCover(event?.currentTarget as Element | null, () =>
+  void flyCover(event.currentTarget as Element | null, () =>
     router.push({ name: 'item', params: { itemId: item.id } }),
   )
 }
@@ -295,46 +287,14 @@ function setDetailPane(on: boolean) {
   if (!on) void state.selectItem(undefined)
 }
 
-const list = useTemplateRef<HTMLElement>('list')
-const { width: gridWidth } = useElementSize(list)
+const collection = useTemplateRef<{ width: number }>('collection')
 useKeepPlace({
   scroller,
   selected: () => (paneOpen.value ? state.itemId.value : undefined),
-  width: gridWidth,
+  width: () => collection.value?.width ?? 0,
 })
-/** Card widths of each section's justified rows (see composables/justify.ts). */
-const cardWidths = computed(() =>
-  groups.value.map((group) => {
-    const aspects = group.items.map((item) =>
-      framedAspect(item.cover_aspect ?? 5 / 7, coverFrame(item.release)),
-    )
-    // Before the list is measured (and in tests), lay out as if it were wide enough.
-    const width = gridWidth.value || aspects.length * rowHeight.value
-    return justify(aspects, { width, rowHeight: rowHeight.value, gap: 8, padding: 12 })
-  }),
-)
-
-/** The grid and the list each keep their own cover size. */
-const coverSize = computed({
-  get: () => (state.layout.value === 'list' ? ui.listSize : ui.gridSize),
-  set: (size) => {
-    if (state.layout.value === 'list') ui.listSize = size
-    else ui.gridSize = size
-  },
-})
-
-/** In the list a section's heading grows with the rows, or their titles would outdo it. */
-const headingSize = computed(() =>
-  state.layout.value === 'list'
-    ? { s: 'text-sm', m: 'text-lg', l: 'text-xl' }[ui.listSize]
-    : 'text-sm',
-)
-
-/** Target cover height per row for S/M/L; the phone gets a bit less. */
-const rowHeight = computed(() => {
-  const base = { s: 140, m: 200, l: 270 }[ui.gridSize]
-  return desktop.value ? base : Math.round(base * 0.8)
-})
+const lentTo = ({ active_loan: loan }: Item) =>
+  loan?.borrower ? t('explorer.lentTo', { name: loan.borrower.name }) : t('items.lent')
 
 /** Sum of the collector's values of everything shown (the open folder, or all). */
 const totalValue = computed(() => {
@@ -352,7 +312,7 @@ const statusLine = computed(() => {
     parts.push(state.groupBy.value.map((f) => fieldLabel(f)).join(' · '))
   }
   if (state.section.value) {
-    parts.push(`${t('explorer.sections')}: ${fieldLabel(state.section.value)}`)
+    parts.push(`${t('browse.sections')}: ${fieldLabel(state.section.value)}`)
   }
   if (state.query.value) parts.push(`"${state.query.value}"`)
   return parts.join('  ·  ')
@@ -360,251 +320,194 @@ const statusLine = computed(() => {
 </script>
 
 <template>
-  <!-- Nothing sticks out while the detail column slides in and out. -->
-  <div class="relative flex min-h-0 flex-1 overflow-hidden">
-    <div class="flex min-w-0 flex-1 flex-col">
-      <!-- Head and content scroll together: on the phone only the topbar stays put. -->
-      <div
-        ref="scroller"
-        data-scroller
-        class="flex-1 overflow-y-auto"
-        data-testid="explorer-scroll"
-      >
-        <header
-          class="flex flex-wrap items-end gap-x-4 gap-y-3 border-b px-4 pt-4 pb-3 md:px-6 md:pt-5 md:pb-4"
+  <BrowsePage ref="page" :title="title" :count="total" :status="statusLine">
+    <!-- Where this folder sits: library › view › parent folders. -->
+    <template #path>
+      <span class="min-w-0 truncate" data-testid="crumb-library">{{
+        library.data.value?.name
+      }}</span>
+      <template v-if="state.path.value.length">
+        <ChevronRight class="size-3 shrink-0" />
+        <button
+          type="button"
+          class="min-w-0 truncate uppercase hover:text-foreground"
+          data-testid="crumb-root"
+          @click="state.openPath([])"
         >
-          <div class="min-w-0 flex-1 basis-full sm:basis-auto">
-            <!-- Where this folder sits: library › view › parent folders. -->
-            <nav
-              :aria-label="t('explorer.path')"
-              class="flex min-w-0 items-center gap-1 font-mono text-[11px] tracking-wider text-muted-foreground uppercase"
-            >
-              <span class="min-w-0 truncate" data-testid="crumb-library">{{
-                library.data.value?.name
-              }}</span>
-              <template v-if="state.path.value.length">
-                <ChevronRight class="size-3 shrink-0" />
-                <button
-                  type="button"
-                  class="min-w-0 truncate uppercase hover:text-foreground"
-                  data-testid="crumb-root"
-                  @click="state.openPath([])"
-                >
-                  {{ viewName }}
-                </button>
-                <template v-for="(node, index) in trail.nodes.slice(0, -1)" :key="node.key">
-                  <ChevronRight class="size-3 shrink-0" />
-                  <button
-                    type="button"
-                    class="min-w-0 truncate uppercase hover:text-foreground"
-                    @click="state.openPath(state.path.value.slice(0, index + 1))"
-                  >
-                    {{ label(node.field, node.key, node.label) }}
-                  </button>
-                </template>
-              </template>
-              <ChevronRight class="size-3 shrink-0" />
-            </nav>
-            <h1 class="flex min-w-0 items-baseline gap-2.5" data-testid="explorer-title">
-              <ViewNameInput
-                v-if="renaming && state.overview.value"
-                class="rounded-md text-xl font-semibold tracking-tight ring-2 ring-ring md:text-2xl"
-                :view="state.overview.value"
-                :library-id="state.libraryId.value"
-                @done="renaming = false"
-              />
-              <span v-else class="truncate text-xl font-semibold tracking-tight md:text-2xl">
-                {{ title }}
-              </span>
-              <span class="tabular shrink-0 font-mono text-[11px] text-muted-foreground">
-                {{ n(total) }}
-              </span>
-            </h1>
-          </div>
-          <!-- View buttons and the view's ⋮ menu stay together on the right. -->
-          <div class="ml-auto flex items-center gap-1.5">
-            <ViewControls
-              :sort="state.sort.value"
-              :layout="state.layout.value"
-              :section="state.section.value"
-              :all-collapsed="sections.length > 1 ? allCollapsed : null"
-              :cover-size="coverSize"
-              :detail-pane="ui.detailPane"
-              :fields="state.fields.value"
-              @fields="state.setFields"
-              @sort="
-                (levels) => {
-                  columnSort = null
-                  state.setSort(levels)
-                }
-              "
-              @layout="state.setLayout"
-              @cover-size="(v) => (coverSize = v)"
-              @detail-pane="setDetailPane"
-              @section="state.setSection"
-              @toggle-all="toggleAll"
-            />
-            <ViewMenu
-              :view="state.overview.value"
-              :library-id="state.libraryId.value"
-              :dirty="state.dirty.value"
-              :save-as-new-to="saveAsNewTo"
-              :renaming="renaming"
-              @save="saveView"
-              @rename="renaming = true"
-              @delete="deleting = true"
-            />
-          </div>
-        </header>
-
-        <div class="space-y-6 px-4 py-4 md:px-6">
-          <FolderGrid
-            v-if="folders.length"
-            :nodes="folders"
-            :platforms="platforms.data.value ?? []"
-            @open="(key) => state.openPath([...state.path.value, key])"
-          />
-
-          <section>
-            <div v-if="items.isPending.value" class="flex flex-wrap gap-3">
-              <Skeleton
-                v-for="slot in 12"
-                :key="slot"
-                class="aspect-[5/7] rounded-md"
-                :style="{ width: `${rowHeight * 0.71}px` }"
-              />
-            </div>
-            <Empty v-else-if="!loaded.length" class="border" data-testid="explorer-empty">
-              <EmptyHeader>
-                <EmptyMedia variant="icon"><SearchX /></EmptyMedia>
-                <EmptyTitle>
-                  {{ state.query.value ? t('explorer.noResults') : t('explorer.emptyTitle') }}
-                </EmptyTitle>
-                <EmptyDescription>
-                  {{ state.query.value ? t('explorer.noResultsHint') : t('explorer.emptyHint') }}
-                </EmptyDescription>
-              </EmptyHeader>
-              <EmptyContent v-if="!state.query.value && canEdit(library.data.value?.role)">
-                <Button @click="ui.openAdd(state.libraryId.value, 'scan')">
-                  {{ t('actions.addGame') }}
-                </Button>
-              </EmptyContent>
-            </Empty>
-            <div v-else ref="list" class="space-y-4">
-              <section
-                v-for="(group, g) in groups"
-                :key="group.key"
-                :data-testid="group.section ? 'item-section' : undefined"
-                :data-section="group.section?.key"
-              >
-                <!-- Stuck at the top, its shadow covers the list's top padding above it. -->
-                <h3
-                  v-if="group.section"
-                  class="sticky top-0 z-10 -mx-1 mb-2 bg-background shadow-[0_-1rem_0_var(--background)]"
-                >
-                  <button
-                    type="button"
-                    class="flex w-full min-w-0 items-center gap-2 rounded-md px-1 py-1.5 text-left hover:bg-muted/60"
-                    :aria-expanded="group.open"
-                    :aria-label="
-                      t('explorer.toggleSection', {
-                        name: label(group.section.field, group.section.key, group.section.label),
-                      })
-                    "
-                    data-testid="section-header"
-                    @click="toggleSection(group.key)"
-                  >
-                    <ChevronRight
-                      class="size-4 shrink-0 text-muted-foreground transition-transform"
-                      :class="group.open && 'rotate-90'"
-                    />
-                    <span class="min-w-0 truncate font-semibold" :class="headingSize">
-                      {{ label(group.section.field, group.section.key, group.section.label) }}
-                    </span>
-                    <span class="tabular font-mono text-[11px] text-muted-foreground">
-                      {{ n(group.section.count) }}
-                    </span>
-                    <span
-                      v-if="Number(group.section.value) > 0"
-                      class="tabular ml-auto shrink-0 font-mono text-[11px] text-muted-foreground"
-                    >
-                      {{ n(Number(group.section.value), 'currency') }}
-                    </span>
-                  </button>
-                </h3>
-                <template v-if="group.open">
-                  <div
-                    v-if="state.layout.value === 'grid'"
-                    class="rise flex flex-wrap items-start gap-x-2 gap-y-3"
-                    data-testid="item-grid"
-                    :data-row-height="rowHeight"
-                  >
-                    <ItemCard
-                      :plain="!ui.coverBadges"
-                      v-for="(item, index) in group.items"
-                      :key="item.id"
-                      :item="item"
-                      :fields="shownFields"
-                      :selected="paneOpen && item.id === state.itemId.value"
-                      :width="cardWidths[g]?.[index] ?? rowHeight"
-                      @open="(event) => openItem(item, event)"
-                    />
-                  </div>
-                  <ItemRows
-                    v-else-if="group.items.length"
-                    :items="group.items"
-                    :fields="shownFields"
-                    :layout="state.layout.value"
-                    :cover-size="ui.listSize"
-                    :selected-id="paneOpen ? state.itemId.value : undefined"
-                    :sort-key="tableSorted ? columnSort?.key : null"
-                    :sort-desc="columnSort?.desc"
-                    @sort-by="sortBy"
-                    @open="(id) => openItem(loaded.find((i) => i.id === id)!)"
-                  />
-                </template>
-              </section>
-            </div>
-            <div ref="end" class="flex justify-center py-4">
-              <Button
-                v-if="wantMore"
-                variant="ghost"
-                size="sm"
-                :disabled="items.isFetchingNextPage.value"
-                data-testid="load-more"
-                @click="items.fetchNextPage()"
-              >
-                <Spinner v-if="items.isFetchingNextPage.value" />
-                {{ t('actions.loadMore') }}
-              </Button>
-            </div>
-          </section>
-        </div>
-      </div>
-
-      <footer
-        class="tabular flex h-7 shrink-0 items-center gap-3 border-t bg-muted/40 px-4 font-mono text-[11px] text-muted-foreground md:px-6"
-        data-testid="status-bar"
-      >
-        <span class="truncate">{{ statusLine }}</span>
-      </footer>
-    </div>
-
-    <Transition name="pane">
-      <DetailPane
-        v-if="paneOpen && state.itemId.value"
+          {{ viewName }}
+        </button>
+        <template v-for="(node, index) in trail.nodes.slice(0, -1)" :key="node.key">
+          <ChevronRight class="size-3 shrink-0" />
+          <button
+            type="button"
+            class="min-w-0 truncate uppercase hover:text-foreground"
+            @click="state.openPath(state.path.value.slice(0, index + 1))"
+          >
+            {{ label(node.field, node.key, node.label) }}
+          </button>
+        </template>
+      </template>
+    </template>
+    <template v-if="renaming && state.overview.value" #title>
+      <ViewNameInput
+        class="rounded-md text-xl font-semibold tracking-tight ring-2 ring-ring md:text-2xl"
+        :view="state.overview.value"
         :library-id="state.libraryId.value"
-        :item-id="state.itemId.value"
-        :fields="fieldsFor(state.fields.value, 'detail')"
-        @close="state.selectItem(undefined)"
+        @done="renaming = false"
       />
-    </Transition>
+    </template>
+    <!-- View buttons and the view's ⋮ menu stay together on the right. -->
+    <template #controls>
+      <ViewControls
+        :sort="state.sort.value"
+        :layout="state.layout.value"
+        :section="state.section.value"
+        :all-collapsed="folded.all.value"
+        :size="pictureSize"
+        :detail-pane="ui.detailPane"
+        @size="pictureSize = $event"
+        :fields="state.fields.value"
+        @fields="state.setFields"
+        @sort="
+          (levels) => {
+            columnSort = null
+            state.setSort(levels)
+          }
+        "
+        @layout="state.setLayout"
+        @detail-pane="setDetailPane"
+        @section="state.setSection"
+        @toggle-all="folded.toggleAll"
+      />
+      <ViewMenu
+        :view="state.overview.value"
+        :library-id="state.libraryId.value"
+        :dirty="state.dirty.value"
+        :save-as-new-to="saveAsNewTo"
+        :renaming="renaming"
+        @save="saveView"
+        @rename="renaming = true"
+        @delete="deleting = true"
+      />
+    </template>
 
-    <DeleteViewDialog
-      v-if="deleting && state.overview.value"
-      :view="state.overview.value"
-      :library-id="state.libraryId.value"
-      @close="deleting = false"
+    <FolderGrid
+      v-if="folders.length"
+      :nodes="folders"
+      :platforms="platforms.data.value ?? []"
+      @open="(key) => state.openPath([...state.path.value, key])"
     />
-  </div>
+    <section>
+      <BrowseCollection
+        ref="collection"
+        :source="source"
+        :groups="groups"
+        :fields="shownFields"
+        :layout="state.layout.value"
+        :size="pictureSize"
+        :pending="items.isPending.value"
+        :selected-id="paneOpen ? state.itemId.value : undefined"
+        :sort="tableSorted ? columnSort : null"
+        @sort-by="sortBy"
+        @toggle="folded.toggle"
+        @open="openItem"
+      >
+        <template #overlay="{ entry }">
+          <!-- Many boxes show their platform themselves: the badge can be left out. -->
+          <span
+            v-if="ui.coverBadges"
+            class="absolute bottom-1.5 left-1.5"
+            data-testid="cover-badge"
+          >
+            <PlatformBadge :platform="entry.release.platform" />
+          </span>
+          <span
+            v-if="entry.active_loan"
+            class="absolute top-1.5 right-1.5 inline-flex items-center gap-1 rounded-sm bg-warning px-1.5 py-0.5 text-[10px] font-semibold text-black/80"
+            :title="lentTo(entry)"
+          >
+            <HandCoins class="size-3" />
+            {{ entry.active_loan.borrower?.name ?? t('items.lent') }}
+          </span>
+          <span
+            v-else-if="entry.status !== 'owned'"
+            class="absolute top-1.5 right-1.5 rounded-sm bg-background/90 px-1.5 py-0.5 text-[10px] font-medium"
+          >
+            {{ t(`choices.status.${entry.status}`) }}
+          </span>
+        </template>
+        <template #badge="{ entry, size }">
+          <PlatformBadge :platform="entry.release.platform" class="shrink-0" />
+          <span
+            v-if="entry.active_loan && size !== 's'"
+            class="inline-flex shrink-0 items-center gap-1 rounded-sm bg-warning px-1.5 py-0.5 text-[10px] font-semibold text-black/80"
+          >
+            <HandCoins class="size-3 shrink-0" />
+            <span class="max-w-32 truncate">{{ lentTo(entry) }}</span>
+          </span>
+        </template>
+        <template #mark="{ entry, place }">
+          <HandCoins
+            v-if="entry.active_loan"
+            class="shrink-0 text-warning"
+            :class="place === 'table' ? 'size-3.5' : 'size-4'"
+            :aria-label="lentTo(entry)"
+          />
+        </template>
+        <template #cell="{ entry, field, text }">
+          <PlatformBadge v-if="field === 'platform.name'" :platform="entry.release.platform" />
+          <template v-else>{{ text || '—' }}</template>
+        </template>
+        <template #empty>
+          <Empty class="border" data-testid="explorer-empty">
+            <EmptyHeader>
+              <EmptyMedia variant="icon"><SearchX /></EmptyMedia>
+              <EmptyTitle>
+                {{ state.query.value ? t('explorer.noResults') : t('explorer.emptyTitle') }}
+              </EmptyTitle>
+              <EmptyDescription>
+                {{ state.query.value ? t('explorer.noResultsHint') : t('explorer.emptyHint') }}
+              </EmptyDescription>
+            </EmptyHeader>
+            <EmptyContent v-if="!state.query.value && canEdit(library.data.value?.role)">
+              <Button @click="ui.openAdd(state.libraryId.value, 'scan')">
+                {{ t('actions.addGame') }}
+              </Button>
+            </EmptyContent>
+          </Empty>
+        </template>
+      </BrowseCollection>
+      <div ref="end" class="flex justify-center py-4">
+        <Button
+          v-if="wantMore"
+          variant="ghost"
+          size="sm"
+          :disabled="items.isFetchingNextPage.value"
+          data-testid="load-more"
+          @click="items.fetchNextPage()"
+        >
+          <Spinner v-if="items.isFetchingNextPage.value" />
+          {{ t('actions.loadMore') }}
+        </Button>
+      </div>
+    </section>
+
+    <template #aside>
+      <Transition name="pane">
+        <DetailPane
+          v-if="paneOpen && state.itemId.value"
+          :library-id="state.libraryId.value"
+          :item-id="state.itemId.value"
+          :fields="fieldsFor(state.fields.value, 'detail')"
+          @close="state.selectItem(undefined)"
+        />
+      </Transition>
+      <DeleteViewDialog
+        v-if="deleting && state.overview.value"
+        :view="state.overview.value"
+        :library-id="state.libraryId.value"
+        @close="deleting = false"
+      />
+    </template>
+  </BrowsePage>
 </template>

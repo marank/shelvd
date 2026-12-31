@@ -26,6 +26,14 @@ function one(value: unknown): string | undefined {
   return list(value)[0]
 }
 
+/** What a list is mostly split by, before all the others. */
+const COMMON_SECTIONS: GroupField[] = ['game.letter', 'platform.name', 'release.year', 'copy.added']
+/** The fields that can head sections, for the picker. */
+export const SECTION_FIELDS = [
+  COMMON_SECTIONS,
+  GROUP_FIELDS.filter((field) => !COMMON_SECTIONS.includes(field)),
+]
+
 /**
  * The explorer's state lives in the URL, so every view, folder and search can be
  * bookmarked, shared and navigated with back/forward:

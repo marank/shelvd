@@ -1,13 +1,11 @@
 {
   "tracking": {
     "title": "Wunschliste",
-    "subtitle": "Was du gern hättest, vorbestellt oder gekauft hast – bis es bei dir ist.",
     "scope": {
       "label": "Welche Einträge",
       "mine": "Nur meine",
       "all": "Auch von anderen"
     },
-    "filter": "Nach Status filtern",
     "by": "von {user}",
     "for": "Bibliothek: {library}",
     "takeOver": "In Bibliothek übernehmen",
@@ -16,7 +14,6 @@
     "emptyTitle": "Noch keine Wünsche",
     "emptyText": "Hier sammelst du Spiele, die du irgendwann kaufen möchtest, und behältst im Blick, was noch erscheint oder unterwegs ist.",
     "emptyHint": "Über „Spiel hinzufügen“ oben oder mit „Auf die Wunschliste“ auf jeder Spielseite.",
-    "noMatch": "Keine Einträge mit diesem Status.",
     "delete": {
       "title": "Von der Wunschliste entfernen?",
       "text": "„{title}“ verschwindet von der Wunschliste. Im Katalog bleibt das Spiel erhalten.",
@@ -85,23 +82,23 @@
     "open": "Öffnen",
     "ownedIn": "Schon in {library}",
     "emptyHintWatch": "Mit „Auf die Wunschliste“ auf jeder Spielseite.",
-    "sections": {
-      "onTheWay": {
-        "title": "Unterwegs",
-        "text": "Vorbestellt oder gekauft"
-      },
-      "wanted": {
-        "title": "Will ich haben",
-        "text": "Schon erschienen"
-      },
-      "coming": {
-        "title": "Erscheint noch",
-        "text": "Nach Datum"
-      }
-    },
     "tba": "Noch kein Termin",
+    "out": "Schon erschienen",
     "arrived": "Ist da",
     "whichPlatform": "Für welche Plattform?",
-    "choosePlatform": "Plattform wählen"
+    "choosePlatform": "Plattform wählen",
+    "stages": {
+      "onTheWay": "Unterwegs",
+      "wanted": "Will ich haben",
+      "coming": "Erscheint noch"
+    },
+    "fields": {
+      "stage": "Stand",
+      "schedule": "Stand und Termin",
+      "by": "Von",
+      "owned": "Schon vorhanden"
+    },
+    "severalPlatforms": "Mehrere Plattformen",
+    "count": "{n} Eintrag | {n} Einträge"
   }
 }

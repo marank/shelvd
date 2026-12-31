@@ -17,8 +17,9 @@ import { canEdit, useLibrary } from '@/features/library/composables/useLibraries
 import { usePeople } from '@/features/library/composables/useReference'
 import ConfirmDialog from '@/components/app/ConfirmDialog.vue'
 import { keyboard } from '@/lib/keyboard'
+import { errorMessage } from '@/lib/errors'
 import { groupItems } from '@/lib/groupItems'
-import { errorMessage, formatDate } from '../composables/format'
+import { formatDate } from '../composables/format'
 import { useLoans } from '../composables/useLoans'
 import { usePersonMutations } from '../composables/usePersonMutations'
 
@@ -57,10 +58,10 @@ const loans = computed(() =>
   (openLoans.data.value ?? []).filter((l) => l.borrower.id === personId.value),
 )
 const date = (value: string | null | undefined) => formatDate(value, locale.value)
-const explorerLink = (query: Record<string, string>) => ({
+const itemLink = (item: string) => ({
   name: 'explorer',
   params: { libraryId: libraryId.value },
-  query,
+  query: { item },
 })
 
 const { create, update, remove } = usePersonMutations(libraryId)
@@ -186,7 +187,7 @@ async function confirmDelete() {
               data-testid="person-loan"
             >
               <RouterLink
-                :to="explorerLink({ item: loan.item_id })"
+                :to="itemLink(loan.item_id)"
                 class="min-w-0 flex-1 truncate font-medium hover:underline"
               >
                 {{ loan.item_title }}

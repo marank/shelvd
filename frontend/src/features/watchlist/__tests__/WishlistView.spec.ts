@@ -1,9 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { nextTick } from 'vue'
 import { mockApi, pageText, renderComponent, settle } from '@/test/utils'
 import { useUiStore } from '@/stores/ui'
 import WishlistView from '../views/WishlistView.vue'
-import { $, $$, LIB, libraries, openMenu, tracking, upcoming } from './fixtures'
+import { $, $$, LIB, libraries, openMenu, tracking, type, upcoming } from './fixtures'
 
 const toast = vi.hoisted(() => ({
   success:
@@ -93,7 +92,7 @@ function routes(extra: Record<string, unknown> = {}) {
   })
 }
 
-const card = (id: string) => $(`[data-testid="tracking-card"][data-id="${id}"]`)
+const card = (id: string) => $(`[data-item-id="${id}"]`).closest('li')!
 
 describe('WishlistView', () => {
   beforeEach(() => {
@@ -106,23 +105,29 @@ describe('WishlistView', () => {
   it('shows what is on its way, wanted and still to come', async () => {
     const calls = routes()
     await renderComponent(WishlistView, { url: '/wishlist' })
-    await vi.waitFor(() => expect($$('[data-testid="tracking-card"]')).toHaveLength(6))
+    await vi.waitFor(() => expect($$('[data-testid="item-row"]')).toHaveLength(6))
     expect(calls.find((c) => c.path === '/api/watchlist')?.query.get('mine')).toBe('true')
 
-    const sections = $$('section[data-testid^="section-"]').map((section) => [
-      section.querySelector('h2')!.textContent,
-      [...section.querySelectorAll<HTMLElement>('[data-testid="tracking-card"]')].map(
-        (c) => c.dataset.id,
-      ),
+    const sections = () =>
+      $$('[data-testid="item-section"]').map((section) => [
+        section.querySelector('h3 span')!.textContent.trim(),
+        [...section.querySelectorAll<HTMLElement>('[data-item-id]')].map((c) => c.dataset.itemId),
+      ])
+    // What isn't ordered yet is wanted: in there what is out, then the rest by month.
+    expect(sections()).toEqual([
+      ['On the way', ['t-out', 't-dec', 't-2027']],
+      ['Want to have', ['t-want', 't-nov', 't-tba']],
     ])
-    expect(sections).toEqual([
+    const inside = () =>
+      $$('[data-section="wanted"] h4').map((h) => h.textContent.replace(/\s+/g, ' ').trim())
+    expect(inside()).toEqual(['Already out1', 'November 20261', 'No date yet1'])
+    await openMenu($('[data-testid="section-picker"]'))
+    $('[data-testid="section-stage"]').click()
+    await settle()
+    expect(sections()).toEqual([
       ['On the way', ['t-out', 't-dec', 't-2027']],
       ['Want to have', ['t-want']],
       ['Not out yet', ['t-nov', 't-tba']],
-    ])
-    expect($$('[data-testid="period"]').map((h) => h.textContent.trim())).toEqual([
-      'November 2026',
-      'No date yet',
     ])
 
     // Each has its next step.
@@ -135,15 +140,9 @@ describe('WishlistView', () => {
     )
     expect(card('t-want').querySelector('[data-testid="take-over"]')).toBeNull()
     // Date with relative hint; the whole row opens the entry.
-    expect(card('t-nov').querySelector('[data-testid="tracking-date"]')?.textContent).toContain(
-      'in 3 weeks',
-    )
-    expect(card('t-nov').querySelector('[data-testid="open-entry"]')?.getAttribute('href')).toBe(
-      '/watchlist/t-nov/edit',
-    )
-    expect(card('t-nov').querySelector('[data-testid="library"]')?.textContent).toContain(
-      'Library: Shared',
-    )
+    expect(card('t-nov').textContent).toContain('(in 3 weeks)')
+    expect($('[data-item-id="t-nov"]').getAttribute('href')).toBe('/watchlist/t-nov/edit')
+    expect(card('t-nov').textContent).toContain('Library: Shared')
     // The menu: "View game" opens the game, which shows the library you're in.
     await openMenu(card('t-nov').querySelector('[data-testid="entry-menu"]')!)
     await settle()
@@ -152,12 +151,10 @@ describe('WishlistView', () => {
       '/watchlist/t-nov/take-over',
     )
     expect($('[data-testid="change-date"]').getAttribute('href')).toBe(
-      '/edit/w-mp4?release=r-nov&back=/wishlist',
+      '/edit/w-mp4?release=r-nov&back=/wishlist?s=stage',
     )
     expect($('[data-testid="edit"]').getAttribute('href')).toBe('/watchlist/t-nov/edit')
-    expect(card('t-dec').querySelector('[data-testid="purchase"]')?.textContent).toContain(
-      'Amazon · €59.99',
-    )
+    expect(card('t-dec').textContent).toContain('Amazon · €59.99')
     expect(card('t-2027').textContent).toContain('Q2 2027')
     expect(card('t-tba').textContent).toContain('TBA')
     expect(
@@ -165,16 +162,49 @@ describe('WishlistView', () => {
     ).toBe('preordered')
   })
 
+  it('folds a section in with those inside it, or one of them', async () => {
+    routes({
+      'GET /api/watchlist': [
+        ...entries,
+        tracking({
+          id: 't-undated',
+          release: upcoming({ id: 'r-undated', title: 'Ico', release_date: null }),
+        }),
+      ],
+    })
+    await renderComponent(WishlistView, { url: '/wishlist' })
+    await vi.waitFor(() => expect($$('[data-testid="item-row"]')).toHaveLength(7))
+    const press = async (section: string) => {
+      $(`[data-section="${section}"] [data-testid="section-header"]`).click()
+      await settle()
+      return $$('[data-item-id]').map((row) => row.dataset.itemId)
+    }
+    // A date that is merely unknown is none either.
+    expect(await press('tba')).toEqual(['t-out', 't-dec', 't-2027', 't-want', 't-nov'])
+    expect(await press('2026-11')).toEqual(['t-out', 't-dec', 't-2027', 't-want'])
+    expect(await press('wanted')).toEqual(['t-out', 't-dec', 't-2027'])
+    expect($$('[data-testid="inner-section"]')).toHaveLength(0)
+    // Open again, what was folded in inside still is.
+    expect(await press('wanted')).toEqual(['t-out', 't-dec', 't-2027', 't-want'])
+
+    // All at once: opening one then shows what is in it.
+    await openMenu($('[data-testid="section-picker"]'))
+    $('[data-testid="toggle-all-sections"]').click()
+    await settle()
+    expect($$('[data-item-id]')).toHaveLength(0)
+    expect(await press('wanted')).toHaveLength(4)
+  })
+
   it('shows entries of other members read-only', async () => {
     const calls = routes()
     await renderComponent(WishlistView, { url: '/wishlist' })
-    await vi.waitFor(() => expect($$('[data-testid="tracking-card"]')).toHaveLength(6))
+    await vi.waitFor(() => expect($$('[data-testid="item-row"]')).toHaveLength(6))
     $('[data-testid="scope-all"]').click()
     await settle()
-    await vi.waitFor(() => expect($$('[data-testid="tracking-card"]')).toHaveLength(7))
+    await vi.waitFor(() => expect($$('[data-testid="item-row"]')).toHaveLength(7))
     expect(calls.at(-1)?.query.get('mine')).toBe('false')
     const bob = card('t-bob')
-    expect(bob.querySelector('[data-testid="owner"]')?.textContent).toContain('by bob')
+    expect(bob.textContent).toContain('by bob')
     expect(bob.textContent).toContain('Library: Games')
     // Read-only: the menu only opens and shows; no status, no removing.
     await openMenu(bob.querySelector('[data-testid="entry-menu"]')!)
@@ -188,10 +218,10 @@ describe('WishlistView', () => {
     // Deselecting the active toggle keeps the scope.
     $('[data-testid="scope-all"]').click()
     await settle()
-    expect($$('[data-testid="tracking-card"]')).toHaveLength(7)
+    expect($$('[data-testid="item-row"]')).toHaveLength(7)
     $('[data-testid="scope-mine"]').click()
     await settle()
-    expect($$('[data-testid="tracking-card"]')).toHaveLength(6)
+    expect($$('[data-testid="item-row"]')).toHaveLength(6)
   })
 
   it('marks released entries that already sit in a library instead of offering a take-over', async () => {
@@ -202,42 +232,44 @@ describe('WishlistView', () => {
     })
     mockApi({ 'GET /api/libraries': libraries, 'GET /api/watchlist': [owned] })
     await renderComponent(WishlistView, { url: '/wishlist' })
-    await vi.waitFor(() => expect($$('[data-testid="tracking-card"]')).toHaveLength(1))
+    await vi.waitFor(() => expect($$('[data-testid="item-row"]')).toHaveLength(1))
     expect(card('t-owned').querySelector('[data-testid="take-over"]')).toBeNull()
-    expect(card('t-owned').querySelector('[data-testid="owned-in"]')?.textContent).toContain(
-      'Already in Games',
-    )
+    expect(card('t-owned').textContent).toContain('Already in Games')
   })
 
-  it('filters by status', async () => {
+  it('finds by title, status, platform and shop', async () => {
     routes()
     await renderComponent(WishlistView, { url: '/wishlist' })
-    await vi.waitFor(() => expect($$('[data-testid="tracking-card"]')).toHaveLength(6))
-    expect($('[data-testid="filter-bought"]').textContent).toContain('2')
-
-    $('[data-testid="filter-bought"]').click()
-    await nextTick()
-    expect($$('[data-testid="tracking-card"]').map((c) => c.dataset.id)).toEqual([
-      't-out',
-      't-2027',
-    ])
-    expect($('[data-testid="filter-bought"]').getAttribute('aria-pressed')).toBe('true')
-    $('[data-testid="filter-preordered"]').click()
-    await nextTick()
-    expect($$('[data-testid="tracking-card"]')).toHaveLength(3)
-    $('[data-testid="filter-bought"]').click()
-    $('[data-testid="filter-preordered"]').click()
-    await nextTick()
-    expect($$('[data-testid="tracking-card"]')).toHaveLength(6)
+    await vi.waitFor(() => expect($$('[data-testid="item-row"]')).toHaveLength(6))
+    const find = async (text: string) => {
+      type('[data-testid="browse-find"]', text)
+      await settle()
+      return $$('[data-item-id]').map((c) => c.dataset.itemId)
+    }
+    expect(await find('bought')).toEqual(['t-out', 't-2027'])
+    expect(await find('amazon')).toEqual(['t-dec'])
+    expect(await find('metroid')).toEqual(['t-nov'])
+    expect(await find('nothing like it')).toEqual([])
+    expect($('[data-testid="no-match"]').textContent).toContain('Nothing found.')
   })
 
-  it('says when no entry has the chosen status', async () => {
-    mockApi({ 'GET /api/libraries': libraries, 'GET /api/watchlist': [tracking()] })
+  it('shows a table without empty columns, and the next step on tiles in the menu', async () => {
+    routes()
     await renderComponent(WishlistView, { url: '/wishlist' })
-    await vi.waitFor(() => expect($$('[data-testid="tracking-card"]')).toHaveLength(1))
-    $('[data-testid="filter-bought"]').click()
-    await nextTick()
-    expect($('[data-testid="no-match"]').textContent).toContain('No entries with this status.')
+    await vi.waitFor(() => expect($$('[data-testid="item-row"]')).toHaveLength(6))
+    $('[data-testid="layout-table"]').click()
+    await settle()
+    expect($$('[data-testid="column-shop"]').length).toBeGreaterThan(0)
+    expect($$('[data-testid="column-by"]')).toHaveLength(0)
+    expect($$('[data-testid="next-step"]')).toHaveLength(3)
+    $('[data-testid="layout-grid"]').click()
+    await settle()
+    expect($$('[data-testid="next-step"], [data-testid="take-over"]')).toHaveLength(0)
+    const tile = $('[data-item-id="t-out"]').parentElement!
+    await openMenu(tile.querySelector('[data-testid="entry-menu"]')!)
+    expect($('[data-testid="take-over-menu"]').getAttribute('href')).toBe(
+      '/watchlist/t-out/take-over',
+    )
   })
 
   it('changes the status from the menu', async () => {
@@ -248,7 +280,7 @@ describe('WishlistView', () => {
       }),
     })
     await renderComponent(WishlistView, { url: '/wishlist' })
-    await vi.waitFor(() => expect($$('[data-testid="tracking-card"]')).toHaveLength(6))
+    await vi.waitFor(() => expect($$('[data-testid="item-row"]')).toHaveLength(6))
     // Same value: nothing happens.
     await openMenu(card('t-nov').querySelector('[data-testid="entry-menu"]')!)
     await settle()
@@ -275,16 +307,16 @@ describe('WishlistView', () => {
         (entry = { ...entry, ...(call.body as object) }),
     })
     await renderComponent(WishlistView, { url: '/wishlist' })
-    await vi.waitFor(() => expect($$('[data-testid="section-wanted"]')).toHaveLength(1))
+    await vi.waitFor(() => expect($$('[data-section="wanted"]')).toHaveLength(1))
     $('[data-testid="next-step"]').click()
-    await vi.waitFor(() => expect($$('[data-testid="section-onTheWay"]')).toHaveLength(1))
+    await vi.waitFor(() => expect($$('[data-section="onTheWay"]')).toHaveLength(1))
     expect($('[data-testid="take-over"]').textContent).toContain("It's here")
 
     await vi.waitFor(() => expect(toast.success).toHaveBeenCalledTimes(1))
     const { action } = toast.success.mock.calls[0]![1]!
     expect(action?.label).toBe('Undo')
     action!.onClick()
-    await vi.waitFor(() => expect($$('[data-testid="section-wanted"]')).toHaveLength(1))
+    await vi.waitFor(() => expect($$('[data-section="wanted"]')).toHaveLength(1))
     // Taking it back offers no further undo.
     await vi.waitFor(() => expect(toast.success).toHaveBeenCalledTimes(2))
     expect(toast.success.mock.calls[1]?.[1]?.action).toBeUndefined()
@@ -293,7 +325,7 @@ describe('WishlistView', () => {
   it('adds onto the wishlist, for the members only where one may add', async () => {
     routes()
     await renderComponent(WishlistView, { url: '/wishlist' })
-    await vi.waitFor(() => expect($$('[data-testid="tracking-card"]')).toHaveLength(6))
+    await vi.waitFor(() => expect($$('[data-testid="item-row"]')).toHaveLength(6))
     const ui = useUiStore()
     $('[data-testid="add-wish"]').click()
     expect([ui.addOpen, ui.addDestination, ui.addLibraryId]).toEqual([true, 'track', LIB])
@@ -312,7 +344,7 @@ describe('WishlistView', () => {
         fail ? { status: 500, body: { detail: 'Boom' } } : { status: 204 },
     })
     await renderComponent(WishlistView, { url: '/wishlist' })
-    await vi.waitFor(() => expect($$('[data-testid="tracking-card"]')).toHaveLength(6))
+    await vi.waitFor(() => expect($$('[data-testid="item-row"]')).toHaveLength(6))
     await openMenu(card('t-dec').querySelector('[data-testid="entry-menu"]')!)
     await settle()
     $('[data-testid="delete"]').click()
@@ -350,6 +382,5 @@ describe('WishlistView', () => {
     expect(pageText()).toContain('Wunschliste')
     expect(pageText()).toContain('Noch keine Wünsche')
     expect(pageText()).toContain('„Auf die Wunschliste“')
-    expect($$('[data-testid^="filter-"]')).toHaveLength(0)
   })
 })

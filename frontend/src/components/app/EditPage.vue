@@ -50,11 +50,11 @@ const { t } = useI18n()
       </div>
     </div>
     <footer
-      class="sticky bottom-0 flex items-center justify-end gap-2 border-t bg-background/90 px-4 py-2.5 backdrop-blur md:px-6"
+      class="sticky bottom-0 flex items-center justify-end gap-2 max-sm:flex-wrap border-t bg-background/90 px-4 py-2.5 backdrop-blur md:px-6"
     >
       <p
         v-if="error"
-        class="mr-auto text-sm text-destructive"
+        class="mr-auto text-sm text-destructive max-sm:w-full"
         role="alert"
         data-testid="edit-error"
       >

@@ -1,97 +1,107 @@
 <script setup lang="ts">
 // Every account, for admins: who is there, who is admin, who is locked.
 import { Plus } from '@lucide/vue'
+import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { useRouter } from 'vue-router'
-import { Alert, AlertDescription } from '@/components/ui/alert'
+import type { components } from '@/api/schema'
+import BrowseCollection from '@/components/browse/BrowseCollection.vue'
+import BrowseControls from '@/components/browse/BrowseControls.vue'
+import BrowsePage from '@/components/browse/BrowsePage.vue'
+import { localSource } from '@/components/browse/source'
+import { useBrowse } from '@/components/browse/useBrowse'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { Spinner } from '@/components/ui/spinner'
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@/components/ui/table'
-import { errorMessage } from '@/features/manage/composables/format'
+import TermMark from '@/features/terms/components/TermMark.vue'
+import type { Layout } from '@/stores/ui'
 import { useUsers } from '../composables/useUsers'
+
+type Account = components['schemas']['AccountOut']
 
 const { t, d } = useI18n()
 const users = useUsers()
-const router = useRouter()
-const page = (userId: string) => ({ name: 'user-edit', params: { userId } })
-const HEAD = 'font-mono text-[11px] tracking-wider text-muted-foreground uppercase'
+const lastLogin = (user: Account) => (user.last_login ? d(new Date(user.last_login), 'short') : '')
+const source = localSource(
+  {
+    id: (user: Account) => user.id,
+    title: (user) => user.username,
+    titleKey: 'username',
+    to: (user) => ({ name: 'user-edit', params: { userId: user.id } }),
+  },
+  () => ({
+    username: { label: t('account.username'), text: (user) => user.username },
+    email: { label: t('account.email'), text: (user) => user.email },
+    role: {
+      label: t('account.users.role'),
+      text: (user) =>
+        [user.is_staff && t('account.users.admin'), !user.is_active && t('account.users.locked')]
+          .filter(Boolean)
+          .join(', '),
+    },
+    lastLogin: {
+      label: t('account.users.lastLogin'),
+      text: (user) => lastLogin(user) && `${t('account.users.lastLogin')} ${lastLogin(user)}`,
+      cell: lastLogin,
+      sort: (user) => user.last_login,
+      mono: true,
+    },
+  }),
+)
+const browse = useBrowse({
+  source,
+  entries: users.data,
+  list: 'users',
+  layout: 'list',
+  layouts: ['list', 'table'],
+  words: (user) => `${user.email} ${source.text('role', user)}`,
+})
+const { groups, count, sort, layout, size } = browse
+const FIELDS: Partial<Record<Layout, Parameters<typeof source.label>[0][]>> = {
+  list: ['email', 'lastLogin'],
+  table: ['email', 'role', 'lastLogin'],
+}
+const status = computed(() => t('account.users.count', { n: count.value }, count.value))
 </script>
 
 <template>
-  <div class="flex min-w-0 flex-1 flex-col" data-testid="UsersView">
-    <header class="flex flex-wrap items-center justify-between gap-3 border-b px-4 py-3 md:px-6">
-      <h1 class="text-lg font-semibold tracking-tight">{{ t('account.users.title') }}</h1>
-      <Button as-child>
-        <RouterLink :to="{ name: 'user-new' }" data-testid="user-new">
-          <Plus /> {{ t('account.users.add') }}
-        </RouterLink>
-      </Button>
-    </header>
-    <div class="grid max-w-3xl gap-4 p-4 md:px-6">
-      <div v-if="users.isPending.value" class="flex justify-center py-10">
-        <Spinner class="size-6" />
-      </div>
-      <Alert v-else-if="users.error.value" variant="destructive">
-        <AlertDescription>{{
-          errorMessage(users.error.value, t('errors.generic'))
-        }}</AlertDescription>
-      </Alert>
-      <div v-else class="overflow-hidden rounded-lg border bg-card">
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead :class="HEAD">{{ t('account.username') }}</TableHead>
-              <TableHead :class="[HEAD, 'hidden sm:table-cell']">{{
-                t('account.email')
-              }}</TableHead>
-              <TableHead :class="HEAD">{{ t('account.users.role') }}</TableHead>
-              <TableHead :class="[HEAD, 'text-right']">{{
-                t('account.users.lastLogin')
-              }}</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            <TableRow
-              v-for="user in users.data.value"
-              :key="user.id"
-              class="cursor-pointer"
-              :class="!user.is_active && 'text-muted-foreground'"
-              data-testid="user-row"
-              @click="router.push(page(user.id))"
-            >
-              <TableCell class="max-w-40 truncate font-medium">
-                <RouterLink :to="page(user.id)" class="hover:underline" @click.stop>
-                  {{ user.username }}
-                </RouterLink>
-              </TableCell>
-              <TableCell class="hidden max-w-56 truncate text-muted-foreground sm:table-cell">
-                {{ user.email }}
-              </TableCell>
-              <TableCell>
-                <span class="flex flex-wrap gap-1">
-                  <Badge v-if="user.is_staff" variant="secondary">
-                    {{ t('account.users.admin') }}
-                  </Badge>
-                  <Badge v-if="!user.is_active" variant="outline">
-                    {{ t('account.users.locked') }}
-                  </Badge>
-                </span>
-              </TableCell>
-              <TableCell class="tabular text-right font-mono text-xs text-muted-foreground">
-                {{ user.last_login ? d(new Date(user.last_login), 'short') : '–' }}
-              </TableCell>
-            </TableRow>
-          </TableBody>
-        </Table>
-      </div>
-    </div>
-  </div>
+  <BrowsePage
+    :title="t('account.users.title')"
+    :count="users.data.value && count"
+    :status="status"
+    :error="users.error.value"
+    data-testid="UsersView"
+  >
+    <template #path>{{ t('nav.manage') }}</template>
+    <template #controls>
+      <BrowseControls :source="source" :browse="browse">
+        <Button as-child size="sm">
+          <RouterLink :to="{ name: 'user-new' }" data-testid="user-new">
+            <Plus /> {{ t('account.users.add') }}
+          </RouterLink>
+        </Button>
+      </BrowseControls>
+    </template>
+
+    <BrowseCollection
+      :source="source"
+      :groups="groups"
+      :fields="FIELDS[layout] ?? []"
+      :layout="layout"
+      :size="size"
+      :pending="users.isPending.value"
+      :sort="sort"
+      @sort-by="browse.sortBy"
+      @toggle="browse.toggle"
+    >
+      <template #picture="{ entry }">
+        <TermMark :name="entry.username" :image-url="null" class="size-full" />
+      </template>
+      <template #badge="{ entry }">
+        <Badge v-if="entry.is_staff" variant="secondary">{{ t('account.users.admin') }}</Badge>
+        <Badge v-if="!entry.is_active" variant="outline">{{ t('account.users.locked') }}</Badge>
+      </template>
+      <template #empty>
+        <p class="text-sm text-muted-foreground">{{ t('browse.nothingFound') }}</p>
+      </template>
+    </BrowseCollection>
+  </BrowsePage>
 </template>

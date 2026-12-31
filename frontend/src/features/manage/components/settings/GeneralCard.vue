@@ -11,7 +11,7 @@ import { Label } from '@/components/ui/label'
 import { Spinner } from '@/components/ui/spinner'
 import TextPerLanguage from '@/components/app/TextPerLanguage.vue'
 import { textsOf, type Texts } from '@/lib/texts'
-import { errorMessage } from '../../composables/format'
+import { errorMessage } from '@/lib/errors'
 import { useLibraryMutations } from '../../composables/useLibrarySettings'
 
 const props = defineProps<{ library: Library; isOwner: boolean }>()

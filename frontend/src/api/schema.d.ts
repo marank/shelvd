@@ -2866,8 +2866,6 @@ export interface components {
       searches?: string[] | null
       /** Cover Badges */
       cover_badges?: boolean | null
-      /** Term Sort */
-      term_sort?: ('name' | 'uses') | null
       /** Library */
       library?: string | null
       /** Last View */
@@ -2884,10 +2882,6 @@ export interface components {
       grid_size?: ('s' | 'm' | 'l') | null
       /** List Size */
       list_size?: ('s' | 'm' | 'l') | null
-      /** Platform Layout */
-      platform_layout?: ('table' | 'tiles') | null
-      /** Term Layout */
-      term_layout?: ('table' | 'tiles') | null
     }
     /** UserOut */
     UserOut: {
@@ -2908,15 +2902,12 @@ export interface components {
        * @default {
        *       "searches": null,
        *       "cover_badges": null,
-       *       "term_sort": null,
        *       "library": null,
        *       "last_view": null,
        *       "folders_open": null,
        *       "game_sections": null,
        *       "grid_size": null,
-       *       "list_size": null,
-       *       "platform_layout": null,
-       *       "term_layout": null
+       *       "list_size": null
        *     }
        */
       preferences?: components['schemas']['PreferencesValues']

@@ -44,6 +44,12 @@
     "general": "Liste",
     "generalHint": "Name und Beschreibung erscheinen auch auf der öffentlichen Seite.",
     "publicLinkHint": "Teile die Liste schreibgeschützt mit allen – ohne Anmeldung.",
-    "nameRequired": "Bitte gib einen Namen ein."
+    "nameRequired": "Bitte gib einen Namen ein.",
+    "games": "Spiele",
+    "createdOn": "Angelegt am",
+    "ownOrder": "Eigene Reihenfolge",
+    "count": "{n} Liste | {n} Listen",
+    "entryActions": "Aktionen für „{title}“",
+    "editNote": "Notiz bearbeiten"
   }
 }

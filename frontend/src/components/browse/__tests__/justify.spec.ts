@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { justify } from '../composables/justify'
+import { evenWidth, justify } from '../justify'
 
 const options = { width: 500, rowHeight: 100, gap: 10, padding: 0 }
 
@@ -19,5 +19,13 @@ describe('justify', () => {
     // A panorama wider than the space: scaled down to fit.
     expect(justify([8], { ...options, padding: 12 })).toEqual([500])
     expect(justify([], options)).toEqual([])
+  })
+})
+
+describe('even tiles', () => {
+  it('fill the row with as many as come closest to their size', () => {
+    expect(evenWidth(1000, 190, 10)).toBe(192)
+    expect(evenWidth(340, 160, 10)).toBe(165)
+    expect(evenWidth(100, 400, 10)).toBe(100)
   })
 })

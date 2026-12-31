@@ -41,8 +41,8 @@ describe('a wish for several platforms', () => {
   it('is one row that asks which one was bought', async () => {
     const calls = routes()
     await renderComponent(WishlistView, { url: '/wishlist' })
-    await vi.waitFor(() => expect($$('[data-testid="tracking-card"]')).toHaveLength(1))
-    expect($('[data-testid="tracking-card"]').textContent).toContain('OC')
+    await vi.waitFor(() => expect($$('[data-testid="item-row"]')).toHaveLength(1))
+    expect($('[data-testid="item-row"]').textContent).toContain('OC')
     await openMenu($('[data-testid="next-step"]'))
     expect(pageText()).toContain('For which platform?')
     $('[data-testid="next-r-2"]').click()
@@ -56,10 +56,63 @@ describe('a wish for several platforms', () => {
     ])
   })
 
+  it('is split up and sorted by what is known of each wish', async () => {
+    const wish = (id: string, extra: Parameters<typeof tracking>[0]) => tracking({ id, ...extra })
+    routes({
+      'GET /api/watchlist': [
+        entry,
+        wish('cheap', {
+          status: 'bought',
+          shop: 'Corner Shop',
+          price: '9.99',
+          ordered_on: '2026-10-05',
+          library: { id: 'lib-1', name: 'Games' },
+        }),
+        wish('dear', {
+          status: 'preordered',
+          shop: 'Corner Shop',
+          price: '59.99',
+          ordered_on: '2026-09-01',
+          user: 'bob',
+          is_mine: false,
+        }),
+      ],
+    })
+    await renderComponent(WishlistView, { url: '/wishlist' })
+    await vi.waitFor(() => expect($$('[data-testid="item-row"]')).toHaveLength(3))
+    const sectionsBy = async (key: string) => {
+      await openMenu($('[data-testid="section-picker"]'))
+      $(`[data-testid="section-${key}"]`).click()
+      await settle()
+      return $$('[data-testid="section-header"] span:first-of-type').map((h) =>
+        h.textContent.trim(),
+      )
+    }
+    const platform = first!.platform.name
+    expect(await sectionsBy('platforms')).toEqual([platform, 'Several platforms'])
+    expect(await sectionsBy('status')).toEqual(['Wanted', 'Pre-ordered', 'Bought'])
+    expect(await sectionsBy('shop')).toEqual(['Corner Shop', 'Not set'])
+    expect(await sectionsBy('library')).toEqual(['Games', 'None'])
+    expect(await sectionsBy('by')).toEqual(['alice', 'bob'])
+
+    await sectionsBy('none')
+    const sortedBy = async (key: string) => {
+      await openMenu($('[data-testid="sort-button"]'))
+      $(`[data-testid="sort-${key}"]`).click()
+      await settle()
+      return $$('[data-item-id]').map((row) => row.dataset.itemId)
+    }
+    // As numbers and days, not as they read; what has none comes last.
+    expect(await sortedBy('price')).toEqual(['cheap', 'dear', 't-1'])
+    expect(await sortedBy('ordered')).toEqual(['dear', 'cheap', 't-1'])
+    expect(await sortedBy('stage')).toEqual(['cheap', 'dear', 't-1'])
+    expect(await sortedBy('status')).toEqual(['t-1', 'dear', 'cheap'])
+  })
+
   it('says that removing it is for all platforms', async () => {
     routes()
     await renderComponent(WishlistView, { url: '/wishlist' })
-    await vi.waitFor(() => expect($$('[data-testid="tracking-card"]')).toHaveLength(1))
+    await vi.waitFor(() => expect($$('[data-testid="item-row"]')).toHaveLength(1))
     await openMenu($('[data-testid="entry-menu"]'))
     expect($$('[data-testid="set-bought"]')).toHaveLength(0)
     $('[data-testid="delete"]').click()

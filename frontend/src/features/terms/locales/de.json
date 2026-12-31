@@ -3,7 +3,6 @@
     "companies": {
       "title": "Firmen",
       "one": "Firma",
-      "subtitle": "Publisher und Entwickler – für alle gleich, wie der ganze Katalog.",
       "uses": "{n} Spiel entwickelt oder Ausgabe veröffentlicht | {n} Spiele entwickelt oder Ausgaben veröffentlicht",
       "edit": "Firma bearbeiten",
       "descriptionHint": "Geschichte, Sitz, bekannte Spiele …",
@@ -12,7 +11,6 @@
     "genres": {
       "title": "Genres",
       "one": "Genre",
-      "subtitle": "Genres der Spiele – für alle gleich, wie der ganze Katalog.",
       "uses": "{n} Spiel | {n} Spiele",
       "edit": "Genre bearbeiten",
       "descriptionHint": "Was macht dieses Genre aus?",
@@ -21,13 +19,11 @@
     "series": {
       "title": "Serien",
       "one": "Serie",
-      "subtitle": "Spielreihen – ein Spiel kann zu mehreren gehören.",
       "uses": "{n} Spiel | {n} Spiele",
       "edit": "Serie bearbeiten",
       "descriptionHint": "Worum geht es in der Reihe?",
       "usesShort": "Kein Spiel | Ein Spiel | {n} Spiele"
     },
-    "search": "Suchen",
     "none": "Nichts gefunden.",
     "games": "Spiele",
     "unused": "Noch keinem Spiel zugeordnet.",
@@ -137,18 +133,12 @@
     "franchises": {
       "title": "Franchises",
       "one": "Franchise",
-      "subtitle": "Marken über den Serien („Mario“ über „Super Mario“ und „Mario Kart“) – ein Spiel kann zu mehreren gehören.",
       "uses": "{n} Spiel | {n} Spiele",
       "edit": "Franchise bearbeiten",
       "descriptionHint": "Was gehört zu dieser Marke?",
       "usesShort": "Kein Spiel | Ein Spiel | {n} Spiele"
     },
     "count": "Ein Eintrag | {n} Einträge",
-    "sortBy": "Sortierung",
-    "overviewSort": {
-      "name": "A–Z",
-      "uses": "Meiste Spiele"
-    },
     "partOf": "Teil von",
     "franchiseOf": "Franchise",
     "franchiseOfHint": "Die Marke, zu der die Serie gehört („Mario Kart“ → „Mario“). Wird aus Wikidata übernommen, wenn das Franchise im Katalog ist."

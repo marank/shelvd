@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { toast } from 'vue-sonner'
 import { layoutRoutes, makeLibrary, switchPlatform } from '@/test/fixtures'
 import { useUiStore } from '@/stores/ui'
-import { mockApi, pageText, pickTerm, renderApp, settle } from '@/test/utils'
+import { mockApi, openMenu, pageText, pickTerm, renderApp, settle } from '@/test/utils'
 
 vi.mock('vue-sonner', () => ({
   toast: {
@@ -83,41 +83,45 @@ describe('term pages', () => {
   it('lists every company by initial, searches and opens one', async () => {
     const calls = mockApi(routes())
     const { router } = await renderApp('/companies')
-    await vi.waitFor(() => expect(qa('[data-testid="term-row"]')).toHaveLength(4))
+    const names = () => qa('[data-item-id] p.font-medium').map((p) => p.textContent.trim())
+    const headings = () =>
+      qa('[data-testid="section-header"]').map((h) => h.textContent.replace(/\s+/g, ' ').trim())
+    await vi.waitFor(() => expect(names()).toEqual(['505 Games', 'Atlus', 'Nintendo', 'Nintnedo']))
     expect(calls.find((c) => c.path === '/api/catalog/companies')!.query.get('limit')).toBe('1000')
     expect(q('[data-testid="nav-companies"]').getAttribute('aria-current')).toBe('page')
-    expect(qa('[data-testid="TermsView"] h2').map((h) => h.textContent.trim())).toEqual([
-      '# · 1',
-      'A · 1',
-      'N · 2',
-    ])
-    expect(q('[data-testid="term-count"]').textContent.trim()).toBe('4 entries')
-    // What it is: a company's country and year, else the start of its description.
-    const rows = qa('[data-testid="term-row"]').map((r) => r.textContent.replace(/\s+/g, ' '))
-    expect(rows[0]).toContain('An Italian publisher.')
-    expect(rows[2]).toContain('Japan · 1889')
+    expect(headings()).toEqual(['#1', 'A1', 'N2'])
+    expect(q('[data-testid="browse-count"]').textContent.trim()).toBe('4')
+    expect(q('[data-item-id="c-nin"]').textContent).toContain('Japan · 1889')
     expect(q('[data-testid="term-mark-image"]').getAttribute('src')).toBe('/media/n.svg')
 
-    // Most used first, in one list; tiles; both remembered.
-    q('[data-testid="term-overview-sort-uses"]').click()
+    // A section folds in; most used first, in one list – kept in the address.
+    q('[data-testid="section-header"]').click()
     await settle()
-    expect(qa('[data-testid="TermsView"] h2')).toHaveLength(0)
-    expect(qa('[data-testid="term-row"] .font-medium').map((n) => n.textContent)).toEqual([
-      'Nintendo',
-      'Atlus',
-      '505 Games',
-      'Nintnedo',
-    ])
-    q('[data-testid="term-layout-tiles"]').click()
+    expect(names()).toEqual(['Atlus', 'Nintendo', 'Nintnedo'])
+    await openMenu('section-picker')
+    q('[data-testid="section-none"]').click()
     await settle()
-    expect(qa('[data-testid="term-tile"]')).toHaveLength(4)
-    expect(q('[data-testid="term-tile"]').textContent).toContain('Used 4×')
-    expect(useUiStore().termLayout).toBe('tiles')
-    expect(useUiStore().termSort).toBe('uses')
-    q('[data-testid="term-layout-table"]').click()
-    q('[data-testid="term-overview-sort-name"]').click()
+    await openMenu('sort-button')
+    q('[data-testid="sort-uses"]').click()
     await settle()
-    const search = q('[data-testid="term-search"]') as HTMLInputElement
+    await openMenu('sort-button')
+    q('[data-testid="sort-desc"]').click()
+    await settle()
+    expect(headings()).toEqual([])
+    expect(names()).toEqual(['Nintendo', 'Atlus', '505 Games', 'Nintnedo'])
+    expect(router.currentRoute.value.query).toEqual({ s: ',', sort: '-uses' })
+
+    // The table sorts by its headings.
+    q('[data-testid="layout-table"]').click()
+    await settle()
+    const rows = () => qa('[data-testid="item-table-row"] a').map((a) => a.textContent.trim())
+    q('[data-testid="sort-by-founded"]').click()
+    await settle()
+    // The three without a year come last, by name.
+    expect(rows()).toEqual(['Nintendo', '505 Games', 'Atlus', 'Nintnedo'])
+    q('[data-testid="layout-grid"]').click()
+
+    const search = q('[data-testid="browse-find"]') as HTMLInputElement
     search.value = 'zzz'
     search.dispatchEvent(new Event('input'))
     await settle()
@@ -125,11 +129,60 @@ describe('term pages', () => {
     search.value = 'endo'
     search.dispatchEvent(new Event('input'))
     await settle()
-    expect(qa('[data-testid="term-row"] .font-medium').map((r) => r.textContent)).toEqual([
-      'Nintendo',
-    ])
-    q('[data-testid="term-row"]').click()
+    expect(names()).toEqual(['Nintendo'])
+    q('[data-testid="item-card"]').click()
     await vi.waitFor(() => expect(router.currentRoute.value.path).toBe('/companies/c-nin'))
+  })
+
+  it('remembers for each page how it is shown', async () => {
+    mockApi(
+      routes({
+        'GET /api/catalog/companies': [entry('c-1', 'Atlus', 1), entry('c-2', 'Nintendo', 9)],
+        'GET /api/catalog/genres': [entry('g-1', 'Puzzle', 1)],
+      }),
+    )
+    const { router } = await renderApp('/companies')
+    const pressed = () =>
+      qa(
+        '[data-testid^="layout-"][data-state="on"], [data-testid^="cover-size-"][data-state="on"]',
+      ).map((b) => b.getAttribute('data-testid'))
+    await vi.waitFor(() => expect(pressed()).toEqual(['layout-grid', 'cover-size-m']))
+    q('[data-testid="layout-list"]').click()
+    await settle()
+    q('[data-testid="cover-size-l"]').click()
+    await openMenu('section-picker')
+    q('[data-testid="section-none"]').click()
+    await settle()
+    await openMenu('sort-button')
+    q('[data-testid="sort-uses"]').click()
+    await settle()
+
+    await router.push('/genres')
+    await settle()
+    expect(pressed()).toEqual(['layout-grid', 'cover-size-m'])
+    expect(qa('[data-testid="section-header"]')).toHaveLength(1)
+    expect(useUiStore().gridSize).toBe('m')
+    expect(useUiStore().listSize).toBe('s')
+
+    // Back by a plain link, without what the address said.
+    await router.push('/companies')
+    await settle()
+    expect(pressed()).toEqual(['layout-list', 'cover-size-l'])
+    expect(qa('[data-testid="section-header"]')).toHaveLength(0)
+    expect(q('[data-testid="sort-button"]').textContent).toContain('Games')
+    expect(JSON.parse(localStorage.getItem('shelvd.browse')!)).toEqual({
+      companies: { layout: 'list', listSize: 'l', section: ',', sort: 'uses' },
+    })
+  })
+
+  it('tells in the list what a genre is about', async () => {
+    mockApi(
+      routes({ 'GET /api/catalog/genres': [entry('g-1', 'Puzzle', 1, { summary: 'Think.' })] }),
+    )
+    await renderApp('/genres')
+    useUiStore().browse = { genres: { layout: 'list' } }
+    await vi.waitFor(() => expect(q('[data-testid="item-row"]').textContent).toContain('Think.'))
+    expect(q('[data-testid="item-row"]').getAttribute('href')).toBe('/genres/g-1')
   })
 
   it("shows a company's figures, related entries and games – the library's marked", async () => {

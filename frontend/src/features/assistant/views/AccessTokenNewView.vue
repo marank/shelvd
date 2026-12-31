@@ -10,7 +10,7 @@ import { Checkbox } from '@/components/ui/checkbox'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { useLibraries } from '@/features/library/composables/useLibraries'
-import { errorMessage } from '@/features/manage/composables/format'
+import { errorMessage } from '@/lib/errors'
 import { useAccessTokens } from '../composables/useAccessTokens'
 
 const { t } = useI18n()

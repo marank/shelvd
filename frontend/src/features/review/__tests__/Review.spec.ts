@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import { layoutRoutes, makeLibrary } from '@/test/fixtures'
-import { mockApi, pageText, plainUser, renderApp, settle } from '@/test/utils'
+import { mockApi, openMenu, pageText, plainUser, renderApp, settle } from '@/test/utils'
 
 const entry = (kind: string, id: string, extra: Record<string, unknown> = {}) => ({
   kind,
@@ -33,7 +33,7 @@ describe('review queue', () => {
     )
     await router.push('/catalog/review')
     await vi.waitFor(() =>
-      expect(document.querySelectorAll('[data-testid="review-entry"]')).toHaveLength(3),
+      expect(document.querySelectorAll('[data-testid="item-row"]')).toHaveLength(3),
     )
     expect(pageText()).toContain('bob')
     expect(pageText()).toContain('4006381333931 → Switch · PAL')
@@ -42,6 +42,8 @@ describe('review queue', () => {
     expect(calls.find((c) => c.path === '/api/catalog/review/approve')?.body).toEqual({
       releases: ['r1'],
     })
+    // Only a barcode can be taken off, so there is one menu.
+    await openMenu('entry-menu')
     ;(document.querySelector('[data-testid="remove-barcode"]') as HTMLElement).click()
     await settle()
     expect(calls.some((c) => c.method === 'DELETE' && c.path === '/api/catalog/barcodes/b1')).toBe(
@@ -53,6 +55,33 @@ describe('review queue', () => {
       works: ['w1'],
       releases: ['r1'],
       barcodes: ['b1'],
+    })
+  })
+
+  it('approves all that a search found, not what it hides', async () => {
+    const calls = mockApi({
+      ...layoutRoutes(makeLibrary()),
+      'GET /api/catalog/review': {
+        count: 3,
+        entries: [
+          entry('release', 'r1'),
+          entry('release', 'r2', { created_by: 'kim' }),
+          entry('work', 'w1', { created_by: 'kim' }),
+        ],
+      },
+      'GET /api/catalog/review/count': { count: 3 },
+      'POST /api/catalog/review/approve': { approved: 2 },
+    })
+    await renderApp('/catalog/review?find=kim')
+    await vi.waitFor(() =>
+      expect(document.querySelectorAll('[data-testid="item-row"]')).toHaveLength(2),
+    )
+    ;(document.querySelector('[data-testid="approve-all"]') as HTMLElement).click()
+    await settle()
+    expect(calls.find((c) => c.path === '/api/catalog/review/approve')?.body).toEqual({
+      works: ['w1'],
+      releases: ['r2'],
+      barcodes: [],
     })
   })
 
@@ -91,7 +120,7 @@ describe('review queue errors', () => {
     })
     await renderApp('/catalog/review')
     await vi.waitFor(() =>
-      expect(document.querySelectorAll('[data-testid="review-entry"]')).toHaveLength(1),
+      expect(document.querySelectorAll('[data-testid="item-row"]')).toHaveLength(1),
     )
     expect(pageText()).toContain('Unknown')
     ;(document.querySelector('[data-testid="approve"]') as HTMLElement).click()

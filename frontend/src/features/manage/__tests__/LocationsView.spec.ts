@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import { toast } from 'vue-sonner'
-import { mockApi, pageText, renderComponent } from '@/test/utils'
+import { mockApi, openMenu, pageText, renderComponent, settle } from '@/test/utils'
 import LocationsView from '../views/LocationsView.vue'
 import { $, $$, exists, LIB, library, location } from './fixtures'
 
@@ -37,34 +37,91 @@ function api(role: 'owner' | 'editor' | 'viewer', extra: Record<string, unknown>
   })
 }
 
-const names = () => $$('[data-testid=location-name]').map((n) => n.text())
+const row = (id: string) => $(`[data-item-id="${id}"]`)
+const names = () => $$('[data-item-id]').map((r) => r.attributes('data-item-id'))
+const menuOf = async (id: string) => openMenu('entry-menu', names().indexOf(id))
+const find = async (text: string) => {
+  await $('[data-testid=browse-find]').setValue(text)
+  await settle()
+}
 
 describe('LocationsView', () => {
-  it('shows a read-only collapsible tree to viewers and links to the explorer', async () => {
+  it('shows a tree that folds, and leads to what is there', async () => {
     api('viewer')
-    const { router } = await renderComponent(LocationsView, { url })
-    await vi.waitFor(() => expect(names()).toEqual(['Attic', 'Living room', 'Shelf', 'Box A']))
-    expect(pageText()).toContain('4 items')
-    expect(exists('[data-testid=add-location]')).toBe(false)
+    await renderComponent(LocationsView, { url })
+    await vi.waitFor(() => expect(names()).toEqual(['attic', 'room', 'shelf', 'box']))
+    // What is in the places inside counts too, beside what is right there.
+    expect(row('room').text()).toContain('1 item · 5 with contents')
+    expect(row('box').text()).toContain('4 items')
+    expect(row('box').text()).not.toContain('with contents')
     expect(exists('[data-testid=location-new]')).toBe(false)
-    expect(exists('[data-testid=location-edit]')).toBe(false)
-    expect(exists('[data-testid=location-delete]')).toBe(false)
+    expect(exists('[data-testid=entry-menu]')).toBe(false)
 
-    await $('[data-testid=location-room] [data-testid=location-toggle]').trigger('click')
-    await vi.waitFor(() => expect(names()).toEqual(['Attic', 'Living room']))
-    await $('[data-testid=location-room] [data-testid=location-toggle]').trigger('click')
-    await vi.waitFor(() => expect(names()).toHaveLength(4))
+    // Each with everything inside it.
+    expect(row('room').attributes('href')).toBe(`/l/${LIB}?g=location.room&p=room`)
+    expect(row('shelf').attributes('href')).toBe(`/l/${LIB}?g=location.shelf&p=shelf`)
+    expect(row('box').attributes('href')).toBe(`/l/${LIB}?g=location.box&p=box`)
 
-    await $('[data-testid=location-box] [data-testid=location-items]').trigger('click')
-    await vi.waitFor(() => expect(router.currentRoute.value.name).toBe('explorer'))
-    expect(router.currentRoute.value.query).toEqual({ g: 'location.path', p: 'box' })
+    const toggle = () => $('[data-section=room] [data-testid=tree-toggle]')
+    await toggle().trigger('click')
+    await vi.waitFor(() => expect(names()).toEqual(['attic', 'room']))
+    expect(toggle().attributes('aria-expanded')).toBe('false')
+    // A search shows what it finds and where that is, folded in or not.
+    await find('box a')
+    expect(names()).toEqual(['room', 'shelf', 'box'])
+    expect($('[data-testid=browse-count]').text()).toBe('1')
+    await find('nothing like it')
+    expect(pageText()).toContain('Nothing found.')
+    await find('')
+    expect(names()).toEqual(['attic', 'room'])
   })
 
-  it('shows an empty state and load errors', async () => {
+  it('folds everything in and out, and sorts each level by itself', async () => {
+    api('viewer', {
+      'GET /api/libraries/:id/locations': [
+        ...places,
+        location({ id: 'box10', name: 'Box 10', kind: 'box', parent_id: 'attic' }),
+        location({ id: 'box9', name: 'Box 9', kind: 'box', parent_id: 'attic' }),
+      ],
+    })
+    await renderComponent(LocationsView, { url })
+    const all = ['attic', 'box9', 'box10', 'room', 'shelf', 'box']
+    await vi.waitFor(() => expect(names()).toEqual(all))
+    await $('[data-testid=toggle-all]').trigger('click')
+    await vi.waitFor(() => expect(names()).toEqual(['attic', 'room']))
+    await $('[data-testid=toggle-all]').trigger('click')
+    await vi.waitFor(() => expect(names()).toEqual(all))
+    await openMenu('sort-button')
+    await $('[data-testid=sort-desc]').trigger('click')
+    await settle()
+    expect(names()).toEqual(['room', 'shelf', 'box', 'attic', 'box10', 'box9'])
+  })
+
+  it('shows a list by where they are, and a table', async () => {
+    api('viewer')
+    await renderComponent(LocationsView, { url })
+    await vi.waitFor(() => expect(names()).toHaveLength(4))
+    await $('[data-testid=layout-list]').trigger('click')
+    await settle()
+    const heads = () => $$('[data-testid=section-header] span:first-of-type').map((h) => h.text())
+    expect(heads()).toEqual(['Top level', 'Living room', 'Living room › Shelf'])
+    await openMenu('section-picker')
+    await $('[data-testid=section-kind]').trigger('click')
+    await settle()
+    expect(heads().slice(-3)).toEqual(['Room', 'Shelf', 'Box'])
+    await $('[data-testid=layout-table]').trigger('click')
+    await settle()
+    expect(exists('[data-testid=column-total]')).toBe(true)
+    // The tree is split up by itself.
+    await $('[data-testid=layout-tree]').trigger('click')
+    await settle()
+    expect(exists('[data-testid=section-picker]')).toBe(false)
+  })
+
+  it('shows an empty state', async () => {
     mockApi({ 'GET /api/libraries/:id': library('owner'), 'GET /api/libraries/:id/locations': [] })
     await renderComponent(LocationsView, { url })
     await vi.waitFor(() => expect(exists('[data-testid=locations-empty]')).toBe(true))
-    expect(exists('[data-testid=add-location]')).toBe(true)
   })
 
   it('shows load errors', async () => {
@@ -76,102 +133,18 @@ describe('LocationsView', () => {
     await vi.waitFor(() => expect(pageText()).toContain('Boom.'))
   })
 
-  it('adds a top-level place and reports errors', async () => {
-    let fail = false
-    const calls = api('editor', {
-      'POST /api/libraries/:id/locations': () =>
-        fail
-          ? { status: 400, body: { detail: 'Name taken.' } }
-          : { status: 201, body: location({ id: 'new', name: 'Garage' }) },
-    })
-    await renderComponent(LocationsView, { url })
-    await vi.waitFor(() => expect(exists('[data-testid=new-location-name]')).toBe(true))
-    await $('[data-testid=new-location-name]').setValue('  ')
-    await $('[data-testid=add-location]').trigger('submit')
-    expect(calls.some((c) => c.method === 'POST')).toBe(false)
-
-    await $('[data-testid=new-location-name]').setValue('Garage')
-    await $('select[data-testid=new-location-kind]').setValue('furniture')
-    await $('[data-testid=add-location]').trigger('submit')
-    await vi.waitFor(() =>
-      expect(calls.find((c) => c.method === 'POST')?.body).toEqual({
-        name: 'Garage',
-        kind: 'furniture',
-        parent_id: null,
-        notes: '',
-      }),
-    )
-    await vi.waitFor(() =>
-      expect(($('[data-testid=new-location-name]').element as HTMLInputElement).value).toBe(''),
-    )
-    expect(toast.success).toHaveBeenCalledWith('Garage added.')
-
-    fail = true
-    await $('[data-testid=new-location-name]').setValue('Garage')
-    await $('[data-testid=add-location]').trigger('submit')
-    await vi.waitFor(() => expect(toast.error).toHaveBeenCalledWith('Name taken.'))
-    expect(($('[data-testid=new-location-name]').element as HTMLInputElement).value).toBe('Garage')
-  })
-
-  it('adds a child place inline and expands a collapsed parent', async () => {
-    const calls = api('owner', {
-      'POST /api/libraries/:id/locations': {
-        status: 201,
-        body: location({ id: 'n', name: 'Box B' }),
-      },
-    })
-    await renderComponent(LocationsView, { url })
-    await vi.waitFor(() => expect(names()).toHaveLength(4))
-    // collapse "Shelf", then add inside it
-    await $('[data-testid=location-shelf] [data-testid=location-toggle]').trigger('click')
-    await $('[data-testid=location-shelf] [data-testid=location-add-child]').trigger('click')
-    await vi.waitFor(() => expect(exists('[data-testid=child-form]')).toBe(true))
-    // toggling the same button closes the form again
-    await $('[data-testid=location-shelf] [data-testid=location-add-child]').trigger('click')
-    await vi.waitFor(() => expect(exists('[data-testid=child-form]')).toBe(false))
-    await $('[data-testid=location-shelf] [data-testid=location-add-child]').trigger('click')
-    await vi.waitFor(() => expect(exists('[data-testid=child-form]')).toBe(true))
-
-    await $('[data-testid=child-form]').trigger('submit') // empty: ignored
-    expect(calls.some((c) => c.method === 'POST')).toBe(false)
-    await $('[data-testid=child-name]').setValue('Box B')
-    await $('[data-testid=child-form]').trigger('submit')
-    await vi.waitFor(() =>
-      expect(calls.find((c) => c.method === 'POST')?.body).toEqual({
-        name: 'Box B',
-        kind: 'box',
-        parent_id: 'shelf',
-        notes: '',
-      }),
-    )
-    await vi.waitFor(() => expect(exists('[data-testid=child-form]')).toBe(false))
-    // the parent was expanded again
-    expect(names()).toContain('Box A')
-
-    // cancel button on the inline form
-    await $('[data-testid=location-attic] [data-testid=location-add-child]').trigger('click')
-    await vi.waitFor(() => expect(exists('[data-testid=child-form]')).toBe(true))
-    await $$('[data-testid=child-form] button')
-      .find((b) => b.text() === 'Cancel')!
-      .trigger('click')
-    await vi.waitFor(() => expect(exists('[data-testid=child-form]')).toBe(false))
-  })
-
-  it('links to the edit and new pages, including "more" from the inline form', async () => {
+  it('leads to the pages for editing and for a new place inside', async () => {
     api('editor')
-    const { router } = await renderComponent(LocationsView, { url })
+    await renderComponent(LocationsView, { url })
     await vi.waitFor(() => expect(names()).toHaveLength(4))
     expect($('[data-testid=location-new]').attributes('href')).toBe(`/l/${LIB}/locations/new`)
-
-    await $('[data-testid=location-shelf] [data-testid=location-add-child]').trigger('click')
-    await vi.waitFor(() => expect(exists('[data-testid=child-more]')).toBe(true))
-    expect($('[data-testid=child-more]').attributes('href')).toBe(
+    await menuOf('shelf')
+    expect($('[data-testid=location-add-child]').attributes('href')).toBe(
       `/l/${LIB}/locations/new?parent=shelf`,
     )
-
-    await $('[data-testid=location-shelf] [data-testid=location-edit]').trigger('click')
-    await vi.waitFor(() => expect(router.currentRoute.value.name).toBe('location-edit'))
-    expect(router.currentRoute.value.params).toEqual({ libraryId: LIB, locationId: 'shelf' })
+    expect($('[data-testid=location-edit]').attributes('href')).toBe(
+      `/l/${LIB}/locations/shelf/edit`,
+    )
   })
 
   it('deletes a place after explaining what happens', async () => {
@@ -182,7 +155,8 @@ describe('LocationsView', () => {
     })
     await renderComponent(LocationsView, { url })
     await vi.waitFor(() => expect(names()).toHaveLength(4))
-    await $('[data-testid=location-room] [data-testid=location-delete]').trigger('click')
+    await menuOf('room')
+    await $('[data-testid=location-delete]').trigger('click')
     await vi.waitFor(() => expect(exists('[data-testid=confirm-dialog]')).toBe(true))
     expect(pageText()).toContain('Delete Living room?')
     expect(pageText()).toContain('All places inside it are deleted too')

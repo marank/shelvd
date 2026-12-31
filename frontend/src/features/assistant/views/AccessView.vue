@@ -3,16 +3,17 @@
 // client read your collection as you. A token's secret is shown once, right after it was
 // made; later only its last characters tell them apart.
 import { Copy, KeyRound, Plug, Plus, Trash2 } from '@lucide/vue'
-import { computed, ref } from 'vue'
+import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { toast } from 'vue-sonner'
 import ConfirmDialog from '@/components/app/ConfirmDialog.vue'
+import { useConfirm } from '@/components/app/useConfirm'
+import BrowsePage from '@/components/browse/BrowsePage.vue'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty'
 import { Spinner } from '@/components/ui/spinner'
 import type { AccessToken, Connection } from '@/api/types'
-import { errorMessage } from '@/features/manage/composables/format'
 import { fresh, useAccessTokens } from '../composables/useAccessTokens'
 import { useConnections } from '../composables/useConnections'
 
@@ -42,62 +43,30 @@ async function copy(text: string) {
 }
 const when = (value: string) => d(new Date(value), 'short')
 
-const removing = ref<AccessToken | null>(null)
-const removeError = ref('')
-const removeOpen = computed({
-  get: () => !!removing.value,
-  set: (open) => {
-    if (!open) removing.value = null
-  },
+const removing = useConfirm(async (token: AccessToken) => {
+  await remove.mutateAsync(token.id)
+  return t('assistant.removed', { name: token.name })
 })
-async function confirmRemove() {
-  const token = removing.value
-  if (!token) return
-  try {
-    await remove.mutateAsync(token.id)
-    toast.success(t('assistant.removed', { name: token.name }))
-    removing.value = null
-  } catch (e) {
-    removeError.value = errorMessage(e, t('errors.generic'))
-  }
-}
-const leaving = ref<Connection | null>(null)
-const leaveError = ref('')
-const leaveOpen = computed({
-  get: () => !!leaving.value,
-  set: (open) => {
-    if (!open) leaving.value = null
-  },
+const leaving = useConfirm(async (connection: Connection) => {
+  await disconnect.mutateAsync(connection.id)
+  return t('assistant.connections.removed', { name: connection.name })
 })
-async function confirmLeave() {
-  const connection = leaving.value
-  if (!connection) return
-  try {
-    await disconnect.mutateAsync(connection.id)
-    toast.success(t('assistant.connections.removed', { name: connection.name }))
-    leaving.value = null
-  } catch (e) {
-    leaveError.value = errorMessage(e, t('errors.generic'))
-  }
-}
 const label = 'font-mono text-[11px] uppercase tracking-wider text-muted-foreground'
 </script>
 
 <template>
-  <div class="flex min-w-0 flex-1 flex-col" data-testid="AccessView">
-    <header class="flex flex-wrap items-center justify-between gap-3 border-b px-4 py-3 md:px-6">
-      <div class="min-w-0">
-        <h1 class="text-lg font-semibold tracking-tight">{{ t('assistant.title') }}</h1>
-        <p class="text-sm text-muted-foreground">{{ t('assistant.subtitle') }}</p>
-      </div>
-      <Button v-if="enabled" as-child>
+  <BrowsePage :title="t('assistant.title')" :error="tokens.error.value" data-testid="AccessView">
+    <template #path>{{ t('nav.personal') }}</template>
+    <template v-if="enabled" #controls>
+      <Button as-child size="sm">
         <RouterLink :to="{ name: 'assistant-access-new' }" data-testid="token-new">
           <Plus /> {{ t('assistant.add') }}
         </RouterLink>
       </Button>
-    </header>
+    </template>
 
-    <div class="grid max-w-3xl gap-6 p-4 md:px-6">
+    <div class="grid max-w-3xl gap-6">
+      <p class="text-sm text-muted-foreground">{{ t('assistant.subtitle') }}</p>
       <div v-if="tokens.isPending.value" class="flex justify-center py-10">
         <Spinner class="size-6" />
       </div>
@@ -201,7 +170,7 @@ const label = 'font-mono text-[11px] uppercase tracking-wider text-muted-foregro
                 size="sm"
                 :aria-label="t('assistant.connections.remove', { name: connection.name })"
                 data-testid="connection-remove"
-                @click="((leaving = connection), (leaveError = ''))"
+                @click="leaving.ask(connection)"
               >
                 <Trash2 class="size-4" />
               </Button>
@@ -252,7 +221,7 @@ const label = 'font-mono text-[11px] uppercase tracking-wider text-muted-foregro
                 size="sm"
                 :aria-label="t('assistant.remove', { name: token.name })"
                 data-testid="token-remove"
-                @click="((removing = token), (removeError = ''))"
+                @click="removing.ask(token)"
               >
                 <Trash2 class="size-4" />
               </Button>
@@ -263,23 +232,26 @@ const label = 'font-mono text-[11px] uppercase tracking-wider text-muted-foregro
         <p class="text-sm text-muted-foreground">{{ t('assistant.whatItReads') }}</p>
       </template>
     </div>
-  </div>
-  <ConfirmDialog
-    v-model:open="removeOpen"
-    :title="t('assistant.removeTitle', { name: removing?.name ?? '' })"
-    :description="t('assistant.removeText')"
-    :confirm-label="t('actions.delete')"
-    :busy="remove.isPending.value"
-    :error="removeError"
-    @confirm="confirmRemove"
-  />
-  <ConfirmDialog
-    v-model:open="leaveOpen"
-    :title="t('assistant.connections.removeTitle', { name: leaving?.name ?? '' })"
-    :description="t('assistant.connections.removeText')"
-    :confirm-label="t('assistant.connections.disconnect')"
-    :busy="disconnect.isPending.value"
-    :error="leaveError"
-    @confirm="confirmLeave"
-  />
+
+    <template #aside>
+      <ConfirmDialog
+        v-model:open="removing.open"
+        :title="t('assistant.removeTitle', { name: removing.entry?.name ?? '' })"
+        :description="t('assistant.removeText')"
+        :confirm-label="t('actions.delete')"
+        :busy="removing.busy"
+        :error="removing.error"
+        @confirm="removing.confirm"
+      />
+      <ConfirmDialog
+        v-model:open="leaving.open"
+        :title="t('assistant.connections.removeTitle', { name: leaving.entry?.name ?? '' })"
+        :description="t('assistant.connections.removeText')"
+        :confirm-label="t('assistant.connections.disconnect')"
+        :busy="leaving.busy"
+        :error="leaving.error"
+        @confirm="leaving.confirm"
+      />
+    </template>
+  </BrowsePage>
 </template>

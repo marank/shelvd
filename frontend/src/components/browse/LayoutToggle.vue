@@ -1,0 +1,60 @@
+<script setup lang="ts" generic="L extends BrowseLayout">
+import { LayoutGrid, List, ListTree, Sheet } from '@lucide/vue'
+import { useI18n } from 'vue-i18n'
+import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
+import type { BrowseLayout, GridSize } from '@/stores/ui'
+
+/** Grid, list, table or tree – or those of them a page has –, and how large the pictures of the first
+ * two are; a page without a grid has no pictures worth a size. */
+const { only = ['grid', 'list', 'table'] } = defineProps<{ only?: readonly BrowseLayout[] }>()
+const layout = defineModel<L>({ required: true })
+const size = defineModel<GridSize>('size', { required: true })
+const { t } = useI18n()
+const layouts = [
+  { value: 'tree', icon: ListTree },
+  { value: 'grid', icon: LayoutGrid },
+  { value: 'list', icon: List },
+  { value: 'table', icon: Sheet },
+] as const
+const sizes: GridSize[] = ['s', 'm', 'l']
+</script>
+
+<template>
+  <ToggleGroup
+    type="single"
+    variant="outline"
+    size="sm"
+    :model-value="layout"
+    @update:model-value="(v) => v && (layout = v as L)"
+  >
+    <ToggleGroupItem
+      v-for="l in layouts.filter(({ value }) => only.includes(value))"
+      :key="l.value"
+      :value="l.value"
+      :aria-label="t(`choices.layout.${l.value}`)"
+      :data-testid="`layout-${l.value}`"
+    >
+      <component :is="l.icon" class="size-4" />
+    </ToggleGroupItem>
+  </ToggleGroup>
+  <ToggleGroup
+    v-if="layout !== 'table' && only.includes('grid')"
+    type="single"
+    variant="outline"
+    size="sm"
+    :aria-label="t('browse.pictureSize')"
+    :model-value="size"
+    @update:model-value="(v) => v && (size = v as GridSize)"
+  >
+    <ToggleGroupItem
+      v-for="s in sizes"
+      :key="s"
+      :value="s"
+      :aria-label="`${t('browse.pictureSize')} ${s.toUpperCase()}`"
+      :data-testid="`cover-size-${s}`"
+      class="font-mono text-[11px] uppercase"
+    >
+      {{ s }}
+    </ToggleGroupItem>
+  </ToggleGroup>
+</template>

@@ -25,7 +25,8 @@ import FieldsDialog from '../components/FieldsDialog.vue'
 import SortDialog from '../components/SortDialog.vue'
 import FilterEditor from '../components/FilterEditor.vue'
 import { formatConditions, parseConditions, type Condition } from '@/lib/conditions'
-import SectionPicker from '../components/SectionPicker.vue'
+import SectionPicker from '@/components/browse/SectionPicker.vue'
+import { SECTION_FIELDS } from '../composables/useExplorerState'
 import GroupByEditor from '../components/GroupByEditor.vue'
 import { useOverviews, useSaveOverview } from '../composables/useOverviews'
 import type { Layout } from '@/stores/ui'
@@ -170,9 +171,9 @@ async function save() {
         <GroupByEditor v-model="form.group_by" />
       </div>
     </EditSection>
-    <EditSection :title="t('explorer.sections')" :description="t('explorer.sectionsHint')">
+    <EditSection :title="t('browse.sections')" :description="t('explorer.sectionsHint')">
       <div class="sm:col-span-2">
-        <SectionPicker v-model="form.section" />
+        <SectionPicker v-model="form.section" :fields="SECTION_FIELDS" :label="fieldLabel" />
       </div>
     </EditSection>
     <EditSection :title="t('explorer.filters')" :description="t('explorer.filtersHint')">

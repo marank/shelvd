@@ -14365,21 +14365,6 @@
             ],
             "title": "Cover Badges"
           },
-          "term_sort": {
-            "anyOf": [
-              {
-                "enum": [
-                  "name",
-                  "uses"
-                ],
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Term Sort"
-          },
           "library": {
             "anyOf": [
               {
@@ -14469,36 +14454,6 @@
               }
             ],
             "title": "List Size"
-          },
-          "platform_layout": {
-            "anyOf": [
-              {
-                "enum": [
-                  "table",
-                  "tiles"
-                ],
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Platform Layout"
-          },
-          "term_layout": {
-            "anyOf": [
-              {
-                "enum": [
-                  "table",
-                  "tiles"
-                ],
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Term Layout"
           }
         },
         "title": "PreferencesValues",
@@ -14536,15 +14491,12 @@
             "default": {
               "searches": null,
               "cover_badges": null,
-              "term_sort": null,
               "library": null,
               "last_view": null,
               "folders_open": null,
               "game_sections": null,
               "grid_size": null,
-              "list_size": null,
-              "platform_layout": null,
-              "term_layout": null
+              "list_size": null
             }
           }
         },

@@ -1,9 +1,7 @@
 {
   "platforms": {
     "title": "Platforms",
-    "subtitle": "Consoles, handhelds, PCs – the same for everyone, like the whole catalog. Each platform has its page with description and games.",
     "add": "New platform",
-    "search": "Search platforms …",
     "none": "No platform found.",
     "noManufacturer": "No manufacturer",
     "edit": {
@@ -85,11 +83,6 @@
       "unused": "No game in the catalog for this platform yet."
     },
     "count": "One platform | {n} platforms",
-    "layout": "View",
-    "layouts": {
-      "table": "Table",
-      "tiles": "Tiles"
-    },
     "columns": {
       "name": "Platform",
       "generation": "Generation",

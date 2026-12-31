@@ -1,43 +1,37 @@
 <script setup lang="ts">
-import { LayoutGrid, List, PanelRight, Sheet } from '@lucide/vue'
+import { PanelRight } from '@lucide/vue'
 import { useI18n } from 'vue-i18n'
 import { Button } from '@/components/ui/button'
-import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import type { GroupField } from '@/api/types'
-import type { SortLevel, ViewFields } from '@/lib/itemFields'
-import type { GridSize } from '@/stores/ui'
-import type { Layout } from '@/stores/ui'
+import LayoutToggle from '@/components/browse/LayoutToggle.vue'
+import SectionPicker from '@/components/browse/SectionPicker.vue'
+import { useFieldLabel, type SortLevel, type ViewFields } from '@/lib/itemFields'
+import type { GridSize, Layout } from '@/stores/ui'
 import FieldsDialog from './FieldsDialog.vue'
-import SectionPicker from './SectionPicker.vue'
 import SortDialog from './SortDialog.vue'
+import { SECTION_FIELDS } from '../composables/useExplorerState'
 
 defineProps<{
   sort: SortLevel[]
   layout: Layout
+  size: GridSize
   section: GroupField | ''
   /** Whether all sections are folded in; null without sections. */
   allCollapsed: boolean | null
-  /** Of the covers in the grid or the list, whichever is shown. */
-  coverSize: GridSize
   detailPane: boolean
   fields: ViewFields
 }>()
 const emit = defineEmits<{
   sort: [levels: SortLevel[]]
   layout: [value: Layout]
-  coverSize: [value: GridSize]
+  size: [value: GridSize]
   detailPane: [value: boolean]
   fields: [value: ViewFields]
   section: [value: GroupField | '']
   toggleAll: []
 }>()
 const { t } = useI18n()
-const layouts = [
-  { value: 'grid', icon: LayoutGrid },
-  { value: 'list', icon: List },
-  { value: 'table', icon: Sheet },
-] as const
-const sizes: GridSize[] = ['s', 'm', 'l']
+const label = useFieldLabel()
 </script>
 
 <template>
@@ -50,47 +44,18 @@ const sizes: GridSize[] = ['s', 'm', 'l']
     <SortDialog :model-value="sort" @update:model-value="emit('sort', $event)" />
     <SectionPicker
       :model-value="section"
+      :fields="SECTION_FIELDS"
+      :label="label"
       :all-collapsed="allCollapsed"
       @update:model-value="emit('section', $event)"
       @toggle-all="emit('toggleAll')"
     />
-    <ToggleGroup
-      type="single"
-      variant="outline"
-      size="sm"
+    <LayoutToggle
       :model-value="layout"
-      @update:model-value="(v) => v && emit('layout', v as Layout)"
-    >
-      <ToggleGroupItem
-        v-for="l in layouts"
-        :key="l.value"
-        :value="l.value"
-        :aria-label="t(`choices.layout.${l.value}`)"
-        :data-testid="`layout-${l.value}`"
-      >
-        <component :is="l.icon" class="size-4" />
-      </ToggleGroupItem>
-    </ToggleGroup>
-    <ToggleGroup
-      v-if="layout !== 'table'"
-      type="single"
-      variant="outline"
-      size="sm"
-      :aria-label="t('explorer.coverSize')"
-      :model-value="coverSize"
-      @update:model-value="(v) => v && emit('coverSize', v as GridSize)"
-    >
-      <ToggleGroupItem
-        v-for="s in sizes"
-        :key="s"
-        :value="s"
-        :aria-label="`${t('explorer.coverSize')} ${s.toUpperCase()}`"
-        :data-testid="`cover-size-${s}`"
-        class="font-mono text-[11px] uppercase"
-      >
-        {{ s }}
-      </ToggleGroupItem>
-    </ToggleGroup>
+      :size="size"
+      @update:model-value="emit('layout', $event)"
+      @update:size="emit('size', $event)"
+    />
     <Button
       variant="outline"
       size="icon-sm"

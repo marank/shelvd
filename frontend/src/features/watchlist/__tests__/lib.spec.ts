@@ -1,70 +1,47 @@
 import { describe, expect, it } from 'vitest'
+import type { Release } from '@/api/types'
 import { formatDay, formatPrice, today } from '../lib/format'
-import { sectionOf, wishSections } from '../lib/groups'
+import { periodOf, stageOf } from '../lib/groups'
 import { tracking, upcoming } from './fixtures'
 
 const entry = (id: string, overrides: Parameters<typeof upcoming>[0]) =>
   tracking({ id, release: upcoming({ title: id, ...overrides }) })
 
-describe('wishSections', () => {
-  it('orders months, coarse years and TBA; sorts by date then title', () => {
-    const [coming] = wishSections(
-      [
-        entry('b-week', {
-          release_precision: 'week',
-          release_date: '2026-11-09',
-          sort_date: '2026-11-09',
-        }),
-        entry('a-day', {
-          release_precision: 'day',
-          release_date: '2026-11-09',
-          sort_date: '2026-11-09',
-        }),
-        entry('half', {
-          release_precision: 'half',
-          release_date: '2026-07-01',
-          sort_date: '2026-12-31',
-        }),
-        entry('jan', {
-          release_precision: 'day',
-          release_date: '2027-01-05',
-          sort_date: '2027-01-05',
-        }),
-        entry('no-date', { release_precision: 'tba', release_date: null, sort_date: '9999-12-31' }),
-        entry('year', {
-          release_precision: 'year',
-          release_date: '2027-01-01',
-          sort_date: '2027-12-31',
-        }),
-      ],
-      'en',
-    )
-    expect(coming!.dates.map((g) => [g.kind, g.label, g.entries.map((e) => e.id)])).toEqual([
-      ['month', 'November 2026', ['a-day', 'b-week']],
-      ['year', '2026', ['half']],
-      ['month', 'January 2027', ['jan']],
-      ['year', '2027', ['year']],
-      ['tba', '', ['no-date']],
+describe('where a wish stands', () => {
+  it('puts coarse dates after the months of their year', () => {
+    const at = (release_precision: Release['release_precision'], date: string | null, end = date) =>
+      periodOf(
+        entry('x', { release_precision, release_date: date, sort_date: end ?? '9999-12-31' }),
+        'en',
+      )
+    const periods = [
+      at('week', '2026-11-09'),
+      at('day', '2026-11-20'),
+      at('half', '2026-07-01', '2026-12-31'),
+      at('day', '2027-01-05'),
+      at('year', '2027-01-01', '2027-12-31'),
+      at('tba', null),
+    ]
+    expect(periods.map((p) => p.label)).toEqual([
+      'November 2026',
+      'November 2026',
+      '2026',
+      'January 2027',
+      '2027',
+      '',
     ])
+    const order = periods.map((p) => p.key)
+    expect([...order].sort()).toEqual(order)
   })
 
   it('keeps what is on its way, can be bought or is still to come apart', () => {
     const out = { release_date: '2020-01-01', sort_date: '2020-01-01', is_released: true }
-    const wishes = [
-      entry('zelda', out),
-      entry('mario', out),
-      entry('soon', {}),
-      { ...entry('ordered', {}), status: 'preordered' as const },
-      { ...entry('paid', out), status: 'bought' as const },
-    ]
-    expect(wishSections(wishes, 'en').map((s) => [s.kind, s.entries.map((e) => e.id)])).toEqual([
-      ['onTheWay', ['paid', 'ordered']],
-      ['wanted', ['mario', 'zelda']],
-      ['coming', ['soon']],
-    ])
-    expect(wishSections([], 'en')).toEqual([])
+    expect(stageOf(entry('out', out))).toBe('wanted')
+    expect(stageOf(entry('soon', {}))).toBe('coming')
+    expect(stageOf({ ...entry('ordered', {}), status: 'preordered' })).toBe('onTheWay')
+    expect(stageOf({ ...entry('paid', out), status: 'bought' })).toBe('onTheWay')
     // Nobody entered a date: that doesn't make it a game to come.
-    expect(sectionOf(entry('unknown', { release_precision: 'day', release_date: null }))).toBe(
+    expect(stageOf(entry('unknown', { release_precision: 'day', release_date: null }))).toBe(
       'wanted',
     )
   })

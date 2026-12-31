@@ -29,7 +29,6 @@
     "sortBy": "Sort by",
     "saveChanges": "Save changes",
     "detailPane": "Show details on the right",
-    "coverSize": "Cover size",
     "closeDetails": "Close details",
     "keyboardHint": "↑ ↓ switches the game, Esc closes",
     "filters": "Filters",
@@ -62,8 +61,6 @@
     "sortHint": "Up to five levels, any field – shown or not. Ties go to the next level, finally the title. Saved with the view.",
     "sortLevels": "Sorted by",
     "sortDefault": "By title (default). Pick a field on the left to sort by it.",
-    "ascending": "Ascending",
-    "descending": "Descending",
     "matchAll": "All conditions",
     "matchAny": "At least one",
     "filterField": "Field",
@@ -84,19 +81,13 @@
       "lte": "is at most",
       "between": "is between"
     },
-    "sections": "Sections",
-    "sectionsNone": "No sections",
     "sectionsHint": "Splits the list into sections with collapsible headings, e.g. by platform or date added. Unlike nesting, everything stays on one page.",
-    "collapseAll": "Collapse all",
-    "expandAll": "Expand all",
-    "toggleSection": "Collapse or expand {name}",
     "unsaved": "unsaved changes",
     "column": {
       "releases": "The game’s release | All {n} releases of the game"
     },
     "renameView": "Rename",
     "viewActions": "Actions for “{name}”",
-    "path": "Path",
     "search": {
       "scan": "Scan a barcode",
       "recent": "Searched last",

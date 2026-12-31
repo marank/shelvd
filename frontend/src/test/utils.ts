@@ -200,10 +200,10 @@ export function pageText(): string {
 }
 
 /** Open a dropdown menu by its trigger's test id (reka opens menus on Enter). */
-export async function openMenu(testId: string): Promise<void> {
+export async function openMenu(testId: string, index = 0): Promise<void> {
   document
-    .querySelector(`[data-testid="${testId}"]`)!
-    .dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }))
+    .querySelectorAll(`[data-testid="${testId}"]`)
+    [index]!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }))
   await settle()
 }
 

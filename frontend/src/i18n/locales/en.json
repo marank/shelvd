@@ -30,7 +30,8 @@
     "assistantAccess": "AI access",
     "assistantChanges": "AI proposals",
     "assistant": "Assistant",
-    "wishlist": "Wishlist"
+    "wishlist": "Wishlist",
+    "personal": "Personal"
   },
   "actions": {
     "add": "Add",
@@ -149,6 +150,7 @@
       "other": "Other"
     },
     "layout": {
+      "tree": "Tree",
       "grid": "Grid",
       "list": "List",
       "table": "Table"
@@ -392,5 +394,19 @@
     "find": "Find a language …",
     "take": "Use this text",
     "remove": "Remove {language}"
+  },
+  "browse": {
+    "sections": "Sections",
+    "sectionsNone": "No sections",
+    "collapseAll": "Collapse all",
+    "expandAll": "Expand all",
+    "toggleSection": "Collapse or expand {name}",
+    "pictureSize": "Picture size",
+    "path": "Path",
+    "ascending": "Ascending",
+    "descending": "Descending",
+    "sort": "Sort",
+    "nothingFound": "Nothing found.",
+    "actions": "Actions"
   }
 }

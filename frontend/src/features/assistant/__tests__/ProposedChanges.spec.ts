@@ -281,7 +281,7 @@ describe('the list of proposals', () => {
     const { wrapper } = await renderApp('/assistant/changes')
     await settle()
     expect(wrapper.find('[data-testid="open-changes"]').text()).toBe('2')
-    const rows = wrapper.findAll('[data-testid="change-sets-open"] [data-testid="change-set"]')
+    const rows = wrapper.findAll('[data-section="open"] [data-testid="item-row"]')
     expect(rows.map((r) => r.attributes('href'))).toEqual([
       '/assistant/changes/c1',
       '/assistant/changes/c2',
@@ -289,8 +289,8 @@ describe('the list of proposals', () => {
     expect(rows[0]!.text()).toContain('Celeste, Mario Kart')
     expect(rows[0]!.text()).toContain('+2')
     expect(rows[0]!.text()).toContain('Publisher')
-    expect(rows[0]!.text()).toContain('4 changes · Games · Dec 20, 2026')
+    expect(rows[0]!.text()).toContain('4 changes · Games · Dec 20, 2026 · Publisher')
     expect(rows[1]!.text()).toContain('Nothing left to change')
-    expect(wrapper.find('[data-testid="change-sets-applied"]').text()).toContain('Dec 21, 2026')
+    expect(wrapper.find('[data-section="applied"]').text()).toContain('Dec 21, 2026')
   })
 })

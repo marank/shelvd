@@ -29,7 +29,6 @@
     "sortBy": "Sortierung",
     "saveChanges": "Änderungen speichern",
     "detailPane": "Details rechts anzeigen",
-    "coverSize": "Cover-Größe",
     "closeDetails": "Details schließen",
     "keyboardHint": "↑ ↓ wechselt das Spiel, Esc schließt",
     "filters": "Filter",
@@ -62,8 +61,6 @@
     "sortHint": "Bis zu fünf Ebenen, jedes Feld – auch wenn es nicht angezeigt wird. Gleichstände entscheidet die nächste Ebene, am Ende der Titel. Gespeichert wird mit der Ansicht.",
     "sortLevels": "Sortiert nach",
     "sortDefault": "Nach Titel (Standard). Wähle links ein Feld, um danach zu sortieren.",
-    "ascending": "Aufsteigend",
-    "descending": "Absteigend",
     "matchAll": "Alle Bedingungen",
     "matchAny": "Mindestens eine",
     "filterField": "Feld",
@@ -84,19 +81,13 @@
       "lte": "ist höchstens",
       "between": "liegt zwischen"
     },
-    "sections": "Abschnitte",
-    "sectionsNone": "Keine Abschnitte",
     "sectionsHint": "Teilt die Liste in Abschnitte mit einklappbaren Überschriften, z. B. nach Plattform oder Hinzufügedatum. Anders als die Gliederung bleibt alles auf einer Seite.",
-    "collapseAll": "Alle einklappen",
-    "expandAll": "Alle ausklappen",
-    "toggleSection": "{name} ein- oder ausklappen",
     "unsaved": "ungespeicherte Änderungen",
     "column": {
       "releases": "Zur Ausgabe des Spiels | Alle {n} Ausgaben des Spiels"
     },
     "renameView": "Umbenennen",
     "viewActions": "Aktionen für „{name}“",
-    "path": "Pfad",
     "search": {
       "scan": "Barcode scannen",
       "recent": "Zuletzt gesucht",

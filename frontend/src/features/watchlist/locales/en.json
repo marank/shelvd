@@ -1,13 +1,11 @@
 {
   "tracking": {
     "title": "Wishlist",
-    "subtitle": "What you'd like to have, pre-ordered or bought – until it's with you.",
     "scope": {
       "label": "Which entries",
       "mine": "Mine only",
       "all": "Others' too"
     },
-    "filter": "Filter by status",
     "by": "by {user}",
     "for": "Library: {library}",
     "takeOver": "Add to library",
@@ -16,7 +14,6 @@
     "emptyTitle": "No wishes yet",
     "emptyText": "Collect games you want to buy some day, and keep an eye on what is still to come out or on its way.",
     "emptyHint": "Use “Add game” above or “Add to wishlist” on any game page.",
-    "noMatch": "No entries with this status.",
     "delete": {
       "title": "Remove from the wishlist?",
       "text": "“{title}” is removed from the wishlist. The game stays in the catalog.",
@@ -85,23 +82,23 @@
     "open": "Open",
     "ownedIn": "Already in {library}",
     "emptyHintWatch": "With “Add to wishlist” on any game's page.",
-    "sections": {
-      "onTheWay": {
-        "title": "On the way",
-        "text": "Pre-ordered or bought"
-      },
-      "wanted": {
-        "title": "Want to have",
-        "text": "Out already"
-      },
-      "coming": {
-        "title": "Not out yet",
-        "text": "By date"
-      }
-    },
     "tba": "No date yet",
+    "out": "Already out",
     "arrived": "It's here",
     "whichPlatform": "For which platform?",
-    "choosePlatform": "Choose a platform"
+    "choosePlatform": "Choose a platform",
+    "stages": {
+      "onTheWay": "On the way",
+      "wanted": "Want to have",
+      "coming": "Not out yet"
+    },
+    "fields": {
+      "stage": "Stage",
+      "schedule": "Stage and date",
+      "by": "By",
+      "owned": "Already owned"
+    },
+    "severalPlatforms": "Several platforms",
+    "count": "{n} entry | {n} entries"
   }
 }

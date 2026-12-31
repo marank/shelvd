@@ -35,7 +35,8 @@
       "rights": "Rights",
       "passwordText": "Leave empty to keep it. A new one signs the person out everywhere.",
       "role": "Role",
-      "lastLogin": "Last sign-in"
+      "lastLogin": "Last sign-in",
+      "count": "{n} users | {n} user | {n} users"
     }
   }
 }

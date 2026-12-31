@@ -1,7 +1,6 @@
 {
   "review": {
     "title": "Prüfliste",
-    "subtitle": "Selbst eingetragene Spiele und zugeordnete Barcodes. Sie sind schon nutzbar, bis ein Admin sie prüft.",
     "empty": "Nichts zu prüfen.",
     "approve": "Passt",
     "approveAll": "Alle freigeben",
@@ -15,6 +14,13 @@
       "work": "Spiel",
       "release": "Ausgabe",
       "barcode": "Barcode"
-    }
+    },
+    "count": "{n} Einträge | {n} Eintrag | {n} Einträge",
+    "kind": "Art",
+    "detail": "Angaben",
+    "createdBy": "Eingetragen von",
+    "createdAt": "Eingetragen am",
+    "copiesTitle": "Exemplare",
+    "actions": "Aktionen für {title}"
   }
 }

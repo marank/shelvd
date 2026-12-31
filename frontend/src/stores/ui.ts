@@ -28,17 +28,14 @@ function prefersDark(): boolean {
 
 /** How the explorer shows the items. */
 export type Layout = 'grid' | 'list' | 'table'
+/** A list whose entries lie in one another can be a tree too. */
+export type BrowseLayout = Layout | 'tree'
 export type GridSize = 's' | 'm' | 'l'
-/** How the platforms page and the overviews of companies, genres … list them. */
-export type PlatformLayout = 'table' | 'tiles'
-export type OverviewSort = 'name' | 'uses'
 
 const isNumber = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v)
 const isBoolean = (v: unknown): v is boolean => typeof v === 'boolean'
 const isLayout = (v: unknown): v is Layout => v === 'grid' || v === 'list' || v === 'table'
 const isGridSize = (v: unknown): v is GridSize => v === 's' || v === 'm' || v === 'l'
-const isPlatformLayout = (v: unknown): v is PlatformLayout => v === 'table' || v === 'tiles'
-const isOverviewSort = (v: unknown): v is OverviewSort => v === 'name' || v === 'uses'
 // Older browsers kept the library's id bare, not as JSON: then it is just not taken along.
 const isText = (v: unknown): v is string => typeof v === 'string'
 const isTexts = (v: unknown): v is string[] =>
@@ -60,6 +57,27 @@ export const DETAIL_DEFAULT = 480
 
 /** What the field for adding games takes. */
 export type AddField = 'code' | 'title'
+/** How one page shows its list (`useBrowse`); what is missing is as the page has it. */
+export interface BrowseSettings {
+  layout?: BrowseLayout
+  gridSize?: GridSize
+  listSize?: GridSize
+  /** As in the URL: a field, "-" in front for descending. */
+  sort?: string
+  /** As in the URL: a field, "," for none. */
+  section?: string
+}
+const isBrowseSettings = (v: unknown): v is BrowseSettings => {
+  if (!v || typeof v !== 'object' || Array.isArray(v)) return false
+  const { layout, gridSize, listSize, sort, section } = v as Record<string, unknown>
+  return (
+    (layout === undefined || layout === 'tree' || isLayout(layout)) &&
+    [gridSize, listSize].every((size) => size === undefined || isGridSize(size)) &&
+    [sort, section].every((key) => key === undefined || isText(key))
+  )
+}
+const isBrowseMap = (v: unknown): v is Record<string, BrowseSettings> =>
+  !!v && typeof v === 'object' && !Array.isArray(v) && Object.values(v).every(isBrowseSettings)
 const isAddField = (v: unknown): v is AddField => v === 'code' || v === 'title'
 
 /** How the app looks and what is open. What fits a device – theme, layouts, sizes, camera –
@@ -103,14 +121,9 @@ export const useUiStore = defineStore('ui', () => {
   const listSize = account.device('list_size', 'shelvd.list-size', 's', isGridSize)
   /** The platform's badge on the covers of the explorer's grid. */
   const coverBadges = account.setting('cover_badges', () => true, null, isBoolean)
-  const platformLayout = account.device(
-    'platform_layout',
-    'shelvd.platform-layout',
-    'table',
-    isPlatformLayout,
-  )
-  const termLayout = account.device('term_layout', 'shelvd.term-layout', 'table', isPlatformLayout)
-  const termSort = account.setting('term_sort', () => 'name', 'shelvd.term-sort', isOverviewSort)
+  /** How this device shows the other lists, each page (its list's name) for itself. */
+  const browse = ref(stored<Record<string, BrowseSettings>>('shelvd.browse', {}, isBrowseMap))
+  watch(browse, (v) => persist('shelvd.browse', v))
   /** The library last opened (`useCurrentLibrary`). */
   const library = account.setting('library', () => '', 'shelvd.library', isText)
   /** The view last opened in each library (library id → view id): game, release and
@@ -190,9 +203,7 @@ export const useUiStore = defineStore('ui', () => {
     layout,
     gridSize,
     listSize,
-    platformLayout,
-    termLayout,
-    termSort,
+    browse,
     library,
     lastView,
     collapsed,

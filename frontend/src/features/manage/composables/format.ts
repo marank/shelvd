@@ -11,8 +11,3 @@ export function formatDate(value: string | null | undefined, locale: string): st
   if (Number.isNaN(date.getTime())) return value
   return date.toLocaleDateString(locale, { timeZone: 'UTC', dateStyle: 'medium' })
 }
-
-/** The backend's message for a failed request. */
-export function errorMessage(error: unknown, fallback: string): string {
-  return error instanceof Error && error.message ? error.message : fallback
-}

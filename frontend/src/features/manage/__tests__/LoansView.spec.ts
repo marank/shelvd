@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import { toast } from 'vue-sonner'
-import { mockApi, pageText, renderComponent, settle } from '@/test/utils'
+import { mockApi, openMenu, pageText, renderComponent, settle } from '@/test/utils'
 import { todayIso } from '../composables/format'
 import LoansView from '../views/LoansView.vue'
 import { $, $$, exists, LIB, library, loan } from './fixtures'
@@ -36,41 +36,83 @@ function api(role: 'owner' | 'editor' | 'viewer', extra: Record<string, unknown>
   })
 }
 
+const rows = () => $$('[data-testid=item-row]')
+const sections = () =>
+  $$('[data-testid=item-section]').map(
+    (s) => `${s.element.dataset.section}: ${s.findAll('[data-item-id]').length}`,
+  )
+const menu = (index: number) => openMenu('entry-menu', index)
+
 describe('LoansView', () => {
-  it('lists open loans with summary, overdue highlight and opens the item', async () => {
+  it('lists loans by where they stand, sums them up and leads to the copy', async () => {
     api('viewer')
     const { router } = await renderComponent(LoansView, { url })
-    await vi.waitFor(() => expect($$('[data-testid=loan-row]')).toHaveLength(2))
-    expect($('[data-testid=loan-summary]').text()).toMatch(/2\s*open\s*·\s*1\s*overdue/)
-    expect(pageText()).toContain('Lent to Carol')
-    expect(pageText()).toContain('Overdue')
-    expect($$('[data-testid=loan-due]')[0]!.classes()).toContain('text-destructive')
-    expect($$('[data-testid=loan-due]')[1]!.text()).toBe('—')
+    await vi.waitFor(() => expect(rows()).toHaveLength(3))
+    expect(sections()).toEqual(['overdue: 1', 'open: 1', 'returned: 1'])
+    expect($('[data-testid=status-bar]').text()).toBe('2 open · 1 overdue')
+    // the section says it is overdue
+    expect(rows()[0]!.text()).not.toContain('Overdue')
+    expect(rows()[0]!.text()).toMatch(/until Oct 15, 2026 · Carol · since Oct 1, 2026/)
+    expect(rows()[1]!.text()).not.toContain('until')
+    expect(rows()[2]!.text()).toContain('back on Oct 20, 2026')
     // viewers can't change anything
     expect(exists('[data-testid=loan-return]')).toBe(false)
-    expect(exists('[data-testid=loan-delete]')).toBe(false)
+    expect(exists('[data-testid=entry-menu]')).toBe(false)
 
-    await $$('[data-testid=loan-row]')[1]!.trigger('keydown', { key: 'Enter' })
-    await vi.waitFor(() => expect(router.currentRoute.value.name).toBe('explorer'))
-    expect(router.currentRoute.value.query.item).toBe('item-2')
+    await rows()[1]!.trigger('click')
+    await vi.waitFor(() => expect(router.currentRoute.value.fullPath).toBe('/items/item-2'))
   })
 
-  it('shows the history tab and an empty state', async () => {
+  it('shows them as a table and by who has them', async () => {
+    api('owner')
+    await renderComponent(LoansView, { url })
+    await vi.waitFor(() => expect(rows()).toHaveLength(3))
+    await $('[data-testid=layout-table]').trigger('click')
+    await settle()
+    const late = $('[data-item-id=l1]')
+    expect(late.text()).toContain('Carol')
+    expect(late.find('.text-destructive').text()).toBe('Oct 15, 2026')
+    expect($('[data-item-id=l2]').text()).toContain('—')
+
+    await openMenu('section-picker')
+    await $('[data-testid=section-borrower]').trigger('click')
+    await settle()
+    expect(sections()).toEqual(['p1: 3'])
+    await $('[data-testid=layout-list]').trigger('click')
+    await settle()
+    expect($('[data-item-id=l1]').text()).toContain('Overdue')
+    await $('[data-testid=layout-table]').trigger('click')
+    await settle()
+
+    // The newest come first as it is, so a tap on that column turns it round.
+    const lent = () => $('[data-testid=column-lent]').attributes('aria-sort')
+    expect(lent()).toBe('descending')
+    await $('[data-testid=sort-by-lent]').trigger('click')
+    await vi.waitFor(() => expect(lent()).toBe('ascending'))
+    await $('[data-testid=sort-by-lent]').trigger('click')
+    await vi.waitFor(() => expect(lent()).toBe('descending'))
+  })
+
+  it('offers returning in the menu of a tile', async () => {
+    api('owner')
+    await renderComponent(LoansView, { url })
+    await vi.waitFor(() => expect(rows()).toHaveLength(3))
+    await $('[data-testid=layout-grid]').trigger('click')
+    await settle()
+    expect(exists('[data-testid=loan-return]')).toBe(false)
+    await menu(0)
+    await $('[data-testid=loan-return]').trigger('click')
+    await vi.waitFor(() => expect(exists('[data-testid=return-date]')).toBe(true))
+  })
+
+  it('has an empty state', async () => {
     mockApi({
       'GET /api/libraries/:id': library('owner'),
-      'GET /api/libraries/:id/loans': ({ query }: { query: URLSearchParams }) =>
-        query.get('open') === 'true' ? [] : returned,
+      'GET /api/libraries/:id/loans': [],
     })
     await renderComponent(LoansView, { url })
     await vi.waitFor(() => expect(exists('[data-testid=loans-empty]')).toBe(true))
     expect(pageText()).toContain('Nothing is lent out right now.')
-
-    await $('[data-testid=tab-history]').trigger('mousedown', { button: 0 })
-    await vi.waitFor(() => expect($$('[data-testid=loan-row]')).toHaveLength(1))
-    expect(pageText()).toContain('Metroid')
-    // already returned: no return button, but delete is there
-    expect(exists('[data-testid=loan-return]')).toBe(false)
-    expect(exists('[data-testid=loan-delete]')).toBe(true)
   })
 
   it('shows load errors', async () => {
@@ -89,20 +131,17 @@ describe('LoansView', () => {
     const { router } = await renderComponent(LoansView, { url })
     await vi.waitFor(() => expect($$('[data-testid=loan-return]')).toHaveLength(2))
     await $$('[data-testid=loan-return]')[0]!.trigger('click')
-    await vi.waitFor(() => expect(exists('[data-testid=return-form]')).toBe(true))
-    expect(exists('[role=dialog]')).toBe(false)
-    // the form replaces the button of that row only
-    expect($$('[data-testid=loan-return]')).toHaveLength(1)
+    await vi.waitFor(() => expect(exists('[data-testid=return-date]')).toBe(true))
     expect(($('[data-testid=return-date]').element as HTMLInputElement).value).toBe(todayIso())
     await $('[data-testid=return-date]').setValue('2026-10-30')
-    await $('[data-testid=return-form]').trigger('submit')
+    await $('[data-testid=confirm-button]').trigger('click')
     await vi.waitFor(() =>
       expect(calls.find((c) => c.method === 'POST')?.body).toEqual({ returned_on: '2026-10-30' }),
     )
     expect(calls.find((c) => c.method === 'POST')?.path).toBe(
       `/api/libraries/${LIB}/loans/l1/return`,
     )
-    await vi.waitFor(() => expect(exists('[data-testid=return-form]')).toBe(false))
+    await vi.waitFor(() => expect(exists('[data-testid=confirm-dialog]')).toBe(false))
     expect(toast.success).toHaveBeenCalled()
     // the click on the action did not open the item
     expect(router.currentRoute.value.name).toBe('loans')
@@ -122,21 +161,22 @@ describe('LoansView', () => {
     await renderComponent(LoansView, { url })
     await vi.waitFor(() => expect($$('[data-testid=loan-return]')).toHaveLength(2))
     await $$('[data-testid=loan-return]')[0]!.trigger('click')
-    await vi.waitFor(() => expect(exists('[data-testid=return-confirm]')).toBe(true))
-    await $('[data-testid=return-confirm]').trigger('click')
-    await vi.waitFor(() => expect(toast.error).toHaveBeenCalledWith('Date before lending.'))
-    // the inline form stays open to correct the date
-    expect(exists('[data-testid=return-form]')).toBe(true)
-    const cancel = $$('[data-testid=return-form] button').find((b) => b.text() === 'Cancel')!
+    await vi.waitFor(() => expect(exists('[data-testid=return-date]')).toBe(true))
+    await $('[data-testid=confirm-button]').trigger('click')
+    // the dialog stays open to correct the date
+    await vi.waitFor(() =>
+      expect($('[data-testid=confirm-error]').text()).toBe('Date before lending.'),
+    )
+    const cancel = $$('[data-testid=confirm-dialog] button').find((b) => b.text() === 'Cancel')!
     await cancel.trigger('click')
-    await vi.waitFor(() => expect(exists('[data-testid=return-form]')).toBe(false))
-    expect($$('[data-testid=loan-return]')).toHaveLength(2)
+    await vi.waitFor(() => expect(exists('[data-testid=confirm-dialog]')).toBe(false))
 
     // an emptied date field lets the server use today
     await $$('[data-testid=loan-return]')[1]!.trigger('click')
-    await vi.waitFor(() => expect(exists('[data-testid=return-form]')).toBe(true))
+    await vi.waitFor(() => expect(exists('[data-testid=return-date]')).toBe(true))
+    expect(exists('[data-testid=confirm-error]')).toBe(false)
     await $('[data-testid=return-date]').setValue('')
-    await $('[data-testid=return-form]').trigger('submit')
+    await $('[data-testid=confirm-button]').trigger('click')
     await vi.waitFor(() =>
       expect(calls.filter((c) => c.method === 'POST').at(-1)?.body).toEqual({ returned_on: null }),
     )
@@ -149,8 +189,9 @@ describe('LoansView', () => {
         fail ? { status: 409, body: { detail: 'Locked.' } } : { status: 204 },
     })
     await renderComponent(LoansView, { url })
-    await vi.waitFor(() => expect($$('[data-testid=loan-delete]')).toHaveLength(2))
-    await $$('[data-testid=loan-delete]')[1]!.trigger('click')
+    await vi.waitFor(() => expect($$('[data-testid=entry-menu]')).toHaveLength(3))
+    await menu(1)
+    await $('[data-testid=loan-delete]').trigger('click')
     await vi.waitFor(() => expect(exists('[data-testid=confirm-dialog]')).toBe(true))
     expect(pageText()).toContain('The entry for Zelda disappears')
     await $('[data-testid=confirm-button]').trigger('click')

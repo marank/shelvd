@@ -17,9 +17,9 @@ import { useLocations } from '@/features/library/composables/useReference'
 import { cn } from '@/lib/utils'
 import ConfirmDialog from '@/components/app/ConfirmDialog.vue'
 import NativeSelect from '@/components/app/NativeSelect.vue'
-import { groupItems } from '@/lib/groupItems'
-import { errorMessage } from '../composables/format'
+import { errorMessage } from '@/lib/errors'
 import {
+  itemsAt,
   KIND_ICONS,
   LOCATION_KINDS,
   subtreeIds,
@@ -102,7 +102,8 @@ const { create, update, remove } = useLocationMutations(libraryId)
 const busy = computed(() => create.isPending.value || update.isPending.value)
 const error = ref('')
 
-async function save() {
+/** `another`: stays for the next one of the same kind in the same place. */
+async function save(another = false) {
   if (!editable.value) {
     error.value = t('manage.readOnly')
     return
@@ -127,13 +128,14 @@ async function save() {
       await update.mutateAsync({ id: locationId.value, body })
       toast.success(t('manage.locations.saved'))
     }
-    await router.push(back.value)
+    if (another) {
+      form.value = { ...form.value, name: '', notes: '' }
+      document.getElementById('location-name')?.focus()
+    } else await router.push(back.value)
   } catch (e) {
     error.value = errorMessage(e, t('errors.generic'))
   }
 }
-
-const itemsLink = computed(() => groupItems(libraryId.value, 'location.path', locationId.value))
 
 const deleteOpen = ref(false)
 const deleteError = ref('')
@@ -176,12 +178,12 @@ async function confirmDelete() {
     <EditPage
       v-else
       :title="isNew ? t('manage.locations.newTitle') : t('manage.locations.editTitle')"
-      :description="isNew ? t('manage.locations.subtitle') : location?.path"
+      :description="location?.path"
       :back="back"
       :busy="busy"
       :save-label="isNew ? t('actions.create') : t('actions.save')"
       :error="error"
-      @submit="save"
+      @submit="save()"
     >
       <EditSection
         :title="t('manage.locations.general')"
@@ -257,7 +259,7 @@ async function confirmDelete() {
         </dl>
         <div class="flex flex-wrap gap-2 sm:col-span-2">
           <Button as-child variant="outline" size="sm">
-            <RouterLink :to="itemsLink" data-testid="location-items">
+            <RouterLink :to="itemsAt(libraryId, location)" data-testid="location-items">
               <ListTree />
               {{ t('manage.locations.showItems') }}
             </RouterLink>
@@ -265,8 +267,21 @@ async function confirmDelete() {
         </div>
       </EditSection>
 
-      <template v-if="location && editable" #actions>
+      <template v-if="editable && (isNew || location)" #actions>
         <Button
+          v-if="isNew"
+          type="button"
+          variant="outline"
+          :disabled="busy"
+          :aria-label="t('manage.locations.saveAnother')"
+          data-testid="save-another"
+          @click="save(true)"
+        >
+          <span class="max-sm:hidden">{{ t('manage.locations.saveAnother') }}</span>
+          <span class="sm:hidden">{{ t('manage.locations.saveAnotherShort') }}</span>
+        </Button>
+        <Button
+          v-else
           type="button"
           variant="ghost"
           class="text-destructive"

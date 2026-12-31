@@ -2,12 +2,9 @@
   "manage": {
     "loans": {
       "title": "Verliehen",
-      "open": "Offen",
-      "history": "Verlauf",
       "openCount": "offen | offen",
       "overdueCount": "überfällig | überfällig",
       "overdue": "Überfällig",
-      "lentTo": "Verliehen an {name}",
       "lentOn": "Verliehen am",
       "dueOn": "Zurück bis",
       "returnedOn": "Zurück am",
@@ -17,17 +14,22 @@
       "deleteHint": "Der Eintrag für {title} verschwindet aus dem Verlauf. Das Spiel selbst bleibt.",
       "deleted": "Leih-Eintrag gelöscht.",
       "emptyOpen": "Gerade ist nichts verliehen.",
-      "emptyHistory": "Noch keine zurückgegebenen Ausleihen.",
-      "emptyHint": "Verleihe ein Spiel über seine Detailseite in der Bibliothek."
+      "emptyHint": "Verleihe ein Spiel über seine Detailseite in der Bibliothek.",
+      "actions": "Aktionen für {title}",
+      "borrower": "Verliehen an",
+      "since": "seit {date}",
+      "until": "bis {date}",
+      "back": "zurück am {date}",
+      "stages": {
+        "overdue": "Überfällig",
+        "open": "Verliehen",
+        "returned": "Zurück"
+      }
     },
     "locations": {
       "title": "Orte",
-      "subtitle": "Wo deine Spiele sind: Räume, Möbel, Regale, Kisten – beliebig tief verschachtelt.",
-      "add": "Ort hinzufügen",
       "newPlaceholder": "z. B. Wohnzimmer",
-      "childPlaceholder": "Name des Orts darin",
-      "addInside": "Ort in {name} hinzufügen",
-      "toggle": "Auf- oder zuklappen",
+      "addInside": "Ort darin anlegen",
       "showItems": "Spiele zeigen",
       "directItems": "Spiele direkt an diesem Ort",
       "topLevel": "Oberste Ebene (in nichts enthalten)",
@@ -40,18 +42,24 @@
       "emptyTitle": "Noch keine Orte",
       "emptyHint": "Fang mit einem Raum an und füge dann Möbel, Regale oder Kisten darin hinzu.",
       "newTitle": "Neuer Ort",
-      "more": "Mehr",
       "general": "Ort",
       "generalHint": "Name und Art des Orts.",
       "parentHint": "Wo sich dieser Ort befindet. Orte lassen sich beliebig tief verschachteln.",
       "info": "Inhalt",
       "path": "Pfad",
       "nameRequired": "Bitte gib einen Namen ein.",
-      "notFound": "Diesen Ort gibt es nicht (mehr)."
+      "notFound": "Diesen Ort gibt es nicht (mehr).",
+      "count": "{n} Orte | {n} Ort | {n} Orte",
+      "top": "Oberste Ebene",
+      "direct": "Direkt hier",
+      "total": "Mit Inhalt",
+      "withInside": "mit Inhalt {n}",
+      "saveAnother": "Speichern und nächster",
+      "actions": "Aktionen für {name}",
+      "saveAnotherShort": "Und nächster"
     },
     "people": {
       "title": "Personen",
-      "subtitle": "Inhaber von Exemplaren und Leute, denen du Spiele leihst. Sie brauchen kein Konto.",
       "add": "Person hinzufügen",
       "editTitle": "Person bearbeiten",
       "dialogHint": "Wird nur in dieser Bibliothek verwendet.",
@@ -68,7 +76,9 @@
       "nameRequired": "Bitte gib einen Namen ein.",
       "notFound": "Diese Person gibt es nicht (mehr).",
       "loansHint": "Spiele, die diese Person gerade ausgeliehen hat.",
-      "noOpenLoans": "Gerade ist nichts an diese Person verliehen."
+      "noOpenLoans": "Gerade ist nichts an diese Person verliehen.",
+      "count": "{n} Personen | {n} Person | {n} Personen",
+      "actions": "Aktionen für {name}"
     },
     "settings": {
       "title": "Bibliotheks-Einstellungen",

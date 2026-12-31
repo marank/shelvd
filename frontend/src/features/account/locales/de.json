@@ -35,7 +35,8 @@
       "rights": "Rechte",
       "passwordText": "Leer lassen, um es zu behalten. Ein neues meldet die Person überall ab.",
       "role": "Rolle",
-      "lastLogin": "Zuletzt angemeldet"
+      "lastLogin": "Zuletzt angemeldet",
+      "count": "{n} Benutzer | {n} Benutzer | {n} Benutzer"
     }
   }
 }

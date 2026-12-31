@@ -58,3 +58,10 @@ export function justify(aspects: number[], options: JustifyOptions): number[] {
   }
   return widths
 }
+
+/** The width of tiles that are all alike (logos, devices): as many as come closest to
+ * `ideal` fill a row, the same in every section. */
+export function evenWidth(width: number, ideal: number, gap: number): number {
+  const columns = Math.max(1, Math.round((width + gap) / (ideal + gap)))
+  return Math.floor((width - (columns - 1) * gap) / columns)
+}

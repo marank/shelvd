@@ -20,31 +20,31 @@ describe('settings of the account', () => {
   it('come with the person and are sent together', async () => {
     const calls = mockApi({ [PATCH]: { status: 204 } })
     const { ui } = start(person({ folders_open: false, searches: ['kart'] }))
-    expect([ui.foldersOpen, ui.termSort, ui.searches]).toEqual([false, 'name', ['kart']])
+    expect([ui.foldersOpen, ui.coverBadges, ui.searches]).toEqual([false, true, ['kart']])
     await ui.saveSettings()
     expect(calls).toHaveLength(0)
     ui.rememberSearch('zelda')
-    ui.termSort = 'uses'
+    ui.coverBadges = false
     ui.gameSections['item.game'] = false
     await vi.waitFor(() => expect(calls).toHaveLength(1))
     expect(calls[0]!.body).toEqual({
       searches: ['zelda', 'kart'],
-      term_sort: 'uses',
+      cover_badges: false,
       game_sections: { 'item.game': false },
     })
   })
 
   it('takes along what the browser had, unless the account knows better', async () => {
     localStorage.setItem('shelvd.folders-open', 'true')
-    localStorage.setItem('shelvd.term-sort', '"uses"')
+    localStorage.setItem('shelvd.library', '"lib-1"')
     localStorage.setItem('shelvd.searches', '[1]')
     const calls = mockApi({ [PATCH]: { status: 204 } })
     const { ui } = start(person({ folders_open: false }))
-    expect([ui.foldersOpen, ui.termSort, ui.searches]).toEqual([false, 'uses', []])
+    expect([ui.foldersOpen, ui.library, ui.searches]).toEqual([false, 'lib-1', []])
     // Not gone before the server has it.
-    expect(localStorage.getItem('shelvd.term-sort')).not.toBeNull()
+    expect(localStorage.getItem('shelvd.library')).not.toBeNull()
     await ui.saveSettings()
-    expect(calls.map((c) => c.body)).toEqual([{ term_sort: 'uses' }])
+    expect(calls.map((c) => c.body)).toEqual([{ library: 'lib-1' }])
     expect(localStorage.length).toBe(0)
   })
 
@@ -78,8 +78,8 @@ describe('settings of the account', () => {
 
   it('give a new device its start, then sizes and layouts are the device’s own', async () => {
     const calls = mockApi({ [PATCH]: { status: 204 } })
-    const { ui } = start(person({ grid_size: 'l', term_layout: 'tiles' }))
-    expect([ui.gridSize, ui.listSize, ui.termLayout]).toEqual(['l', 's', 'tiles'])
+    const { ui } = start(person({ grid_size: 'l' }))
+    expect([ui.gridSize, ui.listSize]).toEqual(['l', 's'])
     ui.gridSize = 's'
     await ui.saveSettings()
     expect(calls).toHaveLength(0)

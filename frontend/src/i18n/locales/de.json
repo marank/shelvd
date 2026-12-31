@@ -30,7 +30,8 @@
     "assistantAccess": "KI-Zugriff",
     "assistantChanges": "KI-Vorschläge",
     "assistant": "Assistent",
-    "wishlist": "Wunschliste"
+    "wishlist": "Wunschliste",
+    "personal": "Persönlich"
   },
   "actions": {
     "add": "Hinzufügen",
@@ -149,6 +150,7 @@
       "other": "Sonstiges"
     },
     "layout": {
+      "tree": "Baum",
       "grid": "Raster",
       "list": "Liste",
       "table": "Tabelle"
@@ -392,5 +394,19 @@
     "find": "Sprache suchen …",
     "take": "Text übernehmen",
     "remove": "{language} entfernen"
+  },
+  "browse": {
+    "sections": "Abschnitte",
+    "sectionsNone": "Keine Abschnitte",
+    "collapseAll": "Alle einklappen",
+    "expandAll": "Alle ausklappen",
+    "toggleSection": "{name} ein- oder ausklappen",
+    "pictureSize": "Bildgröße",
+    "path": "Pfad",
+    "ascending": "Aufsteigend",
+    "descending": "Absteigend",
+    "sort": "Sortierung",
+    "nothingFound": "Nichts gefunden.",
+    "actions": "Aktionen"
   }
 }

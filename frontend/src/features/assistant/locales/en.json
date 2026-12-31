@@ -130,7 +130,12 @@
           "?": "is recorded",
           "!?": "is empty"
         }
-      }
+      },
+      "proposal": "Proposal",
+      "proposals": "{n} proposals | {n} proposal | {n} proposals",
+      "total": "Changes",
+      "fields": "Fields",
+      "date": "Date"
     }
   }
 }

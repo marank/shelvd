@@ -13,7 +13,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Checkbox } from '@/components/ui/checkbox'
 import { Spinner } from '@/components/ui/spinner'
 import { useLibraries } from '@/features/library/composables/useLibraries'
-import { errorMessage } from '@/features/manage/composables/format'
+import { errorMessage } from '@/lib/errors'
 import { browser } from '@/lib/browser'
 import { useConnect } from '../composables/useConnections'
 

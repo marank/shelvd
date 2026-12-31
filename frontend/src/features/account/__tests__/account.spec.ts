@@ -125,9 +125,9 @@ describe('the users, for admins', () => {
     const { wrapper, router } = await renderApp('/users')
     await settle()
     expect(wrapper.find('[data-testid="nav-users"]').exists()).toBe(true)
-    const rows = wrapper.findAll('[data-testid="user-row"]')
-    expect(rows[0]!.text()).toMatch(/alice\s*robin@example.com\s*Admin\s*Dec 20, 2026/)
-    expect(rows[1]!.text()).toMatch(/robin\s*robin@example.com\s*Locked\s*–/)
+    const rows = wrapper.findAll('[data-testid="item-row"]')
+    expect(rows[0]!.text()).toMatch(/alice\s*Admin\s*robin@example.com · Last sign-in Dec 20, 2026/)
+    expect(rows[1]!.text()).toMatch(/robin\s*Locked\s*robin@example.com$/)
 
     await router.push('/users/new')
     await settle()

@@ -1,7 +1,6 @@
 {
   "review": {
     "title": "Review",
-    "subtitle": "Games entered by hand and barcodes assigned while adding. They are usable already until an admin checks them.",
     "empty": "Nothing to review.",
     "approve": "Fine",
     "approveAll": "Approve all",
@@ -15,6 +14,13 @@
       "work": "Game",
       "release": "Release",
       "barcode": "Barcode"
-    }
+    },
+    "count": "{n} entries | {n} entry | {n} entries",
+    "kind": "Kind",
+    "detail": "Details",
+    "createdBy": "Entered by",
+    "createdAt": "Entered on",
+    "copiesTitle": "Copies",
+    "actions": "Actions for {title}"
   }
 }

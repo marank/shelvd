@@ -8,7 +8,7 @@ import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Spinner } from '@/components/ui/spinner'
-import { errorMessage } from '../../composables/format'
+import { errorMessage } from '@/lib/errors'
 import { useLibraryMutations } from '../../composables/useLibrarySettings'
 
 const props = defineProps<{ library: Library }>()

@@ -2,12 +2,9 @@
   "manage": {
     "loans": {
       "title": "Lent out",
-      "open": "Open",
-      "history": "History",
       "openCount": "open | open",
       "overdueCount": "overdue | overdue",
       "overdue": "Overdue",
-      "lentTo": "Lent to {name}",
       "lentOn": "Lent on",
       "dueOn": "Due on",
       "returnedOn": "Returned on",
@@ -17,17 +14,22 @@
       "deleteHint": "The entry for {title} disappears from the history. The game itself stays.",
       "deleted": "Loan entry deleted.",
       "emptyOpen": "Nothing is lent out right now.",
-      "emptyHistory": "No returned loans yet.",
-      "emptyHint": "Lend a game from its detail page in the library."
+      "emptyHint": "Lend a game from its detail page in the library.",
+      "actions": "Actions for {title}",
+      "borrower": "Lent to",
+      "since": "since {date}",
+      "until": "until {date}",
+      "back": "back on {date}",
+      "stages": {
+        "overdue": "Overdue",
+        "open": "Lent out",
+        "returned": "Returned"
+      }
     },
     "locations": {
       "title": "Places",
-      "subtitle": "Where your games are: rooms, furniture, shelves, boxes – nested as deep as you like.",
-      "add": "Add place",
       "newPlaceholder": "e.g. Living room",
-      "childPlaceholder": "Name of the place inside",
-      "addInside": "Add a place inside {name}",
-      "toggle": "Expand or collapse",
+      "addInside": "Add a place inside",
       "showItems": "Show items",
       "directItems": "Games stored directly here",
       "topLevel": "Top level (not inside anything)",
@@ -40,18 +42,24 @@
       "emptyTitle": "No places yet",
       "emptyHint": "Start with a room, then add furniture, shelves or boxes inside it.",
       "newTitle": "New place",
-      "more": "More",
       "general": "Place",
       "generalHint": "Name and kind of the place.",
       "parentHint": "Where this place is. Places can be nested as deep as you like.",
       "info": "Contents",
       "path": "Path",
       "nameRequired": "Please enter a name.",
-      "notFound": "This place doesn't exist (anymore)."
+      "notFound": "This place doesn't exist (anymore).",
+      "count": "{n} places | {n} place | {n} places",
+      "top": "Top level",
+      "direct": "Directly here",
+      "total": "With contents",
+      "withInside": "{n} with contents",
+      "saveAnother": "Save and add another",
+      "actions": "Actions for {name}",
+      "saveAnotherShort": "And another"
     },
     "people": {
       "title": "People",
-      "subtitle": "Owners of copies and people you lend games to. They don't need an account.",
       "add": "Add person",
       "editTitle": "Edit person",
       "dialogHint": "Only used inside this library.",
@@ -68,7 +76,9 @@
       "nameRequired": "Please enter a name.",
       "notFound": "This person doesn't exist (anymore).",
       "loansHint": "Games this person has borrowed right now.",
-      "noOpenLoans": "Nothing lent to this person right now."
+      "noOpenLoans": "Nothing lent to this person right now.",
+      "count": "{n} people | {n} person | {n} people",
+      "actions": "Actions for {name}"
     },
     "settings": {
       "title": "Library settings",

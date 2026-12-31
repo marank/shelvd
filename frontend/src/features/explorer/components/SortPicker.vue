@@ -122,8 +122,8 @@ const label = useFieldLabel()
             variant="ghost"
             size="sm"
             class="h-7 gap-1 px-1.5 text-xs text-muted-foreground"
-            :aria-label="t(level.desc ? 'explorer.descending' : 'explorer.ascending')"
-            :title="t(level.desc ? 'explorer.descending' : 'explorer.ascending')"
+            :aria-label="t(level.desc ? 'browse.descending' : 'browse.ascending')"
+            :title="t(level.desc ? 'browse.descending' : 'browse.ascending')"
             data-testid="flip-sort"
             @click="flip(index)"
           >

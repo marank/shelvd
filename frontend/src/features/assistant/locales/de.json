@@ -130,7 +130,12 @@
           "?": "ist eingetragen",
           "!?": "ist leer"
         }
-      }
+      },
+      "proposal": "Vorschlag",
+      "proposals": "{n} Vorschläge | {n} Vorschlag | {n} Vorschläge",
+      "total": "Änderungen",
+      "fields": "Felder",
+      "date": "Datum"
     }
   }
 }

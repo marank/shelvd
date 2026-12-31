@@ -1,17 +1,12 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
-import type { RouteLocationRaw } from 'vue-router'
 import BackButton from '@/components/app/BackButton.vue'
-import LevelTrail from '@/components/app/LevelTrail.vue'
 import { Skeleton } from '@/components/ui/skeleton'
-import type { FieldLevel } from '@/lib/itemFields'
 
-/** The frame of the game, release and copy pages: back, the level trail, then the page –
+/** The frame of the game, release and copy pages: back, then the page –
  * or a skeleton while loading, or "not found". Same width, spacing and states for all. */
 defineProps<{
   libraryId: string
-  /** The level trail; the copy page goes without (its levels are links further down). */
-  trail?: { level: FieldLevel; label: string; to?: RouteLocationRaw }[]
   loaded: boolean
   error?: boolean
 }>()
@@ -22,12 +17,9 @@ const { t } = useI18n()
   <div data-scroller class="flex-1 overflow-y-auto">
     <div class="@container mx-auto max-w-5xl space-y-6 px-4 py-4 md:px-6 md:py-6">
       <BackButton :library-id="libraryId" data-testid="page-back" />
-      <template v-if="loaded">
-        <LevelTrail v-if="trail?.length" :steps="trail" />
-        <div class="space-y-8 motion-safe:animate-in motion-safe:fade-in-0">
-          <slot />
-        </div>
-      </template>
+      <div v-if="loaded" class="space-y-8 motion-safe:animate-in motion-safe:fade-in-0">
+        <slot />
+      </div>
       <div v-else-if="error" class="py-16 text-center text-muted-foreground">
         {{ t('errors.notFound') }}
       </div>

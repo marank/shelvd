@@ -11,7 +11,7 @@ describe('ListsView', () => {
     expect(pageText()).toContain('wishlist')
   })
 
-  it('shows lists as cards with a public badge', async () => {
+  it('shows the lists with a public badge', async () => {
     mockApi({
       'GET /api/lists': [
         list('l1', 'Wishlist', { entry_count: 3, description: 'Things I want' }),
@@ -19,7 +19,8 @@ describe('ListsView', () => {
       ],
     })
     const { wrapper } = await renderComponent(ListsView, { url: '/lists' })
-    const cards = wrapper.findAll('[data-testid="list-card"]')
+    // By name.
+    const cards = wrapper.findAll('[data-testid="item-row"]').reverse()
     expect(cards).toHaveLength(2)
     expect(cards[0]!.text()).toContain('Wishlist')
     expect(cards[0]!.text()).toContain('3 entries')

@@ -372,22 +372,27 @@ export function useFieldValue() {
 /** Leading articles don't count when sorting titles ("The Witcher 3" sorts under W). */
 const ARTICLES = /^(the|a|an|der|die|das|ein|eine|le|la|les|el|los|las)\s+/i
 
-/** Compares items by a field the way a person expects: numbers and money as numbers,
- * dates by date, text by its shown words; empty values always last. */
-export function useFieldSort() {
-  const value = useFieldValue()
-  const collator = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' })
-  function key(field: ItemFieldKey, item: Item): string | number | null {
-    if (field === 'game.title') return item.title.trim().replace(ARTICLES, '')
+/** What a release or a copy of it is sorted by, for a field: numbers and money as numbers,
+ * dates by date, text by its shown words; null when empty. */
+export function useFieldSortKey() {
+  const { parts } = useFieldValue()
+  return (field: ItemFieldKey, release: Release, item?: Item): string | number | null => {
+    if (field === 'game.title') return (item ?? release).title.trim().replace(ARTICLES, '')
     const def = DEFS[field]
-    const raw = (def.sort ?? def.get)(item.release, item)
+    const raw = (def.sort ?? def.get)(release, item)
     if (raw === null || raw === undefined || raw === '') return null
     if (['money', 'number', 'hours', 'percent'].includes(def.kind ?? '')) return Number(raw)
     if (def.kind === 'date' && typeof raw === 'string') return raw
-    return value(field, item) || null
+    return parts(field, release, item).join(', ') || null
   }
+}
+
+/** Compares items by a field the way a person expects; empty values always last. */
+export function useFieldSort() {
+  const sortKey = useFieldSortKey()
+  const collator = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' })
   return (items: Item[], field: ItemFieldKey, desc: boolean): Item[] => {
-    const keyed = items.map((item) => ({ item, key: key(field, item) }))
+    const keyed = items.map((item) => ({ item, key: sortKey(field, item.release, item) }))
     keyed.sort((a, b) => {
       if (a.key === null || b.key === null) return a.key === b.key ? 0 : a.key === null ? 1 : -1
       const order =

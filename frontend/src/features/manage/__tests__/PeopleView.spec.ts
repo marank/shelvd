@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import { toast } from 'vue-sonner'
-import { mockApi, pageText, renderComponent } from '@/test/utils'
+import { mockApi, openMenu, pageText, renderComponent } from '@/test/utils'
 import PeopleView from '../views/PeopleView.vue'
 import { $, $$, exists, LIB, library, person } from './fixtures'
 
@@ -22,7 +22,8 @@ function api(role: 'owner' | 'editor' | 'viewer', extra: Record<string, unknown>
   })
 }
 
-const rows = () => $$('[data-testid=person-row]')
+const rows = () => $$('[data-testid=item-row]')
+const menu = (index: number) => openMenu('entry-menu', index)
 
 describe('PeopleView', () => {
   it('lists people read-only for viewers with links into the explorer', async () => {
@@ -30,18 +31,14 @@ describe('PeopleView', () => {
     const { router } = await renderComponent(PeopleView, { url })
     await vi.waitFor(() => expect(rows()).toHaveLength(2))
     expect(rows()[0]!.text()).toContain('Carol')
-    expect(rows()[1]!.text()).toContain('zoe@example.com')
     expect(rows()[1]!.text()).toContain('Neighbour')
     // Who borrowed what is not for viewers (the API sends no contact details either).
-    expect(exists('[data-testid=person-loans]')).toBe(false)
-    expect(exists('[data-testid=person-lent]')).toBe(false)
+    expect(pageText()).not.toContain('2 lent')
+    expect(exists('[data-testid=entry-menu]')).toBe(false)
     expect(exists('[data-testid=person-new]')).toBe(false)
-    expect(exists('[data-testid=person-edit]')).toBe(false)
-    expect(exists('[data-testid=person-delete]')).toBe(false)
 
-    const owned = $$('[data-testid=person-owned]')[0]!
-    expect(owned.attributes('href')).toBe(`/l/${LIB}?g=owner.name&p=p1`)
-    await owned.trigger('click')
+    expect(rows()[0]!.attributes('href')).toBe(`/l/${LIB}?g=owner.name&p=p1`)
+    await rows()[0]!.trigger('click')
     await vi.waitFor(() =>
       expect(router.currentRoute.value.query).toEqual({ g: 'owner.name', p: 'p1' }),
     )
@@ -67,11 +64,30 @@ describe('PeopleView', () => {
   it('links to the new and edit pages', async () => {
     api('editor')
     const { router } = await renderComponent(PeopleView, { url })
-    await vi.waitFor(() => expect($$('[data-testid=person-edit]')).toHaveLength(2))
+    await vi.waitFor(() => expect(rows()).toHaveLength(2))
     expect($('[data-testid=person-new]').attributes('href')).toBe(`/l/${LIB}/people/new`)
-    expect($$('[data-testid=person-edit]')[1]!.attributes('href')).toBe(`/l/${LIB}/people/p2/edit`)
-    await $$('[data-testid=person-edit]')[1]!.trigger('click')
+    expect(rows()[1]!.text()).toContain('2 lent · zoe@example.com · Neighbour')
+    expect(rows()[1]!.attributes('href')).toBe(`/l/${LIB}/people/p2/edit`)
+    await menu(1)
+    expect($('[data-testid=person-owned]').attributes('href')).toBe(`/l/${LIB}?g=owner.name&p=p2`)
+    expect($('[data-testid=person-lent]').attributes('href')).toBe(`/l/${LIB}?g=loan.to&p=p2`)
+    await $('[data-testid=person-edit]').trigger('click')
     await vi.waitFor(() => expect(router.currentRoute.value.name).toBe('person-edit'))
+  })
+
+  it('has no grid, and sorts the table by who has the most', async () => {
+    api('owner')
+    await renderComponent(PeopleView, { url })
+    await vi.waitFor(() => expect(rows()).toHaveLength(2))
+    expect(exists('[data-testid=layout-grid]')).toBe(false)
+    expect(exists('[data-testid=cover-size-m]')).toBe(false)
+    await $('[data-testid=layout-table]').trigger('click')
+    await vi.waitFor(() => expect(exists('[data-testid=sort-by-loans]')).toBe(true))
+    await $('[data-testid=sort-by-loans]').trigger('click')
+    await $('[data-testid=sort-by-loans]').trigger('click')
+    await vi.waitFor(() =>
+      expect($$('[data-item-id]').map((r) => r.element.dataset.itemId)).toEqual(['p2', 'p1']),
+    )
   })
 
   it('shows the 409 message when a person with loans is deleted', async () => {
@@ -81,8 +97,9 @@ describe('PeopleView', () => {
         fail ? { status: 409, body: { detail: 'Zoe still has loans.' } } : { status: 204 },
     })
     await renderComponent(PeopleView, { url })
-    await vi.waitFor(() => expect($$('[data-testid=person-delete]')).toHaveLength(2))
-    await $$('[data-testid=person-delete]')[1]!.trigger('click')
+    await vi.waitFor(() => expect(rows()).toHaveLength(2))
+    await menu(1)
+    await $('[data-testid=person-delete]').trigger('click')
     await vi.waitFor(() => expect(exists('[data-testid=confirm-dialog]')).toBe(true))
     expect(pageText()).toContain('Delete Zoe?')
     await $('[data-testid=confirm-button]').trigger('click')

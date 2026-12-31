@@ -118,27 +118,31 @@ describe('platforms', () => {
   it('lists platforms by manufacturer and searches them', async () => {
     mockApi(routes())
     await renderApp('/catalog/platforms')
-    await vi.waitFor(() => expect(qa('[data-testid="platform-row"]')).toHaveLength(2))
-    expect(q('[data-testid="maker-Nintendo"]').textContent).toContain('Nintendo Switch')
-    expect(q('[data-testid="maker-Analogue"]').textContent).toContain('Pocket · Game')
-    expect(q('[data-testid="maker-Analogue"]').textContent).toContain('2021')
-    await input('[data-testid="platform-search"]', 'pocket')
-    expect(qa('[data-testid="platform-row"]')).toHaveLength(1)
-    await input('[data-testid="platform-search"]', 'zzz')
-    expect(pageText()).toContain('No platform found.')
+    const names = () => qa('[data-item-id] p.font-medium').map((p) => p.textContent.trim())
+    const section = (maker: string) => q(`[data-section="${maker}"]`).textContent
+    await vi.waitFor(() => expect(names()).toEqual(['Analogue Pocket', 'Nintendo Switch']))
+    expect(section('Nintendo')).toContain('2017 · 12 games')
+    expect(section('Analogue')).toContain('2021–2024')
+    // A photo of the device, else the logo; each is a link to its page.
+    expect(qa('[data-testid="platform-picture"]').map((i) => i.getAttribute('src'))).toEqual([
+      '/logo.svg',
+      '/p.jpg',
+    ])
+    expect(q('[data-item-id="p-1"]').getAttribute('href')).toBe('/platforms/p-1')
     expect(q('[data-testid="nav-platforms"]').getAttribute('href')).toBe('/catalog/platforms')
 
-    // Tiles: a photo of the device, else the logo, else its mark; the choice is kept.
-    await input('[data-testid="platform-search"]', '')
-    q('[data-testid="platform-layout-tiles"]').click()
+    // By its short name, too.
+    await input('[data-testid="browse-find"]', 'pocket')
+    expect(names()).toEqual(['Analogue Pocket'])
+    await input('[data-testid="browse-find"]', 'zzz')
+    expect(pageText()).toContain('No platform found.')
+    await input('[data-testid="browse-find"]', '')
+
+    q('[data-testid="layout-table"]').click()
     await settle()
-    expect(qa('[data-testid="platform-tile"]')).toHaveLength(2)
-    expect(q('[data-testid="platform-tile-photo"]').getAttribute('src')).toBe('/p.jpg')
-    expect(q('[data-testid="maker-Analogue"]').textContent).toContain('3 games')
-    expect(useUiStore().platformLayout).toBe('tiles')
-    q('[data-testid="platform-layout-table"]').click()
-    await settle()
-    expect(qa('[data-testid="platform-row"]')).toHaveLength(2)
+    expect(useUiStore().browse).toEqual({ platforms: { layout: 'table' } })
+    expect(section('Nintendo')).toContain('Gen. 8')
+    expect(q('[data-item-id="p-1"] a').getAttribute('href')).toBe('/platforms/p-1')
   })
 
   it('edits colour, symbol and IGDB id; can’t delete a platform in use', async () => {
@@ -282,9 +286,10 @@ describe('libraries overview', () => {
       ],
     }) // prettier-ignore
     await renderApp('/libraries')
-    await vi.waitFor(() => expect(qa('[data-testid="library-row"]')).toHaveLength(2))
-    expect(qa('[data-testid="library-row"]')[1]!.textContent).toContain('Can view · bob')
-    expect(qa('[data-testid="library-row"]')[1]!.textContent).toContain('Public')
+    await vi.waitFor(() => expect(qa('[data-testid="item-row"]')).toHaveLength(2))
+    const bobs = q('[data-item-id="lib-2"]')
+    expect(bobs.textContent).toContain('Can view · bob')
+    expect(bobs.textContent).toContain('Public')
     expect(q('[data-testid="library-settings-lib-2"]').getAttribute('href')).toBe(
       '/l/lib-2/settings',
     )

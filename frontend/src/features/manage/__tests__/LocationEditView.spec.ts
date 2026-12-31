@@ -59,7 +59,7 @@ describe('LocationEditView', () => {
     expect($('[data-testid=location-path]').text()).toBe('Living room › Shelf')
     expect($('[data-testid=location-count]').text()).toBe('7 items')
     expect($('[data-testid=location-items]').attributes('href')).toBe(
-      `/l/${LIB}?g=location.path&p=shelf`,
+      `/l/${LIB}?g=location.shelf&p=shelf`,
     )
     // all five kinds as radio cards
     expect($$('input[name=location-kind]')).toHaveLength(5)
@@ -135,6 +135,28 @@ describe('LocationEditView', () => {
       notes: '',
     })
     expect(toast.success).toHaveBeenCalledWith('Box B added.')
+  })
+
+  it('goes on with the next one of the same kind in the same place', async () => {
+    const calls = api('editor', {
+      'POST /api/libraries/:id/locations': {
+        status: 201,
+        body: location({ id: 'new', name: 'Box' }),
+      },
+    })
+    const { router } = await renderComponent(LocationEditView, {
+      url: `/l/${LIB}/locations/new?parent=shelf`,
+    })
+    await vi.waitFor(() => expect(value('#location-parent')).toBe('shelf'))
+    for (const name of ['Box B', 'Box C']) {
+      await $('#location-name').setValue(name)
+      await $('[data-testid=save-another]').trigger('click')
+      await vi.waitFor(() => expect(value('#location-name')).toBe(''))
+    }
+    expect(calls.filter((c) => c.method === 'POST').map((c) => c.body)).toEqual(
+      ['Box B', 'Box C'].map((name) => ({ name, kind: 'box', parent_id: 'shelf', notes: '' })),
+    )
+    expect(router.currentRoute.value.name).toBe('location-new')
   })
 
   it('creates a top-level room when the parent is unknown and shows errors', async () => {

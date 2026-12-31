@@ -14,7 +14,7 @@ import { Input } from '@/components/ui/input'
 import { Spinner } from '@/components/ui/spinner'
 import { keys } from '@/features/library/composables/queryKeys'
 import { useAuthStore } from '@/stores/auth'
-import { errorMessage } from '../../composables/format'
+import { errorMessage } from '@/lib/errors'
 import {
   useMemberMutations,
   useMembers,

@@ -44,6 +44,12 @@
     "general": "List",
     "generalHint": "Name and description are shown on the public page, too.",
     "publicLinkHint": "Share the list read-only with anyone – no login needed.",
-    "nameRequired": "Please enter a name."
+    "nameRequired": "Please enter a name.",
+    "games": "Games",
+    "createdOn": "Created on",
+    "ownOrder": "Own order",
+    "count": "{n} list | {n} lists",
+    "entryActions": "Actions for “{title}”",
+    "editNote": "Edit note"
   }
 }
