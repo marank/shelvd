@@ -78,6 +78,8 @@ def items(
         found = [item for item in found if item.release.work_id == work]
     sections: list[Section] = []
     if section and allowed([section], seen):
+        # First: the sections add up the copies' values.
+        redact(found, seen)
         found, sections = split_sections(found, check_fields([section])[0])
     limit = max(1, min(limit, 500))
     page = complete(library, found[offset : offset + limit], user)

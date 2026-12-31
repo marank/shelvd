@@ -51,6 +51,12 @@ def test_viewers_see_no_money_contacts_or_borrowers(
     assert [n["field"] for n in tree["nodes"]] == ["release.year", "release.year"]
     # Nor do the folders give their value away.
     assert {float(n["value"]) for n in tree["nodes"]} == {0.0}
+    # Neither do the list's sections; its owner sees what they are worth.
+    by_year = {"section": "release.year"}
+    sections = other_api.get(f"{lib}/items", by_year).json()["sections"]
+    assert {float(s["value"]) for s in sections} == {0.0}
+    sections = api.get(f"{lib}/items", by_year).json()["sections"]
+    assert sum(float(s["value"]) for s in sections) > 0
     assert other_api.get(f"{lib}/items", {"where": "copy.price>=40"}).json()["count"] == 3
     assert other_api.get(f"{lib}/items", {"filter": "loan.to:x"}).json()["count"] == 3
     assert other_api.get(f"{lib}/items", {"sort": "-copy.value"}).status_code == 200
