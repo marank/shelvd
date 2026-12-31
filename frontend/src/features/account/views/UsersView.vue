@@ -51,10 +51,11 @@ const browse = useBrowse({
   entries: users.data,
   list: 'users',
   layout: 'list',
+  columns: true,
   layouts: ['list', 'table'],
   words: (user) => `${user.email} ${source.text('role', user)}`,
 })
-const { groups, count, sort, layout, size } = browse
+const { groups, count, sort, layout, size, columns } = browse
 const FIELDS: Partial<Record<Layout, Parameters<typeof source.label>[0][]>> = {
   list: ['email', 'lastLogin'],
   table: ['email', 'role', 'lastLogin'],
@@ -87,6 +88,7 @@ const status = computed(() => t('account.users.count', { n: count.value }, count
       :fields="FIELDS[layout] ?? []"
       :layout="layout"
       :size="size"
+      :columns="columns"
       :pending="users.isPending.value"
       :sort="sort"
       @sort-by="browse.sortBy"

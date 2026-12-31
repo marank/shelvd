@@ -62,6 +62,8 @@ export interface BrowseSettings {
   layout?: BrowseLayout
   gridSize?: GridSize
   listSize?: GridSize
+  /** The list in as many columns as there is room for. */
+  columns?: boolean
   /** As in the URL: a field, "-" in front for descending. */
   sort?: string
   /** As in the URL: a field, "," for none. */
@@ -69,9 +71,10 @@ export interface BrowseSettings {
 }
 const isBrowseSettings = (v: unknown): v is BrowseSettings => {
   if (!v || typeof v !== 'object' || Array.isArray(v)) return false
-  const { layout, gridSize, listSize, sort, section } = v as Record<string, unknown>
+  const { layout, gridSize, listSize, columns, sort, section } = v as Record<string, unknown>
   return (
     (layout === undefined || layout === 'tree' || isLayout(layout)) &&
+    (columns === undefined || isBoolean(columns)) &&
     [gridSize, listSize].every((size) => size === undefined || isGridSize(size)) &&
     [sort, section].every((key) => key === undefined || isText(key))
   )
@@ -119,6 +122,9 @@ export const useUiStore = defineStore('ui', () => {
   const gridSize = account.device('grid_size', 'shelvd.grid-size', 'm', isGridSize)
   /** The covers' size in the list layout, apart from the grid's. */
   const listSize = account.device('list_size', 'shelvd.list-size', 's', isGridSize)
+  /** The explorer's list in several columns, where there is room. */
+  const listColumns = ref(stored('shelvd.list-columns', false, isBoolean))
+  watch(listColumns, (v) => persist('shelvd.list-columns', v))
   /** The platform's badge on the covers of the explorer's grid. */
   const coverBadges = account.setting('cover_badges', () => true, null, isBoolean)
   /** How this device shows the other lists, each page (its list's name) for itself. */
@@ -203,6 +209,7 @@ export const useUiStore = defineStore('ui', () => {
     layout,
     gridSize,
     listSize,
+    listColumns,
     browse,
     library,
     lastView,

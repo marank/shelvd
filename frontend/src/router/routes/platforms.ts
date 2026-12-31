@@ -2,7 +2,7 @@ import type { RouteRecordRaw } from 'vue-router'
 
 export default [
   {
-    path: '/catalog/platforms',
+    path: '/platforms',
     name: 'platforms',
     component: () => import('@/features/platforms/views/PlatformsView.vue'),
   },
@@ -26,13 +26,13 @@ export default [
     component: () => import('@/features/terms/views/TermImageView.vue'),
   },
   {
-    path: '/catalog/platforms/new',
+    path: '/platforms/new',
     name: 'platform-new',
     meta: { admin: true },
     component: () => import('@/features/platforms/views/PlatformEditView.vue'),
   },
   {
-    path: '/catalog/platforms/:platformId/edit',
+    path: '/platforms/:platformId/edit',
     name: 'platform-edit',
     meta: { admin: true },
     component: () => import('@/features/platforms/views/PlatformEditView.vue'),

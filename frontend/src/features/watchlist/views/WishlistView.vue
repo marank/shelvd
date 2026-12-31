@@ -47,6 +47,7 @@ const browse = useBrowse({
   section: 'date',
   sort: 'date',
   layout: 'list',
+  sizes: { list: 'm' },
   // Also by what is told with badges: "bought" finds what is bought.
   words: (entry) =>
     [
@@ -58,7 +59,7 @@ const browse = useBrowse({
       entry.user,
     ].join(' '),
 })
-const { groups, count, sort, layout, size } = browse
+const { groups, count, sort, layout, size, columns } = browse
 const FIELDS: Record<Layout, Parameters<typeof source.label>[0][]> = {
   grid: ['date'],
   list: ['date', 'region', 'shop', 'price', 'by', 'library', 'owned'],
@@ -135,6 +136,8 @@ async function confirmDelete() {
       :fields="fields"
       :layout="layout"
       :size="size"
+      :columns="columns"
+      actions-class="w-28 sm:w-44"
       :pending="trackings.isPending.value"
       :sort="sort"
       @sort-by="browse.sortBy"

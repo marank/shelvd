@@ -1,6 +1,7 @@
 <script setup lang="ts" generic="L extends BrowseLayout">
-import { LayoutGrid, List, ListTree, Sheet } from '@lucide/vue'
+import { Columns2, LayoutGrid, List, ListTree, Sheet } from '@lucide/vue'
 import { useI18n } from 'vue-i18n'
+import { Toggle } from '@/components/ui/toggle'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import type { BrowseLayout, GridSize } from '@/stores/ui'
 
@@ -9,6 +10,8 @@ import type { BrowseLayout, GridSize } from '@/stores/ui'
 const { only = ['grid', 'list', 'table'] } = defineProps<{ only?: readonly BrowseLayout[] }>()
 const layout = defineModel<L>({ required: true })
 const size = defineModel<GridSize>('size', { required: true })
+/** A list in several columns, where there is room – never on a phone. */
+const columns = defineModel<boolean>('columns', { required: true })
 const { t } = useI18n()
 const layouts = [
   { value: 'tree', icon: ListTree },
@@ -57,4 +60,16 @@ const sizes: GridSize[] = ['s', 'm', 'l']
       {{ s }}
     </ToggleGroupItem>
   </ToggleGroup>
+  <Toggle
+    v-if="layout === 'list'"
+    v-model="columns"
+    variant="outline"
+    size="sm"
+    class="max-md:hidden"
+    :aria-label="t('browse.columns')"
+    :title="t('browse.columns')"
+    data-testid="list-columns"
+  >
+    <Columns2 class="size-4" />
+  </Toggle>
 </template>

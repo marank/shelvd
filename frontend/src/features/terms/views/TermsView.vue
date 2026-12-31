@@ -16,14 +16,23 @@ const { t } = useI18n()
 const { kind } = useTermRoute()
 const terms = useTermList(kind)
 const source = useTermSource(kind)
-const browse = useBrowse({ source, entries: terms.data, list: kind, section: 'name' })
-const { groups, count, sort, layout, size } = browse
+const browse = useBrowse({
+  source,
+  entries: terms.data,
+  list: kind,
+  // Genres are few and have no pictures; of the others only companies often have one.
+  section: () => (kind.value === 'genres' ? '' : 'name'),
+  layout: () => (kind.value === 'companies' ? 'grid' : 'list'),
+  sizes: { grid: 's' },
+  columns: true,
+})
+const { groups, count, sort, layout, size, columns } = browse
 type Key = Parameters<typeof source.label>[0]
 const fields = computed((): Key[] => {
   const facts: Key[] = kind.value === 'companies' ? ['country', 'founded'] : []
   const shown: Record<Layout, Key[]> = {
     grid: facts.length ? facts : ['uses'],
-    list: facts.length ? [...facts, 'uses'] : ['uses', 'about'],
+    list: [...facts, 'uses', ...(kind.value === 'genres' ? (['about'] as const) : [])],
     table: [...(facts.length ? facts : (['about'] as const)), 'uses'],
   }
   return shown[layout.value]
@@ -50,6 +59,7 @@ const status = computed(() => t('terms.count', { n: count.value }, count.value))
       :fields="fields"
       :layout="layout"
       :size="size"
+      :columns="columns"
       :pending="terms.isPending.value"
       :sort="sort"
       @sort-by="browse.sortBy"

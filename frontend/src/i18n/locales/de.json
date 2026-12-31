@@ -401,6 +401,8 @@
     "collapseAll": "Alle einklappen",
     "expandAll": "Alle ausklappen",
     "toggleSection": "{name} ein- oder ausklappen",
+    "columns": "Mehrspaltig",
+    "reset": "Zurück zum Standard",
     "pictureSize": "Bildgröße",
     "path": "Pfad",
     "ascending": "Aufsteigend",

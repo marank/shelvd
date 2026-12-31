@@ -13,12 +13,17 @@ const TAKE_OVER = ['wheel', 'touchstart', 'pointerdown', 'keydown'] as const
 const scroller = () =>
   document.querySelector('.page [data-scroller]') ?? document.querySelector('.page')
 
+/** Whether a page is on its way back to where it was left. */
+let bringing = false
+export const isReturning = () => bringing
+
 /** Brings the page back to `top`, as soon as it is long enough. Returns how to stop that. */
 function bringBack(top: number): () => void {
   const end = performance.now() + PATIENCE
   let steady = 0
   let frame = 0
   const stop = () => {
+    bringing = false
     cancelAnimationFrame(frame)
     for (const name of TAKE_OVER) window.removeEventListener(name, stop, true)
   }
@@ -62,6 +67,7 @@ export function installReturnPosition(router: Router): void {
     current = key(to.fullPath)
     stop()
     const top = back ? positions.get(current) : undefined
+    bringing = !!top
     if (top) void nextTick(() => (stop = bringBack(top)))
   })
 }

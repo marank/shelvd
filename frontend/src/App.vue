@@ -16,7 +16,10 @@ const phone = useMediaQuery('(max-width: 639.98px)')
 
 <template>
   <component :is="layout">
-    <RouterView />
+    <!-- Companies, genres … share their pages: each is one of its own and fades in as such. -->
+    <RouterView v-slot="{ Component, route }">
+      <component :is="Component" :key="route.meta.kind" />
+    </RouterView>
   </component>
   <Toaster :position="phone ? 'top-center' : 'bottom-right'" rich-colors />
 </template>

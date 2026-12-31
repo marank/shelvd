@@ -28,6 +28,15 @@ export function platformColor(platform: { manufacturer: string; color?: string }
   return firstText(platform.color) ?? brandColor(platform.manufacturer)
 }
 
+/** The soft ground in a platform's colour behind its mark or picture. */
+export function platformGround(platform: { manufacturer: string; color?: string }) {
+  const color = platformColor(platform)
+  return {
+    backgroundColor: `color-mix(in oklab, ${color} 10%, transparent)`,
+    borderColor: `color-mix(in oklab, ${color} 25%, transparent)`,
+  }
+}
+
 /** Manufacturer → CSS color token for the small platform dot. */
 export function brandColor(manufacturer: string): string {
   const key = manufacturer.toLowerCase()

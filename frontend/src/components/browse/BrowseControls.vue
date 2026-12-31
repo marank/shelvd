@@ -4,6 +4,7 @@ import {
   ArrowUpNarrowWide,
   ChevronsDownUp,
   ChevronsUpDown,
+  RotateCcw,
   Search,
 } from '@lucide/vue'
 import { computed } from 'vue'
@@ -40,7 +41,7 @@ const find = computed({
   set: props.browse.setFind,
 })
 const sort = computed(() => props.browse.sort.value)
-const { layout, size } = props.browse
+const { layout, size, columns } = props.browse
 const foldLabel = computed(() =>
   t(props.browse.allCollapsed.value ? 'browse.expandAll' : 'browse.collapseAll'),
 )
@@ -124,7 +125,23 @@ const foldLabel = computed(() =>
       @update:model-value="browse.setSection"
       @toggle-all="browse.toggleAll()"
     />
-    <LayoutToggle v-model="layout" v-model:size="size" :only="browse.layouts" />
+    <LayoutToggle
+      v-model="layout"
+      v-model:size="size"
+      v-model:columns="columns"
+      :only="browse.layouts"
+    />
+    <Button
+      v-if="!browse.isUsual.value"
+      variant="outline"
+      size="icon-sm"
+      :aria-label="t('browse.reset')"
+      :title="t('browse.reset')"
+      data-testid="browse-reset"
+      @click="browse.reset()"
+    >
+      <RotateCcw />
+    </Button>
     <slot />
   </div>
 </template>

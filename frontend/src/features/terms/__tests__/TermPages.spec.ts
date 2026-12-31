@@ -117,6 +117,10 @@ describe('term pages', () => {
     const rows = () => qa('[data-testid="item-table-row"] a').map((a) => a.textContent.trim())
     q('[data-testid="sort-by-founded"]').click()
     await settle()
+    // Every section's columns are as wide as the others'.
+    const widths = qa('[data-testid="column-name"]').map((th) => th.style.width)
+    expect(widths.length).toBeGreaterThan(0)
+    expect(new Set(widths).size).toBe(1)
     // The three without a year come last, by name.
     expect(rows()).toEqual(['Nintendo', '505 Games', 'Atlus', 'Nintnedo'])
     q('[data-testid="layout-grid"]').click()
@@ -146,7 +150,7 @@ describe('term pages', () => {
       qa(
         '[data-testid^="layout-"][data-state="on"], [data-testid^="cover-size-"][data-state="on"]',
       ).map((b) => b.getAttribute('data-testid'))
-    await vi.waitFor(() => expect(pressed()).toEqual(['layout-grid', 'cover-size-m']))
+    await vi.waitFor(() => expect(pressed()).toEqual(['layout-grid', 'cover-size-s']))
     q('[data-testid="layout-list"]').click()
     await settle()
     q('[data-testid="cover-size-l"]').click()
@@ -157,10 +161,14 @@ describe('term pages', () => {
     q('[data-testid="sort-uses"]').click()
     await settle()
 
+    const page = q('[data-testid="TermsView"]')
     await router.push('/genres')
     await settle()
-    expect(pressed()).toEqual(['layout-grid', 'cover-size-m'])
-    expect(qa('[data-testid="section-header"]')).toHaveLength(1)
+    // A page of its own, so it fades in like any other.
+    expect(q('[data-testid="TermsView"]')).not.toBe(page)
+    // As that page usually is.
+    expect(pressed()).toEqual(['layout-list', 'cover-size-s'])
+    expect(qa('[data-testid="section-header"]')).toHaveLength(0)
     expect(useUiStore().gridSize).toBe('m')
     expect(useUiStore().listSize).toBe('s')
 
@@ -170,9 +178,28 @@ describe('term pages', () => {
     expect(pressed()).toEqual(['layout-list', 'cover-size-l'])
     expect(qa('[data-testid="section-header"]')).toHaveLength(0)
     expect(q('[data-testid="sort-button"]').textContent).toContain('Games')
+    q('[data-testid="list-columns"]').click()
+    await settle()
     expect(JSON.parse(localStorage.getItem('shelvd.browse')!)).toEqual({
-      companies: { layout: 'list', listSize: 'l', section: ',', sort: 'uses' },
+      companies: {
+        layout: 'list',
+        listSize: 'l',
+        columns: false,
+        section: ',',
+        sort: 'uses',
+      },
     })
+
+    // As it was before anything was picked; a search stays.
+    await router.push('/companies?find=nin&sort=-uses')
+    await settle()
+    q('[data-testid="browse-reset"]').click()
+    await settle()
+    expect(pressed()).toEqual(['layout-grid', 'cover-size-s'])
+    expect(qa('[data-testid="section-header"]')).toHaveLength(1)
+    expect(router.currentRoute.value.query).toEqual({ find: 'nin' })
+    expect(q('[data-testid="browse-reset"]')).toBeNull()
+    expect(JSON.parse(localStorage.getItem('shelvd.browse')!)).toEqual({})
   })
 
   it('tells in the list what a genre is about', async () => {
@@ -180,7 +207,6 @@ describe('term pages', () => {
       routes({ 'GET /api/catalog/genres': [entry('g-1', 'Puzzle', 1, { summary: 'Think.' })] }),
     )
     await renderApp('/genres')
-    useUiStore().browse = { genres: { layout: 'list' } }
     await vi.waitFor(() => expect(q('[data-testid="item-row"]').textContent).toContain('Think.'))
     expect(q('[data-testid="item-row"]').getAttribute('href')).toBe('/genres/g-1')
   })

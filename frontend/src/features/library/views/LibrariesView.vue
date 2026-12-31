@@ -49,10 +49,11 @@ const browse = useBrowse({
   entries: libraries.data,
   list: 'libraries',
   layout: 'list',
+  columns: true,
   layouts: ['list', 'table'],
   words: (library) => library.owner,
 })
-const { groups, count, sort, layout, size } = browse
+const { groups, count, sort, layout, size, columns } = browse
 const status = computed(() => t('library.overview.count', { n: count.value }, count.value))
 </script>
 
@@ -81,6 +82,8 @@ const status = computed(() => t('library.overview.count', { n: count.value }, co
       :fields="['items', 'role', 'owner']"
       :layout="layout"
       :size="size"
+      :columns="columns"
+      actions-class="w-16 sm:w-40"
       :pending="libraries.isPending.value"
       :sort="sort"
       @sort-by="browse.sortBy"

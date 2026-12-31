@@ -29,7 +29,11 @@ interface Options<T, K extends string, L extends BrowseLayout> {
   /** What it's sorted by and how it's shown until one picks something else; by title and
    * as a grid if the page doesn't say. `-key` is descending. */
   sort?: NoInfer<K> | `-${NoInfer<K>}`
-  layout?: NoInfer<L>
+  layout?: MaybeRefOrGetter<NoInfer<L>>
+  /** How large its pictures are until one picks a size; else m in a grid, s in rows. */
+  sizes?: { grid?: GridSize; list?: GridSize }
+  /** Whether its list has several columns where there is room. */
+  columns?: boolean
   /** The ones there are to pick from, if not all. */
   layouts?: readonly L[]
   /** What a search looks through besides the title. */
@@ -63,7 +67,7 @@ export function useBrowse<T, K extends string, L extends BrowseLayout = Layout>(
   const layout = computed({
     get: (): L => {
       const picked = layouts.find((one) => one === own.value.layout)
-      return picked ?? options.layout ?? ('grid' as L)
+      return picked ?? toValue(options.layout) ?? ('grid' as L)
     },
     set: (value: L) => remember({ layout: value }),
   })
@@ -71,8 +75,15 @@ export function useBrowse<T, K extends string, L extends BrowseLayout = Layout>(
   const inRows = computed(() => isTree.value || layout.value === 'list')
   /** The pictures' size; grid and list have one each. */
   const size = computed({
-    get: () => (inRows.value ? (own.value.listSize ?? 's') : (own.value.gridSize ?? 'm')),
+    get: () =>
+      inRows.value
+        ? (own.value.listSize ?? options.sizes?.list ?? 's')
+        : (own.value.gridSize ?? options.sizes?.grid ?? 'm'),
     set: (value: GridSize) => remember(inRows.value ? { listSize: value } : { gridSize: value }),
+  })
+  const columns = computed({
+    get: () => own.value.columns ?? options.columns ?? false,
+    set: (value: boolean) => remember({ columns: value }),
   })
   const known = (key: string): key is K => key in source.fields()
 
@@ -106,6 +117,30 @@ export function useBrowse<T, K extends string, L extends BrowseLayout = Layout>(
     if (sort.value.key !== key) setSort({ key, desc: false })
     else if (key === first.key || !sort.value.desc) setSort({ key, desc: !sort.value.desc })
     else setSort(first)
+  }
+
+  /** As the page has it by itself. */
+  const usually = computed((): BrowseSettings => ({
+    layout: toValue(options.layout) ?? 'grid',
+    gridSize: options.sizes?.grid ?? 'm',
+    listSize: options.sizes?.list ?? 's',
+    columns: options.columns ?? false,
+    sort: written(first),
+    section: usual() || ',',
+  }))
+  const isUsual = computed(() => {
+    const picked = { ...usually.value, ...own.value }
+    picked.sort = written(sort.value)
+    picked.section = asked('s') ?? own.value.section ?? usually.value.section
+    return Object.entries(usually.value).every(
+      ([key, value]) => (picked[key as keyof BrowseSettings] ?? value) === value,
+    )
+  })
+  /** Everything as the page has it by itself; a search stays. */
+  function reset() {
+    const { [toValue(options.list)]: _, ...others } = ui.browse
+    ui.browse = others
+    void router.replace({ query: { ...route.query, sort: undefined, s: undefined } })
   }
 
   const found = computed(() => {
@@ -157,6 +192,9 @@ export function useBrowse<T, K extends string, L extends BrowseLayout = Layout>(
     layout,
     layouts,
     size,
+    columns,
+    isUsual,
+    reset,
     groups,
     tree,
     count: computed(() => found.value.length),

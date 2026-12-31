@@ -378,6 +378,8 @@ const statusLine = computed(() => {
         @detail-pane="setDetailPane"
         @section="state.setSection"
         @toggle-all="folded.toggleAll"
+        :columns="ui.listColumns"
+        @columns="ui.listColumns = $event"
       />
       <ViewMenu
         :view="state.overview.value"
@@ -405,6 +407,7 @@ const statusLine = computed(() => {
         :fields="shownFields"
         :layout="state.layout.value"
         :size="pictureSize"
+        :columns="ui.listColumns"
         :pending="items.isPending.value"
         :selected-id="paneOpen ? state.itemId.value : undefined"
         :sort="tableSorted ? columnSort : null"

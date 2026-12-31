@@ -73,7 +73,7 @@ const browse = useBrowse({
   layouts: ['list', 'table'],
   words: (entry) => `${source.text('kind', entry)} ${entry.detail} ${source.text('by', entry)}`,
 })
-const { groups, count, sort, layout, size } = browse
+const { groups, count, sort, layout, size, columns } = browse
 const FIELDS: Partial<Record<Layout, Parameters<typeof source.label>[0][]>> = {
   list: ['kind', 'detail', 'by', 'created', 'copies'],
   table: ['kind', 'detail', 'by', 'created', 'copies'],
@@ -122,6 +122,8 @@ const failed = computed(() => approve.error.value ?? removeBarcode.error.value)
       :fields="FIELDS[layout] ?? []"
       :layout="layout"
       :size="size"
+      :columns="columns"
+      actions-class="w-28 sm:w-44"
       :pending="queue.isPending.value"
       :sort="sort"
       @sort-by="browse.sortBy"

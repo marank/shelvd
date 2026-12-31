@@ -117,7 +117,7 @@ describe('platforms', () => {
 
   it('lists platforms by manufacturer and searches them', async () => {
     mockApi(routes())
-    await renderApp('/catalog/platforms')
+    await renderApp('/platforms')
     const names = () => qa('[data-item-id] p.font-medium').map((p) => p.textContent.trim())
     const section = (maker: string) => q(`[data-section="${maker}"]`).textContent
     await vi.waitFor(() => expect(names()).toEqual(['Analogue Pocket', 'Nintendo Switch']))
@@ -129,7 +129,7 @@ describe('platforms', () => {
       '/p.jpg',
     ])
     expect(q('[data-item-id="p-1"]').getAttribute('href')).toBe('/platforms/p-1')
-    expect(q('[data-testid="nav-platforms"]').getAttribute('href')).toBe('/catalog/platforms')
+    expect(q('[data-testid="nav-platforms"]').getAttribute('href')).toBe('/platforms')
 
     // By its short name, too.
     await input('[data-testid="browse-find"]', 'pocket')
@@ -147,7 +147,7 @@ describe('platforms', () => {
 
   it('edits colour, symbol and IGDB id; can’t delete a platform in use', async () => {
     const calls = mockApi(routes({ 'PATCH /api/catalog/platforms/:id': detail }))
-    const { router } = await renderApp('/catalog/platforms/p-1/edit')
+    const { router } = await renderApp('/platforms/p-1/edit')
     await vi.waitFor(() =>
       expect((q('[data-testid="platform-name"]') as HTMLInputElement).value).toBe(
         'Nintendo Switch',
@@ -210,7 +210,7 @@ describe('platforms', () => {
         'DELETE /api/catalog/platforms/:id': { status: 204 },
       }),
     )
-    const { router } = await renderApp('/catalog/platforms/p-1/edit')
+    const { router } = await renderApp('/platforms/p-1/edit')
     await vi.waitFor(() => expect(q('[data-testid="platform-own-icon"]')).not.toBeNull())
     const file = q('[data-testid="platform-icon-file"]') as HTMLInputElement
     Object.defineProperty(file, 'files', { value: [new File(['<svg/>'], 'icon.svg')] })
@@ -236,7 +236,7 @@ describe('platforms', () => {
         'POST /api/catalog/platforms': { ...detail, id: 'p-9', name: 'Analogue Pocket' },
       }),
     )
-    const { router } = await renderApp('/catalog/platforms/new')
+    const { router } = await renderApp('/platforms/new')
     await vi.waitFor(() => expect(q('[data-testid="platform-name"]')).not.toBeNull())
     expect(pageText()).toContain('You can upload an icon of your own once the platform exists.')
     q('[data-testid="edit-save"]').click()
@@ -245,9 +245,7 @@ describe('platforms', () => {
     await input('[data-testid="platform-name"]', 'Analogue Pocket')
     await input('[data-testid="platform-manufacturer"]', 'Analogue')
     q('[data-testid="edit-save"]').click()
-    await vi.waitFor(() =>
-      expect(router.currentRoute.value.path).toBe('/catalog/platforms/p-9/edit'),
-    )
+    await vi.waitFor(() => expect(router.currentRoute.value.path).toBe('/platforms/p-9/edit'))
     expect(calls.find((c) => c.method === 'POST')!.body).toMatchObject({
       name: 'Analogue Pocket',
       manufacturer: 'Analogue',
@@ -267,7 +265,7 @@ describe('platforms', () => {
         },
       }),
     )
-    await renderApp('/catalog/platforms/p-1/edit')
+    await renderApp('/platforms/p-1/edit')
     await vi.waitFor(() => expect(q('[data-testid="platform-name"]')).not.toBeNull())
     q('[data-testid="edit-save"]').click()
     await vi.waitFor(() =>

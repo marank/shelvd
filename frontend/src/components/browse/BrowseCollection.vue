@@ -1,7 +1,7 @@
 <script setup lang="ts" generic="T, K extends string">
 import { useElementSize, useMediaQuery } from '@vueuse/core'
 import { ArrowDown, ArrowUp, ChevronsUpDown } from '@lucide/vue'
-import { computed, useTemplateRef } from 'vue'
+import { computed, ref, useTemplateRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { RouterLink } from 'vue-router'
 import CoverImage from '@/components/app/CoverImage.vue'
@@ -22,6 +22,7 @@ import BrowseRow from './BrowseRow.vue'
 import BrowseTree from './BrowseTree.vue'
 import { evenWidth, justify } from './justify'
 import { slideSections } from './slideSections'
+import { useGradual } from './useGradual'
 import { linkTo, partsOf, type Group, type Sort, type Source, type TreeNode } from './source'
 
 /**
@@ -33,6 +34,10 @@ import { linkTo, partsOf, type Group, type Sort, type Source, type TreeNode } fr
 const props = defineProps<{
   source: Source<T, K>
   groups: Group<T>[]
+  /** How wide the table's column with buttons is; for more than the ⋮. */
+  actionsClass?: string
+  /** A list in as many columns as there is room for. */
+  columns?: boolean
   /** The same entries inside one another, for the layout of that name. */
   tree?: TreeNode<T>[]
   fields: readonly K[]
@@ -71,12 +76,27 @@ const root = useTemplateRef<HTMLElement>('root')
 const { width } = useElementSize(root)
 defineExpose({ width })
 
+/** What had to be loaded fades in when it's there: by then the page itself has long done so. */
+const waited = ref(false)
+watch(
+  () => props.pending,
+  (pending) => pending && (waited.value = true),
+  { immediate: true },
+)
+
+const shown = useGradual(
+  () => props.groups,
+  () => !!props.pending,
+)
+
 /** Target cover height per row for S/M/L; the phone gets a bit less. */
 const rowHeight = computed(() => {
   const base = { s: 140, m: 200, l: 270 }[props.size]
   return desktop.value ? base : Math.round(base * 0.8)
 })
 const GAP = 8
+/** How wide a list's column is at least, in rem. */
+const COLUMN = { s: 18, m: 24, l: 34 }
 const PADDING = 12
 /** The tiles' widths: covers in justified rows, everything else in even ones. */
 const widths = computed(
@@ -107,6 +127,23 @@ const line = (entry: T) =>
     .map(({ text }) => text)
     .join(' · ')
 const cell = (key: K, entry: T) => (props.source.cell ?? props.source.text)(key, entry)
+/** The table's columns, as wide as their longest text needs – the same in every section, or
+ * each would line up by itself. A table with room to spare widens them all alike. */
+const columnWidths = computed(() => {
+  if (props.layout !== 'table') return []
+  const entries = props.groups.flatMap((group) =>
+    (group.groups ?? [group]).flatMap((g) => g.entries),
+  )
+  const { source } = props
+  return [source.titleKey, ...props.fields].map((key, index) => {
+    const longest = Math.max(
+      // With the arrow that says how it's sorted.
+      source.label(key).length + 4,
+      ...entries.map((entry) => (index ? cell(key, entry) : source.title(entry)).length),
+    )
+    return `${Math.min(longest, index ? 28 : 40) * 0.47 + 1}rem`
+  })
+})
 const toggle = (key: string) => void slideSections(root.value, () => emit('toggle', key))
 const ariaSort = (key: K) =>
   props.sort?.key === key ? (props.sort.desc ? 'descending' : 'ascending') : undefined
@@ -122,7 +159,7 @@ const ariaSort = (key: K) =>
     />
   </div>
   <slot v-else-if="!groups.some((g) => g.heading || g.entries.length)" name="empty" />
-  <div v-else ref="root">
+  <div v-else ref="root" :class="waited && 'arrive'">
     <BrowseTree
       v-if="layout === 'tree'"
       class="-mx-4 md:mx-0"
@@ -146,7 +183,7 @@ const ariaSort = (key: K) =>
     </BrowseTree>
     <template v-else>
       <section
-        v-for="outer in groups"
+        v-for="outer in shown"
         :key="outer.key"
         class="relative"
         :data-testid="outer.heading ? 'item-section' : undefined"
@@ -246,10 +283,21 @@ const ariaSort = (key: K) =>
                   <!-- On a phone the lines between the entries reach from edge to edge. -->
                   <ul
                     v-else-if="layout === 'list' && group.entries.length"
-                    class="-mx-4 divide-y md:mx-0"
+                    class="-mx-4 md:mx-0"
+                    :class="columns ? 'grid gap-x-6' : 'divide-y'"
+                    :style="
+                      columns && {
+                        gridTemplateColumns: `repeat(auto-fill, minmax(min(100%, ${COLUMN[size]}rem), 1fr))`,
+                      }
+                    "
                     data-testid="item-list"
                   >
-                    <li v-for="entry in group.entries" :key="source.id(entry)">
+                    <li
+                      v-for="entry in group.entries"
+                      :key="source.id(entry)"
+                      class="min-w-0"
+                      :class="columns && 'border-b'"
+                    >
                       <BrowseRow
                         :source="source"
                         :entry="entry"
@@ -278,13 +326,14 @@ const ariaSort = (key: K) =>
                     v-else-if="layout === 'table' && group.entries.length"
                     class="overflow-x-auto rounded-lg border bg-card"
                   >
-                    <Table class="text-[13px]">
+                    <Table class="table-fixed text-[13px]">
                       <TableHeader>
                         <TableRow class="font-mono text-[11px] tracking-wider uppercase">
                           <TableHead
-                            v-for="key in [source.titleKey, ...fields]"
+                            v-for="(key, index) in [source.titleKey, ...fields]"
                             :key="key"
                             :aria-sort="ariaSort(key)"
+                            :style="{ width: columnWidths[index] }"
                             :class="source.numeric(key) && 'text-right'"
                             :data-testid="`column-${key}`"
                           >
@@ -304,7 +353,7 @@ const ariaSort = (key: K) =>
                               />
                             </button>
                           </TableHead>
-                          <TableHead v-if="$slots.actions"
+                          <TableHead v-if="$slots.actions" :class="actionsClass ?? 'w-14'"
                             ><span class="sr-only">{{ t('browse.actions') }}</span></TableHead
                           >
                         </TableRow>
@@ -323,7 +372,7 @@ const ariaSort = (key: K) =>
                             (event: KeyboardEvent) => source.to || emit('open', entry, event)
                           "
                         >
-                          <TableCell class="max-w-72 font-medium">
+                          <TableCell class="font-medium">
                             <span class="flex items-center gap-1.5">
                               <!-- The link covers the whole row. -->
                               <RouterLink
@@ -341,7 +390,7 @@ const ariaSort = (key: K) =>
                             :key="key"
                             :class="
                               cn(
-                                'max-w-56 truncate',
+                                'truncate',
                                 source.mono(key) && 'tabular font-mono text-xs',
                                 source.numeric(key) && 'text-right',
                               )
@@ -354,7 +403,7 @@ const ariaSort = (key: K) =>
                           <!-- Above the link that covers the row, and in sight when the table is wider. -->
                           <TableCell
                             v-if="$slots.actions"
-                            class="sticky right-0 z-10 w-0 bg-card py-0.5"
+                            class="sticky right-0 z-10 bg-card py-0.5 text-right"
                           >
                             <slot name="actions" :entry="entry" place="table" />
                           </TableCell>

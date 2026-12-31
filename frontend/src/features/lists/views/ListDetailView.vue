@@ -47,9 +47,10 @@ const browse = useBrowse({
   list: () => `list:${listId.value}`,
   sort: 'position',
   layout: 'list',
+  sizes: { list: 'm' },
   words: ({ note, release }) => `${note} ${release.platform.name} ${release.platform.short_name}`,
 })
-const { groups, count, sort, section, find, layout, size } = browse
+const { groups, count, sort, section, find, layout, size, columns } = browse
 const FIELDS: Record<Layout, Parameters<typeof source.label>[0][]> = {
   grid: ['release.year', 'publisher.name'],
   list: ['release.year', 'publisher.name', 'note'],
@@ -174,6 +175,7 @@ async function saveNote() {
       :fields="FIELDS[layout]"
       :layout="layout"
       :size="size"
+      :columns="columns"
       :pending="entries.isPending.value"
       :sort="sort"
       @sort-by="browse.sortBy"

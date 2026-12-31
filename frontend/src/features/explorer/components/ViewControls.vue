@@ -15,6 +15,7 @@ defineProps<{
   sort: SortLevel[]
   layout: Layout
   size: GridSize
+  columns: boolean
   section: GroupField | ''
   /** Whether all sections are folded in; null without sections. */
   allCollapsed: boolean | null
@@ -25,6 +26,7 @@ const emit = defineEmits<{
   sort: [levels: SortLevel[]]
   layout: [value: Layout]
   size: [value: GridSize]
+  columns: [value: boolean]
   detailPane: [value: boolean]
   fields: [value: ViewFields]
   section: [value: GroupField | '']
@@ -53,8 +55,10 @@ const label = useFieldLabel()
     <LayoutToggle
       :model-value="layout"
       :size="size"
+      :columns="columns"
       @update:model-value="emit('layout', $event)"
       @update:size="emit('size', $event)"
+      @update:columns="emit('columns', $event)"
     />
     <Button
       variant="outline"

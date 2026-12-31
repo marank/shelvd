@@ -12,6 +12,7 @@ import { Button } from '@/components/ui/button'
 import { usePlatforms } from '@/features/library/composables/useReference'
 import { useAuthStore } from '@/stores/auth'
 import { useUiStore, type Layout } from '@/stores/ui'
+import { platformGround } from '@/lib/labels'
 import PlatformMark from '../components/PlatformMark.vue'
 import { usePlatformSource } from '../composables/usePlatformSource'
 
@@ -26,9 +27,11 @@ const browse = useBrowse({
   entries: () => platforms.data.value,
   list: 'platforms',
   section: 'maker',
+  sizes: { grid: 'l' },
+  columns: true,
   words: (p) => `${p.short_name} ${p.manufacturer}`,
 })
-const { groups, count, sort, section, layout, size } = browse
+const { groups, count, sort, section, layout, size, columns } = browse
 type Key = Parameters<typeof source.label>[0]
 const FIELDS: Record<Layout, Key[]> = {
   grid: ['years', 'games'],
@@ -65,6 +68,7 @@ const status = computed(() => t('platforms.count', { n: count.value }, count.val
       :fields="fields"
       :layout="layout"
       :size="size"
+      :columns="columns"
       :pending="platforms.isPending.value"
       :sort="sort"
       @sort-by="browse.sortBy"
@@ -77,7 +81,8 @@ const status = computed(() => t('platforms.count', { n: count.value }, count.val
           v-else
           :tone="entry.photo_url ? entry.photo_tone : entry.image_tone"
           :photo="!!entry.photo_url"
-          class="spotlight grid grid-cols-1 grid-rows-1 place-items-center bg-muted/30"
+          class="grid grid-cols-1 grid-rows-1 place-items-center rounded-md border"
+          :style="platformGround(entry)"
         >
           <img
             v-if="entry.photo_url || entry.image_url"

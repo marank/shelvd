@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { platformColor } from '@/lib/labels'
+import { platformColor, platformGround } from '@/lib/labels'
 import { PLATFORM_ICONS } from '@/lib/platformIcons'
 import type { Platform } from '@/api/types'
 
@@ -17,10 +17,7 @@ const symbol = computed(() => PLATFORM_ICONS[props.platform.icon])
 <template>
   <span
     class="grid grid-cols-1 grid-rows-1 place-items-center rounded-md border"
-    :style="{
-      backgroundColor: `color-mix(in oklab, ${color} 10%, transparent)`,
-      borderColor: `color-mix(in oklab, ${color} 25%, transparent)`,
-    }"
+    :style="platformGround(platform)"
     aria-hidden="true"
   >
     <img

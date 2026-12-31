@@ -71,10 +71,11 @@ const browse = useBrowse({
   entries: people.data,
   list: 'people',
   layout: 'list',
+  columns: true,
   layouts: ['list', 'table'],
   words: (person) => `${person.email} ${person.notes}`,
 })
-const { groups, count, sort, layout, size } = browse
+const { groups, count, sort, layout, size, columns } = browse
 /** Contact details and loans are for editors; the server doesn't send them to others. */
 const fields = computed((): Parameters<typeof source.label>[0][] =>
   editable.value ? ['loans', 'email', 'notes'] : ['notes'],
@@ -113,6 +114,7 @@ const deleting = useConfirm(async (person: Person) => {
       :fields="fields"
       :layout="layout"
       :size="size"
+      :columns="columns"
       :pending="people.isPending.value"
       :sort="sort"
       @sort-by="browse.sortBy"

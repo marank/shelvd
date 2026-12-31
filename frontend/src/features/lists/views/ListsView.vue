@@ -30,9 +30,10 @@ const browse = useBrowse({
   entries: lists.data,
   list: 'lists',
   layout: 'list',
+  columns: true,
   words: (list) => list.description,
 })
-const { groups, count, sort, layout, size } = browse
+const { groups, count, sort, layout, size, columns } = browse
 const FIELDS: Record<Layout, Parameters<typeof source.label>[0][]> = {
   grid: ['entries'],
   list: ['entries', 'about'],
@@ -66,6 +67,7 @@ const status = computed(() => t('lists.count', { n: count.value }, count.value))
       :fields="FIELDS[layout]"
       :layout="layout"
       :size="size"
+      :columns="columns"
       :pending="lists.isPending.value"
       :sort="sort"
       @sort-by="browse.sortBy"

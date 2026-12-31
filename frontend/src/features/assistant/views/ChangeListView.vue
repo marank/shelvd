@@ -90,7 +90,7 @@ const browse = useBrowse({
   layouts: ['list', 'table'],
   words: (row) => `${source.text('fields', row)} ${row.library}`,
 })
-const { groups, count, sort, layout, size } = browse
+const { groups, count, sort, layout, size, columns } = browse
 const FIELDS: Partial<Record<Layout, Parameters<typeof source.label>[0][]>> = {
   list: ['total', 'library', 'date', 'fields'],
   table: ['fields', 'library', 'date', 'total'],
@@ -115,6 +115,7 @@ const status = computed(() => t('assistant.changes.proposals', { n: count.value 
       :fields="FIELDS[layout] ?? []"
       :layout="layout"
       :size="size"
+      :columns="columns"
       :pending="sets.isPending.value"
       :sort="sort"
       @sort-by="browse.sortBy"

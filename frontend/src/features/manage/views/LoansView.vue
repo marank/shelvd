@@ -50,7 +50,7 @@ const browse = useBrowse({
       ' ',
     ),
 })
-const { groups, count, sort, section, layout, size } = browse
+const { groups, count, sort, section, layout, size, columns } = browse
 const FIELDS: Record<Layout, Parameters<typeof source.label>[0][]> = {
   grid: ['borrower', 'due'],
   // What matters first: a phone has no room for all of it.
@@ -102,6 +102,8 @@ const deleting = useConfirm(async (loan: Loan) => {
       :fields="FIELDS[layout]"
       :layout="layout"
       :size="size"
+      :columns="columns"
+      actions-class="w-28 sm:w-60"
       :pending="!loans"
       :sort="sort"
       @sort-by="browse.sortBy"

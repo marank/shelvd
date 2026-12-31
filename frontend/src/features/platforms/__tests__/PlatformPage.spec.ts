@@ -110,7 +110,7 @@ describe('platform page', () => {
       `/platforms/${switchPlatform.id}/description/igdb`,
     )
     expect(q('[data-testid="platform-edit"]').getAttribute('href')).toContain(
-      `/catalog/platforms/${switchPlatform.id}/edit?back=`,
+      `/platforms/${switchPlatform.id}/edit?back=`,
     )
     q('[data-testid="platform-choose-image"]').click()
     await vi.waitFor(() => expect(router.currentRoute.value.name).toBe('platforms-image'))
@@ -201,7 +201,7 @@ describe('platform page', () => {
     )
     const back = `/platforms/${switchPlatform.id}`
     const { router } = await renderApp(
-      `/catalog/platforms/${switchPlatform.id}/edit?back=${encodeURIComponent(back)}`,
+      `/platforms/${switchPlatform.id}/edit?back=${encodeURIComponent(back)}`,
     )
     await vi.waitFor(() =>
       expect((q('#platform-description-en') as HTMLTextAreaElement).value).toBe(
@@ -252,7 +252,7 @@ describe('platform page', () => {
         },
       }),
     )
-    await renderApp(`/catalog/platforms/${switchPlatform.id}/edit`)
+    await renderApp(`/platforms/${switchPlatform.id}/edit`)
     await vi.waitFor(() => expect(q('[data-testid="platform-image-file"]')).not.toBeNull())
     const file = q('[data-testid="platform-image-file"]') as HTMLInputElement
     Object.defineProperty(file, 'files', { value: [new File(['x'], 'x.txt')] })
@@ -336,7 +336,7 @@ describe('platform page', () => {
 
   it('uploads a photo of the device', async () => {
     mockApi(routes({ 'POST /api/catalog/platforms/:id/photo': switchPage }))
-    await renderApp(`/catalog/platforms/${switchPlatform.id}/edit`)
+    await renderApp(`/platforms/${switchPlatform.id}/edit`)
     await vi.waitFor(() => expect(q('[data-testid="platform-photo-file"]')).not.toBeNull())
     expect(q('[data-testid="platform-photo-remove"]')).toBeNull()
     const file = q('[data-testid="platform-photo-file"]') as HTMLInputElement

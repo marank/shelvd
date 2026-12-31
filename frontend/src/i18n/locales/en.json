@@ -401,6 +401,8 @@
     "collapseAll": "Collapse all",
     "expandAll": "Expand all",
     "toggleSection": "Collapse or expand {name}",
+    "columns": "Several columns",
+    "reset": "Back to default",
     "pictureSize": "Picture size",
     "path": "Path",
     "ascending": "Ascending",

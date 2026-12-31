@@ -52,10 +52,11 @@ const browse = useBrowse({
   list: 'locations',
   layouts: ['tree', 'list', 'table'],
   layout: 'tree',
+  columns: true,
   section: 'within',
   words: (location) => `${source.text('kind', location)} ${location.notes}`,
 })
-const { groups, tree, count, sort, section, layout, size } = browse
+const { groups, tree, count, sort, section, layout, size, columns } = browse
 type Field = Parameters<typeof source.label>[0]
 const FIELDS: Record<'tree' | 'list' | 'table', Field[]> = {
   tree: ['kind', 'count', 'total'],
@@ -99,6 +100,7 @@ const deleting = useConfirm(async (location: Location) => {
       :fields="fields"
       :layout="layout"
       :size="size"
+      :columns="columns"
       :pending="locations.isPending.value"
       :sort="sort"
       @sort-by="browse.sortBy"
