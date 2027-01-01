@@ -52,7 +52,7 @@ const browse = useBrowse({
   list: 'locations',
   layouts: ['tree', 'list', 'table'],
   layout: 'tree',
-  columns: true,
+  columns: 'auto',
   section: 'within',
   words: (location) => `${source.text('kind', location)} ${location.notes}`,
 })

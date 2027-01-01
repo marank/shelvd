@@ -49,7 +49,7 @@ const browse = useBrowse({
   entries: libraries.data,
   list: 'libraries',
   layout: 'list',
-  columns: true,
+  columns: 'auto',
   layouts: ['list', 'table'],
   words: (library) => library.owner,
 })

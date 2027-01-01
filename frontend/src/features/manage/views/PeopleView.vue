@@ -71,7 +71,7 @@ const browse = useBrowse({
   entries: people.data,
   list: 'people',
   layout: 'list',
-  columns: true,
+  columns: 'auto',
   layouts: ['list', 'table'],
   words: (person) => `${person.email} ${person.notes}`,
 })

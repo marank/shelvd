@@ -51,7 +51,7 @@ const browse = useBrowse({
   entries: users.data,
   list: 'users',
   layout: 'list',
-  columns: true,
+  columns: 'auto',
   layouts: ['list', 'table'],
   words: (user) => `${user.email} ${source.text('role', user)}`,
 })

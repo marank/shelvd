@@ -55,6 +55,15 @@ const isBooleanMap = (v: unknown): v is Record<string, boolean> =>
 export const SIDEBAR_DEFAULT = 256
 export const DETAIL_DEFAULT = 480
 
+/** How many columns a list has; auto = as many as there is room for. */
+export const LIST_COLUMNS = ['auto', 1, 2, 3, 4, 5] as const
+export type ListColumns = (typeof LIST_COLUMNS)[number]
+/** Until 2027 it was a switch: several columns or one. */
+const isListColumns = (v: unknown): v is ListColumns | boolean =>
+  isBoolean(v) || LIST_COLUMNS.some((n) => n === v)
+const listColumnsOf = (v: ListColumns | boolean): ListColumns =>
+  isBoolean(v) ? (v ? 'auto' : 1) : v
+
 /** What the field for adding games takes. */
 export type AddField = 'code' | 'title'
 /** How one page shows its list (`useBrowse`); what is missing is as the page has it. */
@@ -62,25 +71,32 @@ export interface BrowseSettings {
   layout?: BrowseLayout
   gridSize?: GridSize
   listSize?: GridSize
-  /** The list in as many columns as there is room for. */
-  columns?: boolean
+  columns?: ListColumns
   /** As in the URL: a field, "-" in front for descending. */
   sort?: string
   /** As in the URL: a field, "," for none. */
   section?: string
 }
-const isBrowseSettings = (v: unknown): v is BrowseSettings => {
+type KeptSettings = Omit<BrowseSettings, 'columns'> & { columns?: ListColumns | boolean }
+const isBrowseSettings = (v: unknown): v is KeptSettings => {
   if (!v || typeof v !== 'object' || Array.isArray(v)) return false
   const { layout, gridSize, listSize, columns, sort, section } = v as Record<string, unknown>
   return (
     (layout === undefined || layout === 'tree' || isLayout(layout)) &&
-    (columns === undefined || isBoolean(columns)) &&
+    (columns === undefined || isListColumns(columns)) &&
     [gridSize, listSize].every((size) => size === undefined || isGridSize(size)) &&
     [sort, section].every((key) => key === undefined || isText(key))
   )
 }
-const isBrowseMap = (v: unknown): v is Record<string, BrowseSettings> =>
+const isBrowseMap = (v: unknown): v is Record<string, KeptSettings> =>
   !!v && typeof v === 'object' && !Array.isArray(v) && Object.values(v).every(isBrowseSettings)
+const browseSettings = (kept: Record<string, KeptSettings>): Record<string, BrowseSettings> =>
+  Object.fromEntries(
+    Object.entries(kept).map(([list, { columns, ...others }]) => [
+      list,
+      columns === undefined ? others : { ...others, columns: listColumnsOf(columns) },
+    ]),
+  )
 const isAddField = (v: unknown): v is AddField => v === 'code' || v === 'title'
 
 /** How the app looks and what is open. What fits a device – theme, layouts, sizes, camera –
@@ -122,13 +138,13 @@ export const useUiStore = defineStore('ui', () => {
   const gridSize = account.device('grid_size', 'shelvd.grid-size', 'm', isGridSize)
   /** The covers' size in the list layout, apart from the grid's. */
   const listSize = account.device('list_size', 'shelvd.list-size', 's', isGridSize)
-  /** The explorer's list in several columns, where there is room. */
-  const listColumns = ref(stored('shelvd.list-columns', false, isBoolean))
+  /** How many columns the explorer's list has. */
+  const listColumns = ref(listColumnsOf(stored('shelvd.list-columns', 1, isListColumns)))
   watch(listColumns, (v) => persist('shelvd.list-columns', v))
   /** The platform's badge on the covers of the explorer's grid. */
   const coverBadges = account.setting('cover_badges', () => true, null, isBoolean)
   /** How this device shows the other lists, each page (its list's name) for itself. */
-  const browse = ref(stored<Record<string, BrowseSettings>>('shelvd.browse', {}, isBrowseMap))
+  const browse = ref(browseSettings(stored('shelvd.browse', {}, isBrowseMap)))
   watch(browse, (v) => persist('shelvd.browse', v))
   /** The library last opened (`useCurrentLibrary`). */
   const library = account.setting('library', () => '', 'shelvd.library', isText)

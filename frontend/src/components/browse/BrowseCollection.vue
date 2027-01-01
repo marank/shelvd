@@ -16,7 +16,7 @@ import {
 } from '@/components/ui/table'
 import { framedAspect } from '@/lib/coverFrame'
 import { cn } from '@/lib/utils'
-import type { BrowseLayout, GridSize } from '@/stores/ui'
+import type { BrowseLayout, GridSize, ListColumns } from '@/stores/ui'
 import SectionHeading from './SectionHeading.vue'
 import BrowseRow from './BrowseRow.vue'
 import BrowseTree from './BrowseTree.vue'
@@ -36,8 +36,8 @@ const props = defineProps<{
   groups: Group<T>[]
   /** How wide the table's column with buttons is; for more than the ⋮. */
   actionsClass?: string
-  /** A list in as many columns as there is room for. */
-  columns?: boolean
+  /** How many columns a list has – on a phone always one. */
+  columns?: ListColumns
   /** The same entries inside one another, for the layout of that name. */
   tree?: TreeNode<T>[]
   fields: readonly K[]
@@ -97,6 +97,8 @@ const rowHeight = computed(() => {
 const GAP = 8
 /** How wide a list's column is at least, in rem. */
 const COLUMN = { s: 18, m: 24, l: 34 }
+/** No column of a list gets narrower than that, in rem. */
+const NARROWEST = 10
 const PADDING = 12
 /** The tiles' widths: covers in justified rows, everything else in even ones. */
 const widths = computed(
@@ -127,6 +129,17 @@ const line = (entry: T) =>
     .map(({ text }) => text)
     .join(' · ')
 const cell = (key: K, entry: T) => (props.source.cell ?? props.source.text)(key, entry)
+/** A list's columns: as many as there is room for, or the number picked – fewer only where they
+ * would get too narrow to read. */
+const listGrid = computed(() => {
+  const { columns = 1, size } = props
+  if (columns === 1) return undefined
+  const width =
+    columns === 'auto'
+      ? `${COLUMN[size]}rem`
+      : `max(${NARROWEST}rem, (100% - ${(columns - 1) * 1.5}rem) / ${columns} - 0.1px)`
+  return `repeat(auto-fill, minmax(min(100%, ${width}), 1fr))`
+})
 /** The table's columns, as wide as their longest text needs – the same in every section, or
  * each would line up by itself. A table with room to spare widens them all alike. */
 const columnWidths = computed(() => {
@@ -284,19 +297,15 @@ const ariaSort = (key: K) =>
                   <ul
                     v-else-if="layout === 'list' && group.entries.length"
                     class="-mx-4 md:mx-0"
-                    :class="columns ? 'grid gap-x-6' : 'divide-y'"
-                    :style="
-                      columns && {
-                        gridTemplateColumns: `repeat(auto-fill, minmax(min(100%, ${COLUMN[size]}rem), 1fr))`,
-                      }
-                    "
+                    :class="listGrid ? 'grid gap-x-6 md:grid-cols-(--list-columns)' : 'divide-y'"
+                    :style="listGrid && { '--list-columns': listGrid }"
                     data-testid="item-list"
                   >
                     <li
                       v-for="entry in group.entries"
                       :key="source.id(entry)"
                       class="min-w-0"
-                      :class="columns && 'border-b'"
+                      :class="listGrid && 'border-b'"
                     >
                       <BrowseRow
                         :source="source"

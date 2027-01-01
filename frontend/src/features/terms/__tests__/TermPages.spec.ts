@@ -178,13 +178,15 @@ describe('term pages', () => {
     expect(pressed()).toEqual(['layout-list', 'cover-size-l'])
     expect(qa('[data-testid="section-header"]')).toHaveLength(0)
     expect(q('[data-testid="sort-button"]').textContent).toContain('Games')
-    q('[data-testid="list-columns"]').click()
+    await openMenu('list-columns')
+    q('[data-testid="list-columns-3"]').click()
     await settle()
+    expect(q('[data-testid="item-list"]').style.getPropertyValue('--list-columns')).toContain('/ 3')
     expect(JSON.parse(localStorage.getItem('shelvd.browse')!)).toEqual({
       companies: {
         layout: 'list',
         listSize: 'l',
-        columns: false,
+        columns: 3,
         section: ',',
         sort: 'uses',
       },

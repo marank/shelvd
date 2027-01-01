@@ -28,7 +28,7 @@ const browse = useBrowse({
   list: 'platforms',
   section: 'maker',
   sizes: { grid: 'l' },
-  columns: true,
+  columns: 'auto',
   words: (p) => `${p.short_name} ${p.manufacturer}`,
 })
 const { groups, count, sort, section, layout, size, columns } = browse

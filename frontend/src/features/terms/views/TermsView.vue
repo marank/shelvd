@@ -24,7 +24,7 @@ const browse = useBrowse({
   section: () => (kind.value === 'genres' ? '' : 'name'),
   layout: () => (kind.value === 'companies' ? 'grid' : 'list'),
   sizes: { grid: 's' },
-  columns: true,
+  columns: 'auto',
 })
 const { groups, count, sort, layout, size, columns } = browse
 type Key = Parameters<typeof source.label>[0]

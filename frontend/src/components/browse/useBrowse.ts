@@ -6,6 +6,7 @@ import {
   type BrowseSettings,
   type GridSize,
   type Layout,
+  type ListColumns,
 } from '@/stores/ui'
 import {
   groupEntries,
@@ -32,8 +33,8 @@ interface Options<T, K extends string, L extends BrowseLayout> {
   layout?: MaybeRefOrGetter<NoInfer<L>>
   /** How large its pictures are until one picks a size; else m in a grid, s in rows. */
   sizes?: { grid?: GridSize; list?: GridSize }
-  /** Whether its list has several columns where there is room. */
-  columns?: boolean
+  /** How many columns its list has until one picks a number; else one. */
+  columns?: ListColumns
   /** The ones there are to pick from, if not all. */
   layouts?: readonly L[]
   /** What a search looks through besides the title. */
@@ -82,8 +83,8 @@ export function useBrowse<T, K extends string, L extends BrowseLayout = Layout>(
     set: (value: GridSize) => remember(inRows.value ? { listSize: value } : { gridSize: value }),
   })
   const columns = computed({
-    get: () => own.value.columns ?? options.columns ?? false,
-    set: (value: boolean) => remember({ columns: value }),
+    get: () => own.value.columns ?? options.columns ?? 1,
+    set: (value: ListColumns) => remember({ columns: value }),
   })
   const known = (key: string): key is K => key in source.fields()
 
@@ -124,7 +125,7 @@ export function useBrowse<T, K extends string, L extends BrowseLayout = Layout>(
     layout: toValue(options.layout) ?? 'grid',
     gridSize: options.sizes?.grid ?? 'm',
     listSize: options.sizes?.list ?? 's',
-    columns: options.columns ?? false,
+    columns: options.columns ?? 1,
     sort: written(first),
     section: usual() || ',',
   }))

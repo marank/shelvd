@@ -1,19 +1,29 @@
 <script setup lang="ts" generic="L extends BrowseLayout">
 import { Columns2, LayoutGrid, List, ListTree, Sheet } from '@lucide/vue'
 import { useI18n } from 'vue-i18n'
-import { Toggle } from '@/components/ui/toggle'
+import { Button } from '@/components/ui/button'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
-import type { BrowseLayout, GridSize } from '@/stores/ui'
+import { LIST_COLUMNS, type BrowseLayout, type GridSize, type ListColumns } from '@/stores/ui'
 import ControlRow from './ControlRow.vue'
+import { useDrawer } from './drawer'
 
 /** Grid, list, table or tree – or those of them a page has –, and how large the pictures of the first
  * two are; a page without a grid has no pictures worth a size. */
 const { only = ['grid', 'list', 'table'] } = defineProps<{ only?: readonly BrowseLayout[] }>()
 const layout = defineModel<L>({ required: true })
 const size = defineModel<GridSize>('size', { required: true })
-/** A list in several columns, where there is room – never on a phone. */
-const columns = defineModel<boolean>('columns', { required: true })
+/** How many columns a list has; nothing to pick on a phone, where it is one. */
+const columns = defineModel<ListColumns>('columns', { required: true })
 const { t } = useI18n()
+const drawer = useDrawer()
+const columnsLabel = (n: ListColumns) => (n === 'auto' ? t('browse.columnsAuto') : String(n))
 const layouts = [
   { value: 'tree', icon: ListTree },
   { value: 'grid', icon: LayoutGrid },
@@ -64,16 +74,36 @@ const sizes: GridSize[] = ['s', 'm', 'l']
       </ToggleGroupItem>
     </ToggleGroup>
   </ControlRow>
-  <Toggle
-    v-if="layout === 'list'"
-    v-model="columns"
-    variant="outline"
-    size="sm"
-    class="max-md:hidden"
-    :aria-label="t('browse.columns')"
-    :title="t('browse.columns')"
-    data-testid="list-columns"
-  >
-    <Columns2 class="size-4" />
-  </Toggle>
+  <DropdownMenu v-if="layout === 'list' && !drawer">
+    <DropdownMenuTrigger as-child>
+      <Button
+        variant="outline"
+        size="sm"
+        class="h-8 gap-1 text-xs"
+        :aria-label="`${t('browse.columns')}: ${columnsLabel(columns)}`"
+        :title="t('browse.columns')"
+        data-testid="list-columns"
+      >
+        <Columns2 class="size-4" />
+        {{ columns === 'auto' ? t('browse.columnsAutoShort') : columns }}
+      </Button>
+    </DropdownMenuTrigger>
+    <DropdownMenuContent align="end" class="w-40">
+      <DropdownMenuRadioGroup
+        :model-value="String(columns)"
+        @update:model-value="
+          (v) => (columns = LIST_COLUMNS.find((n) => String(n) === v) ?? columns)
+        "
+      >
+        <DropdownMenuRadioItem
+          v-for="n in LIST_COLUMNS"
+          :key="n"
+          :value="String(n)"
+          :data-testid="`list-columns-${n}`"
+        >
+          {{ columnsLabel(n) }}
+        </DropdownMenuRadioItem>
+      </DropdownMenuRadioGroup>
+    </DropdownMenuContent>
+  </DropdownMenu>
 </template>

@@ -30,7 +30,7 @@ const browse = useBrowse({
   entries: lists.data,
   list: 'lists',
   layout: 'list',
-  columns: true,
+  columns: 'auto',
   words: (list) => list.description,
 })
 const { groups, count, sort, layout, size, columns } = browse

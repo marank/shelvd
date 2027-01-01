@@ -8,7 +8,7 @@ import { useDrawer } from '@/components/browse/drawer'
 import LayoutToggle from '@/components/browse/LayoutToggle.vue'
 import SectionPicker from '@/components/browse/SectionPicker.vue'
 import { useFieldLabel, type SortLevel, type ViewFields } from '@/lib/itemFields'
-import type { GridSize, Layout } from '@/stores/ui'
+import type { GridSize, Layout, ListColumns } from '@/stores/ui'
 import FieldsDialog from './FieldsDialog.vue'
 import SortDialog from './SortDialog.vue'
 import { SECTION_FIELDS } from '../composables/useExplorerState'
@@ -17,7 +17,7 @@ defineProps<{
   sort: SortLevel[]
   layout: Layout
   size: GridSize
-  columns: boolean
+  columns: ListColumns
   section: GroupField | ''
   /** Whether all sections are folded in; null without sections. */
   allCollapsed: boolean | null
@@ -28,7 +28,7 @@ const emit = defineEmits<{
   sort: [levels: SortLevel[]]
   layout: [value: Layout]
   size: [value: GridSize]
-  columns: [value: boolean]
+  columns: [value: ListColumns]
   detailPane: [value: boolean]
   fields: [value: ViewFields]
   section: [value: GroupField | '']
