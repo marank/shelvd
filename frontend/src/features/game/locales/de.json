@@ -48,6 +48,12 @@
       "unnamed": "Video",
       "all": "Alle {n} Videos",
       "youtube": "Beim Abspielen verbindet sich dein Browser mit YouTube."
+    },
+    "relations": {
+      "basedOn": "Basiert auf",
+      "parts": "Enthält",
+      "versions": "Neue Fassungen",
+      "partOf": "Enthalten in"
     }
   }
 }

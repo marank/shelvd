@@ -9,7 +9,7 @@ from ninja.errors import HttpError
 
 from apps.accounts.models import User
 
-from ..models import Layout, Library, LibraryMember, Overview, Role
+from ..models import Layout, Library, LibraryMember, Role, SavedView
 from ..schemas import OverviewOut
 from ..selectors.conditions import parse_conditions
 from .visibility import Visibility, allowed, allowed_sort, hidden_fields, visibility
@@ -17,7 +17,7 @@ from .visibility import Visibility, allowed, allowed_sort, hidden_fields, visibi
 VIEWER = Visibility(full=False, loans="status")
 
 
-def _for_viewers(overview: Overview) -> bool:
+def _for_viewers(overview: SavedView) -> bool:
     """Without a filter viewers may not use, the view would show them other copies."""
     fields = {condition.field for condition in parse_conditions(overview.filters)}
     return not fields & hidden_fields(VIEWER)
@@ -29,7 +29,7 @@ def _sharing(library: Library) -> set[UUID]:
     return {library.owner_id, *editors.values_list("user_id", flat=True)}
 
 
-def _as_shown(overview: Overview, user: User, seen: Visibility) -> OverviewOut:
+def _as_shown(overview: SavedView, user: User, seen: Visibility) -> OverviewOut:
     """One's own as it is; a shared one without what the person may not see."""
     mine = overview.user_id == user.pk
     if mine:
@@ -60,10 +60,10 @@ def visible_overviews(library: Library, user: User) -> list[OverviewOut]:
     seen = visibility(library, user)
     sharing = _sharing(library)
     hidden = set(
-        Overview.objects.filter(library=library, hidden_by=user).values_list("pk", flat=True)
+        SavedView.objects.filter(library=library, hidden_by=user).values_list("pk", flat=True)
     )
     found: list[OverviewOut] = []
-    rows = Overview.objects.filter(library=library).select_related("user")
+    rows = SavedView.objects.filter(library=library).select_related("user")
     for overview in rows.order_by("position", "name", "pk"):
         shown = _as_shown(overview, user, seen)
         shown.shared = overview.shared and overview.user_id in sharing

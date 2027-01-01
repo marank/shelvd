@@ -148,3 +148,18 @@ def test_overviews(api: Any, other_api: Any, library: Library) -> None:
     assert [o["name"] for o in api.get(path).json()] == ["Plattform › Publisher › Jahr"]
     assert other_api.get(path).status_code == 404
     assert api.delete(f"{path}/{overview['id']}").status_code == 204
+
+
+def test_a_person_may_be_a_member(api: Any, library: Library, user: Any, other: Any) -> None:
+    path = f"/libraries/{library.pk}/people"
+    accounts = api.get(f"/libraries/{library.pk}/accounts").json()
+    assert accounts == [{"id": str(user.pk), "username": user.username}]
+    made = api.post(path, {"name": "Robin", "user_id": str(user.pk)})
+    assert made.json()["account"] == {"id": str(user.pk), "username": user.username}
+    # Only members, and each of them is one person.
+    assert api.post(path, {"name": "Kim", "user_id": str(other.pk)}).status_code == 400
+    assert api.post(path, {"name": "Kim", "user_id": str(user.pk)}).status_code == 409
+    one = f"{path}/{made.json()['id']}"
+    assert api.patch(one, {"name": "Robin B."}).json()["account"] is not None
+    assert api.patch(one, {"user_id": str(user.pk)}).status_code == 200
+    assert api.patch(one, {"user_id": None}).json()["account"] is None

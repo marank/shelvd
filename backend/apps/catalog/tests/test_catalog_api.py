@@ -86,11 +86,11 @@ def test_create_search_update_release(api: Any, switch: Platform, nds: Platform)
             "summaries": {"en": "Small creatures."},
         },
     ).json()
-    assert [g["name"] for g in work["genres"]] == ["Puzzle", "Strategy"]
+    assert [g["name"] for g in work["genres"]] == ["Puzzle", "Strategie"]
     assert work["developers"] == []
     assert api.get(f"/catalog/releases/{body['id']}").json()["summary"] == "Small creatures."
     assert len(api.get("/catalog/companies", {"q": "nintendo"}).json()) == 3
-    assert {g["name"] for g in api.get("/catalog/genres").json()} >= {"Puzzle", "Strategy"}
+    assert {g["name"] for g in api.get("/catalog/genres").json()} >= {"Puzzle", "Strategie"}
 
 
 def test_create_release_validation(api: Any, switch: Platform) -> None:

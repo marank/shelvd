@@ -639,7 +639,7 @@ def test_cover_from_a_pasted_address(
     copy = api.post(path, {"url": address, "trim": False}).json()
     assert copy["has_cover_override"] is True
     item.refresh_from_db()
-    assert (item.cover_override_width, item.cover_override_height) == (300, 200)
+    assert (item.cover_width, item.cover_height) == (300, 200)
     assert asked == [address, address]
     # Only loaded, for the editor: nothing is kept.
     loaded = api.post("/catalog/cover-load", {"url": address})

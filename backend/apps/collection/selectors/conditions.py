@@ -134,6 +134,7 @@ NUMBERS: dict[str, Callable[[Item], Comparable | None]] = {
         Decimal(i.shown.release_number) if i.shown.release_number is not None else None
     ),
     "release.date": lambda i: i.shown.release_date and i.shown.sort_date,
+    "release.minimum_age": lambda i: _count(i.shown.minimum_age),
     "release.players_offline": lambda i: _count(i.shown.players_offline),
     "release.players_online": lambda i: _count(i.shown.players_online),
     "platform.year": lambda i: (
@@ -142,6 +143,9 @@ NUMBERS: dict[str, Callable[[Item], Comparable | None]] = {
     "copy.value": lambda i: i.current_value,
     "copy.price": lambda i: i.purchase_price,
     "copy.acquired": lambda i: i.acquired_on,
+    "copy.valued": lambda i: i.valued_on,
+    "copy.sold": lambda i: i.sold_on,
+    "copy.sold_price": lambda i: i.sold_price,
     "copy.added": lambda i: localdate(i.created_at),
     **{key: _fact(key) for key in FACT_FIELDS},
     "loan.since": lambda i: _loan_date(i, "lent_on"),

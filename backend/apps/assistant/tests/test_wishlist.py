@@ -17,7 +17,7 @@ from apps.catalog.models import Platform, Release, ReviewStatus, Work
 from apps.collection.models import Item, Library, LibraryMember, Role
 from apps.providers.services.integrations import save
 from apps.providers.tests.fakes import IGDB_GAME, response, router
-from apps.tracking.models import Tracking
+from apps.tracking.models import WishlistEntry
 
 Make = Callable[..., Release]
 
@@ -52,7 +52,7 @@ def test_adds_a_game_of_the_catalog(
         ctx, "Pokémon Rubin", platform="switch", status="preordered",
         shop=" Corner Shop ", price=39.9, ordered_on="2026-12-01", note="for the trip",
     )  # fmt: skip
-    entry = Tracking.objects.get(user=user)
+    entry = WishlistEntry.objects.get(user=user)
     assert (entry.release, entry.library, entry.status) == (game, None, "preordered")
     assert (entry.shop, entry.price) == ("Corner Shop", Decimal("39.90"))
     assert (entry.ordered_on, entry.notes) == (datetime.date(2026, 12, 1), "for the trip")
@@ -81,11 +81,11 @@ def test_gives_options_instead_of_guessing(
     }  # fmt: skip
     # Only something alike: that is for the person to say, too.
     assert add(ctx, "Party")["added"] is False
-    assert not Tracking.objects.exists()
+    assert not WishlistEntry.objects.exists()
 
     [choice] = [o["choice"] for o in asked["options"] if o["platform"] == switch.name]
     assert add(ctx, "Tetris", choice=choice)["added"] is True
-    assert Tracking.objects.get().release == here
+    assert WishlistEntry.objects.get().release == here
     for made_up in ("release:1", "release:" + str(ctx.user.pk), "igdb:1:2", "x", f"igdb::{nds.pk}"):
         with pytest.raises(ToolError, match="no such choice"):
             add(ctx, "Tetris", choice=made_up)
@@ -99,14 +99,14 @@ def test_takes_the_usual_release_of_a_game(
         Release.objects.create(work=usual.work, platform=switch, region=region, edition=edition)
     assert add(ctx, "Celeste")["added"] is True
     assert add(ctx, "Celeste", region="na")["added"] is True
-    regions = Tracking.objects.values_list("release__region", "release__edition")
+    regions = WishlistEntry.objects.values_list("release__region", "release__edition")
     assert set(regions) == {("pal", ""), ("na", "")}
 
 
 def test_brings_in_a_game_the_catalog_lacks(ctx: Context, online: None, switch: Platform) -> None:
     made = add(ctx, "Super Mario Odyssey", platform="Switch")
     assert made["entry"]["title"] == "Super Mario Odyssey"
-    release = Tracking.objects.get().release
+    release = WishlistEntry.objects.get().release
     assert (release.platform, release.region) == (switch, "pal")
     # The catalog has it now: found there, not brought in twice.
     with pytest.raises(ToolError, match="on the wishlist for"):
@@ -196,7 +196,7 @@ def test_odd_values(ctx: Context, make_release: Make, switch: Platform) -> None:
     entry = made["entry"]["entry_id"]
     with pytest.raises(ToolError, match="Nothing to change"):
         tools.call(ctx, "update_wishlist", {"entry_id": entry, "shop": "  ", "add_note": " "})
-    assert Tracking.objects.get().shop == "Corner Shop"
+    assert WishlistEntry.objects.get().shop == "Corner Shop"
     assert tools.call(ctx, "list_upcoming", {})["total"] == 1
 
 
@@ -231,8 +231,8 @@ def test_updates_an_entry(
     ctx: Context, user: User, other: User, make_release: Make, switch: Platform
 ) -> None:
     game = make_release("Celeste", switch)
-    entry = Tracking.objects.create(user=user, release=game, notes="blue box", shop="Old")
-    theirs = Tracking.objects.create(user=other, release=game)
+    entry = WishlistEntry.objects.create(user=user, release=game, notes="blue box", shop="Old")
+    theirs = WishlistEntry.objects.create(user=other, release=game)
 
     def update(pk: Any = entry.pk, **change: Any) -> dict[str, Any]:
         return tools.call(ctx, "update_wishlist", {"entry_id": str(pk), **change})
@@ -261,7 +261,7 @@ def test_a_narrowed_access_keeps_to_its_libraries(
     user: User, library: Library, make_release: Make, switch: Platform
 ) -> None:
     retro = Library.objects.create(name="Retro", owner=user)
-    entry = Tracking.objects.create(
+    entry = WishlistEntry.objects.create(
         user=user, release=make_release("Hidden", switch), library=retro
     )
     narrow = Context(user, [library], narrowed=True)

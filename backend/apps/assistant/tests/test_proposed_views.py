@@ -9,7 +9,7 @@ from apps.assistant.models import ChangeSet
 from apps.assistant.services import tools
 from apps.assistant.services.tools import Context, ToolError
 from apps.catalog.models import WorkFact
-from apps.collection.models import Item, Library, LibraryMember, Overview
+from apps.collection.models import Item, Library, LibraryMember, SavedView
 from apps.play.models import PlayState
 
 
@@ -54,7 +54,7 @@ def test_a_view_is_proposed_shown_and_added(
     # The model learns that it is proposed, not what it finds.
     assert made["view"] == {"name": "Short and unplayed", "filters": 4}
     assert (made["total"], made["changes"]) == (0, [])
-    assert not Overview.objects.exists()
+    assert not SavedView.objects.exists()
 
     seen = api.get(f"/assistant/changes/{made['proposal_id']}").json()
     assert seen["entries"] == []
@@ -84,7 +84,7 @@ def test_a_view_is_proposed_shown_and_added(
         f"/assistant/changes/{made['proposal_id']}/apply", {"version": seen["version"]}
     )
     assert applied.status_code == 200, applied.content
-    view = Overview.objects.get()
+    view = SavedView.objects.get()
     assert applied.json()["view"]["overview_id"] == str(view.pk)
     assert (view.user, view.library, view.name) == (user, kart.library, "Short and unplayed")
     assert (view.sort, view.group_by, view.layout) == (
@@ -114,7 +114,7 @@ def test_names_become_the_keys_views_filter_by(
     assert [f["values"] for f in seen["view"]["filters"]] == [["Racing"], ["Nintendo DS"]]
     assert seen["view"]["count"] == 2
     api.post(f"/assistant/changes/{made['proposal_id']}/apply", {"version": seen["version"]})
-    view = Overview.objects.get()
+    view = SavedView.objects.get()
     assert view.match == "any"
     assert view.filters[0] == f"game.genres={stocked['mk8'].release.work.genres.get().pk}"
 
@@ -159,7 +159,7 @@ def test_changes_and_a_view_in_one_and_what_is_unticked(
     assert api.post(path, skipped).status_code == 400
     done = api.post(path, {"version": seen["version"], "skip_view": True}).json()
     assert (done["status"], done["view"]) == ("applied", None)
-    assert not Overview.objects.exists()
+    assert not SavedView.objects.exists()
     kart.refresh_from_db()
     assert kart.notes == "Boxed"
 
@@ -172,7 +172,7 @@ def test_somebody_who_only_looks_gets_their_view(
     seen = other_api.get(f"/assistant/changes/{made['proposal_id']}").json()
     path = f"/assistant/changes/{made['proposal_id']}/apply"
     assert other_api.post(path, {"version": seen["version"]}).status_code == 200
-    assert Overview.objects.get().user == other
+    assert SavedView.objects.get().user == other
     # A discarded one leaves nothing.
     again = propose(Context(other, [library]), name="Another")
     assert other_api.post(f"/assistant/changes/{again['proposal_id']}/discard").status_code == 204

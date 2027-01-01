@@ -22,7 +22,7 @@ def test_suggestions_rank_prefix_first_then_use(
     names = [c["name"] for c in found]
     # Starting with "n" first (most used first), then those only containing it.
     assert names[:3] == ["Nintendo", "Next Level Games", "Nintendo EPD"]
-    assert names[3:] == ["Monolith Soft"]
+    assert names[3:] == ["Monolith Soft", "Sony"]
     assert found[0]["uses"] == 2  # published two releases
     assert len(api.get("/catalog/companies", {"limit": 1}).json()) == 1
 
@@ -300,7 +300,9 @@ def test_merging_companies_keeps_details(db: None) -> None:
     from apps.catalog.services.terms import merge
 
     parent = Company.objects.create(name="Sega Sammy")
-    sega = Company.objects.create(name="Sega", founded=1960, country="JP", parent=parent)
+    sega = Company.objects.update_or_create(
+        name="Sega", defaults={"founded": 1960, "country": "JP", "parent": parent}
+    )[0]
     typo = Company.objects.create(name="SEGA Corp", website="https://sega.com")
     child = Company.objects.create(name="Atlus", parent=typo)
     merge(typo, sega)
@@ -319,12 +321,14 @@ def test_merging_companies_keeps_details(db: None) -> None:
 def test_overview_entries(api: Any, db: None) -> None:
     from apps.catalog.models import Company
 
-    Company.objects.create(
+    Company.objects.update_or_create(
         name="Nintendo",
-        country="JP",
-        founded=1889,
-        descriptions={"en": "Kyoto.\nMore.", "de": "x" * 200},
-    )
+        defaults={
+            "country": "JP",
+            "founded": 1889,
+            "descriptions": {"en": "Kyoto.\nMore.", "de": "x" * 200},
+        },
+    )[0]
     entry = api.get("/catalog/companies", {"q": "nintendo"}).json()[0]
     assert (entry["country"], entry["founded"]) == ("JP", 1889)
     assert entry["summary"] == "x" * 139 + "…"  # German: the reader's language

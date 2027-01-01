@@ -11,6 +11,7 @@ from apps.catalog.api.catalog import releases
 from apps.catalog.models import Platform, Release
 from apps.catalog.schemas import ReleaseOut
 from apps.catalog.services.releases import attach_barcode
+from apps.catalog.services.terms import genre_label
 from apps.collection.services.access import require_contributor
 from apps.core.api.errors import ErrorOut
 from apps.core.services.language import description_for
@@ -47,7 +48,7 @@ def candidate_out(candidate: lookup.Candidate) -> CandidateOut:
         year=released.year if released else None,
         publisher=record.publisher,
         developers=record.developers,
-        genres=record.genres,
+        genres=[genre_label(name) for name in record.genres],
         summary=description_for(record.summaries)[0],
         cover_url=record.cover_url,
     )

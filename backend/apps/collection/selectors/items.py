@@ -8,6 +8,7 @@ from uuid import UUID
 from django.db.models import Q, QuerySet
 
 from apps.accounts.models import User
+from apps.catalog.selectors.terms import genres_named
 from apps.play.selectors.states import played
 from apps.providers.services import gtin
 
@@ -18,7 +19,7 @@ from .sorting import parse_sort, sort_items
 
 RELATED = (
     "release__work",
-    "release__platform",
+    "release__platform__manufacturer",
     "release__publisher",
     "location__parent__parent__parent",
     "owner",
@@ -100,7 +101,7 @@ def search_q(query: str, *, private: bool = True, loans: bool = True) -> Q:
     for word in query.split():
         fields = Q()
         for lookup in (
-            "title_override",
+            "title",
             "release__work__title",
             "release__title",
             "release__edition",
@@ -111,16 +112,16 @@ def search_q(query: str, *, private: bool = True, loans: bool = True) -> Q:
             "tags__name",
             "release__platform__name",
             "release__platform__short_name",
-            "release__platform__manufacturer",
+            "release__platform__manufacturer__name",
             "release__publisher__name",
             "release__work__developers__name",
             "release__developers__name",
-            "release__work__genres__name",
             "release__region",
             *(PRIVATE_LOOKUPS if private else ()),
             *(LOAN_LOOKUPS if private and loans else ()),
         ):
             fields |= Q(**{f"{lookup}__icontains": word})
+        fields |= Q(release__work__genres__in=genres_named(word))
         code = gtin.normalize(word)
         if code:
             fields |= Q(release__barcodes__code=code)

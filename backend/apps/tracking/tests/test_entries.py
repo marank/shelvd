@@ -8,7 +8,7 @@ import pytest
 
 from apps.catalog.models import Platform, Release
 from apps.collection.models import Item, Library, LibraryMember
-from apps.tracking.models import Tracking
+from apps.tracking.models import WishlistEntry
 
 Wish = Callable[..., dict[str, Any]]
 
@@ -53,12 +53,12 @@ def test_a_second_platform_joins_the_entry(
     assert (joined["price"], joined["notes"]) == ("20.00", "for the trip\nor this")
     assert joined["library"]["name"] == library.name
     # Found by any of its platforms; what is changed holds for all.
-    second = Tracking.objects.get(release=game[1])
+    second = WishlistEntry.objects.get(release=game[1])
     assert api.get(f"/watchlist/{second.pk}").json()["id"] == first["id"]
     api.patch(f"/watchlist/{first['id']}", {"shop": "Corner Shop"})
-    assert set(Tracking.objects.values_list("shop", flat=True)) == {"Corner Shop"}
+    assert set(WishlistEntry.objects.values_list("shop", flat=True)) == {"Corner Shop"}
     assert api.delete(f"/watchlist/{first['id']}").status_code == 204
-    assert not Tracking.objects.exists()
+    assert not WishlistEntry.objects.exists()
 
 
 def test_only_what_comes_out_at_the_same_time_is_together(
@@ -88,7 +88,7 @@ def test_bought_is_one_platform(api: Any, game: list[Release], wish: Wish, nds: 
     bought = api.patch(path, {"status": "bought", "release_id": str(game[1].pk), "price": "9"})
     assert [r["id"] for r in bought.json()["releases"]] == [str(game[1].pk)]
     assert len(platforms(api)) == 2
-    assert Tracking.objects.get(release=game[0]).price is None
+    assert WishlistEntry.objects.get(release=game[0]).price is None
     # Taken back it is one entry again.
     undone = {"status": "watching", "price": None}
     back = api.patch(f"/watchlist/{bought.json()['id']}", undone).json()
@@ -104,7 +104,7 @@ def test_the_platforms_can_be_picked(api: Any, game: list[Release], wish: Wish) 
     path = f"/watchlist/{wish(game[0], notes='gift')['id']}"
     ids = [str(r.pk) for r in game]
     assert len(api.patch(path, {"release_ids": ids}).json()["releases"]) == 2
-    assert set(Tracking.objects.values_list("notes", flat=True)) == {"gift"}
+    assert set(WishlistEntry.objects.values_list("notes", flat=True)) == {"gift"}
     # The one the entry was opened with may be the one to go.
     left = api.patch(path, {"release_ids": ids[1:]}).json()
     assert [r["id"] for r in left["releases"]] == ids[1:]
@@ -113,7 +113,7 @@ def test_the_platforms_can_be_picked(api: Any, game: list[Release], wish: Wish) 
     wrongs: list[dict[str, Any]] = [{"release_ids": []}, foreign, ordered]
     for wrong in wrongs:
         assert api.patch(f"/watchlist/{left['id']}", wrong).status_code == 400
-    assert Tracking.objects.count() == 1
+    assert WishlistEntry.objects.count() == 1
 
 
 def test_one_platform_arrives(api: Any, library: Library, game: list[Release], wish: Wish) -> None:
@@ -123,7 +123,7 @@ def test_one_platform_arrives(api: Any, library: Library, game: list[Release], w
     assert api.post(path, target).status_code == 400
     assert api.post(path, {**target, "release_id": str(game[0].pk)}).status_code == 201
     assert Item.objects.get().release == game[0]
-    assert Tracking.objects.get().release == game[1]
+    assert WishlistEntry.objects.get().release == game[1]
 
 
 def test_what_others_see(

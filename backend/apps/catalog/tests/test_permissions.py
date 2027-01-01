@@ -28,7 +28,7 @@ def test_plain_users_cannot_change_the_catalog(
     other_api: Any, mario: Release, make_release: Callable[..., Release], switch: Platform
 ) -> None:
     genre = Genre.objects.create(name="Jump")
-    company = Company.objects.create(name="Nintendo")
+    company = Company.objects.update_or_create(name="Nintendo")[0]
     other = make_release("Zelda", switch)
     w, r = mario.work_id, mario.pk
     forbidden = [

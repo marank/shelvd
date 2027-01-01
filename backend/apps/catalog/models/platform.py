@@ -35,7 +35,13 @@ class Platform(UUIDModel):
     name = models.CharField(max_length=100, unique=True)
     short_name = models.CharField(max_length=20, blank=True)
     slug = models.SlugField(max_length=50, unique=True)
-    manufacturer = models.CharField(max_length=100, blank=True)
+    manufacturer = models.ForeignKey(
+        "catalog.Company",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="platforms",
+    )
     media_type = models.CharField(max_length=10, choices=MediaType.choices, default=MediaType.GAME)
     release_year = models.PositiveSmallIntegerField(null=True, blank=True)
     # Provider ids, e.g. {"igdb": 20}; used to map provider records onto our platforms.
@@ -72,9 +78,18 @@ class Platform(UUIDModel):
     )
 
     class Meta:
-        ordering = ["manufacturer", "release_year", "name"]
+        ordering = [
+            models.F("manufacturer__name").asc(nulls_first=True),
+            "release_year",
+            "name",
+        ]
         verbose_name = _("platform")
         verbose_name_plural = _("platforms")
 
     def __str__(self) -> str:
         return self.name
+
+    @property
+    def maker(self) -> str:
+        """The manufacturer's name, "" without one (load `manufacturer` along for lists)."""
+        return self.manufacturer.name if self.manufacturer else ""

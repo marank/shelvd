@@ -6,6 +6,7 @@ const release = makeRelease({
   id: 'rel-1',
   work_id: 'work-1',
   age_rating: 'USK 0',
+  minimum_age: 0,
   product_code: 'LA-H-AAAAA-EUR',
   release_number: 7,
 })

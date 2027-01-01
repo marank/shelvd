@@ -67,7 +67,8 @@
         "state": "Zustand",
         "purchase": "Kauf"
       },
-      "thisCopy": "Dieses Exemplar"
+      "thisCopy": "Dieses Exemplar",
+      "valuedOn": "Stand {date}"
     },
     "release": {
       "current": "bisher",

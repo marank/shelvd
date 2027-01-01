@@ -78,7 +78,9 @@
       "loansHint": "Games this person has borrowed right now.",
       "noOpenLoans": "Nothing lent to this person right now.",
       "count": "{n} people | {n} person | {n} people",
-      "actions": "Actions for {name}"
+      "actions": "Actions for {name}",
+      "account": "Account",
+      "accountHint": "Whoever signs in with it is this person. The assistant then knows who “I” is."
     },
     "settings": {
       "title": "Library settings",

@@ -6,6 +6,7 @@ from .catalog import (
     PlatformListOut,
     PlatformOut,
     PlatformPatch,
+    TermRef,
 )
 from .fact import FactOut, PlayTimesIn, PlayTimesOut
 from .merge import MergeWorkIn, MoveReleaseIn, WorkSummaryOut
@@ -15,13 +16,13 @@ from .term import (
     CompanyDetailsOut,
     EditionOut,
     GameEntryOut,
+    GenreDetailsIn,
     MergeTermIn,
     PlatformGamesOut,
     SeriesDetailsIn,
     TermDetailOut,
     TermOut,
     TermPatch,
-    TermRef,
     TermSuggestionOut,
 )
 from .uses import UsesOut
@@ -36,6 +37,7 @@ __all__ = [
     "EditionOut",
     "FactOut",
     "GameEntryOut",
+    "GenreDetailsIn",
     "GenreOut",
     "MergeTermIn",
     "MergeWorkIn",

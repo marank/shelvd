@@ -24,9 +24,11 @@ export function blankItem(release: Release, libraryId: string): Item {
     acquired_on: null,
     purchase_price: null,
     current_value: null,
+    valued_on: null,
+    sold_on: null,
+    sold_price: null,
     tags: [],
     notes: '',
-    summaries: {},
     remarks: {},
     active_loan: null,
     played: {

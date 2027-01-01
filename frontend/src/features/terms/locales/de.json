@@ -145,6 +145,13 @@
     },
     "copies": "Exemplare",
     "noneInLibrary": "In „{library}“ ist nichts davon.",
-    "showInCatalog": "Im Katalog ansehen"
+    "showInCatalog": "Im Katalog ansehen",
+    "names": {
+      "title": "Weitere Namen",
+      "hint": "Gezeigt wird der Name in der Sprache der App. Unter jedem dieser Namen wird das Genre gefunden, auch beim Übernehmen von IGDB.",
+      "de": "Deutsch",
+      "en": "Englisch",
+      "aliases": "Auch bekannt als (mit Komma getrennt)"
+    }
   }
 }

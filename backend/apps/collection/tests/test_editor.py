@@ -50,10 +50,10 @@ def test_every_level_in_one_go(api: Any, zelda: Item) -> None:
     )
     assert saved.status_code == 200, saved.content
     work = api.get(f"/catalog/works/{release.work_id}").json()
-    assert (work["title"], work["game_modes"]) == ("Breath of the Wild", ["Single player"])
+    assert (work["title"], work["game_modes"]) == ("Breath of the Wild", ["single_player"])
     assert (work["first_release_date"], work["first_release_precision"]) == ("2027-01-01", "year")
     assert work["releases"][0]["first_release_precision"] == "year"
-    assert (work["perspectives"], work["languages"]) == (["Third person"], {"German": ["audio"]})
+    assert (work["perspectives"], work["languages"]) == (["third_person"], {"de": ["audio"]})
     assert [genre["name"] for genre in work["genres"]] == ["Adventure"]
     [shown] = work["releases"]
     # A title of its own is none if it says the same as the game.
@@ -65,7 +65,7 @@ def test_every_level_in_one_go(api: Any, zelda: Item) -> None:
     # Exactly the barcodes sent: the old one is gone.
     assert shown["barcodes"] == ["4006381333931"]
     zelda.refresh_from_db()
-    assert (zelda.title_override, zelda.condition) == ("My Zelda", "good")
+    assert (zelda.title, zelda.condition) == ("My Zelda", "good")
 
     # Only what is sent changes.
     body = {"releases": [{"id": str(release.pk), "players_offline": None}]}
@@ -156,7 +156,7 @@ def test_descriptions_come_down_language_by_language(api: Any, zelda: Item) -> N
     body = {
         "work": {"summaries": {"de": "Spiel", "en": "Game"}, "remarks": {"en": "On the game"}},
         "releases": [{"id": release, "summaries": {"en": "Box"}, "remarks": {"en": "On the box"}}],
-        "items": [{"id": str(zelda.pk), "summaries": {"fr": "Copie"}, "remarks": {"en": "Mine"}}],
+        "items": [{"id": str(zelda.pk), "remarks": {"en": "Mine"}}],
     }
     assert api.patch(url, body).status_code == 200
 
@@ -167,21 +167,20 @@ def test_descriptions_come_down_language_by_language(api: Any, zelda: Item) -> N
     assert (shown["release"]["summary"], shown["release"]["summary_language"]) == ("Box", "en")
     assert read("de").json()["release"]["summary"] == "Spiel"
     # Each level keeps what is its own; what is said beside it isn't handed on.
-    assert (shown["summaries"], shown["release"]["summaries"]) == ({"fr": "Copie"}, {"en": "Box"})
+    assert shown["release"]["summaries"] == {"en": "Box"}
     assert shown["remarks"] == {"en": "Mine"}
     assert shown["release"]["remarks"] == {"en": "On the box"}
     work = api.get(f"/catalog/works/{zelda.release.work_id}").json()
     assert work["remarks"] == {"en": "On the game"}
 
     # Emptied, the level above shows again. Public pages never get the copy's words.
-    mine = {"id": str(zelda.pk), "summaries": {"en": "My words", "fr": ""}}
-    assert api.patch(url, {"items": [mine]}).status_code == 200
-    assert read("en").json()["release"]["summary"] == "My words"
+    emptied = {"id": release, "summaries": {"en": ""}}
+    assert api.patch(url, {"releases": [emptied]}).status_code == 200
     zelda = Item.objects.get(pk=zelda.pk)
     with override("en"):
         public = PublicItemOut.from_orm(zelda).model_dump()
-    assert public["release"]["summary"] == "Box"
-    assert not {"remarks", "summaries"} & set(public)
+    assert public["release"]["summary"] == "Game"
+    assert "remarks" not in public
 
 
 def test_own_play_status_and_rating_go_along(api: Any, zelda: Item) -> None:
@@ -301,8 +300,9 @@ def test_covers_are_saved_with_the_rest(
         entry.refresh_from_db()
     added = Release.objects.get(pk=saved.json()["added"][0])
     assert work.title == "Renamed"
-    assert all((work.cover, added.cover, zelda.cover_override))
+    assert all((work.cover, added.cover, zelda.cover))
     assert (release.cover_source, added.cover_source) == ("thegamesdb", "upload")
+    assert (work.cover_source, zelda.cover_source) == ("upload", "upload")
 
     # One picture is no good: nothing changes, and the covers there are stay.
     before = (work.cover.name, release.cover.name)
@@ -328,10 +328,10 @@ def test_covers_are_saved_with_the_rest(
     assert api.patch(url, removed).status_code == 200
     for entry in (work, release, zelda):
         entry.refresh_from_db()
-    assert [bool(f) for f in (work.cover, release.cover, zelda.cover_override)] == [0, 0, 1]
+    assert [bool(f) for f in (work.cover, release.cover, zelda.cover)] == [0, 0, 1]
     assert api.patch(url, {"items": [{"id": str(zelda.pk), "cover": None}]}).status_code == 200
     zelda.refresh_from_db()
-    assert not zelda.cover_override
+    assert not zelda.cover
 
 
 def test_covers_need_the_right_to_change_the_entry(

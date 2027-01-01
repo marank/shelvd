@@ -48,7 +48,7 @@ def test_pages_show_copies(
 ) -> None:
     zelda = stocked["zelda"]
     other = make_release("Not Mine", switch, year=2020, publisher="Nintendo", genres=("RPG",))
-    second = Item.objects.create(library=library, release=zelda.release, title_override="Signed")
+    second = Item.objects.create(library=library, release=zelda.release, title="Signed")
     asked = {"library": library.pk}
 
     genre = Genre.objects.get(name="RPG")

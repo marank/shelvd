@@ -19,7 +19,7 @@ ERRORS = {400: ErrorOut, 403: ErrorOut, 404: ErrorOut, 409: ErrorOut}
 
 def loans(library: Library) -> QuerySet[Loan]:
     return Loan.objects.filter(item__library=library).select_related(
-        "borrower", "item__release__work", "item__release__platform"
+        "borrower", "item__release__work", "item__release__platform__manufacturer"
     )
 
 

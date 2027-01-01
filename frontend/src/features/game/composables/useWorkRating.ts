@@ -4,7 +4,7 @@ import { api } from '@/api/client'
 import { unwrap } from '@/api/errors'
 
 /** How much you liked a game, 1–10 (yours alone; the game's, whatever edition or platform). */
-export function usePlayRating(workId: MaybeRefOrGetter<string>) {
+export function useWorkRating(workId: MaybeRefOrGetter<string>) {
   const client = useQueryClient()
   const key = computed(() => ['play-rating', toValue(workId)])
   const path = () => ({ params: { path: { work_id: toValue(workId) } } })

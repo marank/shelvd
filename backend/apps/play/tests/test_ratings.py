@@ -8,7 +8,7 @@ from apps.accounts.models import User
 from apps.catalog.models import Platform, Release, Work
 from apps.catalog.services.merge import merge_works
 from apps.collection.models import Item, Library, LibraryMember
-from apps.play.models import PlayRating
+from apps.play.models import WorkRating
 
 
 def test_a_rating_per_person_and_game(
@@ -19,7 +19,7 @@ def test_a_rating_per_person_and_game(
     assert api.get(path).json() == {"work_id": str(work.pk), "rating": None}
     assert api.put(path, {"rating": 9}).json() == {"work_id": str(work.pk), "rating": 9}
     assert api.put(path, {"rating": 8}).json()["rating"] == 8
-    assert PlayRating.objects.count() == 1
+    assert WorkRating.objects.count() == 1
     # Each their own.
     assert other_api.get(path).json()["rating"] is None
     other_api.put(path, {"rating": 3})
@@ -84,14 +84,14 @@ def test_the_rating_is_the_games_on_every_copy(
 
 def test_ratings_follow_a_merged_game(user: User, other: User) -> None:
     source, target = Work.objects.create(title="Old"), Work.objects.create(title="New")
-    PlayRating.objects.create(user=user, work=source, rating=4)
-    PlayRating.objects.create(user=user, work=target, rating=7)
-    PlayRating.objects.create(user=other, work=source, rating=6)
+    WorkRating.objects.create(user=user, work=source, rating=4)
+    WorkRating.objects.create(user=user, work=target, rating=7)
+    WorkRating.objects.create(user=other, work=source, rating=6)
     merge_works(source, target)
-    assert {r.user.get_username(): r.rating for r in PlayRating.objects.filter(work=target)} == {
+    assert {r.user.get_username(): r.rating for r in WorkRating.objects.filter(work=target)} == {
         "alice": 7,
         "bob": 6,
     }
-    assert str(PlayRating.objects.filter(work=target).first()).endswith(")")
+    assert str(WorkRating.objects.filter(work=target).first()).endswith(")")
     with pytest.raises(IntegrityError), transaction.atomic():
-        PlayRating.objects.create(user=user, work=Work.objects.create(title="X"), rating=11)
+        WorkRating.objects.create(user=user, work=Work.objects.create(title="X"), rating=11)

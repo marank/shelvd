@@ -210,5 +210,6 @@ def apply_to_work(work: Work, token: str) -> Work:
     """The game's general cover, shown where a release has none."""
     content, content_type = fetch(token)
     replace_file(work.cover, f"cover.{IMAGE_TYPES[content_type]}", content)
+    work.cover_source = source_of(token)
     work.save(update_fields=[*COVER_FIELDS, "updated_at"])
     return work

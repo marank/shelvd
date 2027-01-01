@@ -6,11 +6,11 @@ from pydantic import Field
 from ..models.rating import HIGHEST, LOWEST
 
 
-class PlayRatingOut(Schema):
+class WorkRatingOut(Schema):
     work_id: UUID
     # 1–10; null: not rated.
     rating: int | None
 
 
-class PlayRatingIn(Schema):
+class WorkRatingIn(Schema):
     rating: int = Field(ge=LOWEST, le=HIGHEST)

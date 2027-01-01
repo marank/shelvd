@@ -12,7 +12,8 @@
         "languages": "Languages",
         "times": "Play time",
         "texts": "Descriptions & trailers",
-        "own": "Your progress"
+        "own": "Your progress",
+        "relations": "Version & sorting"
       },
       "release": {
         "basics": "Basics",
@@ -29,8 +30,8 @@
         "place": "Place & owner",
         "purchase": "Purchase & value",
         "notes": "Tags & notes",
-        "texts": "Descriptions",
-        "own": "Your progress"
+        "own": "Your progress",
+        "sale": "Sale"
       }
     },
     "empty": "Nothing entered",
@@ -79,7 +80,12 @@
         "media_type": "For ratings and data matching. The explorer goes by the platform’s kind.",
         "remarks": "Only shown for the game, not handed on.",
         "play_status": "How far you are on which platform.",
-        "rating": "Counts for the whole game, whatever the platform."
+        "rating": "Counts for the whole game, whatever the platform.",
+        "sort_title": "Only if the title is sorted wrongly, e.g. because of Roman numerals.",
+        "cover_release_id": "Used without a cover of the game’s own. Empty = the first release with a cover.",
+        "variant": "Empty = a game of its own.",
+        "based_on_id": "The original of a remake, remaster or expansion.",
+        "part_ids": "The games in a collection, in this order."
       },
       "release": {
         "title": "Only if the box has a different title. Empty = the game’s title.",
@@ -113,9 +119,11 @@
         "tags": "Free keywords, e.g. steelbook.",
         "notes": "Free text about this copy.",
         "remarks": "Only shown for this copy, never on public pages.",
-        "summaries": "Text about this copy. Languages without one show the release’s.",
         "play_status": "How far you are on this platform. Counts for all of your copies for it.",
-        "rating": "Counts for the whole game, whatever the platform."
+        "rating": "Counts for the whole game, whatever the platform.",
+        "valued_on": "When the copy was worth that. A new value is today’s.",
+        "sold_on": "Date of the sale.",
+        "sold_price": "Price you got."
       }
     },
     "words": {
@@ -135,7 +143,12 @@
         "media_type": "Media type figure amiibo film",
         "remarks": "description extra text notes",
         "play_status": "played finished started done 100 % completed",
-        "rating": "score stars points"
+        "rating": "score stars points",
+        "sort_title": "sorting order",
+        "cover_release_id": "picture box",
+        "variant": "remake remaster expansion DLC collection",
+        "based_on_id": "original",
+        "part_ids": "collection trilogy bundle box"
       },
       "release": {
         "title": "name",
@@ -167,9 +180,11 @@
         "tags": "keyword steelbook",
         "notes": "comment",
         "remarks": "description extra text notes",
-        "summaries": "text translation language",
         "play_status": "played finished started done 100 % completed",
-        "rating": "score stars points"
+        "rating": "score stars points",
+        "valued_on": "value date",
+        "sold_on": "sale date",
+        "sold_price": "money proceeds"
       }
     },
     "videos": {
@@ -251,6 +266,13 @@
       "duplicateHint": "Adds a copy of “{title}” with all of its releases ({n}) to the catalog right away. Covers, barcodes, product codes, trailers, play times, links to data sources and your copies are left out.",
       "duplicateNow": "Duplicate",
       "duplicated": "“{title}” added"
+    },
+    "coverRelease": {
+      "label": "Cover of release"
+    },
+    "relations": {
+      "basedOn": "Based on",
+      "parts": "Games in it"
     }
   }
 }

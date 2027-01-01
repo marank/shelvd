@@ -16,10 +16,11 @@ from django.utils.translation import gettext as _
 from ninja.errors import HttpError
 
 from apps.core.services.images import store_icon
-from apps.core.services.language import merge_descriptions
+from apps.core.services.language import merge_descriptions, reader_language
 
-from ..models import Company, Franchise, Genre, Release, Series, Work
-from ..schemas import CompanyDetailsIn, SeriesDetailsIn, TermRef
+from ..models import Company, Franchise, Genre, Platform, Release, Series, Work
+from ..schemas import CompanyDetailsIn, GenreDetailsIn, SeriesDetailsIn, TermRef
+from ..vocabulary import known_genre
 from .tones import note_tones
 
 type Term = Company | Genre | Series | Franchise
@@ -35,8 +36,43 @@ def by_name[T: Term](model: type[T], name: str) -> T | None:
     name = clean(name)[:max_length].rstrip()  # cut first, or a long name is never found
     if not name:
         return None
+    if issubclass(model, Genre):
+        return cast(T, _genre(name))
     existing = model.objects.filter(name__iexact=name).order_by("name").first()
     return cast(T, existing or model.objects.create(name=name))
+
+
+def genre_called(name: str, besides: Genre | None = None) -> Genre | None:
+    """The genre with this name, in any language or spelling (there are few: read in Python)."""
+    wanted = clean(name).casefold()
+    genres = [g for g in Genre.objects.order_by("name") if besides is None or g.pk != besides.pk]
+    own = (g for g in genres if g.name.casefold() == wanted)
+    other = (g for g in genres if wanted in {s.casefold() for s in g.spellings})
+    return next(own, None) or next(other, None)
+
+
+def genre_label(name: str) -> str:
+    """How a source's genre reads here: as the catalog's genre, or as it would be added."""
+    if found := genre_called(name):
+        return found.label
+    if known := known_genre(name):
+        return known.de if reader_language().startswith("de") else known.en
+    return name
+
+
+def _genre(name: str) -> Genre:
+    """The genre of this name; a new one gets the names it is known by (vocabulary)."""
+    if found := genre_called(name):
+        return found
+    known = known_genre(name)
+    if known is None:
+        return Genre.objects.create(name=name)
+    for spelling in (known.en, known.de, *known.aliases):
+        if found := genre_called(spelling):
+            return found
+    return Genre.objects.create(
+        name=known.en, names={"en": known.en, "de": known.de}, aliases=list(known.aliases)
+    )
 
 
 def by_names[T: Term](model: type[T], names: list[str]) -> list[T]:
@@ -71,6 +107,16 @@ def _unique[T: Term](terms: list[T]) -> list[T]:
     return unique
 
 
+def _taken(term: Term, name: str) -> bool:
+    if isinstance(term, Genre):
+        return genre_called(name, besides=term) is not None
+    return type(term).objects.filter(name__iexact=name).exclude(pk=term.pk).exists()
+
+
+def _clash(name: str) -> HttpError:
+    return HttpError(409, _("“%(name)s” already exists. Merge the two instead.") % {"name": name})
+
+
 def update(term: Term, name: str | None = None, descriptions: dict[str, str] | None = None) -> Term:
     """A new name (409 if another term has it, in any case – merge them instead) and/or
     descriptions by language."""
@@ -83,10 +129,8 @@ def update(term: Term, name: str | None = None, descriptions: dict[str, str] | N
             type(term)._meta.get_field("name").run_validators(name)
         except ValidationError as error:
             raise HttpError(400, error.messages[0]) from error
-        if type(term).objects.filter(name__iexact=name).exclude(pk=term.pk).exists():
-            raise HttpError(
-                409, _("“%(name)s” already exists. Merge the two instead.") % {"name": name}
-            )
+        if _taken(term, name):
+            raise _clash(name)
         term.name = name
         fields.append("name")
     if descriptions is not None:
@@ -147,6 +191,20 @@ def set_company_details(company: Company, data: CompanyDetailsIn) -> Company:
     return company
 
 
+def set_genre_details(genre: Genre, data: GenreDetailsIn) -> Genre:
+    """Names per language and other spellings; 409 if another genre goes by one of them."""
+    names = merge_descriptions({}, {code: clean(name) for code, name in data.names.items()})
+    aliases = list(dict.fromkeys(name for alias in data.aliases if (name := clean(alias))))
+    for name in (*names.values(), *aliases):
+        if len(name) > 100:
+            raise HttpError(400, _("A name can have up to 100 characters."))
+        if _taken(genre, name):
+            raise _clash(name)
+    genre.names, genre.aliases = names, aliases
+    genre.save(update_fields=["names", "aliases"])
+    return genre
+
+
 def set_series_details(series: Series, data: SeriesDetailsIn) -> Series:
     """A series' franchise: an existing one (by id or name) or none."""
     series.franchise = resolve_one(Franchise, data.franchise)
@@ -190,6 +248,12 @@ def merge[T: Term](source: T, target: T) -> T:
     fields = ["external_ids", "descriptions", "image", "image_tone"]
     if isinstance(source, Company) and isinstance(target, Company):
         fields += _take_company_facts(source, target)
+    if isinstance(source, Genre) and isinstance(target, Genre):
+        target.names = {**source.names, **target.names}
+        have = {name.casefold() for name in target.spellings}
+        more = {n.casefold(): n for n in source.spellings if n.casefold() not in have}
+        target.aliases = [*target.aliases, *more.values()]
+        fields += ["names", "aliases"]
     if isinstance(source, Series) and isinstance(target, Series) and not target.franchise_id:
         target.franchise_id = source.franchise_id
         fields.append("franchise")
@@ -202,6 +266,7 @@ def _move_uses(source: Term, target: Term) -> None:
     """Games, releases (and series of a franchise) that use `source` use `target`."""
     if isinstance(source, Company):
         Release.objects.filter(publisher=source).update(publisher=target)
+        Platform.objects.filter(manufacturer=source).update(manufacturer=target)
         _relink(Work.developers.through, "company", source, target)
         _relink(Release.developers.through, "company", source, target, "release_id")
     elif isinstance(source, Genre):

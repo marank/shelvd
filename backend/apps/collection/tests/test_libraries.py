@@ -4,7 +4,7 @@ from typing import Any
 
 from apps.accounts.models import User
 from apps.catalog.models import Platform, Release
-from apps.collection.models import Item, Library, LibraryMember, Loan, Overview, Person
+from apps.collection.models import Item, Library, LibraryMember, Loan, Person, SavedView
 
 
 def test_create_and_list(api: Any, user: User) -> None:
@@ -15,7 +15,7 @@ def test_create_and_list(api: Any, user: User) -> None:
     assert body["role"] == "owner"
     assert body["item_count"] == 0
     # Every new library starts with one overview for its owner.
-    assert Overview.objects.get(library_id=body["id"]).group_by == ["platform.name"]
+    assert SavedView.objects.get(library_id=body["id"]).group_by == ["platform.name"]
     assert [lib["name"] for lib in api.get("/libraries").json()] == ["Spiele"]
     assert api.post("/libraries", {"name": " "}).status_code == 400
 

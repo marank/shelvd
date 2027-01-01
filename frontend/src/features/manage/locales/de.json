@@ -78,7 +78,9 @@
       "loansHint": "Spiele, die diese Person gerade ausgeliehen hat.",
       "noOpenLoans": "Gerade ist nichts an diese Person verliehen.",
       "count": "{n} Personen | {n} Person | {n} Personen",
-      "actions": "Aktionen für {name}"
+      "actions": "Aktionen für {name}",
+      "account": "Konto",
+      "accountHint": "Wer sich damit anmeldet, ist diese Person. Der Assistent weiß dann, wer mit „ich“ gemeint ist."
     },
     "settings": {
       "title": "Bibliotheks-Einstellungen",

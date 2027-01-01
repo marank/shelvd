@@ -1,3 +1,3 @@
-from .tracking import Tracking, TrackingStatus
+from .wishlist_entry import WishlistEntry, WishStatus
 
-__all__ = ["Tracking", "TrackingStatus"]
+__all__ = ["WishStatus", "WishlistEntry"]

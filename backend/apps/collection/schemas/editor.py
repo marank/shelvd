@@ -5,7 +5,7 @@ from ninja import Schema
 from pydantic import model_validator
 
 from apps.catalog.schemas import ReleasePatch, WorkPatch
-from apps.play.schemas import PlayRatingIn, PlayStateIn
+from apps.play.schemas import PlayStateIn, WorkRatingIn
 
 from .item import ItemPatch
 
@@ -62,7 +62,7 @@ class PlayStateEdit(PlayStateIn):
 class OwnEdit(Schema):
     """What the person says of the game for themselves alone."""
 
-    rating: PlayRatingIn | None = None  # null takes it back, left out leaves it
+    rating: WorkRatingIn | None = None  # null takes it back, left out leaves it
     states: list[PlayStateEdit] = []
 
 

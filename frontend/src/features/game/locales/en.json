@@ -48,6 +48,12 @@
       "unnamed": "Video",
       "all": "All {n} videos",
       "youtube": "Playing one connects your browser to YouTube."
+    },
+    "relations": {
+      "basedOn": "Based on",
+      "parts": "Contains",
+      "versions": "New versions",
+      "partOf": "Part of"
     }
   }
 }

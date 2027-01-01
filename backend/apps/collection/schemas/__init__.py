@@ -16,10 +16,11 @@ from .loan import LoanIn, LoanOut, LoanReturnIn
 from .location import LocationIn, LocationOut, LocationPatch
 from .overview import OverviewHidden, OverviewIn, OverviewOut, OverviewPatch
 from .owned import OwnedReleaseOut
-from .person import PersonIn, PersonOut, PersonPatch
+from .person import AccountRef, PersonIn, PersonOut, PersonPatch
 from .tree import GroupNodeOut, SectionOut, TreeOut
 
 __all__ = [
+    "AccountRef",
     "DraftIn",
     "DraftOut",
     "EditorIn",

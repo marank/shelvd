@@ -3386,7 +3386,7 @@
             }
           }
         },
-        "description": "Name (409 if another entry has it – merge instead), descriptions by language\nand, for a company, its details, for a series its franchise.",
+        "description": "Name (409 if another entry has it – merge instead), descriptions by language\nand, for a company, its details, for a genre its names, for a series its franchise.",
         "tags": [
           "catalog"
         ],
@@ -3874,7 +3874,7 @@
             }
           }
         },
-        "description": "Name (409 if another entry has it – merge instead), descriptions by language\nand, for a company, its details, for a series its franchise.",
+        "description": "Name (409 if another entry has it – merge instead), descriptions by language\nand, for a company, its details, for a genre its names, for a series its franchise.",
         "tags": [
           "catalog"
         ],
@@ -4362,7 +4362,7 @@
             }
           }
         },
-        "description": "Name (409 if another entry has it – merge instead), descriptions by language\nand, for a company, its details, for a series its franchise.",
+        "description": "Name (409 if another entry has it – merge instead), descriptions by language\nand, for a company, its details, for a genre its names, for a series its franchise.",
         "tags": [
           "catalog"
         ],
@@ -4850,7 +4850,7 @@
             }
           }
         },
-        "description": "Name (409 if another entry has it – merge instead), descriptions by language\nand, for a company, its details, for a series its franchise.",
+        "description": "Name (409 if another entry has it – merge instead), descriptions by language\nand, for a company, its details, for a genre its names, for a series its franchise.",
         "tags": [
           "catalog"
         ],
@@ -10254,6 +10254,89 @@
         ]
       }
     },
+    "/api/libraries/{library_id}/accounts": {
+      "get": {
+        "operationId": "apps_collection_api_people_list_accounts",
+        "summary": "List Accounts",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "library_id",
+            "schema": {
+              "format": "uuid",
+              "title": "Library Id",
+              "type": "string"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/AccountRef"
+                  },
+                  "title": "Response",
+                  "type": "array"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        },
+        "description": "The accounts a person of this library may be.",
+        "tags": [
+          "people"
+        ],
+        "security": [
+          {
+            "SessionAuth": []
+          }
+        ]
+      }
+    },
     "/api/libraries/{library_id}/people": {
       "get": {
         "operationId": "apps_collection_api_people_list_people",
@@ -13620,7 +13703,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/PlayRatingOut"
+                  "$ref": "#/components/schemas/WorkRatingOut"
                 }
               }
             }
@@ -13657,7 +13740,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/PlayRatingOut"
+                  "$ref": "#/components/schemas/WorkRatingOut"
                 }
               }
             }
@@ -13690,7 +13773,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/PlayRatingIn"
+                "$ref": "#/components/schemas/WorkRatingIn"
               }
             }
           },
@@ -15320,7 +15403,7 @@
         "type": "object"
       },
       "ManufacturerOut": {
-        "description": "The catalog company the manufacturer's name is (for a link to its page).",
+        "description": "The manufacturer as a catalog company (for a link to its page).",
         "properties": {
           "id": {
             "format": "uuid",
@@ -15668,9 +15751,14 @@
             "type": "string"
           },
           "manufacturer": {
-            "default": "",
-            "title": "Manufacturer",
-            "type": "string"
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TermRef"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "media_type": {
             "allOf": [
@@ -15776,6 +15864,30 @@
         "title": "PlatformIn",
         "type": "object"
       },
+      "TermRef": {
+        "description": "A picked term: an existing one by `id`, or a new one by `name` (created on save;\na name that exists already, in any case, is that term).",
+        "properties": {
+          "id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Id"
+          },
+          "name": {
+            "default": "",
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "title": "TermRef",
+        "type": "object"
+      },
       "PlatformPatch": {
         "properties": {
           "name": {
@@ -15803,13 +15915,12 @@
           "manufacturer": {
             "anyOf": [
               {
-                "type": "string"
+                "$ref": "#/components/schemas/TermRef"
               },
               {
                 "type": "null"
               }
-            ],
-            "title": "Manufacturer"
+            ]
           },
           "media_type": {
             "anyOf": [
@@ -16255,6 +16366,10 @@
             "title": "Platforms",
             "type": "array"
           },
+          "sort_title": {
+            "title": "Sort Title",
+            "type": "string"
+          },
           "genres": {
             "items": {
               "type": "string"
@@ -16287,6 +16402,7 @@
           "cover_from_game",
           "manufacturer",
           "platforms",
+          "sort_title",
           "genres",
           "series",
           "developers"
@@ -16479,6 +16595,10 @@
             "title": "Title",
             "type": "string"
           },
+          "sort_title": {
+            "title": "Sort Title",
+            "type": "string"
+          },
           "work_id": {
             "format": "uuid",
             "title": "Work Id",
@@ -16501,6 +16621,17 @@
           "age_rating": {
             "title": "Age Rating",
             "type": "string"
+          },
+          "minimum_age": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Minimum Age"
           },
           "product_code": {
             "title": "Product Code",
@@ -16530,6 +16661,16 @@
             },
             "title": "Franchises",
             "type": "array"
+          },
+          "variant": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/WorkVariant"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "first_release_date": {
             "anyOf": [
@@ -16752,16 +16893,19 @@
         "required": [
           "id",
           "title",
+          "sort_title",
           "work_id",
           "work_title",
           "platform",
           "region",
           "edition",
           "age_rating",
+          "minimum_age",
           "product_code",
           "release_number",
           "series",
           "franchises",
+          "variant",
           "first_release_date",
           "first_release_precision",
           "release_date",
@@ -16822,6 +16966,17 @@
         ],
         "title": "TermOut",
         "type": "object"
+      },
+      "WorkVariant": {
+        "description": "What a game is to others; empty = a game of its own.",
+        "enum": [
+          "remake",
+          "remaster",
+          "expansion",
+          "collection"
+        ],
+        "title": "WorkVariant",
+        "type": "string"
       },
       "ReleaseIn": {
         "description": "Manual entry when no provider knows the game. work_id adds a release to an\nexisting work (e.g. the same game on another platform).",
@@ -16968,30 +17123,6 @@
           "platform_id"
         ],
         "title": "ReleaseIn",
-        "type": "object"
-      },
-      "TermRef": {
-        "description": "A picked term: an existing one by `id`, or a new one by `name` (created on save;\na name that exists already, in any case, is that term).",
-        "properties": {
-          "id": {
-            "anyOf": [
-              {
-                "format": "uuid",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Id"
-          },
-          "name": {
-            "default": "",
-            "title": "Name",
-            "type": "string"
-          }
-        },
-        "title": "TermRef",
         "type": "object"
       },
       "ReleasePatch": {
@@ -17237,8 +17368,53 @@
             "title": "Title",
             "type": "string"
           },
+          "sort_title": {
+            "title": "Sort Title",
+            "type": "string"
+          },
           "media_type": {
             "$ref": "#/components/schemas/MediaType"
+          },
+          "variant": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/WorkVariant"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "based_on": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/WorkRef"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "versions": {
+            "items": {
+              "$ref": "#/components/schemas/WorkRef"
+            },
+            "title": "Versions",
+            "type": "array"
+          },
+          "parts": {
+            "items": {
+              "$ref": "#/components/schemas/WorkRef"
+            },
+            "title": "Parts",
+            "type": "array"
+          },
+          "part_of": {
+            "items": {
+              "$ref": "#/components/schemas/WorkRef"
+            },
+            "title": "Part Of",
+            "type": "array"
           },
           "summary": {
             "title": "Summary",
@@ -17351,6 +17527,18 @@
             ],
             "title": "Cover Aspect"
           },
+          "cover_release_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cover Release Id"
+          },
           "has_cover": {
             "title": "Has Cover",
             "type": "boolean"
@@ -17397,7 +17585,13 @@
         "required": [
           "id",
           "title",
+          "sort_title",
           "media_type",
+          "variant",
+          "based_on",
+          "versions",
+          "parts",
+          "part_of",
           "summary",
           "summary_language",
           "summaries",
@@ -17413,6 +17607,7 @@
           "languages",
           "cover_url",
           "cover_aspect",
+          "cover_release_id",
           "has_cover",
           "external_ids",
           "releases",
@@ -17422,6 +17617,50 @@
           "videos"
         ],
         "title": "WorkOut",
+        "type": "object"
+      },
+      "WorkRef": {
+        "description": "Another game, enough for a link.",
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "year": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Year"
+          },
+          "cover_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cover Url"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "year",
+          "cover_url"
+        ],
+        "title": "WorkRef",
         "type": "object"
       },
       "PlayTimesIn": {
@@ -17508,6 +17747,29 @@
             ],
             "title": "Title"
           },
+          "sort_title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sort Title"
+          },
+          "cover_release_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cover Release Id"
+          },
           "media_type": {
             "anyOf": [
               {
@@ -17517,6 +17779,43 @@
                 "type": "null"
               }
             ]
+          },
+          "variant": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/WorkVariant"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "based_on_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Based On Id"
+          },
+          "part_ids": {
+            "anyOf": [
+              {
+                "items": {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Part Ids"
           },
           "summaries": {
             "anyOf": [
@@ -18096,6 +18395,36 @@
         "title": "CompanyDetailsOut",
         "type": "object"
       },
+      "GenreDetails": {
+        "description": "A genre's names: `name` itself, one per language, and other spellings that mean it.",
+        "properties": {
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "names": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "title": "Names",
+            "type": "object"
+          },
+          "aliases": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Aliases",
+            "type": "array"
+          }
+        },
+        "required": [
+          "name",
+          "names",
+          "aliases"
+        ],
+        "title": "GenreDetails",
+        "type": "object"
+      },
       "TermDetailOut": {
         "description": "A term's page: its games, oldest first (for a company: developed in `works`,\npublished – a release of – in `published`) and what they have in common.",
         "properties": {
@@ -18169,6 +18498,16 @@
               }
             ]
           },
+          "genre": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/GenreDetails"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "franchise": {
             "anyOf": [
               {
@@ -18199,6 +18538,7 @@
           "published",
           "related",
           "company",
+          "genre",
           "franchise",
           "parts"
         ],
@@ -18259,6 +18599,28 @@
         "title": "CompanyDetailsIn",
         "type": "object"
       },
+      "GenreDetailsIn": {
+        "properties": {
+          "names": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "default": {},
+            "title": "Names",
+            "type": "object"
+          },
+          "aliases": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Aliases",
+            "type": "array"
+          }
+        },
+        "title": "GenreDetailsIn",
+        "type": "object"
+      },
       "SeriesDetailsIn": {
         "description": "A series' franchise (an existing one, or none).",
         "properties": {
@@ -18307,6 +18669,16 @@
             "anyOf": [
               {
                 "$ref": "#/components/schemas/CompanyDetailsIn"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "genre": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/GenreDetailsIn"
               },
               {
                 "type": "null"
@@ -19480,6 +19852,41 @@
             ],
             "title": "Current Value"
           },
+          "valued_on": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Valued On"
+          },
+          "sold_on": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sold On"
+          },
+          "sold_price": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sold Price"
+          },
           "tags": {
             "items": {
               "type": "string"
@@ -19490,13 +19897,6 @@
           "notes": {
             "title": "Notes",
             "type": "string"
-          },
-          "summaries": {
-            "additionalProperties": {
-              "type": "string"
-            },
-            "title": "Summaries",
-            "type": "object"
           },
           "remarks": {
             "additionalProperties": {
@@ -19543,9 +19943,11 @@
           "acquired_on",
           "purchase_price",
           "current_value",
+          "valued_on",
+          "sold_on",
+          "sold_price",
           "tags",
           "notes",
-          "summaries",
           "remarks",
           "active_loan",
           "played",
@@ -19931,6 +20333,46 @@
             ],
             "title": "Current Value"
           },
+          "valued_on": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Valued On"
+          },
+          "sold_on": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sold On"
+          },
+          "sold_price": {
+            "anyOf": [
+              {
+                "maximum": 99999999.99,
+                "minimum": -99999999.99,
+                "type": "number"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sold Price"
+          },
           "tags": {
             "default": [],
             "items": {
@@ -20153,6 +20595,46 @@
             ],
             "title": "Current Value"
           },
+          "valued_on": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Valued On"
+          },
+          "sold_on": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sold On"
+          },
+          "sold_price": {
+            "anyOf": [
+              {
+                "maximum": 99999999.99,
+                "minimum": -99999999.99,
+                "type": "number"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sold Price"
+          },
           "tags": {
             "anyOf": [
               {
@@ -20188,20 +20670,6 @@
               }
             ],
             "title": "Title Override"
-          },
-          "summaries": {
-            "anyOf": [
-              {
-                "additionalProperties": {
-                  "type": "string"
-                },
-                "type": "object"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Summaries"
           },
           "remarks": {
             "anyOf": [
@@ -20360,6 +20828,25 @@
         "title": "LocationPatch",
         "type": "object"
       },
+      "AccountRef": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "username": {
+            "title": "Username",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "username"
+        ],
+        "title": "AccountRef",
+        "type": "object"
+      },
       "PersonOut": {
         "properties": {
           "id": {
@@ -20383,6 +20870,16 @@
             "default": 0,
             "title": "Open Loans",
             "type": "integer"
+          },
+          "account": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AccountRef"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -20409,6 +20906,18 @@
             "default": "",
             "title": "Notes",
             "type": "string"
+          },
+          "user_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "User Id"
           }
         },
         "required": [
@@ -20451,6 +20960,18 @@
               }
             ],
             "title": "Notes"
+          },
+          "user_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "User Id"
           }
         },
         "title": "PersonPatch",
@@ -21280,6 +21801,46 @@
             ],
             "title": "Current Value"
           },
+          "valued_on": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Valued On"
+          },
+          "sold_on": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sold On"
+          },
+          "sold_price": {
+            "anyOf": [
+              {
+                "maximum": 99999999.99,
+                "minimum": -99999999.99,
+                "type": "number"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sold Price"
+          },
           "tags": {
             "anyOf": [
               {
@@ -21315,20 +21876,6 @@
               }
             ],
             "title": "Title Override"
-          },
-          "summaries": {
-            "anyOf": [
-              {
-                "additionalProperties": {
-                  "type": "string"
-                },
-                "type": "object"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Summaries"
           },
           "remarks": {
             "anyOf": [
@@ -21482,6 +22029,46 @@
             ],
             "title": "Current Value"
           },
+          "valued_on": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Valued On"
+          },
+          "sold_on": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sold On"
+          },
+          "sold_price": {
+            "anyOf": [
+              {
+                "maximum": 99999999.99,
+                "minimum": -99999999.99,
+                "type": "number"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sold Price"
+          },
           "tags": {
             "anyOf": [
               {
@@ -21517,20 +22104,6 @@
               }
             ],
             "title": "Title Override"
-          },
-          "summaries": {
-            "anyOf": [
-              {
-                "additionalProperties": {
-                  "type": "string"
-                },
-                "type": "object"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Summaries"
           },
           "remarks": {
             "anyOf": [
@@ -21575,7 +22148,7 @@
           "rating": {
             "anyOf": [
               {
-                "$ref": "#/components/schemas/PlayRatingIn"
+                "$ref": "#/components/schemas/WorkRatingIn"
               },
               {
                 "type": "null"
@@ -21592,21 +22165,6 @@
           }
         },
         "title": "OwnEdit",
-        "type": "object"
-      },
-      "PlayRatingIn": {
-        "properties": {
-          "rating": {
-            "maximum": 10,
-            "minimum": 1,
-            "title": "Rating",
-            "type": "integer"
-          }
-        },
-        "required": [
-          "rating"
-        ],
-        "title": "PlayRatingIn",
         "type": "object"
       },
       "PlayStateEdit": {
@@ -22079,6 +22637,29 @@
             ],
             "title": "Title"
           },
+          "sort_title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sort Title"
+          },
+          "cover_release_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cover Release Id"
+          },
           "media_type": {
             "anyOf": [
               {
@@ -22088,6 +22669,43 @@
                 "type": "null"
               }
             ]
+          },
+          "variant": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/WorkVariant"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "based_on_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Based On Id"
+          },
+          "part_ids": {
+            "anyOf": [
+              {
+                "items": {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Part Ids"
           },
           "summaries": {
             "anyOf": [
@@ -22281,6 +22899,21 @@
           }
         },
         "title": "WorkEdit",
+        "type": "object"
+      },
+      "WorkRatingIn": {
+        "properties": {
+          "rating": {
+            "maximum": 10,
+            "minimum": 1,
+            "title": "Rating",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "rating"
+        ],
+        "title": "WorkRatingIn",
         "type": "object"
       },
       "ProviderOut": {
@@ -22943,7 +23576,7 @@
             "type": "array"
           },
           "status": {
-            "$ref": "#/components/schemas/TrackingStatus"
+            "$ref": "#/components/schemas/WishStatus"
           },
           "library": {
             "anyOf": [
@@ -23025,13 +23658,13 @@
         "title": "TrackingOut",
         "type": "object"
       },
-      "TrackingStatus": {
+      "WishStatus": {
         "enum": [
           "watching",
           "preordered",
           "bought"
         ],
-        "title": "TrackingStatus",
+        "title": "WishStatus",
         "type": "string"
       },
       "TrackingIn": {
@@ -23044,7 +23677,7 @@
           "status": {
             "allOf": [
               {
-                "$ref": "#/components/schemas/TrackingStatus"
+                "$ref": "#/components/schemas/WishStatus"
               }
             ],
             "default": "watching"
@@ -23138,7 +23771,7 @@
           "status": {
             "anyOf": [
               {
-                "$ref": "#/components/schemas/TrackingStatus"
+                "$ref": "#/components/schemas/WishStatus"
               },
               {
                 "type": "null"
@@ -23307,7 +23940,7 @@
         "title": "TakeOverIn",
         "type": "object"
       },
-      "PlayRatingOut": {
+      "WorkRatingOut": {
         "properties": {
           "work_id": {
             "format": "uuid",
@@ -23330,7 +23963,7 @@
           "work_id",
           "rating"
         ],
-        "title": "PlayRatingOut",
+        "title": "WorkRatingOut",
         "type": "object"
       },
       "PlayStateOut": {

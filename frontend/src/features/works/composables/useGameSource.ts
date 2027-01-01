@@ -41,9 +41,9 @@ export function useGameSource() {
       title: {
         label: t('fields.title'),
         text: (game) => game.title,
-        sort: (game) => sortTitle(game.title),
+        sort: (game) => sortTitle(game.sort_title || game.title),
         group: (game) => {
-          const letter = initial(sortTitle(game.title))
+          const letter = initial(sortTitle(game.sort_title || game.title))
           return { key: letter, label: letter }
         },
         groupLabel: t('itemFields.game.letter'),

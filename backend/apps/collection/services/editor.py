@@ -64,6 +64,12 @@ def _save(
         _save_own(work, data.own, user)
     covered += zip(data.new_releases, added, strict=True)
     covered += zip(data.new_items, copies, strict=True)
+    platforms = [
+        *(r.platform_id for r in data.releases),
+        *(r.platform_id for r in data.new_releases),
+    ]
+    if any(platforms) or (data.work is not None and data.work.media_type):
+        catalog.check_media(work)
     # Last: nothing else can fail any more.
     for edit, target in covered:
         pictures.store(edit, target)

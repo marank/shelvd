@@ -35,12 +35,13 @@ def upload(api: Any, platform_id: str, content: bytes, name: str = "icon.svg") -
 def test_create_change_and_delete(api: Any) -> None:
     created = api.post(
         "/catalog/platforms",
-        {"name": " Analogue Pocket ", "short_name": "Pocket", "manufacturer": "Analogue",
+        {"name": " Analogue Pocket ", "short_name": "Pocket", "manufacturer": {"name": "Analogue"},
          "release_year": 2021, "color": "#112233", "icon": "handheld", "igdb_id": 999},
     )  # fmt: skip
     assert created.status_code == 201, created.json()
     platform = created.json()
     assert platform["name"] == "Analogue Pocket"
+    assert platform["manufacturer"] == platform["manufacturer_company"]["name"] == "Analogue"
     assert platform["slug"] == "analogue-pocket"
     assert (platform["color"], platform["icon"], platform["icon_url"]) == (
         "#112233",
@@ -151,7 +152,8 @@ def test_platform_page_fields(api: Any, other_api: Any, switch: Platform) -> Non
     assert [p["id"] for p in page["predecessors"]] == [str(wii_u.pk)]  # never itself
     wii = api.get(f"/catalog/platforms/{wii_u.pk}").json()
     assert [p["name"] for p in wii["successors"]] == [switch.name]
-    assert page["manufacturer_company"] is None  # no company "Nintendo" in the catalog
+    assert page["manufacturer_company"]["name"] == page["manufacturer"] == "Nintendo"
+    assert api.patch(path, {"manufacturer": None}).json()["manufacturer_company"] is None
 
     for bad in ({"generation": 0}, {"discontinued": 99}, {"descriptions": {"no language": "?"}}):
         assert api.patch(path, bad).status_code == 400, bad

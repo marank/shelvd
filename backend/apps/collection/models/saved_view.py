@@ -7,7 +7,7 @@ from apps.core.models import TimeStampedModel
 from .choices import Layout
 
 
-class Overview(TimeStampedModel):
+class SavedView(TimeStampedModel):
     """A saved view of a library: nesting (e.g. platform › publisher › year), filters, layout.
 
     Its person's own, so viewers of a shared library can build theirs. Owner and editors may
@@ -16,10 +16,10 @@ class Overview(TimeStampedModel):
     """
 
     library = models.ForeignKey(
-        "collection.Library", on_delete=models.CASCADE, related_name="overviews"
+        "collection.Library", on_delete=models.CASCADE, related_name="saved_views"
     )
     user = models.ForeignKey(
-        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="overviews"
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="saved_views"
     )
     name = models.CharField(max_length=200)
     group_by = models.JSONField(default=list, blank=True)  # selectors.grouping.FIELDS keys
@@ -45,8 +45,8 @@ class Overview(TimeStampedModel):
 
     class Meta:
         ordering = ["position", "name"]
-        verbose_name = _("overview")
-        verbose_name_plural = _("overviews")
+        verbose_name = _("saved view")
+        verbose_name_plural = _("saved views")
 
     def __str__(self) -> str:
         return self.name

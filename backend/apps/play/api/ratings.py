@@ -6,7 +6,7 @@ from ninja import Router, Status
 from apps.accounts.api.auth import current_user
 from apps.core.api.errors import ErrorOut
 
-from ..schemas import PlayRatingIn, PlayRatingOut
+from ..schemas import WorkRatingIn, WorkRatingOut
 from ..selectors.ratings import ratings_of
 from ..services import ratings as service
 
@@ -14,14 +14,14 @@ router = Router(tags=["play"])
 ERRORS = {400: ErrorOut, 404: ErrorOut}
 
 
-@router.get("{work_id}", response=PlayRatingOut)
+@router.get("{work_id}", response=WorkRatingOut)
 def get_rating(request: HttpRequest, work_id: UUID) -> dict[str, object]:
     """How much you liked a game (1–10), yours alone."""
     return {"work_id": work_id, "rating": ratings_of(current_user(request), [work_id]).get(work_id)}
 
 
-@router.put("{work_id}", response={200: PlayRatingOut, **ERRORS})
-def set_rating(request: HttpRequest, work_id: UUID, payload: PlayRatingIn) -> dict[str, object]:
+@router.put("{work_id}", response={200: WorkRatingOut, **ERRORS})
+def set_rating(request: HttpRequest, work_id: UUID, payload: WorkRatingIn) -> dict[str, object]:
     entry = service.set_rating(current_user(request), work_id, payload.rating)
     return {"work_id": entry.work_id, "rating": entry.rating}
 

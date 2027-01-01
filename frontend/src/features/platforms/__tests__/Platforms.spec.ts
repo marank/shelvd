@@ -48,7 +48,7 @@ const page = {
   descriptions: {},
   generation: null,
   discontinued: null,
-  manufacturer_company: null,
+  manufacturer_company: { id: 'c-1', name: 'Nintendo' },
   predecessors: [],
   successors: [],
   can_describe: false,
@@ -243,12 +243,17 @@ describe('platforms', () => {
     await settle()
     expect(q('[data-testid="edit-error"]').textContent).toContain('Enter a name.')
     await input('[data-testid="platform-name"]', 'Analogue Pocket')
-    await input('[data-testid="platform-manufacturer"]', 'Analogue')
+    await input('#platform-maker', 'Analogue')
+    await vi.waitFor(() => expect(q('#platform-maker-suggestions [role="option"]')).not.toBeNull())
+    q('#platform-maker-suggestions [role="option"]').dispatchEvent(
+      new MouseEvent('mousedown', { bubbles: true }),
+    )
+    await settle()
     q('[data-testid="edit-save"]').click()
     await vi.waitFor(() => expect(router.currentRoute.value.path).toBe('/platforms/p-9/edit'))
     expect(calls.find((c) => c.method === 'POST')!.body).toMatchObject({
       name: 'Analogue Pocket',
-      manufacturer: 'Analogue',
+      manufacturer: { name: 'Analogue' },
       color: '',
       icon: '',
       igdb_id: null,

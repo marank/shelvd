@@ -18,7 +18,6 @@ from ..models import (
     ItemStatus,
     ViewerLoans,
 )
-from ..models.shown_release import ShownRelease
 from ..selectors.grouping import active_loan
 from .loan import LoanRef
 from .location import LocationRef
@@ -42,7 +41,7 @@ class ItemOut(Schema):
     title: str
     cover_url: str | None
     cover_aspect: float | None
-    title_override: str
+    title_override: str  # the copy's own, "" = as the release
     has_cover_override: bool
     # The release as this copy shows it (its own title and cover where it has them) …
     release: ReleaseOut
@@ -57,9 +56,11 @@ class ItemOut(Schema):
     acquired_on: date | None
     purchase_price: Decimal | None
     current_value: Decimal | None
+    valued_on: date | None  # when it was worth that
+    sold_on: date | None
+    sold_price: Decimal | None
     tags: list[str]
     notes: str
-    summaries: dict[str, str]  # its own only, by language
     remarks: dict[str, str]  # more about this copy alone, by language
     active_loan: LoanRef | None
     played: PlayedOut
@@ -74,8 +75,12 @@ class ItemOut(Schema):
         return sorted(tag.name for tag in obj.tags.all())
 
     @staticmethod
+    def resolve_title_override(obj: Item) -> str:
+        return obj.title
+
+    @staticmethod
     def resolve_has_cover_override(obj: Item) -> bool:
-        return bool(obj.cover_override)
+        return bool(obj.cover)
 
     @staticmethod
     def resolve_release(obj: Item) -> Any:
@@ -123,7 +128,7 @@ class PublicItemOut(Schema):
 
     @staticmethod
     def resolve_release(obj: Item) -> Any:
-        return ShownRelease(obj, public=True)
+        return obj.shown
 
     @staticmethod
     def resolve_completeness(obj: Item) -> str | None:
@@ -141,6 +146,9 @@ class ItemIn(Schema):
     acquired_on: date | None = None
     purchase_price: Price | None = None
     current_value: Worth | None = None
+    valued_on: date | None = None  # left out: today, with a new value
+    sold_on: date | None = None
+    sold_price: Worth | None = None
     tags: list[str] = []
     notes: str = ""
     title_override: str = ""
@@ -157,10 +165,12 @@ class ItemPatch(Schema):
     acquired_on: date | None = None
     purchase_price: Price | None = None
     current_value: Worth | None = None
+    valued_on: date | None = None  # left out: today, with a new value
+    sold_on: date | None = None
+    sold_price: Worth | None = None
     tags: list[str] | None = None
     notes: str | None = None
     # "" shows the release's title again.
     title_override: str | None = None
-    # Texts by language; one left out stays, an empty one removes it.
-    summaries: dict[str, str] | None = None
+    # By language; one left out stays, an empty one removes it.
     remarks: dict[str, str] | None = None

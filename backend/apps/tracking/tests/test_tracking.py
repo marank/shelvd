@@ -5,7 +5,7 @@ from typing import Any
 from apps.accounts.models import User
 from apps.catalog.models import Platform, Release
 from apps.collection.models import Item, Library, LibraryMember, Location
-from apps.tracking.models import Tracking
+from apps.tracking.models import WishlistEntry
 
 
 def test_track_preorder_and_take_over(
@@ -76,7 +76,7 @@ def test_track_preorder_and_take_over(
     assert item["acquired_on"] == "2026-10-01"
     assert item["notes"] == "Steelbook\nDay one"
     assert item["location"]["name"] == "Box"
-    assert not Tracking.objects.exists()
+    assert not WishlistEntry.objects.exists()
     assert Item.objects.filter(library=library).count() == 1
 
 
@@ -96,7 +96,7 @@ def test_take_over_needs_edit_rights(
         == 404
     )
     assert api.delete(f"/watchlist/{tracking['id']}").status_code == 204
-    assert str(Tracking.objects.count()) == "0"
+    assert str(WishlistEntry.objects.count()) == "0"
 
 
 def test_owned_in_visible_libraries(

@@ -52,11 +52,27 @@ def _rank(field: str, query: str) -> Case:
     )
 
 
+def named(kind: TermKind, query: str) -> Q:
+    """Whose name contains the query – a genre's in any language or spelling."""
+    if kind == "genres":
+        return Q(pk__in=genres_named(query))
+    return Q(name__icontains=query)
+
+
+def genres_named(query: str) -> list[object]:
+    wanted = query.casefold()
+    return [
+        genre.pk
+        for genre in Genre.objects.order_by("pk")
+        if any(wanted in spelling.casefold() for spelling in genre.spellings)
+    ]
+
+
 def search_terms(kind: TermKind, query: str = "", limit: int = 20) -> QuerySet[Term]:
     query = query.strip()
     qs = MODELS[kind].objects.all()
     if query:
-        qs = qs.filter(name__icontains=query)
+        qs = qs.filter(named(kind, query))
     qs = qs.annotate(uses=_uses(kind), rank=_rank("name", query))
     return qs.order_by("rank", "-uses", "name")[:limit]
 
@@ -88,6 +104,7 @@ class TermWork(TypedDict):
 
 
 class GameEntry(TermWork):
+    sort_title: str
     genres: list[str]
     series: list[str]
     developers: list[str]
@@ -130,6 +147,12 @@ def company_details(company: Company) -> CompanyDetails:
     }
 
 
+class GenreNames(TypedDict):
+    name: str
+    names: dict[str, str]
+    aliases: list[str]
+
+
 class TermDetail(TypedDict):
     id: object
     name: str
@@ -142,13 +165,14 @@ class TermDetail(TypedDict):
     published: list[TermWork]
     related: list[RelatedTerm]
     company: CompanyDetails | None
+    genre: GenreNames | None
     franchise: TermRefOut | None
     parts: list[TermRefOut]
 
 
 def _games(works: QuerySet[Work]) -> list[Work]:
     found = works.distinct().prefetch_related(
-        "releases__platform", "genres", "series", "franchises", "developers"
+        "releases__platform__manufacturer", "genres", "series", "franchises", "developers"
     )
     return sorted(found.order_by("title", "pk"), key=lambda work: work.first_sort_date)
 
@@ -173,7 +197,7 @@ def _work(work: Work, platform: Platform | None = None) -> TermWork:
         "cover_url": cover[0],
         "cover_aspect": cover[1],
         "cover_from_game": bool(shown and not shown.cover and work.cover),
-        "manufacturer": (shown or covered or releases[0]).platform.manufacturer if releases else "",
+        "manufacturer": (shown or covered or releases[0]).platform.maker if releases else "",
         "platforms": sorted(
             platforms.values(), key=lambda p: (p != platform, p.release_year or 0, p.name)
         ),
@@ -185,7 +209,8 @@ def catalog_games() -> list[GameEntry]:
     return [
         {
             **_work(work),
-            "genres": sorted(g.name for g in work.genres.all()),
+            "sort_title": work.sort_title,
+            "genres": sorted(g.label for g in work.genres.all()),
             "series": sorted(s.name for s in work.series.all()),
             "developers": sorted(c.name for c in work.developers.all()),
         }
@@ -212,7 +237,7 @@ def related_terms(
                     continue
                 key = (cast(TermKind, kind), other.pk)
                 counts[key] += 1
-                names[key] = other.name
+                names[key] = other.label
     top = sorted(counts.items(), key=lambda entry: (-entry[1], names[entry[0]].lower()))
     return [
         {"kind": kind, "id": pk, "name": names[(kind, pk)], "count": count}
@@ -252,7 +277,7 @@ def term_page(
     description, language = description_for(term.descriptions)
     return {
         "id": term.pk,
-        "name": term.name,
+        "name": term.label,
         "description": description,
         "description_language": language,
         "descriptions": term.descriptions,
@@ -262,6 +287,9 @@ def term_page(
         "published": published,
         "related": related,
         "company": company_details(term) if isinstance(term, Company) else None,
+        "genre": {"name": term.name, "names": term.names, "aliases": term.aliases}
+        if isinstance(term, Genre)
+        else None,
         "franchise": (
             {"id": term.franchise.pk, "name": term.franchise.name}
             if isinstance(term, Series) and term.franchise

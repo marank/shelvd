@@ -56,19 +56,26 @@ def plain(*values: object) -> Values:
 
 
 def linked(*entries: Any) -> Values:
-    return [{"id": str(entry.pk), "name": str(entry)} for entry in entries if entry is not None]
+    return [
+        {"id": str(entry.pk), "name": getattr(entry, "label", "") or str(entry)}
+        for entry in entries
+        if entry is not None
+    ]
 
 
 def _ref(value: Value) -> dict[str, str]:
     return {"id": value["id"]} if value["id"] else {"name": value["name"]}
 
 
-def _text(level: Level, name: str, key: str = "", needed: bool = False) -> ChangeField:
+def _text(
+    level: Level, name: str, key: str = "", needed: bool = False, attr: str = ""
+) -> ChangeField:
+    """`key`: what the API calls it, `attr`: the model, where these differ."""
     key = key or name
     return ChangeField(
         name,
         level,
-        lambda entry: plain(getattr(entry, key)),
+        lambda entry: plain(getattr(entry, attr or key)),
         lambda values: {key: values[0]["name"] if values else ""},
         clearable=not needed,
     )
@@ -217,7 +224,7 @@ FIELDS: dict[str, ChangeField] = {
         _optional("release", "release_number"),
         _optional("release", "players_offline"),
         _optional("release", "players_online"),
-        _text("item", "copy_title", "title_override"),
+        _text("item", "copy_title", "title_override", attr="title"),
         _text("item", "format", needed=True),
         _text("item", "status", needed=True),
         _optional("item", "condition"),

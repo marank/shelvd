@@ -97,10 +97,10 @@ def test_igdb_titles_and_genres_in_the_language(db: None) -> None:
     source = IGDBSource()
     german = source._records(GERMAN, None, "de")[0]
     assert german.title == "Super Mario Odyssee"
-    assert german.genres == ["Jump 'n' Run", "Rollenspiel", "New"]
+    # Genres stay IGDB's: the catalog has their names per language.
+    assert german.genres == ["Platform", "Role-playing (RPG)", "New"]
     english = source._records(GERMAN, None, "en-GB")[0]
     assert english.title == "Super Mario Odyssey"
-    assert english.genres == ["Platform", "Role-playing (RPG)", "New"]
     # No German title listed: IGDB's own.
     assert source._records(IGDB_GAME, None, "de")[0].title == "Super Mario Odyssey"
 
@@ -403,7 +403,7 @@ def test_company_description_api(
 ) -> None:
     from apps.catalog.models import Company, Series
 
-    nintendo = Company.objects.create(name="Nintendo")
+    nintendo = Company.objects.update_or_create(name="Nintendo")[0]
     url = f"/catalog/companies/{nintendo.pk}/description/wikipedia"
     found = api.get(f"{url}/candidates").json()
     assert found[0] == {
@@ -484,7 +484,7 @@ def test_company_logo(
 ) -> None:
     from apps.catalog.models import Company
 
-    nintendo = Company.objects.create(name="Nintendo")
+    nintendo = Company.objects.update_or_create(name="Nintendo")[0]
     url = f"/catalog/companies/{nintendo.pk}/description/wikipedia"
     fetched = _commons(monkeypatch, SVG)
     assert api.post(url, {"external_id": "Q11", "image": True}).json()["image"] is True
@@ -519,7 +519,7 @@ def test_unusable_logo_keeps_text(
 ) -> None:
     from apps.catalog.models import Company
 
-    nintendo = Company.objects.create(name="Nintendo")
+    nintendo = Company.objects.update_or_create(name="Nintendo")[0]
     _commons(monkeypatch, content, ctype)
     url = f"/catalog/companies/{nintendo.pk}/description/wikipedia"
     assert api.post(url, {"external_id": "Q11", "image": True}).json()["image"] is False
@@ -536,7 +536,7 @@ def test_unusable_logo_is_logged_in_english(
 ) -> None:
     from apps.catalog.models import Company
 
-    nintendo = Company.objects.create(name="Nintendo")
+    nintendo = Company.objects.update_or_create(name="Nintendo")[0]
     _commons(monkeypatch, b"<svg><script>alert(1)</script></svg>")
     url = f"/catalog/companies/{nintendo.pk}/description/wikipedia"
     with translation.override("de"):
@@ -561,7 +561,9 @@ def test_logo_only_from_commons(db: None, monkeypatch: pytest.MonkeyPatch) -> No
 def test_company_takes_facts(api: Any, described: list[dict[str, Any]]) -> None:
     from apps.catalog.models import Company
 
-    nintendo = Company.objects.create(name="Nintendo", headquarters="Old", country="US")
+    nintendo = Company.objects.update_or_create(
+        name="Nintendo", defaults={"headquarters": "Old", "country": "US"}
+    )[0]
     holdings = Company.objects.create(name="nintendo holdings")
     monolith = Company.objects.create(name="Other name", external_ids={"wikipedia": "Q91"})
     retro = Company.objects.create(name="Retro Studios", parent=holdings)
@@ -738,7 +740,9 @@ def test_igdb_unusable_images(
 def test_company_description_from_igdb(api: Any, igdb_companies: list[str]) -> None:
     from apps.catalog.models import Company
 
-    nintendo = Company.objects.create(name="Nintendo", descriptions={"de": "Aus Kyōto."})
+    nintendo = Company.objects.update_or_create(
+        name="Nintendo", defaults={"descriptions": {"de": "Aus Kyōto."}}
+    )[0]
     holdings = Company.objects.create(name="Nintendo Holdings")
     url = f"/catalog/companies/{nintendo.pk}/description/igdb"
     found = api.get(f"{url}/candidates").json()
@@ -760,9 +764,10 @@ def test_choosing_a_picture(
 ) -> None:
     from apps.catalog.models import Company, Series
 
-    nintendo = Company.objects.create(
-        name="Nintendo", external_ids={"wikipedia": "Q11", "igdb": "70", "other": "1"}
-    )
+    nintendo = Company.objects.update_or_create(
+        name="Nintendo",
+        defaults={"external_ids": {"wikipedia": "Q11", "igdb": "70", "other": "1"}},
+    )[0]
     fetched = _commons(monkeypatch, SVG)
     url = f"/catalog/companies/{nintendo.pk}/images"
     found = api.get(url).json()
@@ -799,7 +804,9 @@ def test_unusable_picture(
     from apps.catalog.models import Company
     from apps.providers.services.integrations import encrypt
 
-    nintendo = Company.objects.create(name="Nintendo", external_ids={"wikipedia": "Q11"})
+    nintendo = Company.objects.update_or_create(
+        name="Nintendo", defaults={"external_ids": {"wikipedia": "Q11"}}
+    )[0]
     _commons(monkeypatch, b"<html></html>", "text/html")
     token = api.get(f"/catalog/companies/{nintendo.pk}/images").json()[0]["token"]
     assert api.get("/catalog/term-image-preview", {"token": token}).status_code == 502

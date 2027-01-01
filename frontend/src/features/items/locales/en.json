@@ -67,7 +67,8 @@
         "state": "State",
         "purchase": "Purchase"
       },
-      "thisCopy": "This copy"
+      "thisCopy": "This copy",
+      "valuedOn": "as of {date}"
     },
     "release": {
       "current": "so far",

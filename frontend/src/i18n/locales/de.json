@@ -96,7 +96,8 @@
     "current_value": "Sammlerwert",
     "product_code": "Produktcode",
     "release_number": "Release-Nummer",
-    "franchises": "Franchise"
+    "franchises": "Franchise",
+    "sort_title": "Sortiertitel"
   },
   "choices": {
     "format": {
@@ -173,50 +174,56 @@
     "game_mode": {
       "single_player": "Einzelspieler",
       "multiplayer": "Mehrspieler",
-      "co_operative": "Koop",
+      "coop": "Koop",
       "split_screen": "Split-Screen",
-      "massively_multiplayer_online_mmo": "MMO",
+      "mmo": "MMO",
       "battle_royale": "Battle Royale"
     },
     "perspective": {
       "first_person": "Ego-Perspektive",
       "third_person": "Third Person",
-      "bird_view_isometric": "Vogelperspektive / isometrisch",
+      "isometric": "Vogelperspektive / isometrisch",
       "side_view": "Seitenansicht",
       "text": "Text",
       "auditory": "Akustisch",
-      "virtual_reality": "Virtual Reality"
+      "vr": "Virtual Reality"
     },
     "language": {
-      "arabic": "Arabisch",
-      "chinese_simplified": "Chinesisch (vereinfacht)",
-      "chinese_traditional": "Chinesisch (traditionell)",
-      "czech": "Tschechisch",
-      "danish": "Dänisch",
-      "dutch": "Niederländisch",
-      "english": "Englisch",
-      "english_uk": "Englisch (UK)",
-      "finnish": "Finnisch",
-      "french": "Französisch",
-      "german": "Deutsch",
-      "greek": "Griechisch",
-      "hebrew": "Hebräisch",
-      "hungarian": "Ungarisch",
-      "italian": "Italienisch",
-      "japanese": "Japanisch",
-      "korean": "Koreanisch",
-      "norwegian": "Norwegisch",
-      "polish": "Polnisch",
-      "portuguese_brazil": "Portugiesisch (Brasilien)",
-      "portuguese_portugal": "Portugiesisch (Portugal)",
-      "russian": "Russisch",
-      "spanish_mexico": "Spanisch (Mexiko)",
-      "spanish_spain": "Spanisch (Spanien)",
-      "swedish": "Schwedisch",
-      "thai": "Thailändisch",
-      "turkish": "Türkisch",
-      "ukrainian": "Ukrainisch",
-      "vietnamese": "Vietnamesisch"
+      "ar": "Arabisch",
+      "zh_hans": "Chinesisch (vereinfacht)",
+      "zh_hant": "Chinesisch (traditionell)",
+      "cs": "Tschechisch",
+      "da": "Dänisch",
+      "nl": "Niederländisch",
+      "en": "Englisch",
+      "en_gb": "Englisch (UK)",
+      "fi": "Finnisch",
+      "fr": "Französisch",
+      "de": "Deutsch",
+      "el": "Griechisch",
+      "he": "Hebräisch",
+      "hu": "Ungarisch",
+      "it": "Italienisch",
+      "ja": "Japanisch",
+      "ko": "Koreanisch",
+      "no": "Norwegisch",
+      "pl": "Polnisch",
+      "pt_br": "Portugiesisch (Brasilien)",
+      "pt_pt": "Portugiesisch (Portugal)",
+      "ru": "Russisch",
+      "es_mx": "Spanisch (Mexiko)",
+      "es_es": "Spanisch (Spanien)",
+      "sv": "Schwedisch",
+      "th": "Thailändisch",
+      "tr": "Türkisch",
+      "uk": "Ukrainisch",
+      "vi": "Vietnamesisch"
+    },
+    "variant": {
+      "remake": "Remake",
+      "remaster": "Remaster",
+      "expansion": "Erweiterung",
+      "collection": "Sammlung"
     }
   },
   "groups": {
@@ -318,7 +325,8 @@
       "franchises": "Franchise",
       "modes": "Spielmodi",
       "perspectives": "Perspektive",
-      "languages": "Sprachen"
+      "languages": "Sprachen",
+      "variant": "Fassung"
     },
     "release": {
       "edition": "Edition",
@@ -330,6 +338,7 @@
       "product_code": "Produktcode",
       "barcodes": "Barcodes",
       "age_rating": "Altersfreigabe",
+      "minimum_age": "Mindestalter",
       "developers": "Entwickler",
       "players_offline": "Spieler lokal",
       "players_online": "Spieler online"
@@ -352,7 +361,10 @@
       "acquired": "Erworben am",
       "added": "Hinzugefügt",
       "tags": "Tags",
-      "notes": "Notizen"
+      "notes": "Notizen",
+      "valued": "Bewertet am",
+      "sold": "Verkauft am",
+      "sold_price": "Verkaufspreis"
     },
     "location": {
       "path": "Pfad",

@@ -3,13 +3,13 @@
 // edition and platform – and yours alone.
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { usePlayRating } from '../composables/usePlayRating'
+import { useWorkRating } from '../composables/useWorkRating'
 import RatingInput from './RatingInput.vue'
 
 /** `compact`: in a narrow card that says what it is, just the stars. */
 const props = defineProps<{ workId: string; compact?: boolean }>()
 const { t } = useI18n()
-const { rating, save } = usePlayRating(() => props.workId)
+const { rating, save } = useWorkRating(() => props.workId)
 /** What was tapped shows at once. */
 const shown = computed(() =>
   save.isPending.value ? (save.variables.value ?? null) : (rating.data.value ?? null),

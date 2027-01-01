@@ -46,9 +46,9 @@ class GameRecord:
     # them ("Mario").
     series: list[str] = field(default_factory=list)
     franchises: list[str] = field(default_factory=list)
-    game_modes: list[str] = field(default_factory=list)  # "Single player", "Co-operative" …
-    perspectives: list[str] = field(default_factory=list)  # "Third person" …
-    # Language → what it covers: {"German": ["audio", "subtitles", "interface"]}.
+    game_modes: list[str] = field(default_factory=list)  # keys: "single_player" …
+    perspectives: list[str] = field(default_factory=list)  # "third_person" …
+    # Language → what it covers: {"de": ["audio", "subtitles", "interface"]}.
     languages: dict[str, list[str]] = field(default_factory=dict)
     # Most players on this platform, side by side and online.
     players_offline: int | None = None
@@ -60,6 +60,11 @@ class GameRecord:
     scores: dict[str, float] = field(default_factory=dict)
     # Trailers and other videos on YouTube: (its id there, name).
     videos: list[tuple[str, str]] = field(default_factory=list)
+    # Remake, remaster, expansion, collection (catalog.models.WorkVariant) or "", of which
+    # game and in which collections, by the source's ids.
+    variant: str = ""
+    based_on: str = ""
+    collections: list[str] = field(default_factory=list)
     # Whatever else it is or was called.
     other_names: list[str] = field(default_factory=list)
 

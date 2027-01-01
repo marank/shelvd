@@ -17,10 +17,10 @@ from ..schemas import UsesOut
 # What people keep, by model; anything else outside the catalog (an add-on's) is "others".
 KINDS = {
     "collection.item": "copies",
-    "tracking.tracking": "wishes",
+    "tracking.wishlistentry": "wishes",
     "sharing.listentry": "list_entries",
     "play.playstate": "plays",
-    "play.playrating": "plays",
+    "play.workrating": "plays",
 }
 
 

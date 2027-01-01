@@ -80,10 +80,10 @@ moves to it.
   list of all releases, the wishlist and lists said "PAL". The migration
   `collection/0014_copies_differ_in_title_and_cover` moved such copies to the matching release
   of their game and platform, or to a new unreviewed one.
-- Model: `Item.title_override` and `cover_override`. `Item.shown` is the release with them
+- Model: `Item.title` and `Item.cover` (empty = as the release). `Item.shown` is the release with them
   applied; grouping, sorting and conditions read it.
 - API: `ItemOut` returns the effective values plus `overrides` (which of the two differ).
-  `ItemPatch` accepts `title_override` (`""` resets) and `release_id` (moves the copy; list
+  `ItemPatch` accepts the copy's own title as `title_override` (`""` resets; `title` is the one shown) and `release_id` (moves the copy; list
   entries naming the copy follow, `collection.signals.item_moved`); `POST /items/{id}/reset`
   resets title and cover.
 - UI: the editor offers the copy's own title and cover, "Original übernehmen", and the way to
@@ -105,7 +105,7 @@ Tested on 2026-11-11 with the API as the viewer `claude-test` (all writes rolled
 | Read people incl. e-mail and notes | allowed | names only |
 | Read loans | allowed | library setting: hidden or status only |
 | Read purchase price, current value, total value | allowed | hidden |
-| Own views (Overviews) in the shared library | allowed | unchanged |
+| Own saved views in the shared library | allowed | unchanged |
 | Views others share with all members | – | open, hide, copy; not those filtering by money or loan details. Sharing: editor |
 | Lists incl. copies of the shared library, public list link | allowed | unchanged (lists show release + note only) |
 | Put own wishlist entry into the shared library | allowed (viewer) | editor; members see game and status, not price/shop/notes of others |

@@ -166,7 +166,10 @@ class ChangeInput(ToolInput):
 # places, loans, money and notes – the tools say nothing about those, and a filter that
 # is taken or refused would.
 PRIVATE_OBJECTS = ("owner.", "location.", "loan.")
-PRIVATE_FIELDS = {"copy.notes", "copy.price", "copy.value", "copy.acquired"}
+PRIVATE_FIELDS = {
+    "copy.notes", "copy.price", "copy.value", "copy.valued", "copy.acquired", "copy.sold",
+    "copy.sold_price",
+}  # fmt: skip
 
 
 def open_fields(keys: Iterable[str]) -> list[str]:

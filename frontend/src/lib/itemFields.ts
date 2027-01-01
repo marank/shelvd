@@ -14,6 +14,7 @@ import { Disc3, Gamepad2, Package, type LucideIcon } from '@lucide/vue'
 import { useI18n } from 'vue-i18n'
 import type { Item, Release } from '@/api/types'
 import { firstRelease, formatReleaseDate, lastDay } from './releaseDate'
+import { firstText } from './utils'
 import { platformPage, termPage, type TermKind, type TermRef } from './terms'
 
 export type FieldLevel = 'work' | 'release' | 'item'
@@ -89,6 +90,7 @@ const ITEM_FIELDS = {
     sort: (r) => lastDay(firstRelease(r)),
   },
   'game.kind': { kind: 'choice', choice: 'media_type', get: (r) => r.platform.media_type },
+  'game.variant': { kind: 'choice', choice: 'variant', get: (r) => r.variant },
   'game.time_main': { kind: 'hours', get: (r) => r.play_times?.main },
   'game.time_extra': { kind: 'hours', get: (r) => r.play_times?.extra },
   'game.time_complete': { kind: 'hours', get: (r) => r.play_times?.complete },
@@ -113,6 +115,7 @@ const ITEM_FIELDS = {
   'release.product_code': { kind: 'code', get: (r) => r.product_code },
   'release.barcodes': { kind: 'code', get: (r) => r.barcodes },
   'release.age_rating': { get: (r) => r.age_rating },
+  'release.minimum_age': { kind: 'number', get: (r) => r.minimum_age },
   'release.players_offline': { kind: 'number', get: (r) => r.players_offline },
   'release.players_online': { kind: 'number', get: (r) => r.players_online },
   'release.developers': {
@@ -139,6 +142,9 @@ const ITEM_FIELDS = {
   },
   'copy.value': { kind: 'money', get: (_, i) => i?.current_value },
   'copy.price': { kind: 'money', get: (_, i) => i?.purchase_price },
+  'copy.valued': { kind: 'date', get: (_, i) => i?.valued_on },
+  'copy.sold': { kind: 'date', get: (_, i) => i?.sold_on },
+  'copy.sold_price': { kind: 'money', get: (_, i) => i?.sold_price },
   'copy.acquired': { kind: 'date', get: (_, i) => i?.acquired_on },
   'copy.added': { kind: 'date', get: (_, i) => i?.created_at.slice(0, 10) },
   'copy.tags': { get: (_, i) => i?.tags.map((t) => `#${t}`) },
@@ -317,7 +323,7 @@ export const shownFields = (fields: ViewFields, presentation: Presentation) =>
   fields[presentation].length ? fields[presentation] : DEFAULT_FIELDS[presentation]
 
 /** Formats fields as text; "" when empty. `parts` keeps list values apart (for links). */
-/** "Bird view / Isometric" → "bird_view_isometric": a value as a message key. */
+/** "pt-BR" → "pt_br": a value as a message key. */
 const choiceKey = (value: string) =>
   value
     .toLowerCase()
@@ -325,7 +331,7 @@ const choiceKey = (value: string) =>
     .replace(/^_|_$/g, '')
 
 /** A choice's label (choices.<choice>.<key>); values we have no label for read as they are
- * (IGDB's names of new game modes or languages). */
+ * (a source's names of new game modes or languages). */
 export function useChoiceLabel() {
   const i18n = useI18n()
   return (choice: string, value: string) => {
@@ -377,7 +383,8 @@ const ARTICLES = /^(the|a|an|der|die|das|ein|eine|le|la|les|el|los|las)\s+/i
 export function useFieldSortKey() {
   const { parts } = useFieldValue()
   return (field: ItemFieldKey, release: Release, item?: Item): string | number | null => {
-    if (field === 'game.title') return (item ?? release).title.trim().replace(ARTICLES, '')
+    if (field === 'game.title')
+      return firstText(item?.title_override, release.sort_title)!.trim().replace(ARTICLES, '')
     const def = DEFS[field]
     const raw = (def.sort ?? def.get)(release, item)
     if (raw === null || raw === undefined || raw === '') return null

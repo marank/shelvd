@@ -66,11 +66,11 @@ def test_igdb_tells_how_it_is_played(igdb: None) -> None:
     assert record.url == "https://www.igdb.com/games/super-mario-odyssey"
     # IGDB's collections are series; its franchises the brand above them.
     assert (record.series, record.franchises) == (["Super Mario 3D"], ["Mario"])
-    assert record.game_modes == ["Single player", "Co-operative"]
-    assert record.perspectives == ["Third person"]
+    assert record.game_modes == ["single_player", "coop"]
+    assert record.perspectives == ["third_person"]
     # This platform's multiplayer only: two side by side, none online.
     assert (record.players_offline, record.players_online) == (2, None)
-    assert record.languages == {"German": ["audio", "subtitles"], "Japanese": ["interface"]}
+    assert record.languages == {"de": ["audio", "subtitles"], "ja": ["interface"]}
     assert record.play_times == {"main": 12.5, "extra": 20.0}
     # Search results go without the extra request for play times.
     assert IGDBSource().search("Mario", "130")[0].play_times == {}
@@ -83,9 +83,9 @@ def test_import_keeps_it(igdb: None, switch: Platform) -> None:
     work = release.work
     assert [s.name for s in work.series.all()] == ["Super Mario 3D"]
     assert [f.name for f in work.franchises.all()] == ["Mario"]
-    assert work.game_modes == ["Single player", "Co-operative"]
-    assert work.perspectives == ["Third person"]
-    assert work.languages["German"] == ["audio", "subtitles"]
+    assert work.game_modes == ["single_player", "coop"]
+    assert work.perspectives == ["third_person"]
+    assert work.languages["de"] == ["audio", "subtitles"]
     assert (release.players_offline, release.players_online) == (2, None)
     fact = WorkFact.objects.get(work=work, source="igdb")
     assert fact.values == {"main": 12.5, "extra": 20.0}
@@ -120,14 +120,14 @@ def test_matching_offers_it(
     work.refresh_from_db()
     assert [s.name for s in work.series.all()] == ["Super Mario 3D"]
     assert [f.name for f in work.franchises.all()] == ["Mario"]
-    assert work.game_modes == ["Single player", "Co-operative"]
+    assert work.game_modes == ["single_player", "coop"]
     assert work.perspectives == []  # not chosen
     assert release.players_offline == 2
     # Play times come along whenever the game is matched.
     assert WorkFact.objects.get(work=work, source="igdb").values["main"] == 12.5
     # Shown with every release.
     body = api.get(f"/catalog/releases/{release.pk}").json()
-    assert body["game_modes"] == ["Single player", "Co-operative"]
+    assert body["game_modes"] == ["single_player", "coop"]
     assert body["players_offline"] == 2
     assert body["facts"]["igdb"]["values"]["extra"] == 20.0
     # Nothing left to offer for what was taken.

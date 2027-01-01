@@ -21,6 +21,8 @@ import { errorMessage } from '@/lib/errors'
 import { groupItems } from '@/lib/groupItems'
 import { formatDate } from '../composables/format'
 import { useLoans } from '../composables/useLoans'
+import ChoiceSelect from '@/features/items/components/ChoiceSelect.vue'
+import { useAccounts } from '../composables/useAccounts'
 import { usePersonMutations } from '../composables/usePersonMutations'
 
 /** Create (route person-new) or edit (person-edit) one person of a library. */
@@ -39,7 +41,18 @@ const notFound = computed(() => !isNew.value && people.isSuccess.value && !perso
 
 const back = computed(() => ({ name: 'people', params: { libraryId: libraryId.value } }))
 
-const form = ref({ name: '', email: '', notes: '' })
+const form = ref({ name: '', email: '', notes: '', user_id: null as string | null })
+const accounts = useAccounts(libraryId, editable)
+/** The library's accounts nobody else here is. */
+const free = computed(() =>
+  (accounts.data.value ?? [])
+    .filter((account) =>
+      (people.data.value ?? []).every(
+        (p) => p.id === personId.value || p.account?.id !== account.id,
+      ),
+    )
+    .map(({ id, username }) => ({ value: id, label: username })),
+)
 const loaded = ref(false)
 watch(personId, () => (loaded.value = false))
 watch(
@@ -47,7 +60,8 @@ watch(
   () => {
     if (loaded.value || isNew.value) return
     if (!person.value) return
-    form.value = { name: person.value.name, email: person.value.email, notes: person.value.notes }
+    const { name, email, notes, account } = person.value
+    form.value = { name, email, notes, user_id: account?.id ?? null }
     loaded.value = true
   },
   { immediate: true },
@@ -155,6 +169,14 @@ async function confirmDelete() {
             <span class="text-muted-foreground">({{ t('common.optional') }})</span>
           </Label>
           <Input id="person-email" v-model="form.email" type="email" autocomplete="off" />
+        </div>
+        <div class="grid gap-1.5 sm:col-span-2">
+          <Label for="person-account">
+            {{ t('manage.people.account') }}
+            <span class="text-muted-foreground">({{ t('common.optional') }})</span>
+          </Label>
+          <ChoiceSelect id="person-account" v-model="form.user_id" optional :options="free" />
+          <p class="text-xs text-muted-foreground">{{ t('manage.people.accountHint') }}</p>
         </div>
         <div class="grid gap-1.5 sm:col-span-2">
           <Label for="person-notes">

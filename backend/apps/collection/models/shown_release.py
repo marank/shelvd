@@ -15,12 +15,10 @@ if TYPE_CHECKING:
 
 
 class ShownRelease:
-    """Reads like a `Release`; only title, cover and descriptions may come from
-    the copy."""
+    """Reads like a `Release`; only title and cover may come from the copy."""
 
-    def __init__(self, item: Item, *, public: bool = False) -> None:
+    def __init__(self, item: Item) -> None:
         self._item = item
-        self._public = public  # leaves out what the copy says in words
         self._release: Release = item.release
 
     def __getattr__(self, name: str) -> Any:
@@ -28,15 +26,19 @@ class ShownRelease:
 
     @property
     def display_title(self) -> str:
-        return self._item.title_override or self._release.display_title
+        return self._item.title or self._release.display_title
+
+    @property
+    def title_to_sort(self) -> str:
+        return self._item.title_to_sort
 
     @property
     def title(self) -> str:
-        return self._item.title_override or self._release.title
+        return self._item.title or self._release.title
 
     @property
     def cover(self) -> ImageFieldFile:
-        return self._item.cover_override or self._release.cover
+        return self._item.cover or self._release.cover
 
     @property
     def cover_url(self) -> str | None:
@@ -47,10 +49,5 @@ class ShownRelease:
         return self._item.cover_aspect
 
     @property
-    def summaries_shown(self) -> dict[str, str]:
-        own = {} if self._public else self._item.summaries
-        return {**self._release.summaries_shown, **own}
-
-    @property
     def cover_source(self) -> str:
-        return "copy" if self._item.cover_override else self._release.cover_source
+        return "copy" if self._item.cover else self._release.cover_source

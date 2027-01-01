@@ -19,8 +19,7 @@ from ..selectors.review import can_edit
 def stamp(entry: Work | Release | Barcode, user: User | None, *, trusted: bool = False) -> None:
     """Set the status of a new entry (before saving it): approved when an admin enters it
     or it comes straight from a source (`trusted`), else pending for review."""
-    if isinstance(entry, Work | Release):
-        entry.created_by = user
+    entry.created_by = user
     if user is not None and is_admin(user):
         entry.review_status = ReviewStatus.APPROVED
         entry.reviewed_by = user

@@ -81,3 +81,12 @@ class PlatformIcon(models.TextChoices):
     VR = "vr"
     FIGURE = "figure"
     FILM = "film"
+
+
+class WorkVariant(models.TextChoices):
+    """What a game is to others; empty = a game of its own."""
+
+    REMAKE = "remake", "Remake"
+    REMASTER = "remaster", "Remaster"
+    EXPANSION = "expansion", "Expansion"
+    COLLECTION = "collection", "Collection"

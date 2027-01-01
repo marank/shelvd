@@ -29,7 +29,7 @@ ORDER = {status: index for index, status in enumerate(PlayStatus.values)}
 
 def states_of(user: User, work_ids: Iterable[UUID] | None = None) -> QuerySet[PlayState]:
     """The person's entries, of these games or of all."""
-    states = PlayState.objects.filter(user=user).select_related("platform")
+    states = PlayState.objects.filter(user=user).select_related("platform__manufacturer")
     if work_ids is not None:
         states = states.filter(work_id__in=set(work_ids))
     return states.order_by("platform__name", "created_at")

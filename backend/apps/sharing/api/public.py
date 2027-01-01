@@ -25,9 +25,11 @@ ERRORS = {400: ErrorOut, 404: ErrorOut}
 
 # Groupings that would reveal private data (people, places) are not offered publicly.
 PUBLIC_FIELDS = {
-    "game.series", "game.franchises", "game.genres", "game.developers", "game.kind", "game.letter",
+    "game.series", "game.franchises", "game.genres", "game.developers", "game.kind", "game.variant",
+    "game.letter",
     "game.modes", "game.perspectives", "game.languages",
-    "release.year", "release.decade", "release.region", "release.age_rating", "release.developers",
+    "release.year", "release.decade", "release.region", "release.age_rating", "release.minimum_age",
+    "release.developers",
     "release.players_offline", "release.players_online",
     "platform.name", "platform.manufacturer", "platform.year", "publisher.name",
     "copy.format", "copy.status", "copy.completeness",

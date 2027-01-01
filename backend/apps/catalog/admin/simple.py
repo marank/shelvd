@@ -15,6 +15,6 @@ class GenreAdmin(admin.ModelAdmin[Genre]):
 
 @admin.register(Barcode)
 class BarcodeAdmin(admin.ModelAdmin[Barcode]):
-    list_display = ["code", "release", "source", "confirmed_by", "created_at"]
+    list_display = ["code", "release", "source", "created_by", "created_at"]
     search_fields = ["code", "release__work__title", "release__title"]
     autocomplete_fields = ["release"]

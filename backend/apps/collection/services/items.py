@@ -2,10 +2,11 @@ from typing import Any
 
 from django.core.files.uploadedfile import SimpleUploadedFile, UploadedFile
 from django.db import transaction
+from django.utils.timezone import localdate
 from django.utils.translation import gettext as _
 from ninja.errors import HttpError
 
-from apps.catalog.models import Release
+from apps.catalog.models import COVER_FIELDS, Release
 from apps.core.services import remote
 from apps.core.services.files import delete_files_on_commit
 from apps.core.services.images import store_image
@@ -31,10 +32,23 @@ def _resolve_refs(library: Library, data: dict[str, Any]) -> dict[str, Any]:
         )
     if "owner_id" in values:
         values["owner"] = _in_library(Person, values.pop("owner_id"), library, _("Unknown person."))
+    if "title_override" in values:  # the API's name for it, beside the title shown
+        title = values.pop("title_override")
+        values["title"] = title.strip() if title is not None else None
     for choice in ("condition", "completeness"):
         if choice in values and values[choice] is None:
             values[choice] = ""
     return values
+
+
+def _date_value(values: dict[str, Any], present: Any = None) -> None:
+    """A new value is today's unless it says of when; no value has no date."""
+    if "current_value" not in values or values["current_value"] == present:
+        return
+    if values["current_value"] is None:
+        values["valued_on"] = None
+    elif values.get("valued_on") is None:
+        values["valued_on"] = localdate()
 
 
 def _in_library[M: (Location, Person)](
@@ -49,21 +63,16 @@ def _in_library[M: (Location, Person)](
     return found
 
 
-def set_item_cover(item: Item, upload: UploadedFile[bytes] | None, max_mb: int) -> Item:
+def set_item_cover(
+    item: Item, upload: UploadedFile[bytes] | None, max_mb: int, source: str = "upload"
+) -> Item:
     """Own cover for this copy; None removes it (the catalog cover shows again)."""
     if upload is None:
-        item.cover_override.delete(save=False)
+        item.cover.delete(save=False)
     else:
-        store_image(item.cover_override, upload, max_mb)
-    # The dimensions too: they give the cover's aspect ratio.
-    item.save(
-        update_fields=[
-            "cover_override",
-            "cover_override_width",
-            "cover_override_height",
-            "updated_at",
-        ]
-    )
+        store_image(item.cover, upload, max_mb)
+    item.cover_source = source if upload else ""
+    item.save(update_fields=[*COVER_FIELDS, "updated_at"])
     return item
 
 
@@ -72,19 +81,19 @@ def set_item_cover_from(item: Item, token: str, max_mb: int) -> Item:
     content, content_type = covers.fetch(token)
     extension = covers.IMAGE_TYPES[content_type]
     upload = SimpleUploadedFile(f"cover.{extension}", content, content_type=content_type)
-    return set_item_cover(item, upload, max_mb)
+    return set_item_cover(item, upload, max_mb, covers.source_of(token))
 
 
 def set_item_cover_from_url(item: Item, url: str, max_mb: int, trim: bool = True) -> Item:
     """Own cover for this copy from an address somebody pasted (a shop's photo of the box)."""
-    return set_item_cover(item, remote.cover_from(url, max_mb, trim), max_mb)
+    return set_item_cover(item, remote.cover_from(url, max_mb, trim), max_mb, "link")
 
 
 def reset_overrides(item: Item) -> Item:
     """Everything as the release again: title and cover."""
-    if item.cover_override:
+    if item.cover:
         set_item_cover(item, None, 0)
-    item.title_override = ""
+    item.title = ""
     item.save()
     return item
 
@@ -97,6 +106,7 @@ def set_tags(item: Item, names: list[str]) -> None:
 
 def create_item(library: Library, data: ItemIn) -> Item:
     values = _resolve_refs(library, data.model_dump(exclude={"tags"}))
+    _date_value(values)
     item = Item.objects.create(library=library, **values)
     set_tags(item, data.tags)
     return item
@@ -107,14 +117,12 @@ def update_item(item: Item, data: ItemPatch) -> Item:
     values = _resolve_refs(item.library, data.model_dump(exclude_unset=True, exclude={"tags"}))
     if values.get("release") is None:
         values.pop("release", None)
-    for name in ("format", "status", "notes", "title_override"):
+    for name in ("format", "status", "notes", "title"):
         if name in values and values[name] is None:
             values.pop(name)
-    if "title_override" in values:
-        values["title_override"] = values["title_override"].strip()
-    for name in ("summaries", "remarks"):
-        if name in values:
-            values[name] = merge_descriptions(getattr(item, name), values[name] or {})
+    if "remarks" in values:
+        values["remarks"] = merge_descriptions(item.remarks, values["remarks"] or {})
+    _date_value(values, item.current_value)
     previous = item.release
     for name, value in values.items():
         setattr(item, name, value)
@@ -129,5 +137,5 @@ def update_item(item: Item, data: ItemPatch) -> Item:
 @transaction.atomic
 def delete_item(item: Item) -> None:
     """The copy, its loans and its own cover file (removed once the deletion is committed)."""
-    delete_files_on_commit([item.cover_override])
+    delete_files_on_commit([item.cover])
     item.delete()

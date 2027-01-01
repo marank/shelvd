@@ -4,6 +4,8 @@ function release(id: string, title: string, extra: Partial<Release> = {}): Relea
   return {
     id,
     title,
+    sort_title: title,
+    variant: null,
     work_id: `w-${id}`,
     work_title: title,
     platform: {
@@ -23,6 +25,7 @@ function release(id: string, title: string, extra: Partial<Release> = {}): Relea
     region: 'pal',
     edition: '',
     age_rating: '',
+    minimum_age: null,
     product_code: '',
     release_number: null,
     series: [],

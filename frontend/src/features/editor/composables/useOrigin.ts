@@ -40,14 +40,11 @@ export function useOrigin() {
   }
   const written = (texts: Texts) =>
     Object.fromEntries(Object.entries(texts).filter(([, text]) => text.trim()))
-  /** A level's own descriptions, by language. */
+  /** What the game is about, as a level says it itself, by language; a copy doesn't. */
   function ownTexts(level: FieldLevel): Texts {
     const id = editor.ids.value[level]
-    if (!id) return {}
-    if (level === 'work') return written(editor.workForm(id).summaries)
-    return written(
-      level === 'release' ? editor.releaseForm(id).summaries : editor.itemForm(id).summaries,
-    )
+    if (!id || level === 'item') return {}
+    return written((level === 'work' ? editor.workForm(id) : editor.releaseForm(id)).summaries)
   }
   /** What the levels above say, language by language: the nearest one's. */
   const textsAbove = (level: FieldLevel): Texts =>

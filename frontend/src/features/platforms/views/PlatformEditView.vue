@@ -13,6 +13,8 @@ import NativeSelect from '@/components/app/NativeSelect.vue'
 import PlatformBadge from '@/components/app/PlatformBadge.vue'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
+import TermPicker from '@/features/works/components/TermPicker.vue'
+import { termRefs, type PickedTerm } from '@/features/works/composables/useTerms'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -60,7 +62,7 @@ type MediaType = (typeof MEDIA_TYPES)[number]
 interface PlatformForm {
   name: string
   short_name: string
-  manufacturer: string
+  manufacturer: PickedTerm[]
   media_type: MediaType
   release_year: string
   color: string
@@ -77,7 +79,7 @@ interface PlatformForm {
 const form = ref<PlatformForm>({
   name: '',
   short_name: '',
-  manufacturer: '',
+  manufacturer: [],
   media_type: 'game',
   release_year: '',
   color: '',
@@ -97,7 +99,7 @@ watch(
     form.value = {
       name: p.name,
       short_name: p.short_name,
-      manufacturer: p.manufacturer,
+      manufacturer: p.manufacturer_company ? [p.manufacturer_company] : [],
       media_type: p.media_type as MediaType,
       release_year: p.release_year ? String(p.release_year) : '',
       color: p.color,
@@ -113,11 +115,12 @@ watch(
   },
   { immediate: true },
 )
+const maker = computed(() => form.value.manufacturer[0]?.name ?? '')
 /** The badge as it will look, before saving. */
 const preview = computed(() => ({
   name: form.value.name || t('platforms.edit.name'),
   short_name: form.value.short_name,
-  manufacturer: form.value.manufacturer,
+  manufacturer: maker.value,
   color: form.value.color,
   icon: form.value.icon,
   icon_url: platform.data.value?.icon_url ?? null,
@@ -147,7 +150,7 @@ const frame = computed<CoverFrame | null>(() => {
     name: preview.value.short_name || preview.value.name,
   }
 })
-const usesBrand = computed(() => !brandColor(form.value.manufacturer).includes('other'))
+const usesBrand = computed(() => !brandColor(maker.value).includes('other'))
 
 const error = ref('')
 const busy = computed(() => create.isPending.value || update.isPending.value)
@@ -157,6 +160,7 @@ async function save() {
   const body: PlatformIn = {
     ...form.value,
     name: form.value.name.trim(),
+    manufacturer: termRefs(form.value.manufacturer)[0] ?? null,
     release_year: toNumber(form.value.release_year),
     igdb_id: toNumber(form.value.igdb_id),
     frame_size: Number(form.value.frame_size) || 0,
@@ -307,13 +311,7 @@ async function confirmDelete() {
         </div>
         <div class="grid gap-1.5">
           <Label for="platform-maker">{{ t('platforms.edit.manufacturer') }}</Label>
-          <Input
-            v-bind="keyboard.name"
-            id="platform-maker"
-            v-model="form.manufacturer"
-            placeholder="Nintendo"
-            data-testid="platform-manufacturer"
-          />
+          <TermPicker id="platform-maker" v-model="form.manufacturer" kind="companies" />
         </div>
         <div class="grid gap-1.5">
           <Label for="platform-media">{{ t('platforms.edit.mediaType') }}</Label>
@@ -552,7 +550,7 @@ async function confirmDelete() {
           <CoverImage
             :src="null"
             :title="preview.name"
-            :manufacturer="form.manufacturer"
+            :manufacturer="maker"
             :frame="frame"
             class="w-28 shrink-0 shadow-sm"
             data-testid="frame-preview"

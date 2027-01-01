@@ -8,6 +8,14 @@ from apps.core.services.language import description_for
 from ..models import Company, CoverFrame, MediaType, Platform
 
 
+class TermRef(Schema):
+    """A picked term: an existing one by `id`, or a new one by `name` (created on save;
+    a name that exists already, in any case, is that term)."""
+
+    id: UUID | None = None
+    name: str = ""
+
+
 class FrameOut(Schema):
     """What the platform's boxes share, to be put around a game's general cover."""
 
@@ -31,6 +39,10 @@ class PlatformOut(Schema):
     icon_url: str | None  # an uploaded icon, which wins over `icon`
     icon_dark: bool  # the icon is a dark mark: invert it on dark backgrounds
     frame: FrameOut | None  # for covers that are the game's, not this platform's box
+
+    @staticmethod
+    def resolve_manufacturer(obj: Platform) -> str:
+        return obj.maker
 
     @staticmethod
     def resolve_frame(obj: Platform) -> dict[str, object] | None:
@@ -82,12 +94,16 @@ class PlatformRefOut(Schema):
     icon_dark: bool
 
     @staticmethod
+    def resolve_manufacturer(obj: Platform) -> str:
+        return obj.maker
+
+    @staticmethod
     def resolve_icon_url(obj: Platform) -> str | None:
         return obj.icon_image.url if obj.icon_image else None
 
 
 class ManufacturerOut(Schema):
-    """The catalog company the manufacturer's name is (for a link to its page)."""
+    """The manufacturer as a catalog company (for a link to its page)."""
 
     id: UUID
     name: str
@@ -140,9 +156,7 @@ class PlatformDetailOut(PlatformOut):
 
     @staticmethod
     def resolve_manufacturer_company(obj: Platform) -> Company | None:
-        if not obj.manufacturer:
-            return None
-        return Company.objects.filter(name__iexact=obj.manufacturer).order_by("name").first()
+        return obj.manufacturer
 
     @staticmethod
     def resolve_predecessors(obj: Platform) -> list[Platform]:
@@ -169,7 +183,7 @@ class PlatformDetailOut(PlatformOut):
 class PlatformIn(Schema):
     name: str
     short_name: str = ""
-    manufacturer: str = ""
+    manufacturer: TermRef | None = None  # an existing company, or a new one by name
     media_type: MediaType = MediaType.GAME
     release_year: int | None = None
     color: str = ""
@@ -186,7 +200,7 @@ class PlatformIn(Schema):
 class PlatformPatch(Schema):
     name: str | None = None
     short_name: str | None = None
-    manufacturer: str | None = None
+    manufacturer: TermRef | None = None  # null: none
     media_type: MediaType | None = None
     release_year: int | None = None
     color: str | None = None

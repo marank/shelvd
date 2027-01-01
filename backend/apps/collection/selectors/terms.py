@@ -16,6 +16,7 @@ from apps.catalog.selectors.terms import (
     TermKind,
     TermRefOut,
     TermWork,
+    named,
     related_terms,
     term_page,
 )
@@ -51,7 +52,7 @@ def terms(library: Library, kind: TermKind, query: str = "") -> list[Term]:
     uses = _uses(library, kind)
     found = [
         term
-        for term in MODELS[kind].objects.filter(name__icontains=query.strip()).order_by("name")
+        for term in MODELS[kind].objects.filter(named(kind, query.strip())).order_by("name")
         if term.pk in uses
     ]
     for term in found:
@@ -65,7 +66,7 @@ def _shown(library: Library, which: Q) -> list[Item]:
         _copies(library)
         .filter(which)
         .distinct()
-        .select_related("release__work", "release__platform")
+        .select_related("release__work", "release__platform__manufacturer")
         .prefetch_related(
             "release__work__genres",
             "release__work__series",
@@ -73,7 +74,7 @@ def _shown(library: Library, which: Q) -> list[Item]:
             "release__work__developers",
         )
     )
-    return sorted(items, key=lambda i: (i.release.year or 9999, sort_title(i.display_title), i.pk))
+    return sorted(items, key=lambda i: (i.release.year or 9999, sort_title(i.title_to_sort), i.pk))
 
 
 def _entry(item: Item) -> TermWork:
@@ -86,7 +87,7 @@ def _entry(item: Item) -> TermWork:
         "cover_url": item.cover_url,
         "cover_aspect": item.cover_aspect,
         "cover_from_game": bool(not item.shown.cover and release.work.cover),
-        "manufacturer": release.platform.manufacturer,
+        "manufacturer": release.platform.maker,
         "platforms": [release.platform],
     }
 
@@ -127,9 +128,11 @@ def term_detail(library: Library, term: Term) -> TermDetail:
 def platforms(library: Library) -> QuerySet[Platform]:
     """The platforms it has copies for, `game_count` being how many."""
     own = Q(releases__items__library=library, releases__items__status=ItemStatus.OWNED)
-    return Platform.objects.annotate(
-        game_count=Count("releases__items", filter=own, distinct=True)
-    ).filter(game_count__gt=0)
+    return (
+        Platform.objects.select_related("manufacturer")
+        .annotate(game_count=Count("releases__items", filter=own, distinct=True))
+        .filter(game_count__gt=0)
+    )
 
 
 def platform_copies(library: Library, platform: Platform) -> PlatformGames:

@@ -184,14 +184,14 @@ def test_igdb_describes_platforms(sources: None) -> None:
 
 
 def test_platform_takes_a_description(api: Any, sources: None, switch: Platform) -> None:
-    nintendo = Company.objects.create(name="NINTENDO")
+    nintendo = Company.objects.get(name="Nintendo")
     wii_u = Platform.objects.get(slug="wii-u")
     three_ds = Platform.objects.get(slug="3ds")
     three_ds.external_ids = {**three_ds.external_ids, "wikipedia": "Q203597"}
     three_ds.name = "3DS (old)"
     three_ds.save()
     Platform.objects.filter(pk=switch.pk).update(
-        short_name="", manufacturer="", release_year=None, external_ids={}
+        short_name="", manufacturer=None, release_year=None, external_ids={}
     )
     url = f"/catalog/platforms/{switch.pk}/description/wikipedia"
     found = api.get(f"{url}/candidates").json()
@@ -200,7 +200,7 @@ def test_platform_takes_a_description(api: Any, sources: None, switch: Platform)
     assert api.post(url, {"external_id": "Q19610114", "image": True}).json()["image"] is True
     switch.refresh_from_db()
     assert switch.descriptions["de"].startswith("Eine Konsole.")
-    assert (switch.short_name, switch.manufacturer, switch.release_year) == (
+    assert (switch.short_name, switch.maker, switch.release_year) == (
         "NSW",
         nintendo.name,
         2017,
@@ -219,7 +219,7 @@ def test_platform_takes_a_description(api: Any, sources: None, switch: Platform)
     assert switch.descriptions["en"] == "A hybrid.\n\nSource: IGDB"
 
     detail = api.get(f"/catalog/platforms/{switch.pk}").json()
-    assert detail["manufacturer_company"] == {"id": str(nintendo.pk), "name": "NINTENDO"}
+    assert detail["manufacturer_company"] == {"id": str(nintendo.pk), "name": "Nintendo"}
     assert [p["name"] for p in detail["predecessors"]] == ["3DS (old)", "Nintendo Wii U"]
     assert [p["name"] for p in detail["successors"]] == ["Nintendo Switch 2"]
     assert detail["description"].startswith("Eine Konsole.")
@@ -247,7 +247,9 @@ def test_platform_pictures_and_icons(api: Any, sources: None, switch: Platform) 
     assert switch.image
 
     # Only platforms have a badge icon.
-    company = Company.objects.create(name="Nintendo", external_ids={"wikipedia": "Q19610114"})
+    company = Company.objects.update_or_create(
+        name="Nintendo", defaults={"external_ids": {"wikipedia": "Q19610114"}}
+    )[0]
     token = api.get(f"/catalog/companies/{company.pk}/images").json()[0]["token"]
     answer = api.post(f"/catalog/companies/{company.pk}/images", {"token": token, "target": "icon"})
     assert answer.status_code == 400
@@ -304,7 +306,7 @@ def test_commons_search_and_photos(
     assert detail["photo_url"] == taken["photo_url"]
 
     # Companies have no photo slot.
-    company = Company.objects.create(name="Nintendo")
+    company = Company.objects.update_or_create(name="Nintendo")[0]
     answer = api.post(
         f"/catalog/companies/{company.pk}/images", {"token": found[1]["token"], "target": "photo"}
     )

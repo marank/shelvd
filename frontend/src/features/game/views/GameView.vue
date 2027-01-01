@@ -46,9 +46,10 @@ import CopyFacts from '../components/CopyFacts.vue'
 import CopyShelf from '../components/CopyShelf.vue'
 import GameFacts from '../components/GameFacts.vue'
 import GameHead from '../components/GameHead.vue'
+import GameRelations from '../components/GameRelations.vue'
 import GameSection from '../components/GameSection.vue'
 import GameVideos from '../components/GameVideos.vue'
-import PlayRating from '../components/PlayRating.vue'
+import WorkRating from '../components/WorkRating.vue'
 import PlayStates from '../components/PlayStates.vue'
 import RelatedLinks from '../components/RelatedLinks.vue'
 import OwnText from '../components/OwnText.vue'
@@ -448,7 +449,7 @@ function deleted(copy: Item) {
         </GameSection>
 
         <GameSection v-bind="open('play')" :title="t('game.play.title')" testid="play-section">
-          <PlayRating :work-id="workId" />
+          <WorkRating :work-id="workId" />
           <PlayStates :work-id="workId" :shown="playPlatforms" :all="platforms" />
         </GameSection>
 
@@ -482,6 +483,7 @@ function deleted(copy: Item) {
             </Button>
           </template>
           <OwnText :texts="work.data.value?.remarks" class="mb-6" />
+          <GameRelations v-if="work.data.value" :work="work.data.value" />
           <GameFacts :release="release" :releases="releases" :sources="factSources" />
         </GameSection>
 

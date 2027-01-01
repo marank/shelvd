@@ -24,6 +24,7 @@ from django.utils.translation import gettext as _
 from ninja.errors import HttpError
 
 from apps.catalog.models import Company, Franchise, Platform, Series
+from apps.catalog.services import terms
 from apps.catalog.services.platforms import note_icon
 from apps.catalog.services.terms import check_parent, clean_country, clean_website
 from apps.catalog.services.tones import note_tones
@@ -219,8 +220,9 @@ def _take_facts(company: Company, facts: CompanyFacts, key: str) -> list[str]:
 def _platform_names(platform: Platform) -> set[str]:
     """Its name, short name and name without the maker ("Nintendo Wii U" → "Wii U")."""
     names = {platform.name, platform.short_name}
-    if platform.manufacturer and platform.name.lower().startswith(platform.manufacturer.lower()):
-        names.add(platform.name[len(platform.manufacturer) :])
+    maker = platform.maker
+    if maker and platform.name.lower().startswith(maker.lower()):
+        names.add(platform.name[len(maker) :])
     return {normalize(n) for n in names if n.strip()}
 
 
@@ -239,17 +241,17 @@ def _find_platform(ref: EntryRef, key: str) -> Platform | None:
 
 
 def _take_platform_facts(platform: Platform, facts: PlatformFacts, key: str) -> list[str]:
-    """Fills short name, manufacturer (the catalog company's name if it's there) and year
+    """Fills short name, manufacturer (a company, added if the catalog lacks it) and year
     where empty; sets generation and end of production where known; links predecessors
     and successors that are in the catalog. Returns changed fields."""
     fields: list[str] = []
-    maker = ""
-    if facts.manufacturer:
-        company = _find(facts.manufacturer, key)
-        maker = company.name if company else facts.manufacturer.names[0]
+    maker = None
+    if facts.manufacturer and platform.manufacturer is None:
+        name = facts.manufacturer.names[0]
+        maker = _find(facts.manufacturer, key) or terms.by_name(Company, name)
     for name, value in (
         ("short_name", facts.short_name),
-        ("manufacturer", maker[:100]),
+        ("manufacturer", maker),
         ("release_year", facts.released),
     ):
         if value and not getattr(platform, name):

@@ -6,7 +6,7 @@ from ninja import Router, Status
 from apps.accounts.api.auth import current_user
 from apps.core.api.errors import ErrorOut
 
-from ..models import Overview
+from ..models import SavedView
 from ..schemas import OverviewHidden, OverviewIn, OverviewOut, OverviewPatch
 from ..services import overviews
 from ..services.access import get_library
@@ -41,7 +41,7 @@ def update_overview(
     user = current_user(request)
     library = get_library(user, library_id)
     before = visible_overview(library, user, overview_id)
-    overviews.update(Overview.objects.get(pk=overview_id), user, payload)
+    overviews.update(SavedView.objects.get(pk=overview_id), user, payload)
     if not before.mine:
         # No longer shared: gone for the one who asked.
         return before.model_copy(update={"shared": False})
@@ -55,7 +55,7 @@ def hide_overview(
     """A shared view the person doesn't want in their sidebar, or wants back."""
     user = current_user(request)
     visible_overview(get_library(user, library_id), user, overview_id)
-    overviews.hide(Overview.objects.get(pk=overview_id), user, payload.hidden)
+    overviews.hide(SavedView.objects.get(pk=overview_id), user, payload.hidden)
     return Status(204, None)
 
 
@@ -64,5 +64,5 @@ def delete_overview(request: HttpRequest, library_id: UUID, overview_id: UUID) -
     user = current_user(request)
     library = get_library(user, library_id)
     visible_overview(library, user, overview_id)
-    overviews.delete(Overview.objects.get(pk=overview_id), user)
+    overviews.delete(SavedView.objects.get(pk=overview_id), user)
     return Status(204, None)

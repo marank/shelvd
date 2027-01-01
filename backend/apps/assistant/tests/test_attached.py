@@ -15,7 +15,7 @@ def test_the_open_game_is_named_from_our_own_data(
     user: User, library: Library, stocked: dict[str, Item]
 ) -> None:
     item = stocked["mk8"]
-    item.title_override = "Mario Kart, signed"
+    item.title = "Mario Kart, signed"
     item.notes, item.purchase_price = "from the attic", 40
     item.save()
     work = item.release.work

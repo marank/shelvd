@@ -13,10 +13,10 @@ from apps.assistant.services.tools import Context, ToolError
 from apps.catalog.models import Franchise, Platform, Release, Series, Work, WorkFact
 from apps.collection.models import Item, Library, Loan, Location, Person
 from apps.collection.selectors.items import list_items
-from apps.play.models import PlayRating, PlayState
+from apps.play.models import PlayState, WorkRating
 from apps.providers.services import integrations
 from apps.sharing.models import CustomList, ListEntry
-from apps.tracking.models import Tracking
+from apps.tracking.models import WishlistEntry
 
 Make = Callable[..., Release]
 
@@ -43,10 +43,10 @@ def test_search_by_how_a_game_is_played(
     Release.objects.filter(pk=party.pk).update(players_offline=4, players_online=8)
     Release.objects.filter(pk=alone.pk).update(players_offline=1)
     Work.objects.filter(pk=party.work_id).update(
-        perspectives=["Third person"], languages={"German": ["audio"], "English": ["audio"]}
+        perspectives=["third_person"], languages={"de": ["audio"], "en": ["audio"]}
     )
     Work.objects.filter(pk=alone.work_id).update(
-        perspectives=["Side view"], languages={"English": ["interface"]}
+        perspectives=["side_view"], languages={"en": ["interface"]}
     )
 
     def found(**wanted: Any) -> list[str]:
@@ -135,7 +135,7 @@ def test_similar_games_say_what_they_share(
     Item.objects.create(library=library, release=sold, status="sold")
     metroid = Series.objects.create(name="Metroid")
     metroid.works.add(dread.work, prime.work)
-    Work.objects.filter(pk__in=[dread.work_id, tetris.work_id]).update(perspectives=["Side view"])
+    Work.objects.filter(pk__in=[dread.work_id, tetris.work_id]).update(perspectives=["side_view"])
     WorkFact.objects.create(work=ori.work, source="opencritic", values={"score": 90})
     PlayState.objects.create(user=user, work=ori.work, platform=switch, status="finished")
 
@@ -176,7 +176,7 @@ def test_a_series_with_its_gaps(
     Item.objects.create(library=library, release=dread)
     Item.objects.create(library=library, release=sold, status="sold")
     PlayState.objects.create(user=user, work=first.work, platform=nds, status="finished")
-    PlayRating.objects.create(user=user, work=first.work, rating=8)
+    WorkRating.objects.create(user=user, work=first.work, rating=8)
 
     result = tools.call(ctx, "series_overview", {"name": " metroid "})
     assert (result["total"], result["owned"]) == (3, 1)
@@ -206,7 +206,7 @@ def test_the_collection_in_figures(
     WorkFact.objects.create(work=zelda.work, source="hltb", values={"main": 50})
     WorkFact.objects.create(work=sonic.work, source="hltb", values={"main": 6})
     PlayState.objects.create(user=user, work=sonic.work, platform=nds, status="finished")
-    PlayRating.objects.create(user=user, work=sonic.work, rating=7)
+    WorkRating.objects.create(user=user, work=sonic.work, rating=7)
 
     stats = tools.call(ctx, "collection_stats", {})
     assert (stats["titles"], stats["copies"]) == (3, 3)
@@ -241,11 +241,11 @@ def test_what_is_the_persons_alone(
     Item.objects.create(library=library, release=owned)
     retro = Library.objects.create(name="Retro", owner=user)
     hidden = Item.objects.create(library=retro, release=make_release("Hidden", nds))
-    Tracking.objects.create(
+    WishlistEntry.objects.create(
         user=user, release=soon, status="preordered", price="69.99", shop="Shop X", notes="secret"
     )
-    Tracking.objects.create(user=user, release=out_now, library=retro)
-    Tracking.objects.create(user=other, release=owned)
+    WishlistEntry.objects.create(user=user, release=out_now, library=retro)
+    WishlistEntry.objects.create(user=other, release=owned)
     for release, status, finished in (
         (owned, "finished", day(2026, 3, 1)),
         (hidden.release, "finished", day(2026, 5, 1)),
@@ -256,7 +256,7 @@ def test_what_is_the_persons_alone(
             user=user, work=release.work, platform=release.platform, status=status,
             finished_on=finished,
         )  # fmt: skip
-    PlayRating.objects.create(user=user, work=owned.work, rating=9)
+    WorkRating.objects.create(user=user, work=owned.work, rating=9)
     top = CustomList.objects.create(owner=user, name="Top 10", descriptions={"de": "secret"})
     for position, release, item in ((2, owned, None), (1, hidden.release, hidden), (3, soon, None)):
         ListEntry.objects.create(
@@ -268,7 +268,7 @@ def test_what_is_the_persons_alone(
     upcoming = tools.call(wide, "list_upcoming", {})
     assert titles(upcoming) == ["Out", "Soon"]
     assert upcoming["entries"][1] == {
-        "entry_id": str(Tracking.objects.get(release=soon).pk),
+        "entry_id": str(WishlistEntry.objects.get(release=soon).pk),
         "region": soon.region,
         "id": str(soon.work_id),
         "title": "Soon",
@@ -314,7 +314,7 @@ def test_a_token_for_some_libraries_is_narrowed(user: User, library: Library, cl
     release = Release.objects.create(
         work=Work.objects.create(title="Hidden"), platform=Platform.objects.get(slug="nds")
     )
-    Tracking.objects.create(user=user, release=release, library=retro)
+    WishlistEntry.objects.create(user=user, release=release, library=retro)
 
     def upcoming(library_ids: list[Any]) -> int:
         secret = tokens.create_token(user, "Test", library_ids)[1]
@@ -340,7 +340,7 @@ def test_a_list_of_titles_against_the_collection(
     echoes = make_release("Chained Echoes", switch)
     pokemon = make_release("Pokémon Pearl", nds)
     sold = make_release("Sable", switch)
-    Item.objects.create(library=library, release=postal, title_override="Postal 4½")
+    Item.objects.create(library=library, release=postal, title="Postal 4½")
     for release in (grime, pokemon, plus, echoes):
         Item.objects.create(library=library, release=release)
     Item.objects.create(library=library, release=grime)

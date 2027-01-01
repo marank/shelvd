@@ -1,6 +1,6 @@
 """What the wishlist shows: one entry per game with every platform it is wanted for.
 
-Stored is one `Tracking` per release. Those of a game that is only wished for are one entry
+Stored is one `WishlistEntry` per release. Those of a game that is only wished for are one entry
 as long as they come out at the same time – or are all out – and nothing else tells them
 apart. What is ordered or bought is one platform's, so it is an entry of its own. Worked out
 on reading: a version that is delayed leaves the entry, one that catches up joins it.
@@ -18,7 +18,7 @@ from apps.accounts.models import User
 from apps.catalog.models import DatePrecision, Release
 from apps.collection.models import Library
 
-from ..models import Tracking, TrackingStatus
+from ..models import WishlistEntry, WishStatus
 
 # What the platforms of one entry have in common.
 SHARED = ("library_id", "shop", "price", "ordered_on", "notes")
@@ -26,14 +26,14 @@ SHARED = ("library_id", "shop", "price", "ordered_on", "notes")
 
 @dataclass
 class Entry:
-    rows: list[Tracking]  # the oldest first: it gives the entry its id
+    rows: list[WishlistEntry]  # the oldest first: it gives the entry its id
     # Set per request by the API.
     is_mine: bool = True
     owned_in: list[Library] = field(default_factory=list)
     private: bool = False  # someone else's: not where, for how much or why
 
     @property
-    def lead(self) -> Tracking:
+    def lead(self) -> WishlistEntry:
         return self.rows[0]
 
     @property
@@ -89,23 +89,23 @@ def moment(release: Release) -> Hashable:
     return release.release_precision, release.release_date
 
 
-def _key(row: Tracking) -> Hashable:
-    if row.status != TrackingStatus.WATCHING:
+def _key(row: WishlistEntry) -> Hashable:
+    if row.status != WishStatus.WATCHING:
         return row.pk
     shared = tuple(getattr(row, name) for name in SHARED)
     return row.user_id, row.release.work_id, moment(row.release), shared
 
 
-def entries_of(rows: Iterable[Tracking]) -> list[Entry]:
+def entries_of(rows: Iterable[WishlistEntry]) -> list[Entry]:
     """The entries these make up, by release date."""
-    groups: dict[Hashable, list[Tracking]] = {}
+    groups: dict[Hashable, list[WishlistEntry]] = {}
     for row in sorted(rows, key=lambda row: (row.created_at, row.pk)):
         groups.setdefault(_key(row), []).append(row)
     entries = [Entry(group) for group in groups.values()]
     return sorted(entries, key=lambda entry: (entry.release.sort_date, entry.created_at))
 
 
-def entry_with(rows: Iterable[Tracking], pk: UUID) -> Entry | None:
+def entry_with(rows: Iterable[WishlistEntry], pk: UUID) -> Entry | None:
     """The entry one of these belongs to, whichever of its platforms `pk` is."""
     found = (entry for entry in entries_of(rows) if any(row.pk == pk for row in entry.rows))
     return next(found, None)

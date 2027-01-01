@@ -1,6 +1,6 @@
 import { computed, shallowRef, type Ref } from 'vue'
 import type { PlayStateIn, Schemas } from '@/api/types'
-import { usePlayRating } from '@/features/game/composables/usePlayRating'
+import { useWorkRating } from '@/features/game/composables/useWorkRating'
 import { usePlayStates } from '@/features/game/composables/usePlayStates'
 
 export type PlayDraft = Required<PlayStateIn>
@@ -17,7 +17,7 @@ const tidy = ({ status, completed, finished_on }: PlayDraft): PlayDraft =>
  * a copy's or the catalog's, so it is kept beside the levels' drafts and saved with them. */
 export function usePlayDraft(workId: Ref<string>) {
   const { states } = usePlayStates(workId)
-  const { rating: saved } = usePlayRating(workId)
+  const { rating: saved } = useWorkRating(workId)
   const rated = shallowRef<{ value: number | null }>()
   const edits = shallowRef<Record<string, PlayDraft>>({})
 

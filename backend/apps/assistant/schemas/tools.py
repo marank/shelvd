@@ -10,7 +10,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from apps.catalog.models import Region
 from apps.collection.models import Completeness, Condition, ItemFormat
 from apps.play.models import PlayStatus
-from apps.tracking.models import TrackingStatus
+from apps.tracking.models import WishStatus
 
 Sort = Literal[
     "title", "shortest", "longest", "best_rated", "my_favourites", "newest", "oldest",
@@ -252,8 +252,8 @@ class AddToWishlistInput(WishDetails):
         description="Only with enter_by_hand, if the person said when it comes out: "
         "2017-04-28, 2017-04, 2017-Q2, 2017-H1, 2017, or tba = announced without a date.",
     )
-    status: TrackingStatus = Field(
-        TrackingStatus.WATCHING,
+    status: WishStatus = Field(
+        WishStatus.WATCHING,
         description="watching = would like to have it; preordered; bought = paid, not here yet.",
     )
     note: str | None = Field(None, max_length=2000, description="A note for the person.")
@@ -267,7 +267,7 @@ class UpdateWishlistInput(WishDetails):
         description="Change only this platform of an entry with several; it then becomes an "
         "entry of its own. Needed when one of them is preordered or bought.",
     )
-    status: TrackingStatus | None = Field(
+    status: WishStatus | None = Field(
         None,
         description="watching = would like to have it; preordered; bought = paid, not here yet.",
     )

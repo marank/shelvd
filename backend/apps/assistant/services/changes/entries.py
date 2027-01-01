@@ -10,7 +10,7 @@ from uuid import UUID, uuid5
 from apps.accounts.models import User
 from apps.catalog.models import Platform, Release, Work
 from apps.collection.models import Item
-from apps.play.models import PlayRating, PlayState
+from apps.play.models import PlayState, WorkRating
 
 from .fields import FIELDS, Level, Values
 
@@ -83,12 +83,12 @@ def load(entries: Iterable[Entry], user: User | None = None) -> dict[str, Target
     )
     releases = (
         Release.objects.filter(pk__in=ids["release"])
-        .select_related("work", "platform", "publisher")
+        .select_related("work", "platform__manufacturer", "publisher")
         .prefetch_related("developers")
     )
     items = (
         Item.objects.filter(pk__in=ids["item"])
-        .select_related("release__work", "release__platform", "location", "owner")
+        .select_related("release__work", "release__platform__manufacturer", "location", "owner")
         .prefetch_related("tags")
     )
     found: dict[str, Target] = {
@@ -113,7 +113,7 @@ def _own(entries: list[Entry], user: User | None) -> dict[str, Target]:
         for state in PlayState.objects.filter(user=user, work_id__in=works):
             states[state.work_id, state.platform_id] = state
         ratings = dict(
-            PlayRating.objects.filter(user=user, work_id__in=works).values_list("work_id", "rating")
+            WorkRating.objects.filter(user=user, work_id__in=works).values_list("work_id", "rating")
         )
     found: dict[str, Target] = {}
     for entry in own:

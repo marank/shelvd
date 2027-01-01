@@ -271,7 +271,7 @@ def test_details_and_values(
 ) -> None:
     zelda = stocked["zelda"].release
     zelda.work.summaries = {"en": "Link wakes up."}
-    zelda.work.game_modes = ["Single player"]
+    zelda.work.game_modes = ["single_player"]
     zelda.work.save()
     Item.objects.filter(pk=stocked["zelda"].pk).update(purchase_price="59.99", notes="signed")
     PlayState.objects.create(
@@ -367,13 +367,13 @@ def test_tools_know_what_the_person_liked(
     user: User, library: Library, make_release: Callable[..., Release], switch: Platform
 ) -> None:
     from apps.assistant.services import tools
-    from apps.play.models import PlayRating
+    from apps.play.models import WorkRating
 
     for title, rating in (("Hades", 9), ("Celeste", 10), ("Tetris", None)):
         release = make_release(title, switch)
         Item.objects.create(library=library, release=release)
         if rating:
-            PlayRating.objects.create(user=user, work=release.work, rating=rating)
+            WorkRating.objects.create(user=user, work=release.work, rating=rating)
     ctx = tools.Context(user, [library])
 
     def found(**wanted: Any) -> list[tuple[str, int | None]]:

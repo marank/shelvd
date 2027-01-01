@@ -16,15 +16,17 @@ from apps.collection.schemas import ItemIn
 from apps.collection.services.access import get_library, visible_libraries
 from apps.collection.services.items import create_item
 
-from ..models import Tracking, TrackingStatus
+from ..models import WishlistEntry, WishStatus
 from ..schemas import TakeOverIn, TrackingIn, TrackingPatch
 from ..selectors import Entry, entries_of
 from ..selectors.entries import SHARED, moment
 
 
-def visible_trackings(user: User) -> QuerySet[Tracking]:
+def visible_trackings(user: User) -> QuerySet[WishlistEntry]:
     """Own entries plus those aimed at a library the user can see."""
-    return Tracking.objects.filter(Q(user=user) | Q(library__in=visible_libraries(user))).distinct()
+    return WishlistEntry.objects.filter(
+        Q(user=user) | Q(library__in=visible_libraries(user))
+    ).distinct()
 
 
 def owned_in(user: User, release_ids: list[UUID]) -> dict[UUID, list[Library]]:
@@ -58,16 +60,16 @@ def _release(pk: UUID) -> Release:
     return release
 
 
-def _insert(user: User, release: Release, values: dict[str, Any]) -> Tracking:
+def _insert(user: User, release: Release, values: dict[str, Any]) -> WishlistEntry:
     try:
         with transaction.atomic():
-            return Tracking.objects.create(user=user, release=release, **values)
+            return WishlistEntry.objects.create(user=user, release=release, **values)
     except IntegrityError as exc:
         raise HttpError(409, _("This game is already on your wishlist.")) from exc
 
 
 @transaction.atomic
-def create_tracking(user: User, data: TrackingIn) -> Tracking:
+def create_tracking(user: User, data: TrackingIn) -> WishlistEntry:
     """A wish for a game that is wished for already, coming out at the same time, joins that
     entry: what it says is added there, the rest is taken from it."""
     release = _release(data.release_id)
@@ -87,11 +89,11 @@ def create_tracking(user: User, data: TrackingIn) -> Tracking:
     return created
 
 
-def _same_wish(created: Tracking) -> Entry | None:
-    if created.status != TrackingStatus.WATCHING:
+def _same_wish(created: WishlistEntry) -> Entry | None:
+    if created.status != WishStatus.WATCHING:
         return None
     others = (
-        Tracking.objects.filter(
+        WishlistEntry.objects.filter(
             user=created.user, status=created.status, release__work=created.release.work_id
         )
         .exclude(pk=created.pk)
@@ -101,14 +103,14 @@ def _same_wish(created: Tracking) -> Entry | None:
     return next((e for e in entries_of(others) if moment(e.release) == when), None)
 
 
-def _set(tracking: Tracking, values: dict[str, Any]) -> None:
+def _set(tracking: WishlistEntry, values: dict[str, Any]) -> None:
     for name, value in values.items():
         setattr(tracking, name, value)
     tracking.save()
 
 
 @transaction.atomic
-def update_entry(entry: Entry, data: TrackingPatch) -> Tracking:
+def update_entry(entry: Entry, data: TrackingPatch) -> WishlistEntry:
     """Change an entry, all its platforms or – with `release_id` – only one, which then leaves
     it. Ordering or buying is always one platform's. Returns one that was changed."""
     fields = data.model_dump(exclude_unset=True)
@@ -121,14 +123,14 @@ def update_entry(entry: Entry, data: TrackingPatch) -> Tracking:
     if release_ids is not None and release_id is None:
         entry = _with_platforms(entry, release_ids)
     rows = [platform_of(entry, release_id)] if release_id else entry.rows
-    if len(rows) > 1 and fields.get("status", entry.status) != TrackingStatus.WATCHING:
+    if len(rows) > 1 and fields.get("status", entry.status) != WishStatus.WATCHING:
         raise HttpError(400, _("Choose the platform."))
     for row in rows:
         _set(row, fields)
     return rows[0]
 
 
-def platform_of(entry: Entry, release_id: UUID | None) -> Tracking:
+def platform_of(entry: Entry, release_id: UUID | None) -> WishlistEntry:
     """The one platform of an entry that is meant."""
     rows = [row for row in entry.rows if release_id in (None, row.release_id)]
     if len(rows) != 1:

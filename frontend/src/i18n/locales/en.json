@@ -96,7 +96,8 @@
     "current_value": "Collector's value",
     "product_code": "Product code",
     "release_number": "Release number",
-    "franchises": "Franchise"
+    "franchises": "Franchise",
+    "sort_title": "Sort title"
   },
   "choices": {
     "format": {
@@ -173,50 +174,56 @@
     "game_mode": {
       "single_player": "Single player",
       "multiplayer": "Multiplayer",
-      "co_operative": "Co-op",
+      "coop": "Co-op",
       "split_screen": "Split screen",
-      "massively_multiplayer_online_mmo": "MMO",
+      "mmo": "MMO",
       "battle_royale": "Battle royale"
     },
     "perspective": {
       "first_person": "First person",
       "third_person": "Third person",
-      "bird_view_isometric": "Bird's-eye / isometric",
+      "isometric": "Bird's-eye / isometric",
       "side_view": "Side view",
       "text": "Text",
       "auditory": "Audio",
-      "virtual_reality": "Virtual reality"
+      "vr": "Virtual reality"
     },
     "language": {
-      "arabic": "Arabic",
-      "chinese_simplified": "Chinese (Simplified)",
-      "chinese_traditional": "Chinese (Traditional)",
-      "czech": "Czech",
-      "danish": "Danish",
-      "dutch": "Dutch",
-      "english": "English",
-      "english_uk": "English (UK)",
-      "finnish": "Finnish",
-      "french": "French",
-      "german": "German",
-      "greek": "Greek",
-      "hebrew": "Hebrew",
-      "hungarian": "Hungarian",
-      "italian": "Italian",
-      "japanese": "Japanese",
-      "korean": "Korean",
-      "norwegian": "Norwegian",
-      "polish": "Polish",
-      "portuguese_brazil": "Portuguese (Brazil)",
-      "portuguese_portugal": "Portuguese (Portugal)",
-      "russian": "Russian",
-      "spanish_mexico": "Spanish (Mexico)",
-      "spanish_spain": "Spanish (Spain)",
-      "swedish": "Swedish",
-      "thai": "Thai",
-      "turkish": "Turkish",
-      "ukrainian": "Ukrainian",
-      "vietnamese": "Vietnamese"
+      "ar": "Arabic",
+      "zh_hans": "Chinese (Simplified)",
+      "zh_hant": "Chinese (Traditional)",
+      "cs": "Czech",
+      "da": "Danish",
+      "nl": "Dutch",
+      "en": "English",
+      "en_gb": "English (UK)",
+      "fi": "Finnish",
+      "fr": "French",
+      "de": "German",
+      "el": "Greek",
+      "he": "Hebrew",
+      "hu": "Hungarian",
+      "it": "Italian",
+      "ja": "Japanese",
+      "ko": "Korean",
+      "no": "Norwegian",
+      "pl": "Polish",
+      "pt_br": "Portuguese (Brazil)",
+      "pt_pt": "Portuguese (Portugal)",
+      "ru": "Russian",
+      "es_mx": "Spanish (Mexico)",
+      "es_es": "Spanish (Spain)",
+      "sv": "Swedish",
+      "th": "Thai",
+      "tr": "Turkish",
+      "uk": "Ukrainian",
+      "vi": "Vietnamese"
+    },
+    "variant": {
+      "remake": "Remake",
+      "remaster": "Remaster",
+      "expansion": "Expansion",
+      "collection": "Collection"
     }
   },
   "groups": {
@@ -318,7 +325,8 @@
       "franchises": "Franchise",
       "modes": "Game modes",
       "perspectives": "Perspective",
-      "languages": "Languages"
+      "languages": "Languages",
+      "variant": "Version"
     },
     "release": {
       "edition": "Edition",
@@ -330,6 +338,7 @@
       "product_code": "Product code",
       "barcodes": "Barcodes",
       "age_rating": "Age rating",
+      "minimum_age": "Minimum age",
       "developers": "Developers",
       "players_offline": "Local players",
       "players_online": "Online players"
@@ -352,7 +361,10 @@
       "acquired": "Acquired on",
       "added": "Added",
       "tags": "Tags",
-      "notes": "Notes"
+      "notes": "Notes",
+      "valued": "Valued on",
+      "sold": "Sold on",
+      "sold_price": "Selling price"
     },
     "location": {
       "path": "Path",

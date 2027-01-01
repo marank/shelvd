@@ -3,9 +3,9 @@
 from typing import Any
 
 from apps.catalog.models import Release, Work
-from apps.play.models import PlayRating
+from apps.play.models import WorkRating
 from apps.sharing.models import CustomList, ListEntry
-from apps.tracking.models import Tracking
+from apps.tracking.models import WishlistEntry
 
 
 def test_a_release_only_without_what_people_keep(
@@ -20,7 +20,7 @@ def test_a_release_only_without_what_people_keep(
     assert api.get(f"/catalog/releases/{owned.pk}/uses").json()["copies"] == 1
     assert api.delete(f"/catalog/releases/{owned.pk}").status_code == 409
 
-    wish = Tracking.objects.create(user=other, release=spare)
+    wish = WishlistEntry.objects.create(user=other, release=spare)
     entry = ListEntry.objects.create(
         custom_list=CustomList.objects.create(owner=other, name="Favourites"), release=spare
     )
@@ -43,7 +43,7 @@ def test_a_game_goes_with_its_releases(
     assert api.get(f"/catalog/releases/{release.pk}/uses").json()["last_release"]
     assert api.delete(f"/catalog/releases/{release.pk}").status_code == 409
 
-    rating = PlayRating.objects.create(user=other, work=release.work, rating=8)
+    rating = WorkRating.objects.create(user=other, work=release.work, rating=8)
     assert api.get(f"{path}/uses").json()["plays"] == 1
     assert api.delete(path).status_code == 409
     rating.delete()

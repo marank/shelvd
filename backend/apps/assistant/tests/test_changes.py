@@ -13,7 +13,7 @@ from apps.assistant.services.changes.fields import read_period, write_period
 from apps.assistant.services.tools import Context, ToolError
 from apps.catalog.models import Company, Platform, Release
 from apps.collection.models import Item, Library, LibraryMember, Location, Person
-from apps.play.models import PlayRating, PlayState
+from apps.play.models import PlayState, WorkRating
 
 Make = Callable[..., Release]
 
@@ -242,7 +242,7 @@ def test_every_kind_of_field(api: Any, ctx: Context, stocked: dict[str, Item]) -
     assert done.status_code == 200, done.content
     item = Item.objects.get(pk=zelda.pk)
     release, work = item.release, item.release.work
-    assert (work.title, work.game_modes) == ("Breath of the Wild", ["Single player"])
+    assert (work.title, work.game_modes) == ("Breath of the Wild", ["single_player"])
     assert sorted(genre.name for genre in work.genres.all()) == ["Action", "RPG"]
     assert [series.name for series in work.series.all()] == ["Zelda"]
     assert not work.developers.exists()
@@ -429,7 +429,7 @@ def test_play_status_and_rating_are_proposed_like_the_rest(
         },
     ]
     assert not PlayState.objects.exists()
-    assert not PlayRating.objects.exists()
+    assert not WorkRating.objects.exists()
     seen = shown(api, made)
     assert [(e["level"], e["platform"]) for e in seen["entries"]] == [
         ("play", "Nintendo Switch"),
@@ -444,7 +444,7 @@ def test_play_status_and_rating_are_proposed_like_the_rest(
         "2026-12-01",
         True,
     )
-    assert PlayRating.objects.get(user=admin, work=zelda).rating == 9
+    assert WorkRating.objects.get(user=admin, work=zelda).rating == 9
 
     # Said again it is nothing new; taken back, the entries are gone.
     with pytest.raises(ToolError, match="already"):
@@ -456,7 +456,7 @@ def test_play_status_and_rating_are_proposed_like_the_rest(
     assert back["changes"][0]["fields"]["play_status"] == {"from": ["finished"], "to": ["unplayed"]}
     assert press_apply(api, shown(api, back)).status_code == 200
     assert not PlayState.objects.exists()
-    assert not PlayRating.objects.exists()
+    assert not WorkRating.objects.exists()
 
 
 def test_which_platform_was_played_on_is_asked(

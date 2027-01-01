@@ -8,7 +8,7 @@ from apps.accounts.models import User
 from apps.core.services.files import delete_files_on_commit
 from apps.core.services.language import merge_descriptions
 
-from ..models import Item, Library, LibraryMember, Overview, Role
+from ..models import Item, Library, LibraryMember, Role, SavedView
 
 
 @transaction.atomic
@@ -20,7 +20,7 @@ def create_library(owner: User, name: str, descriptions: dict[str, str] | None =
         owner=owner, name=name, descriptions=merge_descriptions({}, descriptions or {})
     )
     # A useful start: the classic "by platform" view.
-    Overview.objects.create(
+    SavedView.objects.create(
         library=library, user=owner, name=_("By platform"), group_by=["platform.name"]
     )
     return library
@@ -30,8 +30,8 @@ def create_library(owner: User, name: str, descriptions: dict[str, str] | None =
 def delete_library(library: Library) -> None:
     """The library with everything in it, and the cover files of its copies (removed once
     the deletion is committed)."""
-    copies = Item.objects.filter(library=library).exclude(cover_override="").order_by("pk")
-    delete_files_on_commit(item.cover_override for item in copies)
+    copies = Item.objects.filter(library=library).exclude(cover="").order_by("pk")
+    delete_files_on_commit(item.cover for item in copies)
     library.delete()
 
 

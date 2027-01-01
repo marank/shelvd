@@ -6,6 +6,7 @@
  */
 import type { Item, ItemPatch, Release, Schemas, Video, Work, WorkPatch } from '@/api/types'
 import { splitList } from '@/features/works/composables/form'
+import type { PickedWork } from '@/features/works/composables/pickedWork'
 import { termRefs, type PickedTerm } from '@/features/works/composables/useTerms'
 import type { FieldLevel } from '@/lib/itemFields'
 import { firstRelease } from '@/lib/releaseDate'
@@ -42,6 +43,8 @@ export interface PlayTimesForm {
 export type VideoForm = Omit<Video, 'id'>
 const terms = (list: PickedTerm[]): PickedTerm[] => list.map(({ id, name }) => ({ id, name }))
 
+const games = (list: PickedWork[]): PickedWork[] => list.map(({ id, title }) => ({ id, title }))
+
 const trimmed = (texts: Texts): Texts =>
   Object.fromEntries(Object.entries(texts).map(([code, text]) => [code, text.trim()]))
 
@@ -50,6 +53,26 @@ const WORK = {
   title: work(
     (w) => w.title,
     (v) => ({ title: v.trim() }),
+  ),
+  sort_title: work(
+    (w) => w.sort_title,
+    (v) => ({ sort_title: v.trim() }),
+  ),
+  cover_release_id: work(
+    (w) => w.cover_release_id,
+    (v) => ({ cover_release_id: v }),
+  ),
+  variant: work(
+    (w): string | null => w.variant,
+    (v) => ({ variant: v as Work['variant'] }),
+  ),
+  based_on_id: work(
+    (w) => games(w.based_on ? [w.based_on] : []),
+    (v) => ({ based_on_id: v[0]?.id ?? null }),
+  ),
+  part_ids: work(
+    (w) => games(w.parts),
+    (v) => ({ part_ids: v.map((part) => part.id) }),
   ),
   media_type: work(
     (w): string | null => w.media_type,
@@ -195,10 +218,6 @@ const RELEASE = {
 const item = spec<Item, ItemPatch>()
 const choice = (value: string | null) => value
 const ITEM = {
-  summaries: item(
-    (i) => textsOf(i.summaries),
-    (v) => ({ summaries: trimmed(v) }),
-  ),
   remarks: item(
     (i) => textsOf(i.remarks),
     (v) => ({ remarks: trimmed(v) }),
@@ -243,6 +262,18 @@ const ITEM = {
     (i) => text(i.current_value),
     (v) => ({ current_value: amount(v) }),
   ),
+  valued_on: item(
+    (i) => i.valued_on ?? '',
+    (v) => ({ valued_on: v || null }),
+  ),
+  sold_on: item(
+    (i) => i.sold_on ?? '',
+    (v) => ({ sold_on: v || null }),
+  ),
+  sold_price: item(
+    (i) => text(i.sold_price),
+    (v) => ({ sold_price: amount(v) }),
+  ),
   tags: item(
     (i) => i.tags.join(', '),
     (v) => ({ tags: splitList(v) }),
@@ -269,7 +300,12 @@ export interface EditorFieldRef {
 const LABELS: Record<FieldLevel, Record<string, string>> = {
   work: {
     title: 'fields.title',
+    sort_title: 'fields.sort_title',
     cover: 'fields.cover',
+    cover_release_id: 'editor.coverRelease.label',
+    variant: 'itemFields.game.variant',
+    based_on_id: 'editor.relations.basedOn',
+    part_ids: 'editor.relations.parts',
     media_type: 'itemFields.game.kind',
     franchises: 'fields.franchises',
     series: 'fields.series',
@@ -316,9 +352,11 @@ const LABELS: Record<FieldLevel, Record<string, string>> = {
     acquired_on: 'fields.acquired_on',
     purchase_price: 'fields.purchase_price',
     current_value: 'fields.current_value',
+    valued_on: 'itemFields.copy.valued',
+    sold_on: 'itemFields.copy.sold',
+    sold_price: 'itemFields.copy.sold_price',
     tags: 'fields.tags',
     notes: 'fields.notes',
-    summaries: 'fields.summary',
     remarks: 'editor.remarks.item',
     play_status: 'itemObjects.play',
     rating: 'game.play.rating',
@@ -337,8 +375,9 @@ export const EDITOR_FIELDS: EditorFieldRef[] = (['work', 'release', 'item'] as c
 export const GROUPS: Record<FieldLevel, Record<string, string[]>> = {
   work: {
     basics: ['title', 'media_type', 'first_release_date'],
-    cover: ['cover'],
+    cover: ['cover', 'cover_release_id'],
     series: ['franchises', 'series', 'developers'],
+    relations: ['variant', 'based_on_id', 'part_ids', 'sort_title'],
     play: ['genres', 'game_modes', 'perspectives'],
     languages: ['languages'],
     times: ['play_times'],
@@ -358,9 +397,9 @@ export const GROUPS: Record<FieldLevel, Record<string, string[]>> = {
     cover: ['cover'],
     state: ['condition', 'completeness'],
     place: ['location_id', 'owner_id'],
-    purchase: ['acquired_on', 'purchase_price', 'current_value'],
-    texts: ['summaries', 'remarks'],
-    notes: ['tags', 'notes'],
+    purchase: ['acquired_on', 'purchase_price', 'current_value', 'valued_on'],
+    sale: ['sold_on', 'sold_price'],
+    notes: ['tags', 'notes', 'remarks'],
     own: ['play_status', 'rating'],
   },
 }
@@ -371,52 +410,52 @@ export const groupFields = (level: FieldLevel, group: string) => GROUPS[level][g
 export const groupOf = ({ level, name }: EditorFieldRef) =>
   Object.keys(GROUPS[level]).find((group) => groupFields(level, group).includes(name)) ?? ''
 
-/** The values IGDB knows, in its English names (labels: choices.<choice>.*). */
+/** The fixed values of a game, as the catalog keeps them (labels: choices.<choice>.*). */
 export const GAME_MODES = [
-  'Single player',
-  'Multiplayer',
-  'Co-operative',
-  'Split screen',
-  'Massively Multiplayer Online (MMO)',
-  'Battle Royale',
+  'single_player',
+  'multiplayer',
+  'coop',
+  'split_screen',
+  'mmo',
+  'battle_royale',
 ]
 export const PERSPECTIVES = [
-  'First person',
-  'Third person',
-  'Bird view / Isometric',
-  'Side view',
-  'Text',
-  'Auditory',
-  'Virtual Reality',
+  'first_person',
+  'third_person',
+  'isometric',
+  'side_view',
+  'text',
+  'auditory',
+  'vr',
 ]
 export const LANGUAGES = [
-  'Arabic',
-  'Chinese (Simplified)',
-  'Chinese (Traditional)',
-  'Czech',
-  'Danish',
-  'Dutch',
-  'English',
-  'English (UK)',
-  'Finnish',
-  'French',
-  'German',
-  'Greek',
-  'Hebrew',
-  'Hungarian',
-  'Italian',
-  'Japanese',
-  'Korean',
-  'Norwegian',
-  'Polish',
-  'Portuguese (Brazil)',
-  'Portuguese (Portugal)',
-  'Russian',
-  'Spanish (Mexico)',
-  'Spanish (Spain)',
-  'Swedish',
-  'Thai',
-  'Turkish',
-  'Ukrainian',
-  'Vietnamese',
+  'ar',
+  'zh-Hans',
+  'zh-Hant',
+  'cs',
+  'da',
+  'nl',
+  'en',
+  'en-GB',
+  'fi',
+  'fr',
+  'de',
+  'el',
+  'he',
+  'hu',
+  'it',
+  'ja',
+  'ko',
+  'no',
+  'pl',
+  'pt-BR',
+  'pt-PT',
+  'ru',
+  'es-MX',
+  'es-ES',
+  'sv',
+  'th',
+  'tr',
+  'uk',
+  'vi',
 ]

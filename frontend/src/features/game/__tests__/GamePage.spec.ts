@@ -19,21 +19,22 @@ const release = makeRelease({
   release_number: 129,
   edition: 'Booster Course Pack',
   age_rating: 'USK 0',
+  minimum_age: 0,
   players_offline: 4,
   players_online: 12,
   first_release_date: '1998-11-21',
   first_release_precision: 'day',
   franchises: [{ id: 'fr-mario', name: 'Mario' }],
   series: [{ id: 'series-mk', name: 'Mario Kart' }],
-  game_modes: ['Single player', 'Split screen', 'Hover racing'],
-  perspectives: ['Third person'],
+  game_modes: ['single_player', 'split_screen', 'Hover racing'],
+  perspectives: ['third_person'],
   languages: {
-    German: ['audio', 'interface'],
-    English: ['audio', 'subtitles', 'interface'],
-    French: ['subtitles'],
-    Italian: ['subtitles'],
-    Japanese: ['audio'],
-    Spanish: ['subtitles'],
+    de: ['audio', 'interface'],
+    en: ['audio', 'subtitles', 'interface'],
+    fr: ['subtitles'],
+    it: ['subtitles'],
+    ja: ['audio'],
+    'es-ES': ['subtitles'],
     Klingon: ['interface'],
   },
   summary: 'Race karts. '.repeat(40),
@@ -199,8 +200,8 @@ describe('the game page focused on a copy', () => {
 
     // Languages: yours and English first, a few until opened.
     const languages = () => all('[data-language]').map((row) => row.getAttribute('data-language'))
-    expect(languages()).toEqual(['English', 'French', 'German', 'Italian', 'Japanese', 'Klingon'])
-    expect(q('[data-language="German"] svg')).not.toBeNull()
+    expect(languages()).toEqual(['en', 'fr', 'de', 'it', 'ja', 'Klingon'])
+    expect(q('[data-language="de"] svg')).not.toBeNull()
     ;(q('[data-testid="languages-more"]') as HTMLElement).click()
     await settle()
     expect(languages()).toHaveLength(7)
@@ -419,9 +420,30 @@ describe('play info', () => {
         },
       }),
     )
-    expect(label('game.perspectives', 'Bird view / Isometric')).toBe("Bird's-eye / isometric")
-    expect(label('game.modes', 'Co-operative')).toBe('Co-op')
+    expect(label('game.perspectives', 'isometric')).toBe("Bird's-eye / isometric")
+    expect(label('game.modes', 'coop')).toBe('Co-op')
     expect(label('game.languages', 'Klingon')).toBe('Klingon')
+  })
+
+  it('tells what the game is based on and what a collection contains', async () => {
+    const game = (id: string, title: string) => ({ id, title, year: 1996, cover_url: null })
+    mockApi(
+      routes('owner', {
+        'GET /api/catalog/works/work-1': makeWork({
+          releases: [release],
+          based_on: game('w-0', 'The First One'),
+          parts: [game('w-2', 'Part One'), game('w-3', 'Part Two')],
+        }),
+      }),
+    )
+    await renderApp('/works/work-1')
+    await vi.waitFor(() => expect(q('[data-testid="relation-basedOn"]')).not.toBeNull())
+    expect(q('[data-testid="relation-basedOn"] a')!.getAttribute('href')).toBe('/works/w-0')
+    expect(all('[data-testid="relation-parts"] a').map((a) => a.textContent.trim())).toEqual([
+      'Part One',
+      'Part Two',
+    ])
+    expect(q('[data-testid="relation-versions"]')).toBeNull()
   })
 
   it('says no more of the first release than is known', async () => {

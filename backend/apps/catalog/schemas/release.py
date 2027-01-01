@@ -7,12 +7,12 @@ from ninja import Field, Schema
 from apps.accounts.models import User
 from apps.core.services.language import description_for
 
-from ..models import DatePrecision, Region, Release, ReviewStatus
+from ..models import DatePrecision, Region, Release, ReviewStatus, WorkVariant
 from ..selectors.play_times import PlayTimes, play_times
 from ..selectors.review import can_edit
-from .catalog import CompanyOut, PlatformOut
+from .catalog import CompanyOut, PlatformOut, TermRef
 from .fact import FactOut, PlayTimesOut
-from .term import TermOut, TermRef
+from .term import TermOut
 
 
 def _can_edit(obj: Any, context: Any) -> bool:
@@ -25,16 +25,19 @@ def _can_edit(obj: Any, context: Any) -> bool:
 class ReleaseOut(Schema):
     id: UUID
     title: str
+    sort_title: str  # what it is sorted as: the title, unless the game says otherwise
     work_id: UUID
     work_title: str
     platform: PlatformOut
     region: Region
     edition: str
     age_rating: str
+    minimum_age: int | None  # the age the rating says
     product_code: str
     release_number: int | None
     series: list[TermOut]
     franchises: list[TermOut]
+    variant: WorkVariant | None  # the game: a remake, remaster, expansion, collection
     first_release_date: date | None  # of the game, for the game's detail block
     first_release_precision: DatePrecision
     release_date: date | None
@@ -50,7 +53,7 @@ class ReleaseOut(Schema):
     summary_language: str  # which one ("" without any)
     summaries: dict[str, str]  # its own only, by language
     remarks: dict[str, str]  # more about this release alone, by language
-    # How it's played (the game's, in IGDB's English names) and how many on this platform.
+    # How it's played (the game's, keys of catalog.vocabulary) and how many on this platform.
     game_modes: list[str]
     perspectives: list[str]
     languages: dict[str, list[str]]
@@ -72,6 +75,14 @@ class ReleaseOut(Schema):
     @staticmethod
     def resolve_title(obj: Release) -> str:
         return obj.display_title
+
+    @staticmethod
+    def resolve_sort_title(obj: Release) -> str:
+        return obj.title_to_sort
+
+    @staticmethod
+    def resolve_variant(obj: Release) -> str | None:
+        return obj.work.variant or None
 
     @staticmethod
     def resolve_facts(obj: Release) -> dict[str, FactOut]:

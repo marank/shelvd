@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import type { Item } from '@/api/types'
+import type { Item, Release } from '@/api/types'
 import { i18n } from '@/i18n'
 import { backTarget, splitList } from '@/features/works/composables/form'
 import { layoutRoutes, makeItem, makeLibrary, makeRelease, makeWork } from '@/test/fixtures'
@@ -213,7 +213,7 @@ describe('the editor', () => {
     await pickTerm('#work-game_modes', 'Co', 'Co-op')
     await pickOption('add-language', 'German')
     await pickOption('add-language', 'French')
-    $('[data-language="German"] [data-kind="audio"]')!.click()
+    $('[data-language="de"] [data-kind="audio"]')!.click()
     await settle()
     await type('[data-testid="play-time-main"]', '12.5')
 
@@ -227,8 +227,8 @@ describe('the editor', () => {
         first_release_precision: 'year',
         first_release_date: '2027-05-01',
         genres: [{ id: 'genre-racing' }, { id: 'genre-party' }],
-        game_modes: ['Co-operative'],
-        languages: { German: ['audio'] },
+        game_modes: ['coop'],
+        languages: { de: ['audio'] },
         play_times: { main: 12.5, extra: null, complete: null },
       },
       releases: [
@@ -470,6 +470,53 @@ describe('the editor', () => {
       expect(sent.body).toContain(`filename="${id}"`)
     },
   )
+
+  it('says what a game is to others, whose cover it shows and how it is sorted', async () => {
+    const covered = (r: Release) => ({ ...r, cover_url: `/${r.id}.jpg`, cover_from_game: false })
+    const calls = mockApi(
+      routes({
+        'GET /api/catalog/works/work-1': makeWork({
+          releases: [covered(release), covered(german)],
+        }),
+        'GET /api/catalog/works': [
+          {
+            id: 'work-0',
+            title: 'Mario Kart 8',
+            platforms: ['Wii U'],
+            releases: 1,
+            cover_url: null,
+          },
+        ],
+      }),
+    )
+    await renderApp('/edit/work-1')
+    await shown('editor-work')
+    await pickTerm('#work-based_on_id', 'Mario', 'Mario Kart 8 · Wii U')
+    await pickTerm('#work-part_ids', 'Mario', 'Mario Kart 8 · Wii U')
+    expect(chips('#work-part_ids')).toEqual(['Mario Kart 8'])
+    await type('#work-sort_title', ' Mario Kart 08 ')
+    await submit()
+    expect(saved(calls)).toMatchObject({
+      work: {
+        based_on_id: 'work-0',
+        part_ids: ['work-0'],
+        sort_title: 'Mario Kart 08',
+      },
+    })
+  })
+
+  it('keeps when a copy was worth what, and its sale', async () => {
+    const calls = mockApi(routes())
+    await renderApp('/edit/work-1?item=item-1')
+    await shown('editor-item')
+    await type('#item-valued_on', '2026-02-03')
+    await type('#item-sold_on', '2026-03-04')
+    await type('#item-sold_price', '12.5')
+    await submit()
+    expect(saved(calls)).toMatchObject({
+      items: [{ id: 'item-1', valued_on: '2026-02-03', sold_on: '2026-03-04', sold_price: '12.5' }],
+    })
+  })
 
   it('removes covers with everything else, and shows a level’s new cover below it', async () => {
     const calls = mockApi(routes({ 'GET /api/catalog/works/work-1': covered() }))

@@ -11,7 +11,7 @@ from apps.collection.schemas import ItemOut
 from apps.collection.selectors.items import get_item
 from apps.core.api.errors import ErrorOut
 
-from ..models import Tracking
+from ..models import WishlistEntry
 from ..schemas import TakeOverIn, TrackingIn, TrackingOut, TrackingPatch
 from ..selectors import Entry, entries_of, entry_with
 from ..services import tracking as service
@@ -20,9 +20,9 @@ router = Router(tags=["tracking"])
 ERRORS = {400: ErrorOut, 403: ErrorOut, 404: ErrorOut, 409: ErrorOut}
 
 
-def trackings() -> QuerySet[Tracking]:
-    return Tracking.objects.select_related(
-        "user", "library", "release__work", "release__platform", "release__publisher"
+def trackings() -> QuerySet[WishlistEntry]:
+    return WishlistEntry.objects.select_related(
+        "user", "library", "release__work", "release__platform__manufacturer", "release__publisher"
     ).prefetch_related(
         "release__work__genres",
         "release__work__developers",

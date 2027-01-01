@@ -27,6 +27,7 @@ from django.utils.translation import gettext as _
 
 from apps.catalog.models.dates import earliest, period
 from apps.catalog.models.work_video import YOUTUBE_ID
+from apps.catalog.vocabulary import GAME_MODES, PERSPECTIVES, keys_of, language_keys
 
 from ..services.integrations import Config, config
 from .base import (
@@ -167,32 +168,6 @@ def _first_date(game: dict[str, Any]) -> tuple[date | None, str]:
     return found if found[0] else (_date(first), "day")
 
 
-# IGDB's fixed genre list in German (other languages keep IGDB's English names).
-GENRES_DE = {
-    "Adventure": "Adventure",
-    "Arcade": "Arcade",
-    "Card & Board Game": "Karten- und Brettspiel",
-    "Fighting": "Kampfspiel",
-    "Hack and slash/Beat 'em up": "Hack and Slash/Beat 'em up",
-    "Indie": "Indie",
-    "MOBA": "MOBA",
-    "Music": "Musik",
-    "Pinball": "Flipper",
-    "Platform": "Jump 'n' Run",
-    "Point-and-click": "Point-and-Click",
-    "Puzzle": "Puzzle",
-    "Quiz/Trivia": "Quiz",
-    "Racing": "Rennspiel",
-    "Real Time Strategy (RTS)": "Echtzeitstrategie",
-    "Role-playing (RPG)": "Rollenspiel",
-    "Shooter": "Shooter",
-    "Simulator": "Simulation",
-    "Sport": "Sport",
-    "Strategy": "Strategie",
-    "Tactical": "Taktik",
-    "Turn-based strategy (TBS)": "Rundenstrategie",
-    "Visual Novel": "Visual Novel",
-}
 # How IGDB's alternative names mark a language's title ("German title").
 TITLE_COMMENTS = {"de": "german"}
 
@@ -212,11 +187,13 @@ DATE_FIELDS = (
     "release_dates.date_format,release_dates.status"
 )
 VIDEO_FIELDS = "videos.video_id,videos.name"
+# What a game is to others: a remake of …, in the bundle …
+RELATION_FIELDS = "game_type.type,parent_game,version_parent,bundles"
 FIELDS = (
     "name,alternative_names.name,alternative_names.comment,summary,first_release_date,cover.image_id,genres.name,"
     "involved_companies.company.name,involved_companies.developer,involved_companies.publisher,"
     "platforms.name,"
-    f"{DATE_FIELDS},url,franchises.name,collections.name,game_modes.name,"
+    f"{DATE_FIELDS},url,{RELATION_FIELDS},franchises.name,collections.name,game_modes.name,"
     "player_perspectives.name,multiplayer_modes.platform,multiplayer_modes.offlinemax,"
     "multiplayer_modes.offlinecoopmax,multiplayer_modes.onlinemax,multiplayer_modes.onlinecoopmax,"
     "language_supports.language.name,language_supports.language_support_type.name,"
@@ -226,6 +203,31 @@ FIELDS = (
 MIN_CRITICS = 3
 # How many games' ratings one request asks for (IGDB's page limit).
 UPDATE_BATCH = 500
+
+
+# IGDB's kinds of games that say what a game is to another one.
+VARIANTS = {
+    "Remake": "remake",
+    "Remaster": "remaster",
+    "Expansion": "expansion",
+    "Standalone Expansion": "expansion",
+    "DLC": "expansion",
+    "Bundle": "collection",
+}
+
+
+def variant(game: dict[str, Any]) -> str:
+    """A bundle that is a version of one game (with its extras) is no collection."""
+    kind = VARIANTS.get(str((game.get("game_type") or {}).get("type", "")), "")
+    return "" if kind == "collection" and game.get("version_parent") else kind
+
+
+def based_on(game: dict[str, Any]) -> str:
+    return str(game.get("parent_game") or "")
+
+
+def collections(game: dict[str, Any]) -> list[str]:
+    return [str(bundle) for bundle in game.get("bundles") or []]
 
 
 def scores(game: dict[str, Any]) -> dict[str, float]:
@@ -258,6 +260,9 @@ class GameUpdate:
     url: str
     scores: dict[str, float]
     videos: list[tuple[str, str]]
+    variant: str
+    based_on: str
+    collections: list[str]
 
 
 # IGDB's time to beat (seconds) → our names (hours).
@@ -438,12 +443,18 @@ class IGDBSource(GetFromAll):
             return {}
         games = self._query(
             "games",
-            f"fields name,url,{VIDEO_FIELDS},{SCORE_FIELDS}; where id = ({ids}); "
+            f"fields name,url,{VIDEO_FIELDS},{SCORE_FIELDS},{RELATION_FIELDS}; where id = ({ids}); "
             f"limit {UPDATE_BATCH};",
         )
         return {
             str(g["id"]): GameUpdate(
-                str(g.get("name", "")), str(g.get("url", "")), scores(g), videos(g)
+                str(g.get("name", "")),
+                str(g.get("url", "")),
+                scores(g),
+                videos(g),
+                variant(g),
+                based_on(g),
+                collections(g),
             )
             for g in games
             if g.get("id") is not None
@@ -706,13 +717,6 @@ class IGDBSource(GetFromAll):
                     return str(alt["name"])
         return str(game.get("name", ""))
 
-    @staticmethod
-    def _genres(game: dict[str, Any], language: str) -> list[str]:
-        names = [str(g["name"]) for g in game.get("genres") or [] if g.get("name")]
-        if language.split("-")[0] == "de":
-            return [GENRES_DE.get(name, name) for name in names]
-        return names
-
     def _records(
         self,
         game: dict[str, Any],
@@ -755,21 +759,24 @@ class IGDBSource(GetFromAll):
                     first_release_precision=first_precision,
                     publisher=publishers[0] if publishers else "",
                     developers=developers,
-                    genres=self._genres(game, language),
+                    genres=names("genres"),
                     summaries=self._summaries(game),
                     cover_url=cover_url,
                     url=str(game.get("url", "")),
                     # IGDB's collections are what its site calls series.
                     series=names("collections"),
                     franchises=names("franchises"),
-                    game_modes=names("game_modes"),
-                    perspectives=names("player_perspectives"),
-                    languages=self._languages(game),
+                    game_modes=keys_of(GAME_MODES, names("game_modes")),
+                    perspectives=keys_of(PERSPECTIVES, names("player_perspectives")),
+                    languages=language_keys(self._languages(game)),
                     players_offline=self._players(game, platform.get("id"), "offline"),
                     players_online=self._players(game, platform.get("id"), "online"),
                     play_times=play_times,
                     scores=scores(game),
                     videos=videos(game),
+                    variant=variant(game),
+                    based_on=based_on(game),
+                    collections=collections(game),
                 )
             )
         return records

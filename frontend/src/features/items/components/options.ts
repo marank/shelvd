@@ -27,6 +27,12 @@ export const CHOICES = {
     dropped: true,
   }),
   media_type: allValues<Schemas['MediaType']>({ game: true, video: true, toy: true }),
+  variant: allValues<Schemas['WorkVariant']>({
+    remake: true,
+    remaster: true,
+    expansion: true,
+    collection: true,
+  }),
   region: allValues<Schemas['Region']>({
     pal: true,
     de: true,

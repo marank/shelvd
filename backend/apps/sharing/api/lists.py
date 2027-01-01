@@ -21,7 +21,7 @@ ERRORS = {400: ErrorOut, 404: ErrorOut, 409: ErrorOut}
 
 def entries(custom_list: CustomList) -> QuerySet[ListEntry]:
     return custom_list.entries.select_related(
-        "release__work", "release__platform", "release__publisher"
+        "release__work", "release__platform__manufacturer", "release__publisher"
     ).prefetch_related(
         "release__work__genres",
         "release__work__developers",

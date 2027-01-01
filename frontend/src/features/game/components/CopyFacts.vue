@@ -27,7 +27,10 @@ const GROUPS: { key: string; fields: CopyFact[] }[] = [
       'copy.tags',
     ],
   },
-  { key: 'purchase', fields: ['copy.acquired', 'copy.price', 'copy.value'] },
+  {
+    key: 'purchase',
+    fields: ['copy.acquired', 'copy.price', 'copy.value', 'copy.sold', 'copy.sold_price'],
+  },
 ]
 const groups = computed(() =>
   GROUPS.map(({ key, fields }) => ({ key, facts: factsOf(props.item, fields) })).filter(

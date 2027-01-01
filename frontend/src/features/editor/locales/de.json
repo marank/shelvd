@@ -12,7 +12,8 @@
         "languages": "Sprachen",
         "times": "Spielzeit",
         "texts": "Beschreibungen & Trailer",
-        "own": "Dein Spielstand"
+        "own": "Dein Spielstand",
+        "relations": "Fassung & Sortierung"
       },
       "release": {
         "basics": "Grunddaten",
@@ -29,8 +30,8 @@
         "place": "Ort & Inhaber",
         "purchase": "Kauf & Wert",
         "notes": "Tags & Notizen",
-        "texts": "Beschreibungen",
-        "own": "Dein Spielstand"
+        "own": "Dein Spielstand",
+        "sale": "Verkauf"
       }
     },
     "empty": "Nichts eingetragen",
@@ -79,7 +80,12 @@
         "media_type": "Für Wertungen und Datenabgleich. Im Explorer zählt die Art der Plattform.",
         "remarks": "Steht nur beim Spiel und wird nicht vererbt.",
         "play_status": "Wie weit du auf welcher Plattform bist.",
-        "rating": "Gilt für das ganze Spiel, egal auf welcher Plattform."
+        "rating": "Gilt für das ganze Spiel, egal auf welcher Plattform.",
+        "sort_title": "Nur wenn der Titel falsch einsortiert wird, z. B. wegen römischer Zahlen.",
+        "cover_release_id": "Gilt ohne eigenes Cover des Spiels. Leer = die erste Ausgabe mit Cover.",
+        "variant": "Leer = ein eigenständiges Spiel.",
+        "based_on_id": "Das Original eines Remakes, Remasters oder einer Erweiterung.",
+        "part_ids": "Die Spiele in einer Sammlung, in dieser Reihenfolge."
       },
       "release": {
         "title": "Nur wenn die Hülle einen anderen Titel trägt. Leer = Titel des Spiels.",
@@ -113,9 +119,11 @@
         "tags": "Freie Schlagworte, z. B. Steelbook.",
         "notes": "Freier Text zu diesem Exemplar.",
         "remarks": "Steht nur bei diesem Exemplar, nie auf öffentlichen Seiten.",
-        "summaries": "Text zu diesem Exemplar. In Sprachen ohne eigenen Text gilt der der Ausgabe.",
         "play_status": "Wie weit du auf dieser Plattform bist. Gilt für alle deine Exemplare dafür.",
-        "rating": "Gilt für das ganze Spiel, egal auf welcher Plattform."
+        "rating": "Gilt für das ganze Spiel, egal auf welcher Plattform.",
+        "valued_on": "Wann das Exemplar so viel wert war. Ein neuer Wert ist von heute.",
+        "sold_on": "Datum des Verkaufs.",
+        "sold_price": "Erhaltener Preis."
       }
     },
     "words": {
@@ -135,7 +143,12 @@
         "media_type": "Medientyp Figur amiibo Film",
         "remarks": "Beschreibung Zusatz Text Besonderheiten",
         "play_status": "gespielt durchgespielt begonnen fertig 100 % beendet",
-        "rating": "Wertung Note Punkte Sterne"
+        "rating": "Wertung Note Punkte Sterne",
+        "sort_title": "Sortierung Reihenfolge",
+        "cover_release_id": "Bild Hülle",
+        "variant": "Remake Remaster Erweiterung DLC Sammlung",
+        "based_on_id": "Original Vorlage",
+        "part_ids": "Sammlung Trilogie Bundle Box"
       },
       "release": {
         "title": "Name",
@@ -167,9 +180,11 @@
         "tags": "Schlagwort Steelbook",
         "notes": "Kommentar",
         "remarks": "Beschreibung Zusatz Text Besonderheiten",
-        "summaries": "Text Inhalt Übersetzung Sprache",
         "play_status": "gespielt durchgespielt begonnen fertig 100 % beendet",
-        "rating": "Wertung Note Punkte Sterne"
+        "rating": "Wertung Note Punkte Sterne",
+        "valued_on": "Wert Datum",
+        "sold_on": "Verkaufsdatum",
+        "sold_price": "Geld Erlös"
       }
     },
     "videos": {
@@ -251,6 +266,13 @@
       "duplicateHint": "Legt sofort eine Kopie von „{title}“ mit allen Ausgaben ({n}) im Katalog an. Cover, Barcodes, Produktcodes, Trailer, Spielzeiten, die Verknüpfung mit Datenquellen und Exemplare kommen nicht mit.",
       "duplicateNow": "Duplizieren",
       "duplicated": "„{title}“ angelegt"
+    },
+    "coverRelease": {
+      "label": "Cover von Ausgabe"
+    },
+    "relations": {
+      "basedOn": "Basiert auf",
+      "parts": "Enthaltene Spiele"
     }
   }
 }

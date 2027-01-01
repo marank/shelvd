@@ -7,4 +7,4 @@ class TrackingConfig(AppConfig):
 
     name = "apps.tracking"
     label = "tracking"
-    verbose_name = _("Tracking")
+    verbose_name = _("Wishlist")

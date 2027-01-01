@@ -23,7 +23,7 @@ from apps.catalog.models import (
     Work,
     WorkFact,
 )
-from apps.catalog.services import terms, videos
+from apps.catalog.services import relations, terms, videos
 from apps.catalog.services.review import stamp
 from apps.core.services.images import replace_file
 from apps.core.services.language import reader_language
@@ -75,7 +75,7 @@ def import_record(
     videos.sync(release.work, record.provider, record.videos)
     # After the transaction: this waits for other services.
     if record.cover_url and not release.work.cover:
-        download_work_cover(release.work, record.cover_url)
+        download_work_cover(release.work, record.cover_url, record.provider)
     if not release.cover:
         take_platform_cover(release)
     return release
@@ -104,6 +104,13 @@ def _store_record(
         work.franchises.set(terms.by_names(Franchise, record.franchises))
         work.genres.set(terms.by_names(Genre, record.genres))
         work.developers.set(terms.by_names(Company, record.developers))
+        known = [_work_of(record, external_id) for external_id in record.collections]
+        relations.from_source(
+            work,
+            record.variant,
+            _work_of(record, record.based_on),
+            [collection for collection in known if collection],
+        )
 
     release = Release.objects.filter(
         work=work, platform=platform, region=region, edition=""
@@ -126,6 +133,13 @@ def _store_record(
         stamp(release, user, trusted=True)
         release.save()
     return release
+
+
+def _work_of(record: GameRecord, external_id: str) -> Work | None:
+    """The catalog's game with this id at the record's source."""
+    if not external_id:
+        return None
+    return Work.objects.filter(**{f"external_ids__{record.provider}": external_id}).first()
 
 
 def store_play_times(work: Work, record: GameRecord) -> None:
@@ -169,11 +183,12 @@ def fetch_image(url: str, owner: object, follow_redirects: bool = True) -> tuple
     return response.content, extension
 
 
-def download_work_cover(work: Work, url: str) -> bool:
+def download_work_cover(work: Work, url: str, source: str) -> bool:
     """Store the game's general cover locally."""
     image = fetch_image(url, work)
     if image is None:
         return False
     replace_file(work.cover, f"cover.{image[1]}", image[0])
+    work.cover_source = source
     work.save(update_fields=[*COVER_FIELDS, "updated_at"])
     return True

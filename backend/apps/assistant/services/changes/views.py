@@ -10,7 +10,7 @@ from typing import Any
 from ninja.errors import HttpError
 
 from apps.accounts.models import User
-from apps.collection.models import Layout, Library, Overview
+from apps.collection.models import Layout, Library, SavedView
 from apps.collection.schemas import OverviewIn
 from apps.collection.selectors.conditions import KEY_FIELDS, parse_condition, parse_conditions
 from apps.collection.selectors.grouping import FIELDS, NONE_KEY
@@ -140,7 +140,7 @@ def shown(change_set: ChangeSet) -> dict[str, Any] | None:
 def add(change_set: ChangeSet, user: User) -> View:
     """Adds the view for the person; the proposal remembers which one it became."""
     view: View = change_set.view
-    made: Overview = overviews.create(
+    made: SavedView = overviews.create(
         change_set.library,
         user,
         OverviewIn(
@@ -150,7 +150,7 @@ def add(change_set: ChangeSet, user: User) -> View:
             sort=view["sort"],
             group_by=view["group_by"],
             layout=view["layout"],
-            position=Overview.objects.filter(library=change_set.library, user=user).count(),
+            position=SavedView.objects.filter(library=change_set.library, user=user).count(),
         ),
     )
     return {**view, "overview_id": str(made.pk)}

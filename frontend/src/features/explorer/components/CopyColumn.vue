@@ -8,7 +8,7 @@ import MoreText from '@/components/app/MoreText.vue'
 import type { Item } from '@/api/types'
 import { useFactsOnOpen } from '@/features/integrations/composables/useFacts'
 import FactList from '@/features/game/components/FactList.vue'
-import PlayRating from '@/features/game/components/PlayRating.vue'
+import WorkRating from '@/features/game/components/WorkRating.vue'
 import PlayStates from '@/features/game/components/PlayStates.vue'
 import { useCopyFacts, type CopyFact } from '@/features/game/composables/useCopyFacts'
 import { canEdit, useLibrary } from '@/features/library/composables/useLibraries'
@@ -124,7 +124,7 @@ const removing = ref<Item | null>(null)
   <div class="@container space-y-6" data-testid="copy-column">
     <ColumnHead :item="item" :library-id="libraryId" :editable="editable" @remove="removing = item">
       <div data-testid="play-quick">
-        <PlayRating :work-id="workId" compact />
+        <WorkRating :work-id="workId" compact />
         <PlayStates :work-id="workId" :shown="[item.release.platform]" :all="[]" compact />
       </div>
     </ColumnHead>

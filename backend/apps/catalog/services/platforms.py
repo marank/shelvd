@@ -15,8 +15,9 @@ from ninja.errors import HttpError
 from apps.core.services.images import is_dark_mark, store_frame, store_icon
 from apps.core.services.language import merge_descriptions
 
-from ..models import Platform, PlatformIcon
-from ..schemas import PlatformIn, PlatformPatch
+from ..models import Company, Platform, PlatformIcon
+from ..schemas import PlatformIn, PlatformPatch, TermRef
+from . import terms
 from .tones import note_tones
 
 COLOR = re.compile(r"#[0-9a-fA-F]{6}")
@@ -63,6 +64,9 @@ def _apply(platform: Platform, fields: dict[str, Any]) -> None:
     if "descriptions" in fields:
         fields["descriptions"] = merge_descriptions(platform.descriptions, fields["descriptions"])
     predecessors = fields.pop("predecessors", None)
+    if "manufacturer" in fields:
+        ref = fields.pop("manufacturer")
+        platform.manufacturer = terms.resolve_one(Company, TermRef(**ref) if ref else None)
     if "igdb_id" in fields:
         igdb_id = fields.pop("igdb_id")
         ids = {k: v for k, v in platform.external_ids.items() if k != "igdb"}
@@ -87,7 +91,7 @@ def create_platform(data: PlatformIn) -> Platform:
 def update_platform(platform: Platform, data: PlatformPatch) -> Platform:
     fields = data.model_dump(exclude_unset=True)
     # None means "leave it" for the required texts, "clear it" for the optional ones.
-    texts = ("name", "short_name", "manufacturer", "media_type", "color", "icon")
+    texts = ("name", "short_name", "media_type", "color", "icon")
     for name in (*texts, "cover_frame", "frame_size"):
         if fields.get(name, "") is None:
             fields.pop(name)

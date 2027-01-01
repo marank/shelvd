@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
+import TextPerLanguage from '@/components/app/TextPerLanguage.vue'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
 import ChoiceSelect from '@/features/items/components/ChoiceSelect.vue'
@@ -12,7 +13,6 @@ import CoverField from './CoverField.vue'
 import EditorField from './EditorField.vue'
 import EditorGroup from './EditorGroup.vue'
 import PlayFields from './PlayFields.vue'
-import TextsFields from './TextsFields.vue'
 import TitleField from './TitleField.vue'
 
 const { t } = useI18n()
@@ -97,9 +97,24 @@ const form = computed(() => editor.itemForm(editor.ids.value.item))
         inputmode="decimal"
       />
     </EditorField>
+    <EditorField level="item" name="valued_on">
+      <Input id="item-valued_on" v-model="form.valued_on" type="date" />
+    </EditorField>
   </EditorGroup>
-  <EditorGroup level="item" name="texts">
-    <TextsFields level="item" />
+  <EditorGroup level="item" name="sale">
+    <EditorField level="item" name="sold_on">
+      <Input id="item-sold_on" v-model="form.sold_on" type="date" />
+    </EditorField>
+    <EditorField level="item" name="sold_price">
+      <Input
+        id="item-sold_price"
+        v-model="form.sold_price"
+        type="number"
+        min="0"
+        step="0.01"
+        inputmode="decimal"
+      />
+    </EditorField>
   </EditorGroup>
   <EditorGroup level="item" name="notes">
     <EditorField level="item" name="tags">
@@ -112,6 +127,9 @@ const form = computed(() => editor.itemForm(editor.ids.value.item))
     </EditorField>
     <EditorField level="item" name="notes" wide>
       <Textarea id="item-notes" v-model="form.notes" rows="4" />
+    </EditorField>
+    <EditorField level="item" name="remarks" group wide explain>
+      <TextPerLanguage id="item-remarks" v-model="form.remarks" :rows="3" />
     </EditorField>
   </EditorGroup>
   <PlayFields level="item" />

@@ -1,6 +1,6 @@
 from django.contrib import admin
 
-from ..models import Location, Overview, Person
+from ..models import Location, Person, SavedView
 
 
 @admin.register(Location)
@@ -16,6 +16,6 @@ class PersonAdmin(admin.ModelAdmin[Person]):
     search_fields = ["name", "email"]
 
 
-@admin.register(Overview)
-class OverviewAdmin(admin.ModelAdmin[Overview]):
+@admin.register(SavedView)
+class OverviewAdmin(admin.ModelAdmin[SavedView]):
     list_display = ["name", "library", "user", "position"]

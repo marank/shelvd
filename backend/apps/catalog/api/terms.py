@@ -23,7 +23,7 @@ from apps.collection.services.access import get_library
 from apps.core.api.errors import ErrorOut
 
 from .. import selectors
-from ..models import Company, Series
+from ..models import Company, Genre, Series
 from ..schemas import MergeTermIn, TermDetailOut, TermOut, TermPatch, TermSuggestionOut
 from ..selectors import MODELS, TermKind
 from ..selectors.terms import Term, TermDetail
@@ -48,6 +48,22 @@ def _detail(request: HttpRequest, term: Term, library: UUID | None) -> TermDetai
     return in_library.term_detail(get_library(current_user(request), library), term)
 
 
+def _set_details(term: Term, payload: TermPatch) -> None:
+    """What only one kind has; 400 for another's."""
+    if payload.company is not None:
+        if not isinstance(term, Company):
+            raise HttpError(400, _("Only companies have these details."))
+        service.set_company_details(term, payload.company)
+    if payload.genre is not None:
+        if not isinstance(term, Genre):
+            raise HttpError(400, _("Only genres have names per language."))
+        service.set_genre_details(term, payload.genre)
+    if payload.series is not None:
+        if not isinstance(term, Series):
+            raise HttpError(400, _("Only series belong to a franchise."))
+        service.set_series_details(term, payload.series)
+
+
 def _register(kind: TermKind) -> None:
     model = MODELS[kind]
 
@@ -68,17 +84,10 @@ def _register(kind: TermKind) -> None:
 
     def update(request: HttpRequest, term_id: UUID, payload: TermPatch) -> TermDetail:
         """Name (409 if another entry has it – merge instead), descriptions by language
-        and, for a company, its details, for a series its franchise."""
+        and, for a company, its details, for a genre its names, for a series its franchise."""
         require_admin(current_user(request))
         term = get(term_id)
-        if payload.company is not None:
-            if not isinstance(term, Company):
-                raise HttpError(400, _("Only companies have these details."))
-            service.set_company_details(term, payload.company)
-        if payload.series is not None:
-            if not isinstance(term, Series):
-                raise HttpError(400, _("Only series belong to a franchise."))
-            service.set_series_details(term, payload.series)
+        _set_details(term, payload)
         term = service.update(term, payload.name, payload.descriptions)
         return selectors.term_detail(term)
 

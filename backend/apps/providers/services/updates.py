@@ -1,8 +1,9 @@
-"""Critics' and players' scores, the times to beat and the videos (trailers) from the
-metadata source a game is matched with (IGDB): asked for many games at once by their ids,
-so no search, no wrong match and no quota to speak of. Scores and times are kept in the
-source's fact of the game, videos as its `WorkVideo`s, and renewed once a week by the
-scheduler (`refresh_due`) or by `manage.py refresh_games`."""
+"""What changes about games at the metadata source they are matched with (IGDB): critics'
+and players' scores, the times to beat, the videos (trailers) and what a game is to others
+(a remake of …, in the collection …). Asked for many games at once by their ids, so no
+search, no wrong match and no quota to speak of. Scores and times are kept in the source's
+fact of the game, videos as its `WorkVideo`s, and renewed once a week by the scheduler
+(`refresh_due`) or by `manage.py refresh_games`."""
 
 from __future__ import annotations
 
@@ -13,7 +14,7 @@ from django.utils import timezone
 
 from apps.catalog.models import Work, WorkFact
 from apps.catalog.selectors.play_times import NAMES
-from apps.catalog.services import videos
+from apps.catalog.services import relations, videos
 
 from ..models import Integration
 from ..sources.base import ProviderError
@@ -67,6 +68,12 @@ def refresh_games() -> int:
             fact.fetched_at = now
             fact.save()
             videos.sync(work, KEY, update.videos)
+            relations.from_source(
+                work,
+                update.variant,
+                works.get(update.based_on),
+                [works[bundle] for bundle in update.collections if bundle in works],
+            )
     return len(ids)
 
 

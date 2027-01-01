@@ -11,7 +11,7 @@ from apps.accounts.models import User
 from ..models import Item, Library
 from .access import role_in
 
-MONEY_FIELDS = {"copy.price", "copy.value"}
+MONEY_FIELDS = {"copy.price", "copy.value", "copy.valued", "copy.sold_price"}
 # Borrower and dates: never for viewers, whatever the loan setting.
 LOAN_FIELDS = {"loan.to", "loan.since", "loan.due", "loan.overdue"}
 
@@ -54,4 +54,6 @@ def redact(items: Iterable[Item], seen: Visibility) -> None:
     for item in items:
         item.purchase_price = None
         item.current_value = None
+        item.valued_on = None
+        item.sold_price = None
         item.loan_visibility = seen.loans

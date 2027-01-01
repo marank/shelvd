@@ -23,7 +23,7 @@ const props = defineProps<{
   sources: boolean
 }>()
 const GROUPS: ItemFieldKey[][] = [
-  ['game.first_release', 'game.genres'],
+  ['game.first_release', 'game.variant', 'game.genres'],
   ['game.modes', 'game.perspectives'],
 ]
 const { t } = useI18n()

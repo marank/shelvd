@@ -8,10 +8,17 @@ from typing import Any
 
 import pytest
 from django.test import Client
+from django.utils import translation
 
 from apps.accounts.models import User
 from apps.catalog.models import Company, Genre, Platform, Release, Work
 from apps.collection.models import Item, Library
+
+
+@pytest.fixture(autouse=True)
+def _own_language() -> None:
+    """Every test starts in the default language, whatever one before it switched to."""
+    translation.deactivate()
 
 
 @pytest.fixture(autouse=True)

@@ -125,16 +125,16 @@ def test_subfields(api: Any, library: Library, boxed: dict[str, Item]) -> None:
 
 def test_how_its_played(api: Any, library: Library, stocked: dict[str, Item]) -> None:
     work = stocked["mk8"].release.work
-    work.game_modes = ["Single player", "Multiplayer"]
-    work.perspectives = ["Third person"]
-    work.languages = {"German": ["audio", "interface"]}
+    work.game_modes = ["single_player", "multiplayer"]
+    work.perspectives = ["third_person"]
+    work.languages = {"de": ["audio", "interface"]}
     work.save()
     release = stocked["mk8"].release
     release.players_offline, release.players_online = 4, 12
     release.save()
-    assert titles(api, library, "game.modes=Multiplayer") == ["Mario Kart 8 Deluxe"]
+    assert titles(api, library, "game.modes=multiplayer") == ["Mario Kart 8 Deluxe"]
     assert titles(api, library, "game.perspectives~third*") == ["Mario Kart 8 Deluxe"]
-    assert titles(api, library, "game.languages=German") == ["Mario Kart 8 Deluxe"]
+    assert titles(api, library, "game.languages=de") == ["Mario Kart 8 Deluxe"]
     assert titles(api, library, "release.players_offline>=2") == ["Mario Kart 8 Deluxe"]
     assert titles(api, library, "release.players_online!?") == [
         "Sonic Rush",

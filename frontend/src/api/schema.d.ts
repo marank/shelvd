@@ -808,7 +808,7 @@ export interface paths {
     /**
      * Update
      * @description Name (409 if another entry has it – merge instead), descriptions by language
-     *     and, for a company, its details, for a series its franchise.
+     *     and, for a company, its details, for a genre its names, for a series its franchise.
      */
     patch: operations['update_companies']
     trace?: never
@@ -901,7 +901,7 @@ export interface paths {
     /**
      * Update
      * @description Name (409 if another entry has it – merge instead), descriptions by language
-     *     and, for a company, its details, for a series its franchise.
+     *     and, for a company, its details, for a genre its names, for a series its franchise.
      */
     patch: operations['update_genres']
     trace?: never
@@ -994,7 +994,7 @@ export interface paths {
     /**
      * Update
      * @description Name (409 if another entry has it – merge instead), descriptions by language
-     *     and, for a company, its details, for a series its franchise.
+     *     and, for a company, its details, for a genre its names, for a series its franchise.
      */
     patch: operations['update_series']
     trace?: never
@@ -1087,7 +1087,7 @@ export interface paths {
     /**
      * Update
      * @description Name (409 if another entry has it – merge instead), descriptions by language
-     *     and, for a company, its details, for a series its franchise.
+     *     and, for a company, its details, for a genre its names, for a series its franchise.
      */
     patch: operations['update_franchises']
     trace?: never
@@ -2027,6 +2027,26 @@ export interface paths {
     head?: never
     /** Update Location */
     patch: operations['apps_collection_api_locations_update_location']
+    trace?: never
+  }
+  '/api/libraries/{library_id}/accounts': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * List Accounts
+     * @description The accounts a person of this library may be.
+     */
+    get: operations['apps_collection_api_people_list_accounts']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
     trace?: never
   }
   '/api/libraries/{library_id}/people': {
@@ -3151,7 +3171,7 @@ export interface components {
     }
     /**
      * ManufacturerOut
-     * @description The catalog company the manufacturer's name is (for a link to its page).
+     * @description The manufacturer as a catalog company (for a link to its page).
      */
     ManufacturerOut: {
       /**
@@ -3278,11 +3298,7 @@ export interface components {
        * @default
        */
       short_name?: string
-      /**
-       * Manufacturer
-       * @default
-       */
-      manufacturer?: string
+      manufacturer?: components['schemas']['TermRef'] | null
       /** @default game */
       media_type?: components['schemas']['MediaType']
       /** Release Year */
@@ -3326,14 +3342,27 @@ export interface components {
        */
       predecessors?: string[]
     }
+    /**
+     * TermRef
+     * @description A picked term: an existing one by `id`, or a new one by `name` (created on save;
+     *     a name that exists already, in any case, is that term).
+     */
+    TermRef: {
+      /** Id */
+      id?: string | null
+      /**
+       * Name
+       * @default
+       */
+      name?: string
+    }
     /** PlatformPatch */
     PlatformPatch: {
       /** Name */
       name?: string | null
       /** Short Name */
       short_name?: string | null
-      /** Manufacturer */
-      manufacturer?: string | null
+      manufacturer?: components['schemas']['TermRef'] | null
       media_type?: components['schemas']['MediaType'] | null
       /** Release Year */
       release_year?: number | null
@@ -3471,6 +3500,8 @@ export interface components {
       manufacturer: string
       /** Platforms */
       platforms: components['schemas']['PlatformOut'][]
+      /** Sort Title */
+      sort_title: string
       /** Genres */
       genres: string[]
       /** Series */
@@ -3559,6 +3590,8 @@ export interface components {
       id: string
       /** Title */
       title: string
+      /** Sort Title */
+      sort_title: string
       /**
        * Work Id
        * Format: uuid
@@ -3572,6 +3605,8 @@ export interface components {
       edition: string
       /** Age Rating */
       age_rating: string
+      /** Minimum Age */
+      minimum_age: number | null
       /** Product Code */
       product_code: string
       /** Release Number */
@@ -3580,6 +3615,7 @@ export interface components {
       series: components['schemas']['TermOut'][]
       /** Franchises */
       franchises: components['schemas']['TermOut'][]
+      variant: components['schemas']['WorkVariant'] | null
       /** First Release Date */
       first_release_date: string | null
       first_release_precision: components['schemas']['DatePrecision']
@@ -3663,6 +3699,12 @@ export interface components {
       name: string
     }
     /**
+     * WorkVariant
+     * @description What a game is to others; empty = a game of its own.
+     * @enum {string}
+     */
+    WorkVariant: 'remake' | 'remaster' | 'expansion' | 'collection'
+    /**
      * ReleaseIn
      * @description Manual entry when no provider knows the game. work_id adds a release to an
      *     existing work (e.g. the same game on another platform).
@@ -3730,20 +3772,6 @@ export interface components {
       }
       /** Barcode */
       barcode?: string | null
-    }
-    /**
-     * TermRef
-     * @description A picked term: an existing one by `id`, or a new one by `name` (created on save;
-     *     a name that exists already, in any case, is that term).
-     */
-    TermRef: {
-      /** Id */
-      id?: string | null
-      /**
-       * Name
-       * @default
-       */
-      name?: string
     }
     /**
      * ReleasePatch
@@ -3816,7 +3844,17 @@ export interface components {
       id: string
       /** Title */
       title: string
+      /** Sort Title */
+      sort_title: string
       media_type: components['schemas']['MediaType']
+      variant: components['schemas']['WorkVariant'] | null
+      based_on: components['schemas']['WorkRef'] | null
+      /** Versions */
+      versions: components['schemas']['WorkRef'][]
+      /** Parts */
+      parts: components['schemas']['WorkRef'][]
+      /** Part Of */
+      part_of: components['schemas']['WorkRef'][]
       /** Summary */
       summary: string
       /** Summary Language */
@@ -3852,6 +3890,8 @@ export interface components {
       cover_url: string | null
       /** Cover Aspect */
       cover_aspect: number | null
+      /** Cover Release Id */
+      cover_release_id: string | null
       /** Has Cover */
       has_cover: boolean
       /** External Ids */
@@ -3866,6 +3906,23 @@ export interface components {
       play_times: components['schemas']['PlayTimesOut']
       /** Videos */
       videos: components['schemas']['VideoOut'][]
+    }
+    /**
+     * WorkRef
+     * @description Another game, enough for a link.
+     */
+    WorkRef: {
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string
+      /** Title */
+      title: string
+      /** Year */
+      year: number | null
+      /** Cover Url */
+      cover_url: string | null
     }
     /**
      * PlayTimesIn
@@ -3898,7 +3955,16 @@ export interface components {
     WorkPatch: {
       /** Title */
       title?: string | null
+      /** Sort Title */
+      sort_title?: string | null
+      /** Cover Release Id */
+      cover_release_id?: string | null
       media_type?: components['schemas']['MediaType'] | null
+      variant?: components['schemas']['WorkVariant'] | null
+      /** Based On Id */
+      based_on_id?: string | null
+      /** Part Ids */
+      part_ids?: string[] | null
       /** Summaries */
       summaries?: {
         [key: string]: string
@@ -4114,6 +4180,20 @@ export interface components {
       subsidiaries: components['schemas']['TermOut'][]
     }
     /**
+     * GenreDetails
+     * @description A genre's names: `name` itself, one per language, and other spellings that mean it.
+     */
+    GenreDetails: {
+      /** Name */
+      name: string
+      /** Names */
+      names: {
+        [key: string]: string
+      }
+      /** Aliases */
+      aliases: string[]
+    }
+    /**
      * TermDetailOut
      * @description A term's page: its games, oldest first (for a company: developed in `works`,
      *     published – a release of – in `published`) and what they have in common.
@@ -4145,6 +4225,7 @@ export interface components {
       /** Related */
       related: components['schemas']['RelatedTermOut'][]
       company: components['schemas']['CompanyDetailsOut'] | null
+      genre: components['schemas']['GenreDetails'] | null
       franchise: components['schemas']['TermOut'] | null
       /** Parts */
       parts: components['schemas']['TermOut'][]
@@ -4175,6 +4256,21 @@ export interface components {
       website?: string
       parent?: components['schemas']['TermRef'] | null
     }
+    /** GenreDetailsIn */
+    GenreDetailsIn: {
+      /**
+       * Names
+       * @default {}
+       */
+      names?: {
+        [key: string]: string
+      }
+      /**
+       * Aliases
+       * @default []
+       */
+      aliases?: string[]
+    }
     /**
      * SeriesDetailsIn
      * @description A series' franchise (an existing one, or none).
@@ -4191,6 +4287,7 @@ export interface components {
         [key: string]: string
       } | null
       company?: components['schemas']['CompanyDetailsIn'] | null
+      genre?: components['schemas']['GenreDetailsIn'] | null
       series?: components['schemas']['SeriesDetailsIn'] | null
     }
     /** MergeTermIn */
@@ -4615,14 +4712,16 @@ export interface components {
       purchase_price: string | null
       /** Current Value */
       current_value: string | null
+      /** Valued On */
+      valued_on: string | null
+      /** Sold On */
+      sold_on: string | null
+      /** Sold Price */
+      sold_price: string | null
       /** Tags */
       tags: string[]
       /** Notes */
       notes: string
-      /** Summaries */
-      summaries: {
-        [key: string]: string
-      }
       /** Remarks */
       remarks: {
         [key: string]: string
@@ -4762,6 +4861,12 @@ export interface components {
       purchase_price?: number | string | null
       /** Current Value */
       current_value?: number | string | null
+      /** Valued On */
+      valued_on?: string | null
+      /** Sold On */
+      sold_on?: string | null
+      /** Sold Price */
+      sold_price?: number | string | null
       /**
        * Tags
        * @default []
@@ -4822,16 +4927,18 @@ export interface components {
       purchase_price?: number | string | null
       /** Current Value */
       current_value?: number | string | null
+      /** Valued On */
+      valued_on?: string | null
+      /** Sold On */
+      sold_on?: string | null
+      /** Sold Price */
+      sold_price?: number | string | null
       /** Tags */
       tags?: string[] | null
       /** Notes */
       notes?: string | null
       /** Title Override */
       title_override?: string | null
-      /** Summaries */
-      summaries?: {
-        [key: string]: string
-      } | null
       /** Remarks */
       remarks?: {
         [key: string]: string
@@ -4883,6 +4990,16 @@ export interface components {
       /** Notes */
       notes?: string | null
     }
+    /** AccountRef */
+    AccountRef: {
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string
+      /** Username */
+      username: string
+    }
     /** PersonOut */
     PersonOut: {
       /**
@@ -4901,6 +5018,7 @@ export interface components {
        * @default 0
        */
       open_loans?: number
+      account?: components['schemas']['AccountRef'] | null
     }
     /** PersonIn */
     PersonIn: {
@@ -4916,6 +5034,8 @@ export interface components {
        * @default
        */
       notes?: string
+      /** User Id */
+      user_id?: string | null
     }
     /** PersonPatch */
     PersonPatch: {
@@ -4925,6 +5045,8 @@ export interface components {
       email?: string | null
       /** Notes */
       notes?: string | null
+      /** User Id */
+      user_id?: string | null
     }
     /** LoanOut */
     LoanOut: {
@@ -5231,16 +5353,18 @@ export interface components {
       purchase_price?: number | string | null
       /** Current Value */
       current_value?: number | string | null
+      /** Valued On */
+      valued_on?: string | null
+      /** Sold On */
+      sold_on?: string | null
+      /** Sold Price */
+      sold_price?: number | string | null
       /** Tags */
       tags?: string[] | null
       /** Notes */
       notes?: string | null
       /** Title Override */
       title_override?: string | null
-      /** Summaries */
-      summaries?: {
-        [key: string]: string
-      } | null
       /** Remarks */
       remarks?: {
         [key: string]: string
@@ -5276,16 +5400,18 @@ export interface components {
       purchase_price?: number | string | null
       /** Current Value */
       current_value?: number | string | null
+      /** Valued On */
+      valued_on?: string | null
+      /** Sold On */
+      sold_on?: string | null
+      /** Sold Price */
+      sold_price?: number | string | null
       /** Tags */
       tags?: string[] | null
       /** Notes */
       notes?: string | null
       /** Title Override */
       title_override?: string | null
-      /** Summaries */
-      summaries?: {
-        [key: string]: string
-      } | null
       /** Remarks */
       remarks?: {
         [key: string]: string
@@ -5302,17 +5428,12 @@ export interface components {
      * @description What the person says of the game for themselves alone.
      */
     OwnEdit: {
-      rating?: components['schemas']['PlayRatingIn'] | null
+      rating?: components['schemas']['WorkRatingIn'] | null
       /**
        * States
        * @default []
        */
       states?: components['schemas']['PlayStateEdit'][]
-    }
-    /** PlayRatingIn */
-    PlayRatingIn: {
-      /** Rating */
-      rating: number
     }
     /** PlayStateEdit */
     PlayStateEdit: {
@@ -5427,7 +5548,16 @@ export interface components {
     WorkEdit: {
       /** Title */
       title?: string | null
+      /** Sort Title */
+      sort_title?: string | null
+      /** Cover Release Id */
+      cover_release_id?: string | null
       media_type?: components['schemas']['MediaType'] | null
+      variant?: components['schemas']['WorkVariant'] | null
+      /** Based On Id */
+      based_on_id?: string | null
+      /** Part Ids */
+      part_ids?: string[] | null
       /** Summaries */
       summaries?: {
         [key: string]: string
@@ -5459,6 +5589,11 @@ export interface components {
       /** Videos */
       videos?: components['schemas']['VideoIn'][] | null
       cover?: components['schemas']['CoverEdit'] | null
+    }
+    /** WorkRatingIn */
+    WorkRatingIn: {
+      /** Rating */
+      rating: number
     }
     /** ProviderOut */
     ProviderOut: {
@@ -5700,7 +5835,7 @@ export interface components {
       release: components['schemas']['ReleaseOut']
       /** Releases */
       releases: components['schemas']['ReleaseOut'][]
-      status: components['schemas']['TrackingStatus']
+      status: components['schemas']['WishStatus']
       library: components['schemas']['LibraryRef'] | null
       /** User */
       user: string
@@ -5723,10 +5858,10 @@ export interface components {
       created_at: string
     }
     /**
-     * TrackingStatus
+     * WishStatus
      * @enum {string}
      */
-    TrackingStatus: 'watching' | 'preordered' | 'bought'
+    WishStatus: 'watching' | 'preordered' | 'bought'
     /** TrackingIn */
     TrackingIn: {
       /**
@@ -5735,7 +5870,7 @@ export interface components {
        */
       release_id: string
       /** @default watching */
-      status?: components['schemas']['TrackingStatus']
+      status?: components['schemas']['WishStatus']
       /** Library Id */
       library_id?: string | null
       /**
@@ -5759,7 +5894,7 @@ export interface components {
       release_id?: string | null
       /** Release Ids */
       release_ids?: string[] | null
-      status?: components['schemas']['TrackingStatus'] | null
+      status?: components['schemas']['WishStatus'] | null
       /** Library Id */
       library_id?: string | null
       /** Shop */
@@ -5799,8 +5934,8 @@ export interface components {
        */
       notes?: string
     }
-    /** PlayRatingOut */
-    PlayRatingOut: {
+    /** WorkRatingOut */
+    WorkRatingOut: {
       /**
        * Work Id
        * Format: uuid
@@ -12929,6 +13064,64 @@ export interface operations {
       }
     }
   }
+  apps_collection_api_people_list_accounts: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        library_id: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['AccountRef'][]
+        }
+      }
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorOut']
+        }
+      }
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorOut']
+        }
+      }
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorOut']
+        }
+      }
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorOut']
+        }
+      }
+    }
+  }
   apps_collection_api_people_list_people: {
     parameters: {
       query?: never
@@ -15170,7 +15363,7 @@ export interface operations {
           [name: string]: unknown
         }
         content: {
-          'application/json': components['schemas']['PlayRatingOut']
+          'application/json': components['schemas']['WorkRatingOut']
         }
       }
     }
@@ -15186,7 +15379,7 @@ export interface operations {
     }
     requestBody: {
       content: {
-        'application/json': components['schemas']['PlayRatingIn']
+        'application/json': components['schemas']['WorkRatingIn']
       }
     }
     responses: {
@@ -15196,7 +15389,7 @@ export interface operations {
           [name: string]: unknown
         }
         content: {
-          'application/json': components['schemas']['PlayRatingOut']
+          'application/json': components['schemas']['WorkRatingOut']
         }
       }
       /** @description Bad Request */

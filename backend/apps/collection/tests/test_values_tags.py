@@ -1,8 +1,10 @@
 from decimal import Decimal
 from typing import Any
 
+from django.utils.timezone import localdate
+
 from apps.catalog.models import Series
-from apps.collection.models import Item, Library
+from apps.collection.models import Item, Library, LibraryMember
 
 
 def test_tags_values_and_new_groupings(
@@ -110,3 +112,38 @@ def test_release_and_work_fields(api: Any, make_release: Any, switch: Any) -> No
         },
     ).json()
     assert ([s["name"] for s in created["series"]], created["age_rating"]) == (["Celeste"], "USK 6")
+
+
+def test_when_a_value_was_so_and_what_became_of_a_sold_copy(
+    api: Any, other_api: Any, other: Any, library: Library, stocked: dict[str, Item]
+) -> None:
+    path = f"/libraries/{library.pk}/items"
+    copy = f"{path}/{stocked['zelda'].pk}"
+    today = localdate().isoformat()
+    assert api.patch(copy, {"current_value": "20"}).json()["valued_on"] == today
+    dated = {"current_value": "25", "valued_on": "2026-01-02"}
+    assert api.patch(copy, dated).json()["valued_on"] == "2026-01-02"
+    # The same value again isn't a new one.
+    assert api.patch(copy, {"current_value": "25"}).json()["valued_on"] == "2026-01-02"
+    sold = {"status": "sold", "sold_on": "2026-05-01", "sold_price": "30"}
+    assert api.patch(copy, sold).json()["sold_price"] == "30.00"
+    assert api.get(path, {"where": "copy.sold_price>=30", "status": "sold"}).json()["count"] == 1
+
+    LibraryMember.objects.create(library=library, user=other, role="viewer")
+    seen = other_api.get(f"/items/{stocked['zelda'].pk}").json()
+    assert (seen["sold_price"], seen["valued_on"]) == (None, None)
+    assert api.patch(copy, {"current_value": None}).json()["valued_on"] is None
+
+
+def test_a_title_of_its_own_to_sort_by(
+    api: Any, library: Library, stocked: dict[str, Item]
+) -> None:
+    work = stocked["zelda"].release.work
+    work.sort_title = "Aaa"
+    work.save()
+    path = f"/libraries/{library.pk}/items"
+    assert api.get(path, {"sort": "game.title"}).json()["items"][0]["title"] == work.title
+    # A copy that is called otherwise goes by its own title.
+    stocked["zelda"].title = "Zzz"
+    stocked["zelda"].save()
+    assert api.get(path, {"sort": "-game.title"}).json()["items"][0]["title"] == "Zzz"

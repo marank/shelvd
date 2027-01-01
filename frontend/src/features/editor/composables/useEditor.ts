@@ -301,9 +301,14 @@ function createEditor() {
     const game = work.data.value!
     const own = ownPicture(game.id, game.has_cover, game)
     if (own) return own
-    // Without one it shows its earliest release's (Work.shown_cover).
+    // Without one it shows the chosen release's, else its earliest (Work.shown_cover).
+    const chosen = drafts.workForm(game.id).cover_release_id
     const [first] = [...known.value]
-      .sort((a, b) => a.sort_date.localeCompare(b.sort_date))
+      .sort(
+        (a, b) =>
+          Number(b.id === chosen) - Number(a.id === chosen) ||
+          a.sort_date.localeCompare(b.sort_date),
+      )
       .flatMap((r) => ofRelease(r) ?? [])
     return { ...(first ?? picture()), own: false }
   }
@@ -459,6 +464,7 @@ function createEditor() {
     groupChanged,
     ownTitle,
     ownCover,
+    hasCover: (r: Release) => !!ofRelease(r),
     coverOf,
     covers,
     removeCover,

@@ -25,7 +25,7 @@ from apps.catalog.schemas import ReleaseIn
 from apps.catalog.services.releases import create_release
 from apps.collection.services.access import can_contribute
 from apps.providers.services import importer, lookup
-from apps.tracking.models import Tracking, TrackingStatus
+from apps.tracking.models import WishlistEntry, WishStatus
 from apps.tracking.schemas import TrackingIn, TrackingPatch
 from apps.tracking.selectors import Entry, entries_of, entry_with
 from apps.tracking.services import tracking as service
@@ -53,8 +53,8 @@ class Option:
     also: tuple[str, ...] = ()  # other names a source has for the game
 
 
-def _wishes(ctx: Context) -> QuerySet[Tracking]:
-    rows = Tracking.objects.filter(user=ctx.user).select_related(
+def _wishes(ctx: Context) -> QuerySet[WishlistEntry]:
+    rows = WishlistEntry.objects.filter(user=ctx.user).select_related(
         "user", "release__work", "release__platform"
     )
     return rows.exclude(elsewhere(ctx, "library")) if ctx.narrowed else rows
@@ -132,7 +132,7 @@ def add_to_wishlist(ctx: Context, q: AddToWishlistInput) -> dict[str, Any]:
     return {"added": True, "entry": _now(ctx, created)}
 
 
-def _now(ctx: Context, row: Tracking) -> dict[str, Any]:
+def _now(ctx: Context, row: WishlistEntry) -> dict[str, Any]:
     """The entry this one is part of now."""
     # A narrowed access may have added to an entry tied to a library it may not see.
     entry = entry_with(_wishes(ctx), row.pk) or Entry([row])
@@ -172,7 +172,7 @@ def _one_platform(entry: Entry, q: UpdateWishlistInput) -> dict[str, Any]:
         if len(fitting) != 1:
             raise ToolError(f'"{q.platform}" doesn\'t name one version of the entry: {names}.')
         return {"release_id": fitting[0].pk}
-    if len(entry.rows) > 1 and q.status not in (None, TrackingStatus.WATCHING):
+    if len(entry.rows) > 1 and q.status not in (None, WishStatus.WATCHING):
         raise ToolError(f"For which platform – {names}? Ask the person if they didn't say.")
     return {}
 

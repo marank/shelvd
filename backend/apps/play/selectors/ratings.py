@@ -7,13 +7,13 @@ from uuid import UUID
 
 from apps.accounts.models import User
 
-from ..models import PlayRating
+from ..models import WorkRating
 
 
 def ratings_of(user: User, work_ids: Iterable[UUID]) -> dict[UUID, int]:
     """Game → the person's rating, for those of the games they rated. One query."""
     return dict(
-        PlayRating.objects.filter(user=user, work_id__in=set(work_ids)).values_list(
+        WorkRating.objects.filter(user=user, work_id__in=set(work_ids)).values_list(
             "work_id", "rating"
         )
     )

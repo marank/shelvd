@@ -145,6 +145,13 @@
     },
     "copies": "Copies",
     "noneInLibrary": "Nothing of this is in “{library}”.",
-    "showInCatalog": "Show in the catalog"
+    "showInCatalog": "Show in the catalog",
+    "names": {
+      "title": "Other names",
+      "hint": "Shown is the name in the language of the app. The genre is found by each of these names, also when games are taken from IGDB.",
+      "de": "German",
+      "en": "English",
+      "aliases": "Also known as (separated by commas)"
+    }
   }
 }

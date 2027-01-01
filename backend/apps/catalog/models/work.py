@@ -8,7 +8,7 @@ from django.utils.translation import gettext_lazy as _
 from apps.core.models import TimeStampedModel
 from apps.core.services.language import description_for
 
-from .choices import DatePrecision, MediaType
+from .choices import DatePrecision, MediaType, WorkVariant
 from .dates import period, sort_date
 from .review import Created, Reviewed
 
@@ -17,6 +17,7 @@ if TYPE_CHECKING:
 
     from .release import Release
     from .work_fact import WorkFact
+    from .work_part import WorkPart
     from .work_video import WorkVideo
 
 
@@ -30,7 +31,16 @@ class Work(TimeStampedModel, Reviewed, Created):
     """The game (or film) itself, independent of platform and region."""
 
     title = models.CharField(max_length=300)
+    # What it is sorted as, where the title misleads ("Final Fantasy 07"); empty = the title.
+    sort_title = models.CharField(max_length=300, blank=True)
     media_type = models.CharField(max_length=10, choices=MediaType.choices, default=MediaType.GAME)
+    # A remake, remaster, expansion – and of which game; a collection has `part_links`.
+    variant = models.CharField(max_length=12, choices=WorkVariant.choices, blank=True)
+    based_on = models.ForeignKey(
+        "self", on_delete=models.SET_NULL, null=True, blank=True, related_name="versions"
+    )
+    # Somebody said so themselves: a source doesn't change it any more.
+    relations_by_hand = models.BooleanField(default=False, editable=False)
     # What it is about, per language: {"de": …, "en": …}. Its releases and
     # copies show it in every language they have no text of their own in.
     summaries = models.JSONField(_("descriptions"), default=dict, blank=True)
@@ -45,10 +55,10 @@ class Work(TimeStampedModel, Reviewed, Created):
     first_release_precision = models.CharField(
         max_length=10, choices=DatePrecision.choices, default=DatePrecision.DAY
     )
-    # How it's played (from IGDB, in its English names): "Single player", "Co-operative" …
+    # How it's played, as keys (catalog.vocabulary): "single_player", "coop" …
     game_modes = models.JSONField(default=list, blank=True)
-    perspectives = models.JSONField(default=list, blank=True)  # "Third person" …
-    # Language → what it covers: {"German": ["audio", "subtitles", "interface"]}.
+    perspectives = models.JSONField(default=list, blank=True)  # "third_person" …
+    # Language → what it covers: {"de": ["audio", "subtitles", "interface"]}.
     languages = models.JSONField(default=dict, blank=True)
     genres = models.ManyToManyField("catalog.Genre", blank=True, related_name="works")
     developers = models.ManyToManyField("catalog.Company", blank=True, related_name="developed")
@@ -63,10 +73,19 @@ class Work(TimeStampedModel, Reviewed, Created):
     )
     cover_width = models.PositiveIntegerField(null=True, blank=True, editable=False)
     cover_height = models.PositiveIntegerField(null=True, blank=True, editable=False)
+    cover_source = models.CharField(max_length=30, blank=True)  # as on a release
+    # Without a cover of its own: the release whose cover stands for the game. Empty = the
+    # first one that has a cover.
+    cover_release = models.ForeignKey(
+        "catalog.Release", on_delete=models.SET_NULL, null=True, blank=True, related_name="+"
+    )
 
     if TYPE_CHECKING:
         facts: RelatedManager[WorkFact]
+        collection_links: RelatedManager[WorkPart]
+        part_links: RelatedManager[WorkPart]
         releases: RelatedManager[Release]
+        versions: RelatedManager[Work]
         videos: RelatedManager[WorkVideo]
 
     class Meta:
@@ -104,11 +123,12 @@ class Work(TimeStampedModel, Reviewed, Created):
         return None
 
     def shown_cover(self) -> tuple[str | None, float | None]:
-        """The game's cover: its own, else the first release cover (needs releases
-        prefetched)."""
+        """The game's cover: its own, else the chosen release's, else the first release
+        cover (needs releases prefetched)."""
         if self.cover:
             return self.cover.url, self.own_cover_aspect
         covered = sorted(
-            (r for r in self.releases.all() if r.cover), key=lambda r: (r.sort_date, r.pk)
+            (r for r in self.releases.all() if r.cover),
+            key=lambda r: (r.pk != self.cover_release_id, r.sort_date, r.pk),
         )
         return (covered[0].cover.url, covered[0].cover_aspect) if covered else (None, None)

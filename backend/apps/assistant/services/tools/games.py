@@ -17,6 +17,7 @@ from uuid import UUID
 from django.utils.timezone import localdate
 
 from apps.accounts.models import User
+from apps.catalog.vocabulary import GAME_MODES, LANGUAGES, PERSPECTIVES, name_of
 from apps.collection.models import Item, ItemStatus, Library
 from apps.collection.selectors.conditions import (
     fact_value,
@@ -154,8 +155,8 @@ def _named_so(game: Game, q: GameFilters) -> bool:
         and matches(q.publishers, game.publishers)
         and matches(q.series, [*labels(item, "game.series"), *labels(item, "game.franchises")])
         and matches(q.modes, labels(item, "game.modes"))
-        and matches(q.perspectives, item.release.work.perspectives)
-        and matches(q.languages, item.release.work.languages)
+        and matches(q.perspectives, labels(item, "game.perspectives"))
+        and matches(q.languages, labels(item, "game.languages"))
         and (not q.developers or matches(q.developers, labels(item, "game.developers")))
     )
 
@@ -454,9 +455,9 @@ def get_game(ctx: Context, q: GetGameInput) -> dict[str, Any]:
         "summary_languages": sorted(work.summaries),
         "franchises": labels(items[0], "game.franchises"),
         "developers": labels(items[0], "game.developers"),
-        "modes": list(work.game_modes),
-        "perspectives": list(work.perspectives),
-        "languages": sorted(work.languages),
+        "modes": [name_of(GAME_MODES, mode) for mode in work.game_modes],
+        "perspectives": [name_of(PERSPECTIVES, one) for one in work.perspectives],
+        "languages": sorted(name_of(LANGUAGES, code) for code in work.languages),
         "hours_main_plus_extras": number(play_time(items[0], "game.time_extra")),
         "critics_recommending_percent": number(fact_value(items[0], "opencritic", "recommended")),
         "more_at": [fact.url for fact in facts.values() if fact.url],

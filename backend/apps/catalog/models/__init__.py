@@ -1,5 +1,5 @@
 from .barcode import Barcode
-from .choices import CoverFrame, DatePrecision, MediaType, PlatformIcon, Region
+from .choices import CoverFrame, DatePrecision, MediaType, PlatformIcon, Region, WorkVariant
 from .company import Company
 from .franchise import Franchise
 from .genre import Genre
@@ -9,6 +9,7 @@ from .review import ReviewStatus
 from .series import Series
 from .work import Work
 from .work_fact import WorkFact
+from .work_part import WorkPart
 from .work_video import WorkVideo
 
 __all__ = [
@@ -28,5 +29,7 @@ __all__ = [
     "Series",
     "Work",
     "WorkFact",
+    "WorkPart",
+    "WorkVariant",
     "WorkVideo",
 ]

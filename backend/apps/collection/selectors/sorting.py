@@ -43,7 +43,7 @@ def _text(value: str | None) -> str | None:
 # Grouping-only fields (first letter, decade) aren't sort keys of their own.
 SORT_KEYS: dict[str, SortKey] = {
     **{field: _group(field) for field in FIELDS if field not in {"game.letter", "release.decade"}},
-    "game.title": lambda i: sort_title(i.display_title),
+    "game.title": lambda i: sort_title(i.title_to_sort),
     "game.first_release": first_release,
     "release.edition": lambda i: _text(i.shown.edition),
     "release.date": lambda i: i.shown.sort_date,
@@ -53,6 +53,9 @@ SORT_KEYS: dict[str, SortKey] = {
     "copy.value": lambda i: i.current_value,
     "copy.price": lambda i: i.purchase_price,
     "copy.acquired": lambda i: i.acquired_on,
+    "copy.valued": lambda i: i.valued_on,
+    "copy.sold": lambda i: i.sold_on,
+    "copy.sold_price": lambda i: i.sold_price,
     "copy.added": lambda i: i.created_at,
     "copy.notes": lambda i: _text(i.notes),
     "loan.to": lambda i: (loan := active_loan(i)) and loan.borrower.name.lower(),
@@ -86,7 +89,7 @@ def parse_sort(spec: str, allowed: Iterable[str] | None = None) -> list[tuple[st
 
 def sort_items(items: list[Item], levels: list[tuple[str, bool]]) -> list[Item]:
     """Stable passes from the last level to the first, titles as the final tie-break."""
-    result = sorted(items, key=lambda item: sort_title(item.display_title))
+    result = sorted(items, key=lambda item: sort_title(item.title_to_sort))
     for key, desc in reversed(levels):
         values = [(item, SORT_KEYS[key](item)) for item in result]
         filled = [pair for pair in values if pair[1] is not None]

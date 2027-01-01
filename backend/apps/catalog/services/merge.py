@@ -11,9 +11,9 @@ from django.db import transaction
 from django.utils.translation import gettext as _
 from ninja.errors import HttpError
 
-from ..models import Release, Work
+from ..models import COVER_FIELDS, Release, Work
 from ..signals import work_merged
-from . import videos
+from . import relations, videos
 from .editions import split_edition
 
 
@@ -47,7 +47,11 @@ def _fill(target: Work, source: Work, *, cover: bool) -> None:
         changed += ["first_release_date", "first_release_precision"]
     if cover and not target.cover and source.cover:
         target.cover = source.cover  # the file moves over (no copy)
-        changed += ["cover", "cover_width", "cover_height"]
+        target.cover_source = source.cover_source
+        changed += COVER_FIELDS
+    if not target.sort_title and source.sort_title:
+        target.sort_title = source.sort_title
+        changed.append("sort_title")
     if changed:
         target.save(update_fields=[*changed, "updated_at"])
     if not target.series.exists():
@@ -63,6 +67,7 @@ def _fill(target: Work, source: Work, *, cover: bool) -> None:
 def _move_links(source: Work, target: Work) -> None:
     """What others keep about the game that's going away follows it (see signals)."""
     videos.take_over(source, target)
+    relations.take_over(source, target)
     work_merged.send(sender=Work, source=source, target=target)
 
 
@@ -93,6 +98,9 @@ def move_release(release: Release, target: Work | None, title: str = "") -> Work
     retitle(release, source.title, target.title)
     release.work = target
     release.save()
+    if source.cover_release_id == release.pk:  # it stands for the other game no more
+        source.cover_release = None
+        source.save(update_fields=["cover_release", "updated_at"])
     if not source.releases.exists():
         _move_links(source, target)
         source.delete()

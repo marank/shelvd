@@ -7,12 +7,14 @@ from typing import Any
 
 import pytest
 from django.core.files.base import ContentFile
+from django.core.files.uploadedfile import SimpleUploadedFile
 from django.core.management import call_command
+from PIL import Image
 
 from apps.catalog.models import Genre, Platform, Release, Work
 from apps.catalog.services.editions import split_edition
 from apps.catalog.services.merge import merge_works, move_release
-from apps.catalog.services.releases import remove_work_cover
+from apps.catalog.services.releases import remove_work_cover, set_work_cover
 from apps.catalog.signals import work_merged
 from apps.collection.models import Item, Library
 
@@ -45,6 +47,10 @@ def test_move_and_merge(
     complete = make_release("Dave The Diver: Complete Edition", switch)
     complete.work.summaries = {"en": "Diving and sushi."}
     complete.work.save()
+    picture = io.BytesIO()
+    Image.new("RGB", (3, 4)).save(picture, "PNG")
+    upload = SimpleUploadedFile("cover.png", picture.getvalue())
+    set_work_cover(complete.work, upload, max_mb=1, source="igdb")
     Item.objects.create(library=library, release=complete)
 
     merged = api.post(f"/catalog/works/{complete.work_id}/merge", {"target_id": str(base.work_id)})
@@ -60,6 +66,8 @@ def test_move_and_merge(
         "",
     )
     assert Item.objects.get().release == complete  # copies came along
+    base.work.refresh_from_db()
+    assert (base.work.cover_width, base.work.cover_source) == (3, "igdb")
     assert not Work.objects.filter(title__startswith="Dave The Diver:").exists()
     assert (
         api.post(

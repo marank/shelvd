@@ -18,6 +18,7 @@ from decimal import Decimal
 
 from django.utils.timezone import localdate
 
+from apps.catalog.vocabulary import GAME_MODES, LANGUAGES, PERSPECTIVES, name_of
 from apps.play.models import PlayStatus
 from apps.play.selectors.states import ORDER, Played
 
@@ -55,7 +56,7 @@ def _one(key: object | None, label: str | None, *sort: object) -> list[GroupValu
 def _platform(item: Item) -> list[GroupValue]:
     p = item.shown.platform
     # Platforms without a manufacturer (PC …) after the console makers.
-    return _one(p.pk, p.name, p.manufacturer.lower() or "~", p.release_year or 0)
+    return _one(p.pk, p.name, p.maker.lower() or "~", p.release_year or 0)
 
 
 def _year(item: Item) -> list[GroupValue]:
@@ -137,7 +138,7 @@ def _loan(item: Item) -> list[GroupValue]:
 
 
 def _letter(item: Item) -> list[GroupValue]:
-    first = (sort_title(item.display_title)[:1] or "#").upper()
+    first = (sort_title(item.title_to_sort)[:1] or "#").upper()
     letter = first if first.isalpha() else "#"
     return _one(letter, letter)
 
@@ -147,8 +148,13 @@ def _many(values: Iterable[tuple[object, str]]) -> list[GroupValue]:
     return groups or _one(None, None)
 
 
+def _last(number: int | None) -> int:
+    """Unknown numbers after the known ones."""
+    return 99 if number is None else number
+
+
 def _players(count: int | None) -> list[GroupValue]:
-    return _one(count, str(count) if count else None, count)
+    return _one(count, str(count) if count is not None else None, count)
 
 
 def _choice(attr: str) -> Extractor:
@@ -176,24 +182,32 @@ def _play_status(status: str) -> list[GroupValue]:
 FIELDS: dict[str, Extractor] = {
     "game.series": lambda i: _many((s.pk, s.name) for s in i.shown.work.series.all()),
     "game.franchises": lambda i: _many((f.pk, f.name) for f in i.shown.work.franchises.all()),
-    "game.genres": lambda i: _many((g.pk, g.name) for g in i.shown.work.genres.all()),
+    "game.genres": lambda i: _many((g.pk, g.label) for g in i.shown.work.genres.all()),
     "game.developers": lambda i: _many((c.pk, c.name) for c in i.shown.work.developers.all()),
     # How it's played, in IGDB's English names (the frontend translates them).
-    "game.modes": lambda i: _many((m, m) for m in i.shown.work.game_modes),
-    "game.perspectives": lambda i: _many((p, p) for p in i.shown.work.perspectives),
-    "game.languages": lambda i: _many((name, name) for name in i.shown.work.languages),
+    "game.modes": lambda i: _many((m, name_of(GAME_MODES, m)) for m in i.shown.work.game_modes),
+    "game.perspectives": lambda i: _many(
+        (p, name_of(PERSPECTIVES, p)) for p in i.shown.work.perspectives
+    ),
+    "game.languages": lambda i: _many(
+        (code, name_of(LANGUAGES, code)) for code in i.shown.work.languages
+    ),
     "game.kind": lambda i: _one(i.shown.platform.media_type, i.shown.platform.media_type),
+    "game.variant": lambda i: _one(i.shown.work.variant, i.shown.work.variant),
     "game.letter": _letter,
     "release.year": _year,
     "release.decade": _decade,
     "release.region": lambda i: _one(i.shown.region, i.shown.region),
-    "release.age_rating": lambda i: _one(i.shown.age_rating, i.shown.age_rating),
+    "release.age_rating": lambda i: _one(
+        i.shown.age_rating, i.shown.age_rating, _last(i.shown.minimum_age)
+    ),
+    "release.minimum_age": lambda i: _players(i.shown.minimum_age),
     "release.players_offline": lambda i: _players(i.shown.players_offline),
     "release.players_online": lambda i: _players(i.shown.players_online),
     "release.developers": lambda i: _many((c.pk, c.name) for c in i.shown.developers.all()),
     "platform.name": _platform,
     "platform.manufacturer": lambda i: _one(
-        i.shown.platform.manufacturer, i.shown.platform.manufacturer
+        i.shown.platform.manufacturer_id, i.shown.platform.maker
     ),
     "platform.year": _platform_year,
     "publisher.name": lambda i: _one(
@@ -206,6 +220,7 @@ FIELDS: dict[str, Extractor] = {
     "copy.tags": lambda i: _many((t.pk, t.name) for t in i.tags.all()),
     "copy.added": lambda i: _month(localdate(i.created_at)),
     "copy.acquired": lambda i: _month(i.acquired_on),
+    "copy.sold": lambda i: _month(i.sold_on),
     "location.path": _location,
     "location.name": _location_name,
     "location.kind": _location_kind,

@@ -1,9 +1,14 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import DatePrecisionInput from '@/components/app/DatePrecisionInput.vue'
+import { Input } from '@/components/ui/input'
 import ChoiceSelect from '@/features/items/components/ChoiceSelect.vue'
 import { useChoiceOptions } from '@/features/items/components/options'
 import TermPicker from '@/features/works/components/TermPicker.vue'
+import WorksPicker from '@/features/works/components/WorksPicker.vue'
+import { keyboard } from '@/lib/keyboard'
+import { releaseLabel } from '@/features/works/composables/labels'
+import { NEW } from '../composables/blankRelease'
 import { useEditor } from '../composables/useEditor'
 import { GAME_MODES, PERSPECTIVES } from '../fields'
 import ChoicePicker from './ChoicePicker.vue'
@@ -20,6 +25,12 @@ import VideosInput from './VideosInput.vue'
 const editor = useEditor()
 const options = useChoiceOptions()
 const form = computed(() => editor.workForm(editor.workId.value))
+/** The releases that have a cover the game could show. */
+const covered = computed(() =>
+  editor.releases.value
+    .filter((r) => r.id !== NEW && editor.hasCover(r))
+    .map((r) => ({ value: r.id, label: releaseLabel(r) })),
+)
 </script>
 
 <template>
@@ -38,6 +49,14 @@ const form = computed(() => editor.workForm(editor.workId.value))
   </EditorGroup>
   <EditorGroup level="work" name="cover">
     <CoverField level="work" />
+    <EditorField level="work" name="cover_release_id">
+      <ChoiceSelect
+        id="work-cover_release_id"
+        v-model="form.cover_release_id"
+        optional
+        :options="covered"
+      />
+    </EditorField>
   </EditorGroup>
   <EditorGroup level="work" name="series">
     <EditorField level="work" name="franchises" explain>
@@ -48,6 +67,39 @@ const form = computed(() => editor.workForm(editor.workId.value))
     </EditorField>
     <EditorField level="work" name="developers" explain>
       <TermPicker id="work-developers" v-model="form.developers" kind="companies" multiple />
+    </EditorField>
+  </EditorGroup>
+  <EditorGroup level="work" name="relations">
+    <EditorField level="work" name="variant">
+      <ChoiceSelect
+        id="work-variant"
+        v-model="form.variant"
+        optional
+        :options="options('variant')"
+      />
+    </EditorField>
+    <EditorField level="work" name="based_on_id">
+      <WorksPicker
+        id="work-based_on_id"
+        v-model="form.based_on_id"
+        :exclude="editor.workId.value"
+      />
+    </EditorField>
+    <EditorField level="work" name="part_ids">
+      <WorksPicker
+        id="work-part_ids"
+        v-model="form.part_ids"
+        multiple
+        :exclude="editor.workId.value"
+      />
+    </EditorField>
+    <EditorField level="work" name="sort_title">
+      <Input
+        v-bind="keyboard.name"
+        id="work-sort_title"
+        v-model="form.sort_title"
+        :placeholder="form.title"
+      />
     </EditorField>
   </EditorGroup>
   <EditorGroup level="work" name="play">

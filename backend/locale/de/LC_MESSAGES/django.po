@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2027-01-01 20:02+0100\n"
+"POT-Creation-Date: 2027-01-01 22:01+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -42,7 +42,7 @@ msgstr "Nur Admins verwalten die Konten."
 msgid "preferences"
 msgstr "Einstellungen"
 
-#: apps/accounts/selectors/roles.py:17 apps/catalog/services/review.py:36
+#: apps/accounts/selectors/roles.py:17 apps/catalog/services/review.py:35
 msgid "Only admins can change the catalog."
 msgstr "Nur Admins können den Katalog ändern."
 
@@ -261,11 +261,15 @@ msgstr "Zu viele Zugriffstoken: Lösch zuerst eines."
 msgid "Library not found."
 msgstr "Bibliothek nicht gefunden."
 
-#: apps/catalog/api/terms.py:76
+#: apps/catalog/api/terms.py:55
 msgid "Only companies have these details."
 msgstr "Nur Firmen haben diese Angaben."
 
-#: apps/catalog/api/terms.py:80
+#: apps/catalog/api/terms.py:59
+msgid "Only genres have names per language."
+msgstr "Nur Genres haben Namen je Sprache."
+
+#: apps/catalog/api/terms.py:63
 msgid "Only series belong to a franchise."
 msgstr "Nur Serien gehören zu einem Franchise."
 
@@ -273,11 +277,11 @@ msgstr "Nur Serien gehören zu einem Franchise."
 msgid "Catalog"
 msgstr "Katalog"
 
-#: apps/catalog/models/barcode.py:30
+#: apps/catalog/models/barcode.py:26
 msgid "barcode"
 msgstr "Barcode"
 
-#: apps/catalog/models/barcode.py:31
+#: apps/catalog/models/barcode.py:27
 msgid "barcodes"
 msgstr "Barcodes"
 
@@ -321,55 +325,62 @@ msgstr "Franchise"
 msgid "franchises"
 msgstr "Franchises"
 
+#: apps/catalog/models/genre.py:13
+msgid "names"
+msgstr "Namen"
+
 #: apps/catalog/models/genre.py:15
+msgid "also known as"
+msgstr "auch bekannt als"
+
+#: apps/catalog/models/genre.py:21
 msgid "genre"
 msgstr "Genre"
 
-#: apps/catalog/models/genre.py:16
+#: apps/catalog/models/genre.py:22
 msgid "genres"
 msgstr "Genres"
 
-#: apps/catalog/models/platform.py:61
+#: apps/catalog/models/platform.py:67
 msgid "picture"
 msgstr "Bild"
 
-#: apps/catalog/models/platform.py:62
+#: apps/catalog/models/platform.py:68
 msgid "photo"
 msgstr "Foto"
 
-#: apps/catalog/models/platform.py:67 apps/catalog/models/release.py:39
-#: apps/catalog/models/term.py:24 apps/catalog/models/work.py:36
-#: apps/collection/models/item.py:73 apps/collection/models/library.py:14
-#: apps/sharing/models/custom_list.py:15
+#: apps/catalog/models/platform.py:73 apps/catalog/models/release.py:43
+#: apps/catalog/models/term.py:24 apps/catalog/models/work.py:46
+#: apps/collection/models/library.py:14 apps/sharing/models/custom_list.py:15
 msgid "descriptions"
 msgstr "Beschreibungen"
 
-#: apps/catalog/models/platform.py:68
+#: apps/catalog/models/platform.py:74
 msgid "generation"
 msgstr "Generation"
 
-#: apps/catalog/models/platform.py:69
+#: apps/catalog/models/platform.py:75
 msgid "discontinued"
 msgstr "eingestellt"
 
-#: apps/catalog/models/platform.py:76
+#: apps/catalog/models/platform.py:86
 msgid "platform"
 msgstr "Plattform"
 
-#: apps/catalog/models/platform.py:77
+#: apps/catalog/models/platform.py:87
 msgid "platforms"
 msgstr "Plattformen"
 
-#: apps/catalog/models/release.py:41 apps/catalog/models/work.py:38
-#: apps/collection/models/item.py:74
+#: apps/catalog/models/release.py:45 apps/catalog/models/work.py:48
+#: apps/collection/models/item.py:79
 msgid "additional descriptions"
 msgstr "Zusätzliche Beschreibungen"
 
-#: apps/catalog/models/release.py:83
+#: apps/catalog/models/release.py:87
 msgid "release"
 msgstr "Veröffentlichung"
 
-#: apps/catalog/models/release.py:84
+#: apps/catalog/models/release.py:88
 msgid "releases"
 msgstr "Veröffentlichungen"
 
@@ -385,11 +396,11 @@ msgstr "geprüft"
 msgid "series"
 msgstr "Serie"
 
-#: apps/catalog/models/work.py:74
+#: apps/catalog/models/work.py:93
 msgid "work"
 msgstr "Werk"
 
-#: apps/catalog/models/work.py:75
+#: apps/catalog/models/work.py:94
 msgid "works"
 msgstr "Werke"
 
@@ -400,6 +411,14 @@ msgstr "Spiel-Angabe"
 #: apps/catalog/models/work_fact.py:36
 msgid "game facts"
 msgstr "Spiel-Angaben"
+
+#: apps/catalog/models/work_part.py:23
+msgid "part of a collection"
+msgstr "Teil einer Sammlung"
+
+#: apps/catalog/models/work_part.py:24
+msgid "parts of collections"
+msgstr "Teile von Sammlungen"
 
 #: apps/catalog/models/work_video.py:29
 msgid "video"
@@ -414,63 +433,83 @@ msgstr "Videos"
 msgid "%(title)s (copy)"
 msgstr "%(title)s (Kopie)"
 
-#: apps/catalog/services/merge.py:74
+#: apps/catalog/services/merge.py:79
 msgid "The release already belongs to this game."
 msgstr "Die Ausgabe gehört bereits zu diesem Spiel."
 
-#: apps/catalog/services/merge.py:106
+#: apps/catalog/services/merge.py:114
 msgid "A game can't be merged into itself."
 msgstr "Ein Spiel kann nicht mit sich selbst zusammengeführt werden."
 
-#: apps/catalog/services/platforms.py:38
+#: apps/catalog/services/platforms.py:39
 msgid "Enter a name."
 msgstr "Gib einen Namen ein."
 
-#: apps/catalog/services/platforms.py:40
+#: apps/catalog/services/platforms.py:41
 msgid "Choose a colour like #e60012."
 msgstr "Wähle eine Farbe wie #e60012."
 
-#: apps/catalog/services/platforms.py:43
+#: apps/catalog/services/platforms.py:44
 msgid "Unknown icon."
 msgstr "Unbekanntes Symbol."
 
-#: apps/catalog/services/platforms.py:45
+#: apps/catalog/services/platforms.py:46
 msgid "Enter a size from 5 to 60 %."
 msgstr "Gib eine Größe von 5 bis 60 % ein."
 
-#: apps/catalog/services/platforms.py:46
+#: apps/catalog/services/platforms.py:47
 msgid "Enter a console generation from 1 to 20."
 msgstr "Gib eine Konsolengeneration von 1 bis 20 an."
 
-#: apps/catalog/services/platforms.py:47
+#: apps/catalog/services/platforms.py:48
 msgid "Enter a year with four digits."
 msgstr "Gib ein Jahr mit vier Stellen an."
 
-#: apps/catalog/services/platforms.py:57 apps/catalog/services/releases.py:40
+#: apps/catalog/services/platforms.py:58 apps/catalog/services/releases.py:62
 msgid "Unknown platform."
 msgstr "Unbekannte Plattform."
 
-#: apps/catalog/services/platforms.py:76
+#: apps/catalog/services/platforms.py:80
 msgid "A platform with this name already exists."
 msgstr "Eine Plattform mit diesem Namen gibt es schon."
 
-#: apps/catalog/services/platforms.py:100
+#: apps/catalog/services/platforms.py:104
 msgid "This platform is still in use and can't be deleted."
 msgstr "Diese Plattform wird noch verwendet und kann nicht gelöscht werden."
 
-#: apps/catalog/services/releases.py:48 apps/catalog/services/releases.py:131
-msgid "A title is required."
-msgstr "Ein Titel ist erforderlich."
-
-#: apps/catalog/services/releases.py:52
+#: apps/catalog/services/relations.py:43 apps/catalog/services/relations.py:53
+#: apps/catalog/services/releases.py:75
 msgid "Unknown work."
 msgstr "Unbekanntes Werk."
 
-#: apps/catalog/services/releases.py:193 apps/providers/api/lookup.py:86
+#: apps/catalog/services/relations.py:45
+msgid "A game can't be based on itself."
+msgstr "Ein Spiel kann nicht auf sich selbst basieren."
+
+#: apps/catalog/services/relations.py:55
+msgid "A collection can't contain itself."
+msgstr "Eine Sammlung kann sich nicht selbst enthalten."
+
+#: apps/catalog/services/releases.py:40
+msgid "The platform doesn't fit what this is (game, figure, film)."
+msgstr "Die Plattform passt nicht dazu, was das ist (Spiel, Figur, Film)."
+
+#: apps/catalog/services/releases.py:55 apps/collection/services/editor.py:82
+#: apps/collection/services/editor.py:114 apps/collection/services/items.py:27
+#: apps/sharing/services/lists.py:20 apps/tracking/services/tracking.py:59
+#: apps/tracking/services/tracking.py:146
+msgid "Unknown release."
+msgstr "Unbekannte Veröffentlichung."
+
+#: apps/catalog/services/releases.py:70 apps/catalog/services/releases.py:183
+msgid "A title is required."
+msgstr "Ein Titel ist erforderlich."
+
+#: apps/catalog/services/releases.py:238 apps/providers/api/lookup.py:87
 msgid "This is not a valid barcode."
 msgstr "Das ist kein gültiger Barcode."
 
-#: apps/catalog/services/releases.py:197
+#: apps/catalog/services/releases.py:242
 msgid "This barcode already belongs to another release."
 msgstr "Dieser Barcode gehört bereits zu einer anderen Veröffentlichung."
 
@@ -485,50 +524,54 @@ msgid "It can't be deleted: copies or people's entries depend on it."
 msgstr ""
 "Löschen geht nicht: Es hängen noch Exemplare oder Einträge anderer daran."
 
-#: apps/catalog/services/terms.py:53
+#: apps/catalog/services/terms.py:89
 msgid "A picked entry doesn't exist (any more)."
 msgstr "Ein ausgewählter Eintrag existiert nicht (mehr)."
 
-#: apps/catalog/services/terms.py:81
-msgid "The name can't be empty."
-msgstr "Der Name darf nicht leer sein."
-
-#: apps/catalog/services/terms.py:88
+#: apps/catalog/services/terms.py:117
 #, python-format
 msgid "“%(name)s” already exists. Merge the two instead."
 msgstr "„%(name)s“ gibt es schon. Führ die beiden lieber zusammen."
 
-#: apps/catalog/services/terms.py:108
+#: apps/catalog/services/terms.py:127
+msgid "The name can't be empty."
+msgstr "Der Name darf nicht leer sein."
+
+#: apps/catalog/services/terms.py:152
 msgid "A company can't belong to itself."
 msgstr "Eine Firma kann nicht zu sich selbst gehören."
 
-#: apps/catalog/services/terms.py:120
+#: apps/catalog/services/terms.py:164
 msgid "The website must be an http(s) address."
 msgstr "Die Website muss eine http(s)-Adresse sein."
 
-#: apps/catalog/services/terms.py:127
+#: apps/catalog/services/terms.py:171
 msgid "The country must be a two-letter code (DE, JP …)."
 msgstr "Das Land muss ein Code aus zwei Buchstaben sein (DE, JP …)."
 
-#: apps/catalog/services/terms.py:135
+#: apps/catalog/services/terms.py:179
 msgid "Years have four digits."
 msgstr "Jahre haben vier Stellen."
 
-#: apps/catalog/services/terms.py:137
+#: apps/catalog/services/terms.py:181
 msgid "A company can't be dissolved before it was founded."
 msgstr "Eine Firma kann nicht vor ihrer Gründung aufgelöst werden."
 
-#: apps/catalog/services/terms.py:182
+#: apps/catalog/services/terms.py:200
+msgid "A name can have up to 100 characters."
+msgstr "Ein Name darf höchstens 100 Zeichen haben."
+
+#: apps/catalog/services/terms.py:240
 msgid "An entry can't be merged into itself."
 msgstr "Ein Eintrag kann nicht mit sich selbst zusammengeführt werden."
 
 #: apps/catalog/services/videos.py:78
-#: apps/providers/services/descriptions.py:100
-#: apps/providers/services/descriptions.py:113
-#: apps/providers/services/descriptions.py:318
+#: apps/providers/services/descriptions.py:101
+#: apps/providers/services/descriptions.py:114
+#: apps/providers/services/descriptions.py:320
 #: apps/providers/services/importer.py:61
-#: apps/providers/services/metadata.py:93
-#: apps/providers/services/metadata.py:378
+#: apps/providers/services/metadata.py:94
+#: apps/providers/services/metadata.py:390
 msgid "The source did not answer. Try again later."
 msgstr "Die Quelle antwortet nicht. Versuche es später erneut."
 
@@ -536,14 +579,22 @@ msgstr "Die Quelle antwortet nicht. Versuche es später erneut."
 msgid "There is no picture of this video."
 msgstr "Zu diesem Video gibt es kein Bild."
 
-#: apps/collection/api/libraries.py:80 apps/collection/api/people.py:49
+#: apps/collection/api/libraries.py:80 apps/collection/api/people.py:80
 #: apps/collection/services/libraries.py:18
 #: apps/collection/services/locations.py:29
 #: apps/collection/services/overviews.py:54 apps/sharing/api/lists.py:68
 msgid "A name is required."
 msgstr "Ein Name ist erforderlich."
 
-#: apps/collection/api/people.py:74
+#: apps/collection/api/people.py:42
+msgid "This account isn't a member of the library."
+msgstr "Dieses Konto gehört nicht zur Bibliothek."
+
+#: apps/collection/api/people.py:47
+msgid "Another person already has this account."
+msgstr "Eine andere Person hat dieses Konto schon."
+
+#: apps/collection/api/people.py:112
 msgid "This person has loans; they stay in the history."
 msgstr "Diese Person hat Ausleihen; sie bleiben im Verlauf erhalten."
 
@@ -567,11 +618,11 @@ msgstr "Neuzugang"
 msgid "new arrivals"
 msgstr "Neuzugänge"
 
-#: apps/collection/models/item.py:84
+#: apps/collection/models/item.py:89
 msgid "item"
 msgstr "Exemplar"
 
-#: apps/collection/models/item.py:85
+#: apps/collection/models/item.py:90
 msgid "items"
 msgstr "Exemplare"
 
@@ -607,14 +658,6 @@ msgstr "Ort"
 msgid "locations"
 msgstr "Orte"
 
-#: apps/collection/models/overview.py:48
-msgid "overview"
-msgstr "Übersicht"
-
-#: apps/collection/models/overview.py:49
-msgid "overviews"
-msgstr "Übersichten"
-
 #: apps/collection/models/person.py:23
 msgid "person"
 msgstr "Person"
@@ -622,6 +665,14 @@ msgstr "Person"
 #: apps/collection/models/person.py:24
 msgid "people"
 msgstr "Personen"
+
+#: apps/collection/models/saved_view.py:48
+msgid "saved view"
+msgstr "gespeicherte Ansicht"
+
+#: apps/collection/models/saved_view.py:49
+msgid "saved views"
+msgstr "gespeicherte Ansichten"
 
 #: apps/collection/models/tag.py:18
 msgid "tag"
@@ -631,7 +682,7 @@ msgstr "Tag"
 msgid "tags"
 msgstr "Tags"
 
-#: apps/collection/selectors/conditions.py:171
+#: apps/collection/selectors/conditions.py:175
 msgid "Invalid filter."
 msgstr "Ungültiger Filter."
 
@@ -644,8 +695,8 @@ msgstr "Unbekanntes Feld: %(field)s"
 msgid "Filters look like field:value."
 msgstr "Filter haben die Form feld:wert."
 
-#: apps/collection/selectors/sorting.py:79
-#: apps/collection/selectors/sorting.py:83
+#: apps/collection/selectors/sorting.py:82
+#: apps/collection/selectors/sorting.py:86
 msgid "Unknown sort order."
 msgstr "Unbekannte Sortierung."
 
@@ -661,27 +712,21 @@ msgstr "Nur wer eine Bibliothek bearbeitet, kann Spiele hinzufügen."
 msgid "The list of new arrivals is full. Save it first."
 msgstr "Die Liste der Neuzugänge ist voll. Speichere sie zuerst."
 
-#: apps/collection/services/editor.py:76 apps/collection/services/editor.py:108
-#: apps/collection/services/items.py:26 apps/sharing/services/lists.py:20
-#: apps/tracking/services/tracking.py:57 apps/tracking/services/tracking.py:144
-msgid "Unknown release."
-msgstr "Unbekannte Veröffentlichung."
-
-#: apps/collection/services/editor.py:99 apps/collection/services/loans.py:16
+#: apps/collection/services/editor.py:105 apps/collection/services/loans.py:16
 #: apps/sharing/services/lists.py:28
 msgid "Unknown item."
 msgstr "Unbekanntes Exemplar."
 
-#: apps/collection/services/editor_covers.py:84
+#: apps/collection/services/editor_covers.py:85
 msgid "The picture is missing."
 msgstr "Das Bild fehlt."
 
-#: apps/collection/services/items.py:30
+#: apps/collection/services/items.py:31
 #: apps/collection/services/locations.py:17
 msgid "Unknown location."
 msgstr "Unbekannter Ort."
 
-#: apps/collection/services/items.py:33 apps/collection/services/loans.py:20
+#: apps/collection/services/items.py:34 apps/collection/services/loans.py:20
 msgid "Unknown person."
 msgstr "Unbekannte Person."
 
@@ -780,7 +825,7 @@ msgid "This address isn't allowed."
 msgstr "Diese Adresse ist nicht erlaubt."
 
 #: apps/core/services/remote.py:98 apps/core/services/remote.py:107
-#: apps/providers/services/descriptions.py:306
+#: apps/providers/services/descriptions.py:308
 msgid "The picture couldn't be loaded."
 msgstr "Das Bild konnte nicht geladen werden."
 
@@ -826,7 +871,7 @@ msgstr "Unbekannte Integration."
 msgid "Fill in all required fields first."
 msgstr "Bitte zuerst alle Pflichtfelder ausfüllen."
 
-#: apps/providers/api/lookup.py:98
+#: apps/providers/api/lookup.py:99
 msgid "Enter a title to search for."
 msgstr "Gib einen Titel für die Suche ein."
 
@@ -850,18 +895,18 @@ msgstr "Unbekanntes Cover."
 msgid "The cover couldn't be loaded."
 msgstr "Das Cover konnte nicht geladen werden."
 
-#: apps/providers/services/descriptions.py:92
+#: apps/providers/services/descriptions.py:93
 #: apps/providers/services/facts.py:196 apps/providers/services/facts.py:209
-#: apps/providers/services/metadata.py:84
+#: apps/providers/services/metadata.py:85
 msgid "This integration is switched off."
 msgstr "Diese Integration ist ausgeschaltet."
 
-#: apps/providers/services/descriptions.py:117
+#: apps/providers/services/descriptions.py:118
 msgid "The source has no text for this entry."
 msgstr "Die Quelle hat keinen Text zu diesem Eintrag."
 
-#: apps/providers/services/descriptions.py:301
-#: apps/providers/services/descriptions.py:335
+#: apps/providers/services/descriptions.py:303
+#: apps/providers/services/descriptions.py:337
 msgid "Unknown picture."
 msgstr "Unbekanntes Bild."
 
@@ -874,7 +919,7 @@ msgid "This source is not configured."
 msgstr "Diese Quelle ist nicht eingerichtet."
 
 #: apps/providers/services/importer.py:63
-#: apps/providers/services/metadata.py:380
+#: apps/providers/services/metadata.py:392
 msgid "The source does not know this game."
 msgstr "Die Quelle kennt dieses Spiel nicht."
 
@@ -927,32 +972,32 @@ msgstr "Claude hat die Antwort darauf abgelehnt."
 msgid "The answer got too long. Ask for less at once."
 msgstr "Die Antwort wurde zu lang. Frag nach weniger auf einmal."
 
-#: apps/providers/sources/igdb.py:382
+#: apps/providers/sources/igdb.py:387
 #: apps/providers/sources/screenscraper.py:132
 #: apps/providers/sources/thegamesdb.py:91
 #: apps/providers/sources/wikipedia.py:316
 msgid "OK"
 msgstr "OK"
 
-#: apps/providers/sources/igdb.py:593
+#: apps/providers/sources/igdb.py:604
 #, python-format
 msgid "Generation %(n)s"
 msgstr "Generation %(n)s"
 
-#: apps/providers/sources/igdb.py:593
+#: apps/providers/sources/igdb.py:604
 msgid "Platform"
 msgstr "Plattform"
 
-#: apps/providers/sources/igdb.py:599 apps/providers/sources/igdb.py:666
+#: apps/providers/sources/igdb.py:610 apps/providers/sources/igdb.py:677
 msgid "Logo"
 msgstr "Logo"
 
-#: apps/providers/sources/igdb.py:658
+#: apps/providers/sources/igdb.py:669
 #, python-format
 msgid "Company, founded %(year)s"
 msgstr "Firma, gegründet %(year)s"
 
-#: apps/providers/sources/igdb.py:660
+#: apps/providers/sources/igdb.py:671
 msgid "Company"
 msgstr "Firma"
 
@@ -1029,23 +1074,23 @@ msgid "This game is already on the list."
 msgstr "Dieses Spiel steht bereits auf der Liste."
 
 #: apps/tracking/apps.py:10
-msgid "Tracking"
-msgstr "Vormerkungen"
+msgid "Wishlist"
+msgstr "Wunschliste"
 
-#: apps/tracking/models/tracking.py:45
-msgid "tracked release"
-msgstr "Vormerkung"
+#: apps/tracking/models/wishlist_entry.py:43
+msgid "wishlist entry"
+msgstr "Wunschlisten-Eintrag"
 
-#: apps/tracking/models/tracking.py:46
-msgid "tracked releases"
-msgstr "Vormerkungen"
+#: apps/tracking/models/wishlist_entry.py:44
+msgid "wishlist entries"
+msgstr "Wunschlisten-Einträge"
 
-#: apps/tracking/services/tracking.py:66
+#: apps/tracking/services/tracking.py:68
 msgid "This game is already on your wishlist."
 msgstr "Dieses Spiel steht schon auf deiner Wunschliste."
 
-#: apps/tracking/services/tracking.py:125
-#: apps/tracking/services/tracking.py:135
+#: apps/tracking/services/tracking.py:127
+#: apps/tracking/services/tracking.py:137
 msgid "Choose the platform."
 msgstr "Wähle die Plattform."
 

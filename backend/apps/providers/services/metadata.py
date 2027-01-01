@@ -19,6 +19,7 @@ from ninja.errors import HttpError
 from apps.catalog.models import Company, DatePrecision, Franchise, Genre, Release, Series, Work
 from apps.catalog.models.dates import period
 from apps.catalog.services import terms, videos
+from apps.catalog.vocabulary import GAME_MODES, LANGUAGES, PERSPECTIVES, name_of
 from apps.core.services.language import reader_language
 
 from ..sources import GameRecord, MetadataSource, ProviderError, metadata_source
@@ -103,7 +104,10 @@ def candidates(work: Work, key: str, query: str = "") -> list[MatchCandidate]:
 
 def _language_lines(languages: dict[str, list[str]]) -> list[str]:
     """{"German": ["audio", "subtitles"]} → ["German (audio, subtitles)"]."""
-    return [f"{name} ({', '.join(kinds)})" for name, kinds in sorted(languages.items())]
+    return [
+        f"{name_of(LANGUAGES, name)} ({', '.join(kinds)})"
+        for name, kinds in sorted(languages.items())
+    ]
 
 
 def _names(values: list[str]) -> set[str]:
@@ -194,14 +198,14 @@ TermModel = type[Genre] | type[Company] | type[Series] | type[Franchise]
 def _related_changes(work: Work, game: GameRecord) -> list[Change]:
     """Genres, developers, series and franchises: terms, offered as whole lists."""
     related: list[tuple[str, TermModel, list[str]]] = [
-        ("genres", Genre, game.genres),
+        ("genres", Genre, [terms.genre_label(name) for name in game.genres]),
         ("developers", Company, game.developers),
         ("series", Series, game.series),
         ("franchises", Franchise, game.franchises),
     ]
     changes: list[Change] = []
     for name, model, proposed in related:
-        current = [o.name for o in getattr(work, name).all()]
+        current = [o.label for o in getattr(work, name).all()]
         if not proposed or _names(current) == _names(proposed):
             continue
 
@@ -225,10 +229,18 @@ def _related_changes(work: Work, game: GameRecord) -> list[Change]:
 
 
 def _played_changes(work: Work, game: GameRecord) -> list[Change]:
-    """How it's played: lists of IGDB's names, offered like the other lists."""
+    """How it's played: fixed values, by their English names, offered like the other lists."""
+
+    def named(known: dict[str, str], keys: list[str]) -> list[str]:
+        return [name_of(known, key) for key in keys]
+
     played: list[tuple[str, list[str], list[str]]] = [
-        ("game_modes", list(work.game_modes), game.game_modes),
-        ("perspectives", list(work.perspectives), game.perspectives),
+        ("game_modes", named(GAME_MODES, work.game_modes), named(GAME_MODES, game.game_modes)),
+        (
+            "perspectives",
+            named(PERSPECTIVES, work.perspectives),
+            named(PERSPECTIVES, game.perspectives),
+        ),
         ("languages", _language_lines(work.languages), _language_lines(game.languages)),
     ]
     changes: list[Change] = []
@@ -410,6 +422,6 @@ def apply(work: Work, key: str, external_id: str, chosen: list[str]) -> list[str
     applied.extend(
         change.id
         for change in picked
-        if change.cover_url and download_work_cover(work, change.cover_url)
+        if change.cover_url and download_work_cover(work, change.cover_url, key)
     )
     return applied

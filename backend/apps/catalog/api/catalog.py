@@ -2,6 +2,7 @@ from typing import Literal
 from uuid import UUID
 
 from django.conf import settings
+from django.db import transaction
 from django.db.models import Count, Q, QuerySet
 from django.http import HttpRequest, HttpResponse
 from django.shortcuts import get_object_or_404
@@ -52,7 +53,9 @@ ERRORS = {400: ErrorOut, 404: ErrorOut, 409: ErrorOut}
 
 
 def releases() -> QuerySet[Release]:
-    return Release.objects.select_related("work", "platform", "publisher").prefetch_related(
+    return Release.objects.select_related(
+        "work", "platform__manufacturer", "publisher"
+    ).prefetch_related(
         "work__genres",
         "work__developers",
         "work__series",
@@ -68,7 +71,9 @@ def list_platforms(request: HttpRequest, library: UUID | None = None) -> QuerySe
     `library` those it has copies for, and how many."""
     if library is not None:
         return in_library.platforms(get_library(current_user(request), library))
-    return Platform.objects.annotate(game_count=Count("releases__work", distinct=True))
+    return Platform.objects.select_related("manufacturer").annotate(
+        game_count=Count("releases__work", distinct=True)
+    )
 
 
 # Platforms, like the whole catalog, are kept by admins.
@@ -169,7 +174,10 @@ def get_release(request: HttpRequest, release_id: UUID) -> Release:
 def update_release(request: HttpRequest, release_id: UUID, payload: ReleasePatch) -> Release:
     release = get_object_or_404(releases(), pk=release_id)
     require_edit(current_user(request), release)
-    service.update_release(release, payload)
+    with transaction.atomic():
+        service.update_release(release, payload)
+        if payload.platform_id:
+            service.check_media(release.work)
     return releases().get(pk=release.pk)
 
 
@@ -206,7 +214,7 @@ def works() -> QuerySet[Work]:
         "series",
         "franchises",
         "videos",
-        "releases__platform",
+        "releases__platform__manufacturer",
         "releases__publisher",
         "releases__barcodes",
         "releases__work__genres",
@@ -225,7 +233,10 @@ def get_work(request: HttpRequest, work_id: UUID) -> Work:
 def update_work(request: HttpRequest, work_id: UUID, payload: WorkPatch) -> Work:
     work = get_object_or_404(Work, pk=work_id)
     require_edit(current_user(request), work)
-    service.update_work(work, payload)
+    with transaction.atomic():
+        service.update_work(work, payload)
+        if payload.media_type:
+            service.check_media(work)
     return works().get(pk=work_id)
 
 

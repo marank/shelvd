@@ -29,3 +29,8 @@ class CatalogTerm(UUIDModel):
 
     class Meta:
         abstract = True
+
+    @property
+    def label(self) -> str:
+        """The name as the reader sees it (a genre has one per language)."""
+        return str(getattr(self, "name", ""))

@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import { toast } from 'vue-sonner'
-import { mockApi, pageText, renderComponent } from '@/test/utils'
+import { mockApi, pageText, renderComponent, settle } from '@/test/utils'
 import PersonEditView from '../views/PersonEditView.vue'
 import { $, $$, exists, LIB, library, loan, person } from './fixtures'
 
@@ -30,11 +30,17 @@ const loans = [
   loan({ id: 'l3', item_title: 'Metroid', borrower: { id: 'p1', name: 'Carol' } }),
 ]
 
+const accounts = [
+  { id: 'u1', username: 'carol' },
+  { id: 'u2', username: 'zoe' },
+]
+
 function api(role: 'owner' | 'editor' | 'viewer', extra: Record<string, unknown> = {}) {
   return mockApi({
     'GET /api/libraries/:id': library(role),
     'GET /api/libraries/:id/people': people,
     'GET /api/libraries/:id/loans': loans,
+    'GET /api/libraries/:id/accounts': accounts,
     ...extra,
   })
 }
@@ -74,8 +80,34 @@ describe('PersonEditView', () => {
     await vi.waitFor(() => expect(router.currentRoute.value.name).toBe('people'))
     const patch = calls.filter((c) => c.method === 'PATCH').at(-1)!
     expect(patch.path).toBe(`/api/libraries/${LIB}/people/p2`)
-    expect(patch.body).toEqual({ name: 'Zoë', email: 'zoe@example', notes: 'Neighbour' })
+    expect(patch.body).toEqual({
+      name: 'Zoë',
+      email: 'zoe@example',
+      notes: 'Neighbour',
+      user_id: null,
+    })
     expect(toast.success).toHaveBeenCalledWith('Zoë saved.')
+  })
+
+  it('says whose account a person is, offering only free ones', async () => {
+    const taken = { ...people[1]!, account: accounts[0] }
+    const calls = api('owner', {
+      'GET /api/libraries/:id/people': [people[0], taken],
+      'PATCH /api/libraries/:id/people/:pid': people[0],
+    })
+    await renderComponent(PersonEditView, { url: `/l/${LIB}/people/p2/edit` })
+    await vi.waitFor(() => expect(value('#person-name')).toBe('Zoe'))
+    await $('#person-account').trigger('keydown', { key: 'Enter' })
+    const options = () => [...document.querySelectorAll('[role="option"]')]
+    await vi.waitFor(() => expect(options().some((o) => o.textContent.includes('zoe'))).toBe(true))
+    expect(options().some((o) => o.textContent.includes('carol'))).toBe(false)
+    options()
+      .find((o) => o.textContent.includes('zoe'))!
+      .dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }))
+    await settle()
+    await $('form').trigger('submit')
+    await vi.waitFor(() => expect(calls.some((c) => c.method === 'PATCH')).toBe(true))
+    expect(calls.find((c) => c.method === 'PATCH')!.body).toMatchObject({ user_id: 'u2' })
   })
 
   it('says when nothing is lent and reloads when switching people', async () => {
@@ -114,6 +146,7 @@ describe('PersonEditView', () => {
       name: 'Dan',
       email: '',
       notes: 'Cousin',
+      user_id: null,
     })
     expect(toast.success).toHaveBeenCalledWith('Dan saved.')
   })

@@ -15,6 +15,7 @@ from django.db.models import Model
 
 from apps.accounts.models import User
 from apps.catalog.models import Company, Franchise, Genre, Platform, Series, Work
+from apps.catalog.vocabulary import GAME_MODES, PERSPECTIVES, name_of
 from apps.collection.models import Library, Location, Person, Tag
 
 from .fields import FIELDS, Value, Values, linked, plain, read_period
@@ -32,6 +33,10 @@ def key(name: str) -> str:
     """A name without case, accents, spaces and punctuation."""
     flat = unicodedata.normalize("NFKD", name.casefold())
     return "".join(char for char in flat if char.isalnum())
+
+
+def _spellings(term: Any) -> list[str]:
+    return term.spellings if isinstance(term, Genre) else [term.name]
 
 
 def _words(name: str) -> set[str]:
@@ -95,7 +100,7 @@ class Names:
         name = " ".join(name.split())
         known = self._all(model)
         hits = [term for term in known if term.name.casefold() == name.casefold()] or [
-            term for term in known if key(term.name) == key(name)
+            term for term in known if key(name) in {key(one) for one in _spellings(term)}
         ]
         kind = KINDS[model]
         if len(hits) == 1:
@@ -104,7 +109,7 @@ class Names:
             raise UnclearError(f'Several {kind} entries fit "{name}": {_quoted(hits)}. Ask which.')
         if key(name) in self.new:
             return {"id": None, "name": name}
-        close = _similar(name, [term.name for term in known])
+        close = _similar(name, [term.label for term in known])
         hint = f" Similar ones: {close}." if close else ""
         raise UnclearError(
             f'There is no {kind} "{name}" yet.{hint} Ask the person which one they mean or '
@@ -153,7 +158,8 @@ class Names:
         )
 
     def _word(self, field: str, name: str) -> Value:
-        """Modes, perspectives and tags are plain words: spelled as they already are."""
+        """Modes, perspectives (by name or key) and tags (spelled as they already are)."""
+        vocabulary = {"modes": GAME_MODES, "perspectives": PERSPECTIVES}.get(field, {})
         if field not in self._plain:
             words: Iterable[str]
             if field == "tags":
@@ -161,15 +167,20 @@ class Names:
             else:
                 column = "game_modes" if field == "modes" else field
                 lists = Work.objects.exclude(**{column: []}).values_list(column, flat=True)
-                words = {word for one in lists for word in one}
-            self._plain[field] = {key(word): word for word in sorted(words)}
+                words = {*vocabulary, *(word for one in lists for word in one)}
+            self._plain[field] = {
+                spelling: word
+                for word in sorted(words)
+                for spelling in (key(word), key(name_of(vocabulary, word)))
+            }
         known = self._plain[field]
         if key(name) in known:
             return plain(known[key(name)])[0]
         if field == "tags" or key(name) in self.new:
             return plain(name[:100])[0]
+        names = dict.fromkeys(name_of(vocabulary, word) for word in known.values())
         raise UnclearError(
-            f'{field}: "{name}" is not used yet; there are {", ".join(known.values()) or "none"}. '
+            f'{field}: "{name}" is not used yet; there are {", ".join(names) or "none"}. '
             "Use one of these, or ask the person and repeat the call with it in new_names."
         )
 

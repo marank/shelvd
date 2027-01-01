@@ -10,12 +10,11 @@ const props = defineProps<{ languages: Record<string, string[]> }>()
 const { t, locale } = useI18n()
 const label = useChoiceLabel()
 const KINDS = ['audio', 'subtitles', 'interface'] as const
-const FIRST: Record<string, string> = { de: 'German', en: 'English' }
 const SHOWN = 6
 
 const rows = computed(() => {
-  const mine = FIRST[locale.value.split('-')[0]!] ?? 'English'
-  const rank = (name: string) => (name === mine ? 0 : name === 'English' ? 1 : 2)
+  const mine = locale.value.split('-')[0]
+  const rank = (name: string) => (name === mine ? 0 : name === 'en' ? 1 : 2)
   return Object.entries(props.languages)
     .map(([name, kinds]) => ({ name, label: label('language', name), kinds: new Set(kinds) }))
     .sort((a, b) => rank(a.name) - rank(b.name) || a.label.localeCompare(b.label))

@@ -8,7 +8,7 @@ from apps.catalog.schemas import ReleaseOut
 from apps.collection.models import Completeness, Condition, ItemFormat
 from apps.core.api.money import Price
 
-from ..models import TrackingStatus
+from ..models import WishStatus
 from ..selectors import Entry
 
 
@@ -23,7 +23,7 @@ class TrackingOut(Schema):
     id: UUID
     release: ReleaseOut  # the first of them
     releases: list[ReleaseOut]
-    status: TrackingStatus
+    status: WishStatus
     library: LibraryRef | None
     user: str
     is_mine: bool  # set per request by the API
@@ -42,7 +42,7 @@ class TrackingOut(Schema):
 
 class TrackingIn(Schema):
     release_id: UUID
-    status: TrackingStatus = TrackingStatus.WATCHING
+    status: WishStatus = WishStatus.WATCHING
     library_id: UUID | None = None
     shop: str = ""
     price: Price | None = None
@@ -56,7 +56,7 @@ class TrackingPatch(Schema):
     release_id: UUID | None = None
     # The releases of the game the entry is for from now on.
     release_ids: list[UUID] | None = None
-    status: TrackingStatus | None = None
+    status: WishStatus | None = None
     library_id: UUID | None = None
     shop: str | None = None
     price: Price | None = None

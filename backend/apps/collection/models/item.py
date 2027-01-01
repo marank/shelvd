@@ -50,27 +50,32 @@ class Item(TimeStampedModel):
     purchase_price = models.DecimalField(max_digits=8, decimal_places=2, null=True, blank=True)
     # What the copy is worth today (collector's value), maintained by hand or by an import.
     current_value = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True)
+    # When that was so; set along with a new value (services.items).
+    valued_on = models.DateField(null=True, blank=True)
+    # What became of a sold copy; kept if it is taken back into the collection.
+    sold_on = models.DateField(null=True, blank=True)
+    sold_price = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True)
     tags = models.ManyToManyField("collection.Tag", blank=True, related_name="items")
     # Ids in other collection tools ({"<tool>": "<id>"}), set by importers (add-ons);
     # re-imports update by them.
-    source_ids = models.JSONField(default=dict, blank=True)
+    external_ids = models.JSONField(default=dict, blank=True)
     notes = models.TextField(blank=True)
     # Where this copy differs from its release (empty = as the release): the library's own
     # title and cover. The shared catalog stays untouched; `shown` combines both. A box
     # that differs in more – edition, region, date – is another release: the copy moves
     # there (`release`), it doesn't pretend.
-    title_override = models.CharField(max_length=300, blank=True)
-    cover_override = models.ImageField(
+    title = models.CharField(max_length=300, blank=True)
+    cover = models.ImageField(
         upload_to=item_cover_upload_to,
         blank=True,
-        width_field="cover_override_width",
-        height_field="cover_override_height",
+        width_field="cover_width",
+        height_field="cover_height",
     )
-    cover_override_width = models.PositiveIntegerField(null=True, blank=True, editable=False)
-    cover_override_height = models.PositiveIntegerField(null=True, blank=True, editable=False)
-    # Descriptions per language: its own where they say something else than the release's,
-    # and more about this copy alone. Like notes neither is on public pages.
-    summaries = models.JSONField(_("descriptions"), default=dict, blank=True)
+    cover_width = models.PositiveIntegerField(null=True, blank=True, editable=False)
+    cover_height = models.PositiveIntegerField(null=True, blank=True, editable=False)
+    cover_source = models.CharField(max_length=30, blank=True)  # as on a release
+    # More about this copy, per language: what is special about it. What the game is about
+    # its release and game say. Like notes not on public pages.
     remarks = models.JSONField(_("additional descriptions"), default=dict, blank=True)
 
     # What a viewer may see of the active loan ("all", or ViewerLoans); set per request.
@@ -96,23 +101,29 @@ class Item(TimeStampedModel):
     def overrides(self) -> list[str]:
         """Which of the release's values this copy replaces."""
         present = {
-            "title": bool(self.title_override),
-            "cover": bool(self.cover_override),
+            "title": bool(self.title),
+            "cover": bool(self.cover),
         }
         return [name for name, on in present.items() if on]
 
     @property
     def display_title(self) -> str:
-        return self.title_override or self.release.display_title
+        return self.title or self.release.display_title
+
+    @property
+    def title_to_sort(self) -> str:
+        """The title shown – or what the game is to be sorted as, unless the copy or its
+        release has a title of its own."""
+        return self.title or self.release.title_to_sort
 
     @property
     def cover_aspect(self) -> float | None:
-        if self.cover_override and self.cover_override_width and self.cover_override_height:
-            return round(self.cover_override_width / self.cover_override_height, 4)
+        if self.cover and self.cover_width and self.cover_height:
+            return round(self.cover_width / self.cover_height, 4)
         return self.release.cover_aspect
 
     @property
     def cover_url(self) -> str | None:
-        if self.cover_override:
-            return self.cover_override.url
+        if self.cover:
+            return self.cover.url
         return self.release.cover_url

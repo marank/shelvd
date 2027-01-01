@@ -53,7 +53,7 @@ def review_queue() -> list[ReviewEntry]:
     pending = ReviewStatus.PENDING
     releases = (
         Release.objects.filter(review_status=pending)
-        .select_related("work", "platform", "created_by")
+        .select_related("work", "platform__manufacturer", "created_by")
         .annotate(copies=Count("items"))
     )
     entries = [
@@ -92,7 +92,7 @@ def review_queue() -> list[ReviewEntry]:
     )
     barcodes = (
         Barcode.objects.filter(review_status=pending)
-        .select_related("release__work", "release__platform", "confirmed_by")
+        .select_related("release__work", "release__platform__manufacturer", "created_by")
         .annotate(copies=Count("release__items"))
     )
     entries.extend(
@@ -103,7 +103,7 @@ def review_queue() -> list[ReviewEntry]:
             f"{b.code} → {_release_detail(b.release)}",
             b.release.work_id,
             b.release_id,
-            b.confirmed_by.username if b.confirmed_by else None,
+            b.created_by.username if b.created_by else None,
             b.created_at,
             b.copies,
         )

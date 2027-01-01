@@ -1,6 +1,6 @@
 from django.contrib import admin
 
-from ..models import Release, Work, WorkVideo
+from ..models import Release, Work, WorkPart, WorkVideo
 
 
 class ReleaseInline(admin.TabularInline[Release, Work]):
@@ -16,10 +16,19 @@ class VideoInline(admin.TabularInline[WorkVideo, Work]):
     fields = ["youtube_id", "name", "source", "hidden", "position"]
 
 
+class PartInline(admin.TabularInline[WorkPart, Work]):
+    model = WorkPart
+    fk_name = "collection"
+    extra = 0
+    fields = ["part", "position"]
+    autocomplete_fields = ["part"]
+
+
 @admin.register(Work)
 class WorkAdmin(admin.ModelAdmin[Work]):
     list_display = ["title", "media_type", "first_release_date", "first_release_precision"]
     list_filter = ["media_type", "genres"]
     search_fields = ["title"]
     filter_horizontal = ["genres", "developers"]
-    inlines = [ReleaseInline, VideoInline]
+    inlines = [ReleaseInline, PartInline, VideoInline]
+    autocomplete_fields = ["based_on"]

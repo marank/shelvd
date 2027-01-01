@@ -38,14 +38,14 @@ def test_title_and_cover_override(api: Any, library: Library, stocked: dict[str,
     assert body["release"]["cover_url"] == body["cover_url"]
     assert body["overrides"] == ["title", "cover"]
     # Replacing: the new shape is stored, under a new URL; the old file is gone.
-    first = Item.objects.get(pk=item.pk).cover_override
+    first = Item.objects.get(pk=item.pk).cover
     buffer = io.BytesIO()
     Image.new("RGB", (10, 5), "red").save(buffer, "PNG")
     wide = SimpleUploadedFile("w.png", buffer.getvalue(), content_type="image/png")
     replaced = api.client.post(f"/api{path}/cover", {"file": wide}).json()
     assert replaced["cover_aspect"] == 2.0
     assert api.get(path).json()["cover_aspect"] == 2.0
-    stored = Item.objects.values_list("cover_override_width", "cover_override_height")
+    stored = Item.objects.values_list("cover_width", "cover_height")
     assert stored.get(pk=item.pk) == (10, 5)
     assert replaced["cover_url"] != body["cover_url"]
     assert first.name
@@ -137,7 +137,7 @@ def _covered(api: Any, library: Library, item: Item) -> Path:
     upload = SimpleUploadedFile("c.png", _png(), content_type="image/png")
     path = f"/api/libraries/{library.pk}/items/{item.pk}/cover"
     assert api.client.post(path, {"file": upload}).status_code == 200
-    file = Path(Item.objects.get(pk=item.pk).cover_override.path)
+    file = Path(Item.objects.get(pk=item.pk).cover.path)
     assert file.exists()
     return file
 

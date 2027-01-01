@@ -32,9 +32,10 @@ export function useFieldSummary() {
     value && `${t(labelKey({ level, name }))}: ${value}`
 
   const { origin } = useOrigin()
+  const text = (texts: Texts) => textFor(texts, locale.value).text
   const described = (form: () => { summaries: Texts; remarks: Texts }) => ({
-    summaries: () => textFor(form().summaries, locale.value).text,
-    remarks: () => textFor(form().remarks, locale.value).text,
+    summaries: () => text(form().summaries),
+    remarks: () => text(form().remarks),
   })
 
   const rating = () => {
@@ -50,6 +51,25 @@ export function useFieldSummary() {
     work: {
       title: () => work().title,
       cover: () => origin('work').own,
+      cover_release_id: () => '', // the cover says whose it is
+      sort_title: () => labelled('work', 'sort_title', work().sort_title),
+      variant: () => chosen('variant', work().variant),
+      based_on_id: () =>
+        labelled(
+          'work',
+          'based_on_id',
+          work()
+            .based_on_id.map((w) => w.title)
+            .join(', '),
+        ),
+      part_ids: () =>
+        labelled(
+          'work',
+          'part_ids',
+          work()
+            .part_ids.map((w) => w.title)
+            .join(', '),
+        ),
       franchises: () => names(work().franchises),
       series: () => names(work().series),
       developers: () => names(work().developers),
@@ -114,9 +134,12 @@ export function useFieldSummary() {
       acquired_on: () => day(item().acquired_on),
       purchase_price: () => labelled('item', 'purchase_price', money(item().purchase_price)),
       current_value: () => labelled('item', 'current_value', money(item().current_value)),
+      valued_on: () => labelled('item', 'valued_on', day(item().valued_on)),
+      sold_on: () => labelled('item', 'sold_on', day(item().sold_on)),
+      sold_price: () => labelled('item', 'sold_price', money(item().sold_price)),
       tags: () => item().tags,
       notes: () => item().notes,
-      ...described(item),
+      remarks: () => text(item().remarks),
       rating,
       play_status: () => played(editor.item.value?.release.platform.id ?? ''),
     },

@@ -76,6 +76,7 @@ export function useTermMutations(kind: MaybeRefOrGetter<TermKind>) {
         name?: string
         descriptions?: Record<string, string>
         company?: CompanyDetailsIn
+        genre?: { names: Record<string, string>; aliases: string[] }
         series?: { franchise: { id: string } | null }
       }) => unwrap(api.PATCH(`/api/catalog/${toValue(kind)}/{term_id}`, { ...path(termId), body })),
       onSuccess: invalidate,

@@ -43,16 +43,17 @@ class Pictures:
             return
         picture = self._of[id(edit)]
         upload = picture.upload if picture else None
+        source = picture.source if picture else ""
         size = settings.COVER_MAX_MB
         if isinstance(target, Item):
-            set_item_cover(target, upload, size)
+            set_item_cover(target, upload, size, source)
         elif isinstance(target, Work):
             if upload:
-                catalog.set_work_cover(target, upload, size)
+                catalog.set_work_cover(target, upload, size, source)
             else:
                 catalog.remove_work_cover(target)
-        elif picture:
-            catalog.set_cover(target, picture.upload, size, source=picture.source)
+        elif upload:
+            catalog.set_cover(target, upload, size, source)
         else:
             catalog.remove_cover(target)
 

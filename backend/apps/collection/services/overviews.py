@@ -9,7 +9,7 @@ from ninja.errors import HttpError
 
 from apps.accounts.models import User
 
-from ..models import Library, Overview
+from ..models import Library, SavedView
 from ..schemas import OverviewIn, OverviewPatch
 from ..selectors.conditions import parse_conditions
 from ..selectors.filters import check_fields
@@ -47,22 +47,22 @@ def _require_sharing(library: Library, user: User) -> None:
         raise HttpError(403, _("Only the owner and editors of a library can share views."))
 
 
-def create(library: Library, user: User, data: OverviewIn) -> Overview:
+def create(library: Library, user: User, data: OverviewIn) -> SavedView:
     """A view of the library for this person, whatever their role."""
     check(data.group_by, data.filters, data.sort, data.fields, data.section)
     if not data.name.strip():
         raise HttpError(400, _("A name is required."))
     if data.shared:
         _require_sharing(library, user)
-    return Overview.objects.create(library=library, user=user, **data.model_dump())
+    return SavedView.objects.create(library=library, user=user, **data.model_dump())
 
 
-def _require_own(overview: Overview, user: User) -> None:
+def _require_own(overview: SavedView, user: User) -> None:
     if overview.user_id != user.pk:
         raise HttpError(403, _("Only the person who made this view can change it."))
 
 
-def update(overview: Overview, user: User, data: OverviewPatch) -> None:
+def update(overview: SavedView, user: User, data: OverviewPatch) -> None:
     """Changes one's own view. Somebody else's stays as it is, but the library's owner may
     end the sharing."""
     changes = {k: v for k, v in data.model_dump(exclude_unset=True).items() if v is not None}
@@ -76,12 +76,12 @@ def update(overview: Overview, user: User, data: OverviewPatch) -> None:
     overview.save()
 
 
-def delete(overview: Overview, user: User) -> None:
+def delete(overview: SavedView, user: User) -> None:
     _require_own(overview, user)
     overview.delete()
 
 
-def hide(overview: Overview, user: User, hidden: bool) -> None:
+def hide(overview: SavedView, user: User, hidden: bool) -> None:
     """Takes a shared view out of this person's sidebar, or puts it back."""
     if hidden and overview.user_id != user.pk:
         overview.hidden_by.add(user)

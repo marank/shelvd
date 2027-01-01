@@ -14,6 +14,7 @@ import ConfirmDialog from '@/components/app/ConfirmDialog.vue'
 import TermPicker from '@/features/works/components/TermPicker.vue'
 import type { PickedTerm } from '@/features/works/composables/useTerms'
 import { countryName } from '@/lib/displayNames'
+import { splitList } from '@/features/works/composables/form'
 import { textsOf, type Texts } from '@/lib/texts'
 import { TERM_ICONS, termList, termPage } from '@/lib/terms'
 import { keyboard } from '@/lib/keyboard'
@@ -53,7 +54,12 @@ const company = ref<CompanyForm>({
   parent: [],
 })
 const isCompany = computed(() => kind.value === 'companies')
+const isGenre = computed(() => kind.value === 'genres')
+/** A genre's names per language and the other names it goes by. */
+const genre = ref({ de: '', en: '', aliases: '' })
 const isSeries = computed(() => kind.value === 'series')
+/** Names in languages without a field here: kept. */
+const otherNames = ref<Texts>({})
 /** A series' franchise (an existing one). */
 const franchise = ref<PickedTerm[]>([])
 const loaded = ref(false)
@@ -63,8 +69,13 @@ watch(
     if (!value || loaded.value) return
     loaded.value = true
     form.value = {
-      name: value.name,
+      name: value.genre?.name ?? value.name,
       descriptions: textsOf(value.descriptions),
+    }
+    if (value.genre) {
+      const { names, aliases } = value.genre
+      otherNames.value = names
+      genre.value = { de: names.de ?? '', en: names.en ?? '', aliases: aliases.join(', ') }
     }
     franchise.value = value.franchise ? [value.franchise] : []
     const details = value.company
@@ -102,6 +113,12 @@ async function save() {
           headquarters: c.headquarters,
           website: c.website,
           parent: c.parent[0] ?? null,
+        },
+      }),
+      ...(isGenre.value && {
+        genre: {
+          names: { ...otherNames.value, de: genre.value.de, en: genre.value.en },
+          aliases: splitList(genre.value.aliases),
         },
       }),
       ...(isSeries.value && {
@@ -193,6 +210,29 @@ const uses = computed(() => termGames(term.data.value).length)
         :rows="6"
         :placeholder="t(`terms.${kind}.descriptionHint`)"
       />
+    </EditSection>
+    <EditSection
+      v-if="isGenre"
+      :title="t('terms.names.title')"
+      :description="t('terms.names.hint')"
+    >
+      <div class="grid gap-1.5">
+        <Label for="genre-de">{{ t('terms.names.de') }}</Label>
+        <Input v-bind="keyboard.name" id="genre-de" v-model="genre.de" autocomplete="off" />
+      </div>
+      <div class="grid gap-1.5">
+        <Label for="genre-en">{{ t('terms.names.en') }}</Label>
+        <Input v-bind="keyboard.name" id="genre-en" v-model="genre.en" autocomplete="off" />
+      </div>
+      <div class="grid gap-1.5 sm:col-span-2">
+        <Label for="genre-aliases">{{ t('terms.names.aliases') }}</Label>
+        <Input
+          v-bind="keyboard.name"
+          id="genre-aliases"
+          v-model="genre.aliases"
+          autocomplete="off"
+        />
+      </div>
     </EditSection>
     <EditSection
       v-if="isCompany"

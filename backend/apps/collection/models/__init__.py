@@ -13,8 +13,8 @@ from .item import Item
 from .library import Library, LibraryMember
 from .loan import Loan
 from .location import Location
-from .overview import Overview
 from .person import Person
+from .saved_view import SavedView
 from .tag import Tag
 
 __all__ = [
@@ -30,9 +30,9 @@ __all__ = [
     "Loan",
     "Location",
     "LocationKind",
-    "Overview",
     "Person",
     "Role",
+    "SavedView",
     "Tag",
     "ViewerLoans",
 ]

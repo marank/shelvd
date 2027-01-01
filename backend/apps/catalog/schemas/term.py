@@ -7,22 +7,25 @@ from ninja import Schema
 
 from apps.core.services.language import description_for
 
-from .catalog import PlatformOut
+from .catalog import PlatformOut, TermRef
 
 SUMMARY_LENGTH = 140
 
 
-class TermRef(Schema):
-    """A picked term: an existing one by `id`, or a new one by `name` (created on save;
-    a name that exists already, in any case, is that term)."""
-
-    id: UUID | None = None
-    name: str = ""
+def shown_name(obj: Any) -> str:
+    """A term's name as the reader sees it; what is no term has just its name."""
+    if isinstance(obj, dict):
+        return str(obj["name"])
+    return str(getattr(obj, "label", None) or obj.name)
 
 
 class TermOut(Schema):
     id: UUID
     name: str
+
+    @staticmethod
+    def resolve_name(obj: Any) -> str:
+        return shown_name(obj)
 
 
 class TermSuggestionOut(Schema):
@@ -38,6 +41,10 @@ class TermSuggestionOut(Schema):
     summary: str  # the start of its description, in the reader's language if there
     country: str  # companies: ISO code, else ""
     founded: int | None  # companies only
+
+    @staticmethod
+    def resolve_name(obj: Any) -> str:
+        return shown_name(obj)
 
     @staticmethod
     def resolve_image_url(obj: Any) -> str | None:
@@ -83,6 +90,7 @@ class TermWorkOut(Schema):
 class GameEntryOut(TermWorkOut):
     """A game in the overview of the whole catalog."""
 
+    sort_title: str  # what it is sorted as, "" = the title
     genres: list[str]
     series: list[str]
     developers: list[str]
@@ -142,8 +150,22 @@ class TermDetailOut(Schema):
     published: list[TermWorkOut]
     related: list[RelatedTermOut]
     company: CompanyDetailsOut | None  # only for companies
+    genre: GenreDetails | None  # only for genres
     franchise: TermOut | None  # a series' franchise
     parts: list[TermOut]  # a franchise's series
+
+
+class GenreDetails(Schema):
+    """A genre's names: `name` itself, one per language, and other spellings that mean it."""
+
+    name: str
+    names: dict[str, str]
+    aliases: list[str]
+
+
+class GenreDetailsIn(Schema):
+    names: dict[str, str] = {}
+    aliases: list[str] = []
 
 
 class SeriesDetailsIn(Schema):
@@ -157,6 +179,7 @@ class TermPatch(Schema):
     # Texts by language ("de", "en"); a language left out stays, an empty text removes it.
     descriptions: dict[str, str] | None = None
     company: CompanyDetailsIn | None = None  # companies only
+    genre: GenreDetailsIn | None = None  # genres only
     series: SeriesDetailsIn | None = None  # series only
 
 

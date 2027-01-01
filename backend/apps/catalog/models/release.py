@@ -7,12 +7,14 @@ from django.utils.translation import gettext_lazy as _
 
 from apps.core.models import TimeStampedModel
 
+from .ages import minimum_age
 from .choices import DatePrecision, Region
 from .dates import FAR_FUTURE, is_released, period, sort_date
 from .review import Created, Reviewed
 
-# Save these together: the image field fills width and height (its aspect ratio).
-COVER_FIELDS = ["cover", "cover_width", "cover_height"]
+# Save these together, on a game, a release or a copy: the image field fills width and
+# height (its aspect ratio).
+COVER_FIELDS = ["cover", "cover_width", "cover_height", "cover_source"]
 
 
 def cover_upload_to(instance: Release, filename: str) -> str:
@@ -35,6 +37,8 @@ class Release(TimeStampedModel, Reviewed, Created):
     edition = models.CharField(max_length=200, blank=True)
     # Free text as printed: "USK 12", "PEGI 16", "Everyone 10+", "12+".
     age_rating = models.CharField(max_length=40, blank=True)
+    # The age it says, read from it on saving ("USK 12", "Teen"): what sorts and filters.
+    minimum_age = models.PositiveSmallIntegerField(null=True, blank=True, editable=False)
     # Per language, where it says something else than the game's (see `summaries_shown`).
     summaries = models.JSONField(_("descriptions"), default=dict, blank=True)
     # More about this release alone, per language.
@@ -74,7 +78,7 @@ class Release(TimeStampedModel, Reviewed, Created):
     # Filled by Django whenever the cover is saved; lets the UI show covers uncropped.
     cover_width = models.PositiveIntegerField(null=True, blank=True, editable=False)
     cover_height = models.PositiveIntegerField(null=True, blank=True, editable=False)
-    # Where the cover came from ("igdb", "upload", …), for the attribution page.
+    # Where the cover came from: a covers source ("igdb" …), "upload" or "link".
     cover_source = models.CharField(max_length=30, blank=True)
     external_ids = models.JSONField(default=dict, blank=True)
 
@@ -88,9 +92,15 @@ class Release(TimeStampedModel, Reviewed, Created):
 
     def save(self, *args: Any, **kwargs: Any) -> None:
         self.release_date, _ = period(self.release_precision, self.release_date)
+        self.minimum_age = minimum_age(self.age_rating)
         self.sort_date = sort_date(self.release_precision, self.release_date)
         if kwargs.get("update_fields") is not None:
-            kwargs["update_fields"] = {*kwargs["update_fields"], "release_date", "sort_date"}
+            kwargs["update_fields"] = {
+                *kwargs["update_fields"],
+                "release_date",
+                "sort_date",
+                "minimum_age",
+            }
         super().save(*args, **kwargs)
 
     @property
@@ -121,6 +131,11 @@ class Release(TimeStampedModel, Reviewed, Created):
     @property
     def display_title(self) -> str:
         return self.title or self.work.title
+
+    @property
+    def title_to_sort(self) -> str:
+        """Its own title – or what its game is to be sorted as."""
+        return self.title or self.work.sort_title or self.work.title
 
     @property
     def summaries_shown(self) -> dict[str, str]:

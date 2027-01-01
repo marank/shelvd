@@ -263,6 +263,46 @@ describe('term pages', () => {
     expect(q('[data-testid="term-add-description"]').getAttribute('href')).toBe('/genres/g-1/edit')
   })
 
+  it('keeps a genre’s names per language and its other names', async () => {
+    const calls = mockApi(
+      routes({
+        'GET /api/catalog/genres/:id': {
+          ...nintendo,
+          id: 'g-1',
+          name: 'Role-playing game',
+          company: null,
+          genre: {
+            name: 'Role-playing game',
+            names: { de: 'Rollenspiel', fr: 'Jeu de rôle' },
+            aliases: ['RPG'],
+          },
+        },
+        'PATCH /api/catalog/genres/:id': { ...nintendo, id: 'g-1' },
+      }),
+    )
+    await renderApp('/genres/g-1/edit')
+    const field = (id: string) => q(`#${id}`) as HTMLInputElement
+    await vi.waitFor(() => expect(field('genre-de').value).toBe('Rollenspiel'))
+    for (const [id, value] of [
+      ['genre-en', 'RPG game'],
+      ['genre-aliases', 'RPG, CRPG'],
+    ] as const) {
+      field(id).value = value
+      field(id).dispatchEvent(new Event('input'))
+    }
+    await settle()
+    q('[data-testid="edit-save"]').click()
+    await vi.waitFor(() => expect(calls.some((c) => c.method === 'PATCH')).toBe(true))
+    // Names in languages without a field here stay.
+    expect(calls.find((c) => c.method === 'PATCH')!.body).toMatchObject({
+      name: 'Role-playing game',
+      genre: {
+        names: { de: 'Rollenspiel', en: 'RPG game', fr: 'Jeu de rôle' },
+        aliases: ['RPG', 'CRPG'],
+      },
+    })
+  })
+
   it('shows the games by year, and only those of a year one taps', async () => {
     const covered = (id: string, year: number) => ({
       ...work(id, id, year),
