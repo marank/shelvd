@@ -262,16 +262,16 @@ describe('platform page', () => {
     await vi.waitFor(() => expect(toast.error).toHaveBeenCalledWith('Nope.'))
   })
 
-  it('shows the photo of the device, the logo above the figures', async () => {
+  it('shows the photo of the device beside the logo', async () => {
     mockApi(
       routes({
         'GET /api/catalog/platforms/:id': { ...switchPage, photo_url: '/media/p-photo.jpg' },
       }),
     )
     await renderApp(`/platforms/${switchPlatform.id}`)
-    await vi.waitFor(() => expect(q('[data-testid="platform-logo"]')).not.toBeNull())
-    expect(q('[data-testid="term-image"] img').getAttribute('src')).toBe('/media/p-photo.jpg')
-    expect(q('[data-testid="platform-logo"]').getAttribute('src')).toBe(switchPage.image_url)
+    await vi.waitFor(() => expect(q('[data-testid="term-photo"]')).not.toBeNull())
+    expect(q('[data-testid="term-photo"] img').getAttribute('src')).toBe('/media/p-photo.jpg')
+    expect(q('[data-testid="term-image"] img').getAttribute('src')).toBe(switchPage.image_url)
   })
 
   it('takes a photo, and finds pictures on Wikimedia Commons', async () => {
@@ -345,7 +345,7 @@ describe('platform page', () => {
     await vi.waitFor(() => expect(toast.success).toHaveBeenCalledWith('Photo saved'))
   })
 
-  it('folds a long description, names a maker without a page, marks broken pictures', async () => {
+  it('shows a long description, names a maker without a page, marks broken pictures', async () => {
     const long = Array.from({ length: 8 }, (_, i) => `Line ${i}`).join('\n')
     mockApi(
       routes({
@@ -367,12 +367,7 @@ describe('platform page', () => {
     expect(q('[data-testid="platform-description-language"]').textContent).toContain('German')
     expect(q('[data-testid="platform-manufacturer"]')).toBeNull()
     expect(q('[data-testid="platform-facts"]').textContent).toContain('Nintendo')
-    const more = [...document.querySelectorAll('button')].find((b) =>
-      b.textContent.includes('More'),
-    )!
-    more.click()
-    await settle()
-    expect(q('[data-testid="platform-description"]').className).not.toContain('line-clamp-5')
+    expect(q('[data-testid="platform-description"]').textContent).toContain('Line 7')
 
     await router.push(`/platforms/${switchPlatform.id}/image`)
     await vi.waitFor(() => expect(q('[data-testid="term-image-igdb"] img')).not.toBeNull())

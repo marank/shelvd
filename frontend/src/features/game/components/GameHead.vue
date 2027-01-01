@@ -114,7 +114,6 @@ const figures = computed(() => [
     testid="game"
     :title="title"
     :suffix="release.release_number && focus !== 'work' ? `#${release.release_number}` : undefined"
-    :manufacturer="release.platform.manufacturer"
     :menu-label="menuLabel"
   >
     <template #visual>

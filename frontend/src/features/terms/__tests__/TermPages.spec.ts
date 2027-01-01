@@ -266,7 +266,42 @@ describe('term pages', () => {
     expect(q('[data-testid="term-add-description"]').getAttribute('href')).toBe('/genres/g-1/edit')
   })
 
-  it('folds a long description, says when no owned game fits the role, and 404s', async () => {
+  it('shows the games by year, and only those of a year one taps', async () => {
+    const covered = (id: string, year: number) => ({
+      ...work(id, id, year),
+      cover_url: `/media/${id}.jpg`,
+    })
+    const games = [1990, 1990, 1992, 1995, 1996, 1997, 1997, 1998, 1999, 2000].map((year, i) =>
+      covered(`w-${i}`, year),
+    )
+    mockApi(
+      routes({
+        'GET /api/catalog/companies/:id': { ...nintendo, works: games, published: [] },
+        'GET /api/libraries/lib-1/owned': [{ release_id: 'r-1', work_id: 'w-1', copies: 1 }],
+      }),
+    )
+    await renderApp('/companies/c-nin')
+    await vi.waitFor(() => expect(q('[data-testid="term-year-1990"]')).not.toBeNull())
+    await settle()
+    // Its covers stand behind the top.
+    expect(qa('[data-testid="term-covers"] img')).toHaveLength(9)
+    expect(q('[data-testid="term-year-1990"]').title).toMatch(/^1990: 2 .*, 1 in /)
+    expect(q('[data-testid="term-year-1991"]')).toBeNull()
+    q('[data-testid="term-year-1990"]').click()
+    await settle()
+    expect(titles()).toEqual(['w-0', 'w-1'])
+    expect(q('[data-testid="term-year-1990"]').getAttribute('aria-pressed')).toBe('true')
+    q('[data-testid="term-year-clear"]').click()
+    await settle()
+    expect(titles()).toHaveLength(10)
+    q('[data-testid="term-year-1992"]').click()
+    await settle()
+    q('[data-testid="term-year-1992"]').click()
+    await settle()
+    expect(titles()).toHaveLength(10)
+  })
+
+  it('shows a long description, says when no owned game fits the role, and 404s', async () => {
     const long = Array.from({ length: 8 }, (_, i) => `Line ${i + 1}.`).join('\n')
     mockApi(
       routes({
@@ -283,16 +318,11 @@ describe('term pages', () => {
     )
     const { router } = await renderApp('/companies/c-nin')
     await vi.waitFor(() => expect(q('[data-testid="term-description"]')).not.toBeNull())
+    // Too few games for a chart.
+    expect(q('[data-testid="term-years"]')).toBeNull()
     // One year only: no range.
     expect(q('[data-stat="years"] dd').textContent.trim()).toBe('1986')
-    const description = q('[data-testid="term-description"]')
-    expect(description.className).toContain('line-clamp-5')
-    const toggle = description.nextElementSibling as HTMLElement
-    expect(toggle.textContent.trim()).toBe('More')
-    toggle.click()
-    await settle()
-    expect(description.className).not.toContain('line-clamp-5')
-    expect(toggle.textContent.trim()).toBe('Less')
+    expect(q('[data-testid="term-description"] .line-clamp-4').textContent).toContain('Line 8.')
 
     // Only the published game is in the library: the developed one isn't.
     await vi.waitFor(() => expect(q('[data-testid="term-only-owned"]')).not.toBeNull())

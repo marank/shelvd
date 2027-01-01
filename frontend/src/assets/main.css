@@ -191,6 +191,15 @@
   );
 }
 
+/* The covers behind the top of a term's page (CoverWall): beside the text, not behind it. */
+@container (width >= 48rem) {
+  .cover-wall {
+    mask:
+      linear-gradient(to right, transparent 52%, black 79%) intersect,
+      linear-gradient(black 50%, transparent);
+  }
+}
+
 /* In the editor every box is as high as a term picker with a term in it (TermPicker). */
 .boxes :is([data-slot='input'], [data-slot='select-trigger'], select) {
   height: 2.25rem;

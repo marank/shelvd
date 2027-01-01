@@ -141,6 +141,12 @@
     "count": "One entry | {n} entries",
     "partOf": "Part of",
     "franchiseOf": "Franchise",
-    "franchiseOfHint": "The brand the series belongs to (“Mario Kart” → “Mario”). Taken from Wikidata when the franchise is in the catalog."
+    "franchiseOfHint": "The brand the series belongs to (“Mario Kart” → “Mario”). Taken from Wikidata when the franchise is in the catalog.",
+    "timeline": {
+      "title": "By year",
+      "own": "{n} in {library}",
+      "missing": "{n} missing | {n} missing",
+      "all": "All years"
+    }
   }
 }

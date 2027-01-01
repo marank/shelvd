@@ -1,24 +1,16 @@
 <script setup lang="ts">
 import { EllipsisVertical } from '@lucide/vue'
-import type { CoverFrame } from '@/lib/coverFrame'
-import CoverImage from '@/components/app/CoverImage.vue'
 import { Button } from '@/components/ui/button'
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
-import { Skeleton } from '@/components/ui/skeleton'
 
-/** The top of every detail page (game, release, copy, term): cover left (above on
- * phones) – or the `visual` slot instead –, badges, the title with the page's actions
- * menu, then whatever the level adds. */
+/** The top of the game's page: its cover (`visual`) left, above on phones, badges, the title
+ * with the page's actions menu, then whatever the level adds. */
 defineProps<{
   title: string
-  cover?: { src: string | null; aspect: number | null; frame?: CoverFrame | null }
-  manufacturer?: string
-  /** Wait with the cover (it may still change). */
-  coverPending?: boolean
   menuLabel: string
   testid: string
   /** Muted beside the title, e.g. a release's number ("#129"). */
@@ -28,22 +20,7 @@ defineProps<{
 
 <template>
   <section class="flex flex-col gap-5 @lg:flex-row" :data-testid="`${testid}-hero`">
-    <slot v-if="$slots.visual" name="visual" />
-    <Skeleton
-      v-else-if="coverPending"
-      data-testid="cover-pending"
-      class="aspect-[5/7] h-80 shrink-0 self-center @lg:h-64 @lg:self-start @3xl:h-80"
-    />
-    <CoverImage
-      v-else-if="cover"
-      :src="cover.src"
-      :aspect="cover.aspect"
-      :frame="cover.frame"
-      :title="title"
-      :manufacturer="manufacturer"
-      size-by="height"
-      class="h-80 max-w-full shrink-0 self-center shadow-md @lg:h-64 @lg:self-start @3xl:h-80"
-    />
+    <slot name="visual" />
     <div class="min-w-0 flex-1 space-y-3">
       <div v-if="$slots.badges" class="flex flex-wrap items-center gap-1.5">
         <slot name="badges" />

@@ -20,6 +20,8 @@ const props = defineProps<{
   release?: Release
   item?: Item
   accent?: ItemFieldKey
+  /** On a stage with room for them. */
+  large?: boolean
 }>()
 const label = useFieldLabel()
 const value = useFieldValue()
@@ -47,7 +49,8 @@ const stats = computed(() => [
       <dd
         :class="
           cn(
-            'truncate text-lg font-semibold',
+            'truncate font-semibold',
+            large ? 'text-2xl @3xl:text-3xl' : 'text-lg',
             s.mono && 'tabular font-mono',
             s.accent && 'text-primary',
             s.tone === 'up' && 'text-success',
