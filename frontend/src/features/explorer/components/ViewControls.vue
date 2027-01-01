@@ -1,8 +1,10 @@
 <script setup lang="ts">
-import { PanelRight } from '@lucide/vue'
+import { Columns3, PanelRight } from '@lucide/vue'
 import { useI18n } from 'vue-i18n'
 import { Button } from '@/components/ui/button'
 import type { GroupField } from '@/api/types'
+import ControlRow from '@/components/browse/ControlRow.vue'
+import { useDrawer } from '@/components/browse/drawer'
 import LayoutToggle from '@/components/browse/LayoutToggle.vue'
 import SectionPicker from '@/components/browse/SectionPicker.vue'
 import { useFieldLabel, type SortLevel, type ViewFields } from '@/lib/itemFields'
@@ -34,24 +36,37 @@ const emit = defineEmits<{
 }>()
 const { t } = useI18n()
 const label = useFieldLabel()
+const drawer = useDrawer()
 </script>
 
 <template>
-  <div class="flex flex-wrap items-center gap-1.5">
-    <FieldsDialog
-      :model-value="fields"
-      :initial="layout"
-      @update:model-value="emit('fields', $event)"
-    />
-    <SortDialog :model-value="sort" @update:model-value="emit('sort', $event)" />
-    <SectionPicker
-      :model-value="section"
-      :fields="SECTION_FIELDS"
-      :label="label"
-      :all-collapsed="allCollapsed"
-      @update:model-value="emit('section', $event)"
-      @toggle-all="emit('toggleAll')"
-    />
+  <div :class="drawer ? 'contents' : 'flex flex-wrap items-center gap-1.5'">
+    <ControlRow :label="t('explorer.fieldsButton')">
+      <FieldsDialog
+        :model-value="fields"
+        :initial="layout"
+        @update:model-value="emit('fields', $event)"
+      >
+        <template v-if="drawer" #default>
+          <Button variant="outline" size="sm" class="h-8 gap-1 text-xs" data-testid="fields-button">
+            <Columns3 class="size-4" /> {{ t('explorer.chooseFields') }}
+          </Button>
+        </template>
+      </FieldsDialog>
+    </ControlRow>
+    <ControlRow :label="t('browse.sort')">
+      <SortDialog :model-value="sort" @update:model-value="emit('sort', $event)" />
+    </ControlRow>
+    <ControlRow :label="t('browse.sections')">
+      <SectionPicker
+        :model-value="section"
+        :fields="SECTION_FIELDS"
+        :label="label"
+        :all-collapsed="allCollapsed"
+        @update:model-value="emit('section', $event)"
+        @toggle-all="emit('toggleAll')"
+      />
+    </ControlRow>
     <LayoutToggle
       :model-value="layout"
       :size="size"

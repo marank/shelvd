@@ -56,4 +56,21 @@ describe('pushing a panel away', () => {
     expect(close).not.toHaveBeenCalled()
     expect(panel.style.transform).toBe('')
   })
+
+  it('pushes a drawer down by its head', () => {
+    document.body.innerHTML =
+      '<div data-slot="sheet-overlay"></div><div data-slot="sheet-content"><header></header></div>'
+    const drawer = document.body.children[1] as HTMLElement
+    Object.defineProperty(drawer, 'offsetHeight', { value: 400 })
+    panel = drawer.children[0] as HTMLElement
+    for (const [name, listener] of Object.entries(swipeAway(close, 'down')))
+      panel.addEventListener(name, listener as EventListener)
+    swipe([[100, 300], [100, 200]], 1000) // prettier-ignore
+    swipe([[100, 300], [102, 400]], 1000) // prettier-ignore
+    expect(close).not.toHaveBeenCalled()
+    swipe([[100, 300], [102, 400], [102, 500]], 1000, '') // prettier-ignore
+    expect(drawer.style.transform).toBe('translateY(200px)')
+    swipe([[100, 300], [102, 400], [102, 500]], 1000) // prettier-ignore
+    expect(close).toHaveBeenCalledOnce()
+  })
 })

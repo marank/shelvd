@@ -1,28 +1,37 @@
 /**
- * Lets a finger push a panel off the left edge: listeners for the panel (`v-on`), whose
- * `touch-action` is `pan-y` so that lists in it still scroll. Let go past a third, or with a
- * flick, it closes from where it is; otherwise it slides back.
+ * Lets a finger push a panel off the edge it came from, to the left or down: listeners for the
+ * panel or a part of it (`v-on`), whose `touch-action` leaves that direction alone (`pan-y`, so
+ * that lists in it still scroll, or `none`). Let go past a third, or with a flick, it closes
+ * from where it is; otherwise it slides back.
  */
-export function swipeAway(close: () => void) {
-  let from: { x: number; y: number } | null = null
-  let last = { x: 0, time: 0, speed: 0 }
+export function swipeAway(close: () => void, to: 'left' | 'down' = 'left') {
+  let from: { along: number; across: number } | null = null
+  let last = { along: 0, time: 0, speed: 0 }
+  /** How far it is pushed out, in px. */
   let way = 0
   let held = false
 
-  const panelOf = (event: TouchEvent) => event.currentTarget as HTMLElement
+  const place = ({ clientX, clientY }: Touch) =>
+    to === 'left' ? { along: -clientX, across: clientY } : { along: clientY, across: clientX }
+  const panelOf = (event: TouchEvent) => {
+    const part = event.currentTarget as HTMLElement
+    return part.closest<HTMLElement>('[data-slot="sheet-content"]') ?? part
+  }
+  const sizeOf = (panel: HTMLElement) => (to === 'left' ? panel.offsetWidth : panel.offsetHeight)
   /** The panel and its backdrop, which clears as the panel leaves. */
   function show(panel: HTMLElement, transition: string) {
+    const shift = to === 'left' ? `translateX(${-way}px)` : `translateY(${way}px)`
     panel.style.transition = transition
-    panel.style.transform = way ? `translateX(${way}px)` : ''
+    panel.style.transform = way ? shift : ''
     const shade = panel.previousElementSibling
     if (shade instanceof HTMLElement && shade.dataset.slot === 'sheet-overlay')
-      shade.style.opacity = way ? String(1 + way / panel.offsetWidth) : ''
+      shade.style.opacity = way ? String(1 - way / sizeOf(panel)) : ''
   }
 
   function touchstart(event: TouchEvent) {
     const [touch] = event.touches
-    from = touch && event.touches.length === 1 ? { x: touch.clientX, y: touch.clientY } : null
-    last = { x: touch?.clientX ?? 0, time: event.timeStamp, speed: 0 }
+    from = touch && event.touches.length === 1 ? place(touch) : null
+    last = { along: from?.along ?? 0, time: event.timeStamp, speed: 0 }
     held = false
     way = 0
   }
@@ -30,20 +39,21 @@ export function swipeAway(close: () => void) {
   function touchmove(event: TouchEvent) {
     const [touch] = event.touches
     if (!from || !touch) return
-    const x = touch.clientX - from.x
+    const { along, across } = place(touch)
+    const moved = along - from.along
     if (!held) {
-      const y = Math.abs(touch.clientY - from.y)
-      if (Math.max(Math.abs(x), y) < 8) return
-      // Up and down is scrolling, for as long as this finger stays.
-      if (y >= Math.abs(x)) {
+      const aside = Math.abs(across - from.across)
+      if (Math.max(Math.abs(moved), aside) < 8) return
+      // The other way is scrolling, for as long as this finger stays.
+      if (aside >= Math.abs(moved)) {
         from = null
         return
       }
       held = true
     }
     const time = Math.max(1, event.timeStamp - last.time)
-    last = { x: touch.clientX, time: event.timeStamp, speed: (touch.clientX - last.x) / time }
-    way = Math.min(0, x)
+    last = { along, time: event.timeStamp, speed: (along - last.along) / time }
+    way = Math.max(0, moved)
     show(panelOf(event), 'none')
   }
 
@@ -53,7 +63,7 @@ export function swipeAway(close: () => void) {
     held = false
     const panel = panelOf(event)
     const flick = Math.abs(last.speed) > 0.4
-    if (event.type === 'touchend' && (flick ? last.speed < 0 : -way > panel.offsetWidth / 3))
+    if (event.type === 'touchend' && (flick ? last.speed > 0 : way > sizeOf(panel) / 3))
       return close()
     way = 0
     show(panel, 'transform 0.2s ease-out')

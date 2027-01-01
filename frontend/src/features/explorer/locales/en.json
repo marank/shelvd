@@ -35,6 +35,7 @@
     "filtersHint": "Only show copies that match – e.g. kind is game, title matches A*, box has a value. Patterns: * for any text, ? for one character; without * it means \"contains\".",
     "addFilter": "Add filter",
     "removeFilter": "Remove filter",
+    "chooseFields": "Choose",
     "fieldsButton": "Fields",
     "fieldsTitle": "Shown fields",
     "fieldsHint": "Each presentation has its own fields. They're saved with the view.",

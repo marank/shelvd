@@ -7,6 +7,7 @@ import { useQueryClient } from '@tanstack/vue-query'
 import { useRouter } from 'vue-router'
 import { toast } from 'vue-sonner'
 import PlatformBadge from '@/components/app/PlatformBadge.vue'
+import BrowseBar from '@/components/browse/BrowseBar.vue'
 import BrowsePage from '@/components/browse/BrowsePage.vue'
 import BrowseCollection from '@/components/browse/BrowseCollection.vue'
 import type { Group } from '@/components/browse/source'
@@ -358,39 +359,41 @@ const statusLine = computed(() => {
     </template>
     <!-- View buttons and the view's ⋮ menu stay together on the right. -->
     <template #controls>
-      <ViewControls
-        :sort="state.sort.value"
-        :layout="state.layout.value"
-        :section="state.section.value"
-        :all-collapsed="folded.all.value"
-        :size="pictureSize"
-        :detail-pane="ui.detailPane"
-        @size="pictureSize = $event"
-        :fields="state.fields.value"
-        @fields="state.setFields"
-        @sort="
-          (levels) => {
-            columnSort = null
-            state.setSort(levels)
-          }
-        "
-        @layout="state.setLayout"
-        @detail-pane="setDetailPane"
-        @section="state.setSection"
-        @toggle-all="folded.toggleAll"
-        :columns="ui.listColumns"
-        @columns="ui.listColumns = $event"
-      />
-      <ViewMenu
-        :view="state.overview.value"
-        :library-id="state.libraryId.value"
-        :dirty="state.dirty.value"
-        :save-as-new-to="saveAsNewTo"
-        :renaming="renaming"
-        @save="saveView"
-        @rename="renaming = true"
-        @delete="deleting = true"
-      />
+      <BrowseBar :changed="state.dirty.value ? t('explorer.unsaved') : undefined">
+        <ViewControls
+          :sort="state.sort.value"
+          :layout="state.layout.value"
+          :section="state.section.value"
+          :all-collapsed="folded.all.value"
+          :size="pictureSize"
+          :detail-pane="ui.detailPane"
+          @size="pictureSize = $event"
+          :fields="state.fields.value"
+          @fields="state.setFields"
+          @sort="
+            (levels) => {
+              columnSort = null
+              state.setSort(levels)
+            }
+          "
+          @layout="state.setLayout"
+          @detail-pane="setDetailPane"
+          @section="state.setSection"
+          @toggle-all="folded.toggleAll"
+          :columns="ui.listColumns"
+          @columns="ui.listColumns = $event"
+        />
+        <ViewMenu
+          :view="state.overview.value"
+          :library-id="state.libraryId.value"
+          :dirty="state.dirty.value"
+          :save-as-new-to="saveAsNewTo"
+          :renaming="renaming"
+          @save="saveView"
+          @rename="renaming = true"
+          @delete="deleting = true"
+        />
+      </BrowseBar>
     </template>
 
     <FolderGrid

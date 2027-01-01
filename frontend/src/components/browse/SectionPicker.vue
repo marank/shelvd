@@ -11,6 +11,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
+import { useDrawer } from './drawer'
 import type { SectionKey } from './source'
 
 /** The field whose groups head sections of the list ('' = none), out of `fields`: clusters
@@ -24,6 +25,8 @@ defineProps<{
 }>()
 const emit = defineEmits<{ 'update:modelValue': [value: SectionKey<K>]; toggleAll: [] }>()
 const { t } = useI18n()
+/** There its name stands beside it already. */
+const drawer = useDrawer()
 
 const NONE = '-'
 </script>
@@ -41,7 +44,9 @@ const NONE = '-'
       >
         <Rows3 class="size-4" />
         <span class="truncate">
-          {{ modelValue ? label(modelValue) : t('browse.sections') }}
+          {{
+            modelValue ? label(modelValue) : t(drawer ? 'browse.sectionsNone' : 'browse.sections')
+          }}
         </span>
       </Button>
     </DropdownMenuTrigger>

@@ -35,6 +35,7 @@
     "filtersHint": "Nur Exemplare zeigen, die passen – z. B. Art ist Spiel, Titel passt auf A*, Box hat einen Wert. Muster: * für beliebig viel, ? für ein Zeichen; ohne * heißt es „enthält“.",
     "addFilter": "Filter hinzufügen",
     "removeFilter": "Filter entfernen",
+    "chooseFields": "Auswählen",
     "fieldsButton": "Felder",
     "fieldsTitle": "Angezeigte Felder",
     "fieldsHint": "Pro Darstellung eigene Felder. Gespeichert wird mit der Ansicht.",

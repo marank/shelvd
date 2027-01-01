@@ -16,6 +16,7 @@ import PlatformBadge from '@/components/app/PlatformBadge.vue'
 import BrowseCollection from '@/components/browse/BrowseCollection.vue'
 import BrowseControls from '@/components/browse/BrowseControls.vue'
 import BrowsePage from '@/components/browse/BrowsePage.vue'
+import ControlRow from '@/components/browse/ControlRow.vue'
 import { useBrowse } from '@/components/browse/useBrowse'
 import StatusBadge from '../components/StatusBadge.vue'
 import WishActions from '../components/WishActions.vue'
@@ -108,22 +109,26 @@ async function confirmDelete() {
     <template #path>{{ t('nav.personal') }}</template>
     <template #controls>
       <BrowseControls :source="source" :browse="browse">
-        <ToggleGroup
-          type="single"
-          variant="outline"
-          size="sm"
-          :model-value="scope"
-          :aria-label="t('tracking.scope.label')"
-          data-testid="scope"
-          @update:model-value="onScope"
-        >
-          <ToggleGroupItem value="mine" data-testid="scope-mine">
-            {{ t('tracking.scope.mine') }}
-          </ToggleGroupItem>
-          <ToggleGroupItem value="all" data-testid="scope-all">
-            {{ t('tracking.scope.all') }}
-          </ToggleGroupItem>
-        </ToggleGroup>
+        <template #settings>
+          <ControlRow :label="t('tracking.scope.label')">
+            <ToggleGroup
+              type="single"
+              variant="outline"
+              size="sm"
+              :model-value="scope"
+              :aria-label="t('tracking.scope.label')"
+              data-testid="scope"
+              @update:model-value="onScope"
+            >
+              <ToggleGroupItem value="mine" data-testid="scope-mine">
+                {{ t('tracking.scope.mine') }}
+              </ToggleGroupItem>
+              <ToggleGroupItem value="all" data-testid="scope-all">
+                {{ t('tracking.scope.all') }}
+              </ToggleGroupItem>
+            </ToggleGroup>
+          </ControlRow>
+        </template>
         <Button v-if="auth.canContribute" size="sm" data-testid="add-wish" @click="addWish">
           <Plus /> {{ t('actions.addGame') }}
         </Button>

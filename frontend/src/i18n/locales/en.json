@@ -397,6 +397,8 @@
     "remove": "Remove {language}"
   },
   "browse": {
+    "customize": "Customize",
+    "layout": "Layout",
     "sections": "Sections",
     "sectionsNone": "No sections",
     "collapseAll": "Collapse all",

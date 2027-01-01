@@ -397,6 +397,8 @@
     "remove": "{language} entfernen"
   },
   "browse": {
+    "customize": "Anpassen",
+    "layout": "Darstellung",
     "sections": "Abschnitte",
     "sectionsNone": "Keine Abschnitte",
     "collapseAll": "Alle einklappen",
