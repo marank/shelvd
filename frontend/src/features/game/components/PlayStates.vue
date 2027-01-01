@@ -19,6 +19,8 @@ const props = defineProps<{
   shown: Platform[]
   /** Every platform the game is on. */
   all: Platform[]
+  /** In a narrow card: no box of its own, the platform by its badge alone. */
+  compact?: boolean
 }>()
 const { t } = useI18n()
 const { states, save } = usePlayStates(() => props.workId)
@@ -63,16 +65,20 @@ const dateOf = (event: Event) => (event.target as HTMLInputElement).value || nul
 
 <template>
   <div data-testid="play-states">
-    <ul v-if="rows.length" class="divide-y overflow-hidden rounded-lg border bg-card">
+    <ul
+      v-if="rows.length"
+      :class="compact ? 'space-y-3' : 'divide-y overflow-hidden rounded-lg border bg-card'"
+    >
       <li
         v-for="row in rows"
         :key="row.platform.id"
-        class="flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-2.5"
+        class="flex flex-wrap items-center gap-x-3 gap-y-2"
+        :class="!compact && 'px-4 py-2.5'"
         data-testid="play-state"
         :data-platform="row.platform.id"
       >
         <PlatformBadge :platform="row.platform" />
-        <span class="min-w-0 flex-1 truncate text-sm">{{ row.platform.name }}</span>
+        <span v-if="!compact" class="min-w-0 flex-1 truncate text-sm">{{ row.platform.name }}</span>
         <span
           v-if="row.state && !row.state.manual"
           class="font-mono text-[11px] tracking-wider text-muted-foreground uppercase"
@@ -82,7 +88,7 @@ const dateOf = (event: Event) => (event.target as HTMLInputElement).value || nul
           {{ t('game.play.auto') }}
         </span>
         <NativeSelect
-          class="w-full sm:w-44"
+          :class="compact ? 'min-w-32 flex-1' : 'w-full sm:w-44'"
           :model-value="row.state?.status ?? 'unplayed'"
           :aria-label="t('game.play.statusOn', { platform: row.platform.name })"
           :disabled="save.isPending.value"

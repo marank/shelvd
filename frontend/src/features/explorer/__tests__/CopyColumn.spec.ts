@@ -85,6 +85,39 @@ function routes(role = 'owner', extra: Record<string, unknown> = {}) {
 }
 
 describe('a copy opened from the explorer', () => {
+  it("changes the person's own status and rating right there, whatever their role", async () => {
+    const { default: CopyColumn } = await import('@/features/explorer/components/CopyColumn.vue')
+    const platform = release.platform
+    const calls = mockApi(
+      routes('viewer', {
+        'GET /api/play': [],
+        'GET /api/play/ratings/work-1': { work_id: 'work-1', rating: 7 },
+        'PUT /api/play/ratings/work-1': { work_id: 'work-1', rating: 8 },
+        [`PUT /api/play/work-1/${platform.id}`]: {
+          platform,
+          status: 'started',
+          completed: false,
+          finished_on: null,
+          manual: true,
+        },
+      }),
+    )
+    await renderComponent(CopyColumn, { props: { libraryId: 'lib-1', item: copy } })
+    const own = document.querySelector('[data-testid="play-quick"]')!
+    await vi.waitFor(() =>
+      expect(own.querySelector('[data-testid="play-rate-shown"]')!.textContent).toBe('7'),
+    )
+    // Said once: not among the copy's fields as well.
+    expect(document.querySelector('[data-field="play.status"]')).toBeNull()
+    const put = () => calls.filter((c) => c.method === 'PUT').map((c) => c.body)
+    own.querySelectorAll<HTMLElement>('[data-testid="play-rate"]')[7]!.click()
+    await vi.waitFor(() => expect(put()).toEqual([{ rating: 8 }]))
+    const status = own.querySelector<HTMLSelectElement>('[data-testid="play-status"]')!
+    status.value = 'started'
+    status.dispatchEvent(new Event('change'))
+    await vi.waitFor(() => expect(put()[1]).toMatchObject({ status: 'started' }))
+  })
+
   it("shows the copy's own card, not the game's sums", async () => {
     const sibling = makeItem({ id: 'item-0', release: upcoming, current_value: '10.00' })
     const { default: CopyColumn } = await import('@/features/explorer/components/CopyColumn.vue')

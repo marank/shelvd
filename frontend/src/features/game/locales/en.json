@@ -39,7 +39,8 @@
       "finishedOn": "on",
       "add": "Another platform",
       "rating": "Your rating",
-      "rate": "Rate {value} out of 10"
+      "rate": "Rate {value} out of 10",
+      "unrate": "Take the rating back"
     },
     "videos": {
       "title": "Trailers",

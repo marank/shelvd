@@ -7,6 +7,7 @@ import LevelHeading from '@/components/app/LevelHeading.vue'
 import RichText from '@/components/app/RichText.vue'
 import type { Item } from '@/api/types'
 import { useFactsOnOpen } from '@/features/integrations/composables/useFacts'
+import PlayQuick from '@/features/game/components/PlayQuick.vue'
 import CopyHero from '@/features/items/components/CopyHero.vue'
 import { canEdit, useLibrary } from '@/features/library/composables/useLibraries'
 import DeleteCopyDialog from '@/features/works/components/DeleteCopyDialog.vue'
@@ -23,7 +24,7 @@ import {
 import { cn } from '@/lib/utils'
 
 /** The explorer's column for the clicked copy: the copy first (cover, actions, the loan
- * while it's lent, its own card), the library's copies of the game, then release and game
+ * while it's lent, the person's own play status and rating, its own card), the library's copies of the game, then release and game
  * as label/value rows – the view's detail fields, plus who made it and what it is. The
  * releases are one link away (the game's page). */
 const props = defineProps<{
@@ -49,6 +50,8 @@ useFactsOnOpen(workId)
 
 const keysOf = (level: FieldLevel) =>
   (props.fields ?? DEFAULT_FIELDS.detail).filter((k) => fieldLevel(k) === level)
+/** The person's own stands above it, to be changed right there (`PlayQuick`). */
+const isOwn = (key: ItemFieldKey) => key.startsWith('play.')
 /** Where it stands, how complete, what it's worth and cost, since when – then the view's
  * own copy fields. */
 const COPY_ALWAYS: ItemFieldKey[] = [
@@ -58,7 +61,9 @@ const COPY_ALWAYS: ItemFieldKey[] = [
   'copy.price',
   'copy.acquired',
 ]
-const copyFields = computed(() => [...new Set([...COPY_ALWAYS, ...keysOf('item')])])
+const copyFields = computed(() =>
+  [...new Set([...COPY_ALWAYS, ...keysOf('item')])].filter((key) => !isOwn(key)),
+)
 /** The essentials always, then the view's own fields. Platform, region and edition are in
  * the header; the year is part of the date. */
 const RELEASE_ALWAYS: ItemFieldKey[] = [
@@ -102,6 +107,8 @@ const removing = ref<Item | null>(null)
       compact
       @remove="removing = item"
     />
+
+    <PlayQuick :work-id="workId" :platform="item.release.platform" />
 
     <LevelCard
       level="item"

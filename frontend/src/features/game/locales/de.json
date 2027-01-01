@@ -39,7 +39,8 @@
       "finishedOn": "am",
       "add": "Weitere Plattform",
       "rating": "Deine Bewertung",
-      "rate": "Mit {value} von 10 bewerten"
+      "rate": "Mit {value} von 10 bewerten",
+      "unrate": "Bewertung zurücknehmen"
     },
     "videos": {
       "title": "Trailer",

@@ -548,11 +548,21 @@ describe('your play status', () => {
     const pressed = () =>
       buttons()
         .filter((button) => button.getAttribute('aria-pressed') === 'true')
-        .map((button) => button.textContent.trim())
+        .map((button) => button.getAttribute('aria-label'))
+    const shown = () => all('[data-testid="play-rate-shown"]')[0]!.textContent
     expect(pressed()).toEqual([])
+    expect(shown()).toBe('–')
+    // Under the mouse: what a click would give.
+    const mouse = { pointerType: 'mouse' }
+    buttons()[5]!.dispatchEvent(new PointerEvent('pointerenter', mouse))
+    await settle()
+    expect(shown()).toBe('6')
+    buttons()[5]!.parentElement!.dispatchEvent(new PointerEvent('pointerleave', mouse))
 
     buttons()[8]!.click()
-    await vi.waitFor(() => expect(pressed()).toEqual(['9']))
+    await vi.waitFor(() => expect(pressed()).toEqual(['Rate 9 out of 10']))
+    expect(shown()).toBe('9')
+    await vi.waitFor(() => expect(buttons()[8]!.disabled).toBe(false))
     const sent = () =>
       calls.filter((c) => c.path === '/api/play/ratings/work-1' && c.method !== 'GET')
     expect(sent()[0]).toMatchObject({ method: 'PUT', body: { rating: 9 } })
