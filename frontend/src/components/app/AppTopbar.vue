@@ -20,19 +20,20 @@ const route = useRoute()
 const router = useRouter()
 const ui = useUiStore()
 const assistant = useAssistantAvailable()
-const { id: libraryId, library } = useCurrentLibrary()
+const { id: libraryId, library, inCatalog } = useCurrentLibrary()
 /** The wishlist has a button of its own, which adds there. */
 const canAdd = computed(
   () => route.name !== 'wishlist' && !!libraryId.value && canEdit(library.value?.role),
 )
 
 const input = ref<HTMLInputElement | null>(null)
-const asked = () => (typeof route.query.q === 'string' ? route.query.q : '')
+/** What the page shows is filtered by: a library's copies, or the catalog's games. */
+const asked = () => {
+  const found = route.name === 'games' ? route.query.find : route.query.q
+  return typeof found === 'string' ? found : ''
+}
 const query = ref(asked())
-watch(
-  () => route.query.q,
-  () => (query.value = asked()),
-)
+watch(asked, (value) => (query.value = value))
 
 /** A phone has no room for what can be searched; its own search view says it. */
 const phone = onPhone()
@@ -84,6 +85,16 @@ function scan() {
 }
 
 function search(value: string) {
+  if (inCatalog.value) {
+    const here = route.name === 'games'
+    if (!here && !value) return
+    const target = {
+      name: 'games',
+      query: { ...(here ? route.query : {}), find: value || undefined },
+    }
+    void (here ? router.replace(target) : router.push(target))
+    return
+  }
   if (!libraryId.value) return
   const onExplorer = route.name === 'explorer'
   if (!onExplorer && !value) return
@@ -124,7 +135,11 @@ onKeyStroke('/', (event) => {
         data-testid="global-search"
         :aria-label="t('actions.search')"
         class="h-full min-w-0 flex-1 bg-transparent pl-8 text-sm outline-none placeholder:text-muted-foreground [&::-webkit-search-cancel-button]:hidden"
-        :placeholder="phone ? t('actions.search') : t('topbar.searchPlaceholder')"
+        :placeholder="
+          phone
+            ? t('actions.search')
+            : t(inCatalog ? 'topbar.searchCatalog' : 'topbar.searchPlaceholder')
+        "
         @keydown.esc="query = ''"
         @keydown.enter="showAll"
         @focus="openSearch"

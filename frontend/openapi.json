@@ -602,7 +602,25 @@
       "get": {
         "operationId": "apps_catalog_api_catalog_list_platforms",
         "summary": "List Platforms",
-        "parameters": [],
+        "parameters": [
+          {
+            "in": "query",
+            "name": "library",
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Library"
+            },
+            "required": false
+          }
+        ],
         "responses": {
           "200": {
             "description": "OK",
@@ -619,7 +637,7 @@
             }
           }
         },
-        "description": "Every platform with its pictures, facts and number of games in the catalog.",
+        "description": "Every platform with its pictures, facts and number of games in the catalog; with\n`library` those it has copies for, and how many.",
         "tags": [
           "catalog"
         ],
@@ -892,6 +910,23 @@
               "type": "string"
             },
             "required": true
+          },
+          {
+            "in": "query",
+            "name": "library",
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Library"
+            },
+            "required": false
           }
         ],
         "responses": {
@@ -916,7 +951,7 @@
             }
           }
         },
-        "description": "Its games in the catalog, oldest first, and what they have in common.",
+        "description": "Its games in the catalog, oldest first, and what they have in common; with\n`library` the copies there instead.",
         "tags": [
           "catalog"
         ],
@@ -1072,6 +1107,38 @@
             }
           }
         },
+        "tags": [
+          "catalog"
+        ],
+        "security": [
+          {
+            "SessionAuth": []
+          }
+        ]
+      }
+    },
+    "/api/catalog/games": {
+      "get": {
+        "operationId": "apps_catalog_api_catalog_games",
+        "summary": "Games",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/GameEntryOut"
+                  },
+                  "title": "Response",
+                  "type": "array"
+                }
+              }
+            }
+          }
+        },
+        "description": "Every game of the catalog, for its overview.",
         "tags": [
           "catalog"
         ],
@@ -3151,6 +3218,23 @@
               "type": "integer"
             },
             "required": false
+          },
+          {
+            "in": "query",
+            "name": "library",
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Library"
+            },
+            "required": false
           }
         ],
         "responses": {
@@ -3169,7 +3253,7 @@
             }
           }
         },
-        "description": "Matches of `q` (all if empty), best first, with how often each is used. The\npickers ask for a few at a time, the overview page for all (≤ 1000).",
+        "description": "Matches of `q` (all if empty), best first, with how often each is used. The\npickers ask for a few at a time, the overview page for all (≤ 1000). With\n`library` only what its copies have, and on how many of them.",
         "tags": [
           "catalog"
         ],
@@ -3194,6 +3278,23 @@
               "type": "string"
             },
             "required": true
+          },
+          {
+            "in": "query",
+            "name": "library",
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Library"
+            },
+            "required": false
           }
         ],
         "responses": {
@@ -3218,6 +3319,7 @@
             }
           }
         },
+        "description": "The term with its games; with `library` with the copies there instead.",
         "tags": [
           "catalog"
         ],
@@ -3604,6 +3706,23 @@
               "type": "integer"
             },
             "required": false
+          },
+          {
+            "in": "query",
+            "name": "library",
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Library"
+            },
+            "required": false
           }
         ],
         "responses": {
@@ -3622,7 +3741,7 @@
             }
           }
         },
-        "description": "Matches of `q` (all if empty), best first, with how often each is used. The\npickers ask for a few at a time, the overview page for all (≤ 1000).",
+        "description": "Matches of `q` (all if empty), best first, with how often each is used. The\npickers ask for a few at a time, the overview page for all (≤ 1000). With\n`library` only what its copies have, and on how many of them.",
         "tags": [
           "catalog"
         ],
@@ -3647,6 +3766,23 @@
               "type": "string"
             },
             "required": true
+          },
+          {
+            "in": "query",
+            "name": "library",
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Library"
+            },
+            "required": false
           }
         ],
         "responses": {
@@ -3671,6 +3807,7 @@
             }
           }
         },
+        "description": "The term with its games; with `library` with the copies there instead.",
         "tags": [
           "catalog"
         ],
@@ -4057,6 +4194,23 @@
               "type": "integer"
             },
             "required": false
+          },
+          {
+            "in": "query",
+            "name": "library",
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Library"
+            },
+            "required": false
           }
         ],
         "responses": {
@@ -4075,7 +4229,7 @@
             }
           }
         },
-        "description": "Matches of `q` (all if empty), best first, with how often each is used. The\npickers ask for a few at a time, the overview page for all (≤ 1000).",
+        "description": "Matches of `q` (all if empty), best first, with how often each is used. The\npickers ask for a few at a time, the overview page for all (≤ 1000). With\n`library` only what its copies have, and on how many of them.",
         "tags": [
           "catalog"
         ],
@@ -4100,6 +4254,23 @@
               "type": "string"
             },
             "required": true
+          },
+          {
+            "in": "query",
+            "name": "library",
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Library"
+            },
+            "required": false
           }
         ],
         "responses": {
@@ -4124,6 +4295,7 @@
             }
           }
         },
+        "description": "The term with its games; with `library` with the copies there instead.",
         "tags": [
           "catalog"
         ],
@@ -4510,6 +4682,23 @@
               "type": "integer"
             },
             "required": false
+          },
+          {
+            "in": "query",
+            "name": "library",
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Library"
+            },
+            "required": false
           }
         ],
         "responses": {
@@ -4528,7 +4717,7 @@
             }
           }
         },
-        "description": "Matches of `q` (all if empty), best first, with how often each is used. The\npickers ask for a few at a time, the overview page for all (≤ 1000).",
+        "description": "Matches of `q` (all if empty), best first, with how often each is used. The\npickers ask for a few at a time, the overview page for all (≤ 1000). With\n`library` only what its copies have, and on how many of them.",
         "tags": [
           "catalog"
         ],
@@ -4553,6 +4742,23 @@
               "type": "string"
             },
             "required": true
+          },
+          {
+            "in": "query",
+            "name": "library",
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Library"
+            },
+            "required": false
           }
         ],
         "responses": {
@@ -4577,6 +4783,7 @@
             }
           }
         },
+        "description": "The term with its games; with `library` with the copies there instead.",
         "tags": [
           "catalog"
         ],
@@ -15890,12 +16097,24 @@
         "type": "object"
       },
       "TermWorkOut": {
-        "description": "A game on a term's page.",
+        "description": "A game on a term's page – or, asked for a library, one copy of it there: then\n`item_id` is the copy's, and title, year, cover and platform are as it shows them.",
         "properties": {
           "id": {
             "format": "uuid",
             "title": "Id",
             "type": "string"
+          },
+          "item_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Item Id"
           },
           "title": {
             "title": "Title",
@@ -15952,6 +16171,7 @@
         },
         "required": [
           "id",
+          "item_id",
           "title",
           "year",
           "cover_url",
@@ -15961,6 +16181,117 @@
           "platforms"
         ],
         "title": "TermWorkOut",
+        "type": "object"
+      },
+      "GameEntryOut": {
+        "description": "A game in the overview of the whole catalog.",
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "item_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Item Id"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "year": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Year"
+          },
+          "cover_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cover Url"
+          },
+          "cover_aspect": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cover Aspect"
+          },
+          "cover_from_game": {
+            "title": "Cover From Game",
+            "type": "boolean"
+          },
+          "manufacturer": {
+            "title": "Manufacturer",
+            "type": "string"
+          },
+          "platforms": {
+            "items": {
+              "$ref": "#/components/schemas/PlatformOut"
+            },
+            "title": "Platforms",
+            "type": "array"
+          },
+          "genres": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Genres",
+            "type": "array"
+          },
+          "series": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Series",
+            "type": "array"
+          },
+          "developers": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Developers",
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "item_id",
+          "title",
+          "year",
+          "cover_url",
+          "cover_aspect",
+          "cover_from_game",
+          "manufacturer",
+          "platforms",
+          "genres",
+          "series",
+          "developers"
+        ],
+        "title": "GameEntryOut",
         "type": "object"
       },
       "EditionOut": {

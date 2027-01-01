@@ -5,14 +5,12 @@ import { useI18n } from 'vue-i18n'
 import PlatformBadge from '@/components/app/PlatformBadge.vue'
 import { DropdownMenuItem } from '@/components/ui/dropdown-menu'
 import { useCurrentLibrary } from '@/features/library/composables/useCurrentLibrary'
-import { useLibrary } from '@/features/library/composables/useLibraries'
-import { useOwned } from '@/features/library/composables/useOwned'
 import TermGames from '@/features/terms/components/TermGames.vue'
 import TermPage from '@/features/terms/components/TermPage.vue'
 import TermSection from '@/features/terms/components/TermSection.vue'
 import TermStage from '@/features/terms/components/TermStage.vue'
 import TermText from '@/features/terms/components/TermText.vue'
-import { useDescribers, type TermWork } from '@/features/terms/composables/useTermPages'
+import { useDescribers } from '@/features/terms/composables/useTermPages'
 import { platformColor } from '@/lib/labels'
 import { KIND_ICONS, describeRoute, imageRoute, platformPage, termPage } from '@/lib/terms'
 import { useAuthStore } from '@/stores/auth'
@@ -21,20 +19,16 @@ import { usePlatform, usePlatformGames } from '../composables/usePlatforms'
 /** A platform's page, like a company's: the stage with its logo and its device,
  * description, facts (generation, years,
  * manufacturer, predecessors and successors), what its games have in common and the
- * games themselves – from the whole catalog, the current library's marked. */
+ * current library's copies for it – in the catalog the games themselves. */
 const { t } = useI18n()
 const props = defineProps<{ platformId: string }>()
 const auth = useAuthStore()
 const platformId = computed(() => props.platformId)
 const platform = usePlatform(platformId)
-const games = usePlatformGames(platformId)
-const { id: libraryId } = useCurrentLibrary()
-const library = useLibrary(libraryId)
-const owned = useOwned(libraryId)
-const copies = (work: TermWork) => owned.data.value?.works.get(work.id) ?? 0
+const { library, scope } = useCurrentLibrary()
+const games = usePlatformGames(platformId, scope)
 
 const allWorks = computed(() => games.data.value?.works ?? [])
-const ownedCount = computed(() => allWorks.value.filter((w) => copies(w) > 0).length)
 /** "2017", "2017–2025" or "–2025": when it was made. */
 const lifetime = computed(() => {
   const p = platform.data.value
@@ -56,17 +50,11 @@ const stats = computed(() => {
           },
         ]
       : []),
-    { key: 'games', label: t('terms.games'), value: allWorks.value.length },
-    ...(libraryId.value && allWorks.value.length
-      ? [
-          {
-            key: 'owned',
-            label: t('terms.inLibrary', { library: library.data.value?.name ?? '' }),
-            value: ownedCount.value,
-            accent: true,
-          },
-        ]
-      : []),
+    {
+      key: 'games',
+      label: t(library.value ? 'terms.copies' : 'terms.games'),
+      value: allWorks.value.length,
+    },
   ]
 })
 
@@ -202,9 +190,7 @@ const edit = computed(() => ({
       <TermGames
         :key="platformId"
         :works="allWorks"
-        :copies="copies"
-        :library="library.data.value?.name"
-        :any-owned="ownedCount > 0"
+        :library="library?.name"
         :pending="games.isPending.value"
         :unused="t('platforms.page.unused')"
         testid="platform"

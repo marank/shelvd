@@ -12,7 +12,12 @@ const router = useRouter()
 function back() {
   if (window.history.state?.back) router.back()
   else
-    void router.push(props.fallback ?? { name: 'explorer', params: { libraryId: props.libraryId } })
+    void router.push(
+      props.fallback ??
+        (props.libraryId
+          ? { name: 'explorer', params: { libraryId: props.libraryId } }
+          : { name: 'home' }),
+    )
 }
 </script>
 

@@ -20,13 +20,15 @@ import { useCreateLibrary } from '../composables/useLibraries'
 const { t } = useI18n()
 const route = useRoute()
 const router = useRouter()
-const { id, libraries } = useCurrentLibrary()
+const { id, libraries, inCatalog } = useCurrentLibrary()
 const create = useCreateLibrary()
 const name = ref('')
 
-// With a library to show and no "new" request, go straight to it.
+// With a library (or the catalog) to show and no "new" request, go straight to it.
 watchEffect(() => {
-  if (id.value && route.query.new !== '1') {
+  if (route.query.new === '1') return
+  if (inCatalog.value) void router.replace({ name: 'games' })
+  else if (id.value) {
     void router.replace({ name: 'explorer', params: { libraryId: id.value } })
   }
 })

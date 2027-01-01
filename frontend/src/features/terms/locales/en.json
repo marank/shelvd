@@ -45,7 +45,6 @@
     "actions": "Actions",
     "mergeMenu": "Merge with another entry",
     "years": "Years",
-    "inLibrary": "In {library}",
     "related": "Often together with",
     "role": {
       "all": "All",
@@ -56,8 +55,6 @@
       "year": "Year",
       "title": "Title"
     },
-    "onlyOwned": "Only mine",
-    "noneOwned": "None of these games is in your library.",
     "addDescription": "Add a description",
     "about": "General",
     "description": "Description",
@@ -144,9 +141,10 @@
     "franchiseOfHint": "The brand the series belongs to (“Mario Kart” → “Mario”). Taken from Wikidata when the franchise is in the catalog.",
     "timeline": {
       "title": "By year",
-      "own": "{n} in {library}",
-      "missing": "{n} missing | {n} missing",
       "all": "All years"
-    }
+    },
+    "copies": "Copies",
+    "noneInLibrary": "Nothing of this is in “{library}”.",
+    "showInCatalog": "Show in the catalog"
   }
 }

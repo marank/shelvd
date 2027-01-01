@@ -31,7 +31,9 @@
     "assistantChanges": "AI proposals",
     "assistant": "Assistant",
     "wishlist": "Wishlist",
-    "personal": "Personal"
+    "personal": "Personal",
+    "browse": "Browse",
+    "allGames": "All games"
   },
   "actions": {
     "add": "Add",
@@ -250,7 +252,8 @@
     "en": "English"
   },
   "topbar": {
-    "searchPlaceholder": "Title, platform, publisher, place, barcode …"
+    "searchPlaceholder": "Title, platform, publisher, place, barcode …",
+    "searchCatalog": "Game, platform, developer, genre …"
   },
   "dates": {
     "tba": "TBA",

@@ -18,6 +18,8 @@ from ninja.errors import HttpError
 
 from apps.accounts.api.auth import current_user
 from apps.accounts.selectors import require_admin
+from apps.collection.selectors import terms as in_library
+from apps.collection.services.access import get_library
 from apps.core.api.errors import ErrorOut
 
 from .. import selectors
@@ -32,19 +34,37 @@ router = Router(tags=["catalog"])
 ERRORS = {400: ErrorOut, 404: ErrorOut, 409: ErrorOut}
 
 
+def _suggestions(
+    request: HttpRequest, kind: TermKind, q: str, limit: int, library: UUID | None
+) -> QuerySet[Term] | list[Term]:
+    if library is None:
+        return selectors.search_terms(kind, q, limit)
+    return in_library.terms(get_library(current_user(request), library), kind, q)[:limit]
+
+
+def _detail(request: HttpRequest, term: Term, library: UUID | None) -> TermDetail:
+    if library is None:
+        return selectors.term_detail(term)
+    return in_library.term_detail(get_library(current_user(request), library), term)
+
+
 def _register(kind: TermKind) -> None:
     model = MODELS[kind]
 
     def get(term_id: UUID) -> Term:
         return cast(Term, get_object_or_404(model, pk=term_id))
 
-    def suggestions(request: HttpRequest, q: str = "", limit: int = 20) -> QuerySet[Term]:
+    def suggestions(
+        request: HttpRequest, q: str = "", limit: int = 20, library: UUID | None = None
+    ) -> QuerySet[Term] | list[Term]:
         """Matches of `q` (all if empty), best first, with how often each is used. The
-        pickers ask for a few at a time, the overview page for all (≤ 1000)."""
-        return selectors.search_terms(kind, q, max(1, min(limit, 1000)))
+        pickers ask for a few at a time, the overview page for all (≤ 1000). With
+        `library` only what its copies have, and on how many of them."""
+        return _suggestions(request, kind, q, max(1, min(limit, 1000)), library)
 
-    def detail(request: HttpRequest, term_id: UUID) -> TermDetail:
-        return selectors.term_detail(get(term_id))
+    def detail(request: HttpRequest, term_id: UUID, library: UUID | None = None) -> TermDetail:
+        """The term with its games; with `library` with the copies there instead."""
+        return _detail(request, get(term_id), library)
 
     def update(request: HttpRequest, term_id: UUID, payload: TermPatch) -> TermDetail:
         """Name (409 if another entry has it – merge instead), descriptions by language

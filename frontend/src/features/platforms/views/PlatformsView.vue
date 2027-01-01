@@ -9,19 +9,22 @@ import BrowsePage from '@/components/browse/BrowsePage.vue'
 import BrowseCollection from '@/components/browse/BrowseCollection.vue'
 import { useBrowse } from '@/components/browse/useBrowse'
 import { Button } from '@/components/ui/button'
-import { usePlatforms } from '@/features/library/composables/useReference'
+import { useCurrentLibrary } from '@/features/library/composables/useCurrentLibrary'
 import { useAuthStore } from '@/stores/auth'
 import { useUiStore, type Layout } from '@/stores/ui'
 import { platformGround } from '@/lib/labels'
 import PlatformMark from '../components/PlatformMark.vue'
+import { usePlatformList } from '../composables/usePlatforms'
 import { usePlatformSource } from '../composables/usePlatformSource'
 
-/** Every platform of the catalog, by manufacturer. */
+/** The platforms of the library's copies – or all there are in the catalog –, by
+ * manufacturer. */
 const { t } = useI18n()
 const auth = useAuthStore()
 const ui = useUiStore()
-const platforms = usePlatforms()
-const source = usePlatformSource()
+const { library, scope } = useCurrentLibrary()
+const platforms = usePlatformList(scope)
+const source = usePlatformSource(() => !!scope.value)
 const browse = useBrowse({
   source,
   entries: () => platforms.data.value,
@@ -51,10 +54,11 @@ const status = computed(() => t('platforms.count', { n: count.value }, count.val
     :error="platforms.error.value"
     data-testid="PlatformsView"
   >
-    <template #path>{{ t('nav.catalog') }}</template>
+    <template #path>{{ library?.name ?? t('nav.catalog') }}</template>
     <template #controls>
       <BrowseControls :source="source" :browse="browse">
-        <Button v-if="auth.isAdmin" as-child size="sm">
+        <!-- A new one has no copies: a library wouldn't show it. -->
+        <Button v-if="auth.isAdmin && scope === ''" as-child size="sm">
           <RouterLink :to="{ name: 'platform-new' }" data-testid="platform-new">
             <Plus /> <span class="max-sm:sr-only">{{ t('platforms.add') }}</span>
           </RouterLink>

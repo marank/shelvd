@@ -17,3 +17,10 @@ export const keys = {
   work: (id: string) => ['works', id] as const,
   trackings: ['trackings'] as const,
 }
+
+/** Whose entries: a library's (its id), the whole catalog's (''), not known yet (undefined). */
+export type Scope = string | undefined
+/** What a library's copies decide is loaded afresh whenever its copies change. */
+export const scopedKey = (scope: Scope, ...key: string[]) =>
+  scope ? [...keys.items(scope), ...key] : key
+export const scopeQuery = (scope: Scope) => (scope ? { library: scope } : {})

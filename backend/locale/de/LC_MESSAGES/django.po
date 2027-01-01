@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2027-01-01 15:20+0100\n"
+"POT-Creation-Date: 2027-01-01 20:02+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -261,11 +261,11 @@ msgstr "Zu viele Zugriffstoken: Lösch zuerst eines."
 msgid "Library not found."
 msgstr "Bibliothek nicht gefunden."
 
-#: apps/catalog/api/terms.py:56
+#: apps/catalog/api/terms.py:76
 msgid "Only companies have these details."
 msgstr "Nur Firmen haben diese Angaben."
 
-#: apps/catalog/api/terms.py:60
+#: apps/catalog/api/terms.py:80
 msgid "Only series belong to a franchise."
 msgstr "Nur Serien gehören zu einem Franchise."
 

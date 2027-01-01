@@ -30,7 +30,9 @@ class TermSuggestionOut(Schema):
 
     id: UUID
     name: str
-    uses: int  # games (genres, series, developers) or releases (publishers) using it
+    # Games (genres, series, developers) or releases (publishers) using it; asked for a
+    # library its copies.
+    uses: int
     image_url: str | None
     image_tone: str  # how the picture reads: black/dark/white/light or "" (services.tones)
     summary: str  # the start of its description, in the reader's language if there
@@ -63,9 +65,11 @@ class EditionOut(Schema):
 
 
 class TermWorkOut(Schema):
-    """A game on a term's page."""
+    """A game on a term's page – or, asked for a library, one copy of it there: then
+    `item_id` is the copy's, and title, year, cover and platform are as it shows them."""
 
-    id: UUID
+    id: UUID  # the game's
+    item_id: UUID | None
     title: str
     year: int | None
     cover_url: str | None
@@ -74,6 +78,14 @@ class TermWorkOut(Schema):
     cover_from_game: bool
     manufacturer: str  # tints the placeholder without a cover
     platforms: list[PlatformOut]  # on a platform's page that one first
+
+
+class GameEntryOut(TermWorkOut):
+    """A game in the overview of the whole catalog."""
+
+    genres: list[str]
+    series: list[str]
+    developers: list[str]
 
 
 class RelatedTermOut(Schema):

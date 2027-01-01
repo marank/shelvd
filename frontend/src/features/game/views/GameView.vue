@@ -390,7 +390,9 @@ function deleted(copy: Item) {
           <CopyFacts :item="item" />
         </GameSection>
 
+        <!-- In the catalog there is none. -->
         <GameSection
+          v-if="libraryId"
           v-bind="open('collection')"
           :title="t('game.inCollection')"
           :count="copiesPending ? undefined : copies.length"

@@ -66,7 +66,6 @@ const routes = (extra: Record<string, unknown> = {}) => ({
   'GET /api/catalog/platforms/:id': switchPage,
   'GET /api/catalog/platforms/:id/games': games,
   'GET /api/lookup/providers': providers,
-  'GET /api/libraries/lib-1/owned': [{ release_id: 'r-z', work_id: 'w-zelda', copies: 1 }],
   ...extra,
 })
 const openMenu = async () => {
@@ -100,9 +99,6 @@ describe('platform page', () => {
     q('[data-testid="platform-sort-title"]').click()
     await settle()
     expect(titles()).toEqual(['Astral Chain', 'Zelda'])
-    q('[data-testid="platform-only-owned"]').click()
-    await settle()
-    expect(titles()).toEqual(['Zelda'])
 
     await openMenu()
     await vi.waitFor(() => expect(q('[data-testid="platform-describe-wikipedia"]')).not.toBeNull())

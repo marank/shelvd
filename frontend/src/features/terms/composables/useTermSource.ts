@@ -2,18 +2,16 @@ import { toValue, type MaybeRefOrGetter } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { localSource } from '@/components/browse/source'
 import { countryName } from '@/lib/displayNames'
+import { initial } from '@/lib/utils'
 import { termPage, type TermKind } from '@/lib/terms'
 import type { TermListEntry } from './useTermPages'
 
-/** "A", or "#" for what doesn't begin with a letter. */
-function initial(name: string) {
-  const first = name.trim().charAt(0).toLocaleUpperCase()
-  return /\p{L}/u.test(first) ? first : '#'
-}
-
 /** Companies, genres, franchises or series for the collection; only companies have a country
- * and a year. */
-export function useTermSource(kind: MaybeRefOrGetter<TermKind>) {
+ * and a year. `inLibrary`: what uses them are its copies, not the catalog's games. */
+export function useTermSource(
+  kind: MaybeRefOrGetter<TermKind>,
+  inLibrary: MaybeRefOrGetter<boolean>,
+) {
   const { t, locale } = useI18n()
   const country = (term: TermListEntry) =>
     term.country ? countryName(term.country, locale.value) : ''
@@ -50,8 +48,13 @@ export function useTermSource(kind: MaybeRefOrGetter<TermKind>) {
       },
       about: { label: t('terms.description'), text: (term) => term.summary },
       uses: {
-        label: t('terms.games'),
-        text: (term) => t(`terms.${toValue(kind)}.usesShort`, { n: term.uses }, term.uses),
+        label: t(toValue(inLibrary) ? 'terms.copies' : 'terms.games'),
+        text: (term) =>
+          t(
+            toValue(inLibrary) ? 'common.items' : `terms.${toValue(kind)}.usesShort`,
+            { n: term.uses },
+            term.uses,
+          ),
         cell: (term) => String(term.uses),
         sort: (term) => term.uses,
         mono: true,

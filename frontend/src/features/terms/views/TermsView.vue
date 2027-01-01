@@ -5,17 +5,20 @@ import BrowseControls from '@/components/browse/BrowseControls.vue'
 import BrowsePage from '@/components/browse/BrowsePage.vue'
 import BrowseCollection from '@/components/browse/BrowseCollection.vue'
 import { useBrowse } from '@/components/browse/useBrowse'
+import { useCurrentLibrary } from '@/features/library/composables/useCurrentLibrary'
 import type { Layout } from '@/stores/ui'
 import TermMark from '../components/TermMark.vue'
 import { useTermList } from '../composables/useTermPages'
 import { useTermRoute } from '../composables/useTermRoute'
 import { useTermSource } from '../composables/useTermSource'
 
-/** Every company, genre, franchise or series of the catalog, by initial. */
+/** The companies, genres, franchises or series of the library's copies – or all there are in
+ * the catalog –, by initial. */
 const { t } = useI18n()
 const { kind } = useTermRoute()
-const terms = useTermList(kind)
-const source = useTermSource(kind)
+const { library, scope } = useCurrentLibrary()
+const terms = useTermList(kind, scope)
+const source = useTermSource(kind, () => !!scope.value)
 const browse = useBrowse({
   source,
   entries: terms.data,
@@ -48,7 +51,7 @@ const status = computed(() => t('terms.count', { n: count.value }, count.value))
     :error="terms.error.value"
     data-testid="TermsView"
   >
-    <template #path>{{ t('nav.catalog') }}</template>
+    <template #path>{{ library?.name ?? t('nav.catalog') }}</template>
     <template #controls>
       <BrowseControls :source="source" :browse="browse" />
     </template>

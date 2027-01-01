@@ -3,7 +3,7 @@ import { computed, toValue, type MaybeRefOrGetter } from 'vue'
 import { api } from '@/api/client'
 import { unwrap } from '@/api/errors'
 import type { components } from '@/api/schema'
-import { keys } from '@/features/library/composables/queryKeys'
+import { keys, scopeQuery, scopedKey, type Scope } from '@/features/library/composables/queryKeys'
 import { useProviders } from '@/features/library/composables/useReference'
 import { usePlatform } from '@/features/platforms/composables/usePlatforms'
 import { DESCRIPTION_SOURCES, isDescribed, type DescribedKind, type TermKind } from '@/lib/terms'
@@ -13,35 +13,47 @@ export type TermListEntry = components['schemas']['TermSuggestionOut']
 export type TermWork = components['schemas']['TermWorkOut']
 export type CompanyDetailsIn = components['schemas']['CompanyDetailsIn']
 
-/** All of a kind (the overview page), with how often each is used. */
-export function useTermList(kind: MaybeRefOrGetter<TermKind>) {
+/** All of a kind (the overview page), with how often each is used: in the whole catalog, or
+ * those a library's copies have (`scope`, see `useCurrentLibrary`). */
+export function useTermList(kind: MaybeRefOrGetter<TermKind>, scope: MaybeRefOrGetter<Scope>) {
   return useQuery({
-    queryKey: computed(() => ['terms', toValue(kind)]),
+    queryKey: computed(() => scopedKey(toValue(scope), 'terms', toValue(kind))),
     queryFn: () =>
       unwrap(
-        api.GET(`/api/catalog/${toValue(kind)}`, { params: { query: { limit: 1000 } } }),
+        api.GET(`/api/catalog/${toValue(kind)}`, {
+          params: { query: { limit: 1000, ...scopeQuery(toValue(scope)) } },
+        }),
       ) as Promise<TermListEntry[]>,
+    enabled: computed(() => toValue(scope) !== undefined),
   })
 }
 
-/** One term with its games (a company: developed and published ones). */
-export function useTerm(kind: MaybeRefOrGetter<TermKind>, termId: MaybeRefOrGetter<string>) {
+/** One term with its games (a company: developed and published ones) – or with a library's
+ * copies of them. */
+export function useTerm(
+  kind: MaybeRefOrGetter<TermKind>,
+  termId: MaybeRefOrGetter<string>,
+  scope: MaybeRefOrGetter<Scope> = '',
+) {
   return useQuery({
-    queryKey: computed(() => ['terms', toValue(kind), toValue(termId)]),
+    queryKey: computed(() => scopedKey(toValue(scope), 'terms', toValue(kind), toValue(termId))),
     queryFn: () =>
       unwrap(
         api.GET(`/api/catalog/${toValue(kind)}/{term_id}`, {
-          params: { path: { term_id: toValue(termId) } },
+          params: { path: { term_id: toValue(termId) }, query: scopeQuery(toValue(scope)) },
         }),
       ) as Promise<TermDetail>,
-    enabled: computed(() => !!toValue(termId)),
+    enabled: computed(() => !!toValue(termId) && toValue(scope) !== undefined),
   })
 }
 
-/** Every game of a term once (a company may have developed and published the same). */
+/** What tells a term's entries apart: a library may have several copies of a game. */
+export const entryId = (work: TermWork) => work.item_id ?? work.id
+
+/** Every entry of a term once (a company may have developed and published the same). */
 export function termGames(data: TermDetail | undefined): TermWork[] {
   if (!data) return []
-  return [...new Map([...data.works, ...data.published].map((w) => [w.id, w])).values()]
+  return [...new Map([...data.works, ...data.published].map((w) => [entryId(w), w])).values()]
 }
 
 /** Terms show on games, releases, copies and trackings: reload them after a change. */

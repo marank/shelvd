@@ -262,7 +262,8 @@ export interface paths {
     }
     /**
      * List Platforms
-     * @description Every platform with its pictures, facts and number of games in the catalog.
+     * @description Every platform with its pictures, facts and number of games in the catalog; with
+     *     `library` those it has copies for, and how many.
      */
     get: operations['apps_catalog_api_catalog_list_platforms']
     put?: never
@@ -302,7 +303,8 @@ export interface paths {
     }
     /**
      * Platform Games
-     * @description Its games in the catalog, oldest first, and what they have in common.
+     * @description Its games in the catalog, oldest first, and what they have in common; with
+     *     `library` the copies there instead.
      */
     get: operations['apps_catalog_api_catalog_platform_games']
     put?: never
@@ -326,6 +328,26 @@ export interface paths {
     post: operations['apps_catalog_api_catalog_upload_platform_icon']
     /** Remove Platform Icon */
     delete: operations['apps_catalog_api_catalog_remove_platform_icon']
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/catalog/games': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * Games
+     * @description Every game of the catalog, for its overview.
+     */
+    get: operations['apps_catalog_api_catalog_games']
+    put?: never
+    post?: never
+    delete?: never
     options?: never
     head?: never
     patch?: never
@@ -750,7 +772,8 @@ export interface paths {
     /**
      * Suggestions
      * @description Matches of `q` (all if empty), best first, with how often each is used. The
-     *     pickers ask for a few at a time, the overview page for all (≤ 1000).
+     *     pickers ask for a few at a time, the overview page for all (≤ 1000). With
+     *     `library` only what its copies have, and on how many of them.
      */
     get: operations['suggestions_companies']
     put?: never
@@ -768,7 +791,10 @@ export interface paths {
       path?: never
       cookie?: never
     }
-    /** Detail */
+    /**
+     * Detail
+     * @description The term with its games; with `library` with the copies there instead.
+     */
     get: operations['detail_companies']
     put?: never
     post?: never
@@ -839,7 +865,8 @@ export interface paths {
     /**
      * Suggestions
      * @description Matches of `q` (all if empty), best first, with how often each is used. The
-     *     pickers ask for a few at a time, the overview page for all (≤ 1000).
+     *     pickers ask for a few at a time, the overview page for all (≤ 1000). With
+     *     `library` only what its copies have, and on how many of them.
      */
     get: operations['suggestions_genres']
     put?: never
@@ -857,7 +884,10 @@ export interface paths {
       path?: never
       cookie?: never
     }
-    /** Detail */
+    /**
+     * Detail
+     * @description The term with its games; with `library` with the copies there instead.
+     */
     get: operations['detail_genres']
     put?: never
     post?: never
@@ -928,7 +958,8 @@ export interface paths {
     /**
      * Suggestions
      * @description Matches of `q` (all if empty), best first, with how often each is used. The
-     *     pickers ask for a few at a time, the overview page for all (≤ 1000).
+     *     pickers ask for a few at a time, the overview page for all (≤ 1000). With
+     *     `library` only what its copies have, and on how many of them.
      */
     get: operations['suggestions_series']
     put?: never
@@ -946,7 +977,10 @@ export interface paths {
       path?: never
       cookie?: never
     }
-    /** Detail */
+    /**
+     * Detail
+     * @description The term with its games; with `library` with the copies there instead.
+     */
     get: operations['detail_series']
     put?: never
     post?: never
@@ -1017,7 +1051,8 @@ export interface paths {
     /**
      * Suggestions
      * @description Matches of `q` (all if empty), best first, with how often each is used. The
-     *     pickers ask for a few at a time, the overview page for all (≤ 1000).
+     *     pickers ask for a few at a time, the overview page for all (≤ 1000). With
+     *     `library` only what its copies have, and on how many of them.
      */
     get: operations['suggestions_franchises']
     put?: never
@@ -1035,7 +1070,10 @@ export interface paths {
       path?: never
       cookie?: never
     }
-    /** Detail */
+    /**
+     * Detail
+     * @description The term with its games; with `library` with the copies there instead.
+     */
     get: operations['detail_franchises']
     put?: never
     post?: never
@@ -3381,7 +3419,8 @@ export interface components {
     }
     /**
      * TermWorkOut
-     * @description A game on a term's page.
+     * @description A game on a term's page – or, asked for a library, one copy of it there: then
+     *     `item_id` is the copy's, and title, year, cover and platform are as it shows them.
      */
     TermWorkOut: {
       /**
@@ -3389,6 +3428,8 @@ export interface components {
        * Format: uuid
        */
       id: string
+      /** Item Id */
+      item_id: string | null
       /** Title */
       title: string
       /** Year */
@@ -3403,6 +3444,39 @@ export interface components {
       manufacturer: string
       /** Platforms */
       platforms: components['schemas']['PlatformOut'][]
+    }
+    /**
+     * GameEntryOut
+     * @description A game in the overview of the whole catalog.
+     */
+    GameEntryOut: {
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string
+      /** Item Id */
+      item_id: string | null
+      /** Title */
+      title: string
+      /** Year */
+      year: number | null
+      /** Cover Url */
+      cover_url: string | null
+      /** Cover Aspect */
+      cover_aspect: number | null
+      /** Cover From Game */
+      cover_from_game: boolean
+      /** Manufacturer */
+      manufacturer: string
+      /** Platforms */
+      platforms: components['schemas']['PlatformOut'][]
+      /** Genres */
+      genres: string[]
+      /** Series */
+      series: string[]
+      /** Developers */
+      developers: string[]
     }
     /**
      * EditionOut
@@ -6630,7 +6704,9 @@ export interface operations {
   }
   apps_catalog_api_catalog_list_platforms: {
     parameters: {
-      query?: never
+      query?: {
+        library?: string | null
+      }
       header?: never
       path?: never
       cookie?: never
@@ -6832,7 +6908,9 @@ export interface operations {
   }
   apps_catalog_api_catalog_platform_games: {
     parameters: {
-      query?: never
+      query?: {
+        library?: string | null
+      }
       header?: never
       path: {
         platform_id: string
@@ -6965,6 +7043,26 @@ export interface operations {
         }
         content: {
           'application/json': components['schemas']['ErrorOut']
+        }
+      }
+    }
+  }
+  apps_catalog_api_catalog_games: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['GameEntryOut'][]
         }
       }
     }
@@ -8362,6 +8460,7 @@ export interface operations {
       query?: {
         q?: string
         limit?: number
+        library?: string | null
       }
       header?: never
       path?: never
@@ -8382,7 +8481,9 @@ export interface operations {
   }
   detail_companies: {
     parameters: {
-      query?: never
+      query?: {
+        library?: string | null
+      }
       header?: never
       path: {
         term_id: string
@@ -8659,6 +8760,7 @@ export interface operations {
       query?: {
         q?: string
         limit?: number
+        library?: string | null
       }
       header?: never
       path?: never
@@ -8679,7 +8781,9 @@ export interface operations {
   }
   detail_genres: {
     parameters: {
-      query?: never
+      query?: {
+        library?: string | null
+      }
       header?: never
       path: {
         term_id: string
@@ -8956,6 +9060,7 @@ export interface operations {
       query?: {
         q?: string
         limit?: number
+        library?: string | null
       }
       header?: never
       path?: never
@@ -8976,7 +9081,9 @@ export interface operations {
   }
   detail_series: {
     parameters: {
-      query?: never
+      query?: {
+        library?: string | null
+      }
       header?: never
       path: {
         term_id: string
@@ -9253,6 +9360,7 @@ export interface operations {
       query?: {
         q?: string
         limit?: number
+        library?: string | null
       }
       header?: never
       path?: never
@@ -9273,7 +9381,9 @@ export interface operations {
   }
   detail_franchises: {
     parameters: {
-      query?: never
+      query?: {
+        library?: string | null
+      }
       header?: never
       path: {
         term_id: string

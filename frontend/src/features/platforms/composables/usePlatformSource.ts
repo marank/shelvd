@@ -1,3 +1,4 @@
+import { toValue, type MaybeRefOrGetter } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { localSource } from '@/components/browse/source'
 import { platformPage } from '@/lib/terms'
@@ -7,8 +8,8 @@ import type { PlatformListEntry } from './usePlatforms'
 const years = (p: PlatformListEntry) =>
   p.discontinued ? `${p.release_year ?? '?'}–${p.discontinued}` : String(p.release_year ?? '')
 
-/** The catalog's platforms for the collection. */
-export function usePlatformSource() {
+/** Platforms for the collection, with the catalog's games or – `inLibrary` – its copies. */
+export function usePlatformSource(inLibrary: MaybeRefOrGetter<boolean>) {
   const { t } = useI18n()
   return localSource(
     {
@@ -50,8 +51,13 @@ export function usePlatformSource() {
         mono: true,
       },
       games: {
-        label: t('platforms.columns.games'),
-        text: (p) => t('platforms.games', { n: p.game_count }, p.game_count),
+        label: t(toValue(inLibrary) ? 'terms.copies' : 'platforms.columns.games'),
+        text: (p) =>
+          t(
+            toValue(inLibrary) ? 'common.items' : 'platforms.games',
+            { n: p.game_count },
+            p.game_count,
+          ),
         cell: (p) => String(p.game_count),
         sort: (p) => p.game_count,
         mono: true,

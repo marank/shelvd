@@ -9,7 +9,8 @@ from ninja import File, Router, Status, UploadedFile
 
 from apps.accounts.api.auth import current_user
 from apps.accounts.selectors import require_admin
-from apps.collection.services.access import require_contributor
+from apps.collection.selectors import terms as in_library
+from apps.collection.services.access import get_library, require_contributor
 from apps.core.api.errors import ErrorOut
 from apps.providers.services import gtin
 
@@ -18,6 +19,7 @@ from ..models import Platform, Release, Work, WorkVideo
 from ..schemas import (
     BarcodeIn,
     EditionOut,
+    GameEntryOut,
     MergeWorkIn,
     MoveReleaseIn,
     PlatformDetailOut,
@@ -33,7 +35,7 @@ from ..schemas import (
     WorkPatch,
     WorkSummaryOut,
 )
-from ..selectors.terms import Edition, PlatformGames
+from ..selectors.terms import Edition, GameEntry, PlatformGames
 from ..selectors.works import WorkSummary
 from ..services import platforms as platform_service
 from ..services import releases as service
@@ -61,8 +63,11 @@ def releases() -> QuerySet[Release]:
 
 
 @router.get("platforms", response=list[PlatformListOut])
-def list_platforms(request: HttpRequest) -> QuerySet[Platform]:
-    """Every platform with its pictures, facts and number of games in the catalog."""
+def list_platforms(request: HttpRequest, library: UUID | None = None) -> QuerySet[Platform]:
+    """Every platform with its pictures, facts and number of games in the catalog; with
+    `library` those it has copies for, and how many."""
+    if library is not None:
+        return in_library.platforms(get_library(current_user(request), library))
     return Platform.objects.annotate(game_count=Count("releases__work", distinct=True))
 
 
@@ -79,9 +84,15 @@ def get_platform(request: HttpRequest, platform_id: UUID) -> Platform:
 
 
 @router.get("platforms/{platform_id}/games", response={200: PlatformGamesOut, 404: ErrorOut})
-def platform_games(request: HttpRequest, platform_id: UUID) -> PlatformGames:
-    """Its games in the catalog, oldest first, and what they have in common."""
-    return selectors.platform_games(get_object_or_404(Platform, pk=platform_id))
+def platform_games(
+    request: HttpRequest, platform_id: UUID, library: UUID | None = None
+) -> PlatformGames:
+    """Its games in the catalog, oldest first, and what they have in common; with
+    `library` the copies there instead."""
+    platform = get_object_or_404(Platform, pk=platform_id)
+    if library is not None:
+        return in_library.platform_copies(get_library(current_user(request), library), platform)
+    return selectors.platform_games(platform)
 
 
 @router.patch("platforms/{platform_id}", response={200: PlatformDetailOut, **ERRORS})
@@ -110,6 +121,12 @@ def upload_platform_icon(
 def remove_platform_icon(request: HttpRequest, platform_id: UUID) -> Platform:
     require_admin(current_user(request))
     return platform_service.remove_icon(get_object_or_404(Platform, pk=platform_id))
+
+
+@router.get("games", response=list[GameEntryOut])
+def games(request: HttpRequest) -> list[GameEntry]:
+    """Every game of the catalog, for its overview."""
+    return selectors.catalog_games()
 
 
 @router.get("editions", response=list[EditionOut])

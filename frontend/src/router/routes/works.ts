@@ -8,6 +8,11 @@ const GamePage = () => import('@/features/game/views/GameView.vue')
 const EditorEntry = () => import('@/features/editor/views/EditorEntry.vue')
 export default [
   {
+    path: '/games',
+    name: 'games',
+    component: () => import('@/features/works/views/GamesView.vue'),
+  },
+  {
     // ?release= or ?item= opens it on one of the game's releases or copies.
     path: '/edit/:workId',
     name: 'editor',

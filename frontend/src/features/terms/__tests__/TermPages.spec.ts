@@ -74,7 +74,6 @@ const routes = (extra: Record<string, unknown> = {}) => ({
   ...layoutRoutes(makeLibrary()),
   'GET /api/catalog/companies': companies,
   'GET /api/catalog/companies/:id': nintendo,
-  'GET /api/libraries/lib-1/owned': [{ release_id: 'r-pik', work_id: 'w-pik', copies: 2 }],
   ...extra,
 })
 const titles = () => qa('[data-testid="term-work"] p.font-medium').map((p) => p.textContent.trim())
@@ -177,7 +176,7 @@ describe('term pages', () => {
     await settle()
     expect(pressed()).toEqual(['layout-list', 'cover-size-l'])
     expect(qa('[data-testid="section-header"]')).toHaveLength(0)
-    expect(q('[data-testid="sort-button"]').textContent).toContain('Games')
+    expect(q('[data-testid="sort-button"]').textContent).toContain('Copies')
     await openMenu('list-columns')
     q('[data-testid="list-columns-3"]').click()
     await settle()
@@ -213,7 +212,7 @@ describe('term pages', () => {
     expect(q('[data-testid="item-row"]').getAttribute('href')).toBe('/genres/g-1')
   })
 
-  it("shows a company's figures, related entries and games – the library's marked", async () => {
+  it("shows a company's figures, related entries and games", async () => {
     mockApi(
       routes({
         'GET /api/catalog/genres/:id': {
@@ -235,7 +234,6 @@ describe('term pages', () => {
     const stats = q('[data-testid="hero-stats"]').textContent
     expect(stats).toContain('3') // games, each once
     expect(stats).toContain('1986–2001')
-    await vi.waitFor(() => expect(q('[data-stat="owned"] dd').textContent.trim()).toBe('1'))
     expect(qa('[data-testid="term-platforms"] [title]').map((b) => b.title)).toEqual([
       'Nintendo Switch',
       'PlayStation 5',
@@ -252,16 +250,15 @@ describe('term pages', () => {
     await settle()
     expect(titles()).toEqual(['Zelda'])
     q('[data-testid="term-role-published"]').click()
-    q('[data-testid="term-only-owned"]').click()
     await settle()
-    expect(titles()).toEqual(['Pikmin'])
+    expect(titles()).toEqual(['Pikmin', 'Upcoming', 'Zelda'])
 
     await router.push('/genres/g-1')
     await vi.waitFor(() => expect(q('[data-testid="term-image"] img')).not.toBeNull())
     expect(q('[data-testid="term-image"] img').getAttribute('src')).toBe(
       '/media/terms/genre/g-1.svg',
     )
-    expect(pageText()).toContain('Not used by any game yet.')
+    expect(q('[data-testid="term-unused"]').textContent).toContain('Nothing of this is in')
     expect(q('[data-testid="term-roles"]')).toBeNull()
     expect(q('[data-testid="term-add-description"]').getAttribute('href')).toBe('/genres/g-1/edit')
   })
@@ -277,7 +274,6 @@ describe('term pages', () => {
     mockApi(
       routes({
         'GET /api/catalog/companies/:id': { ...nintendo, works: games, published: [] },
-        'GET /api/libraries/lib-1/owned': [{ release_id: 'r-1', work_id: 'w-1', copies: 1 }],
       }),
     )
     await renderApp('/companies/c-nin')
@@ -285,7 +281,7 @@ describe('term pages', () => {
     await settle()
     // Its covers stand behind the top.
     expect(qa('[data-testid="term-covers"] img')).toHaveLength(9)
-    expect(q('[data-testid="term-year-1990"]').title).toMatch(/^1990: 2 .*, 1 in /)
+    expect(q('[data-testid="term-year-1990"]').title).toBe('1990: 2 games')
     expect(q('[data-testid="term-year-1991"]')).toBeNull()
     q('[data-testid="term-year-1990"]').click()
     await settle()
@@ -301,7 +297,7 @@ describe('term pages', () => {
     expect(titles()).toHaveLength(10)
   })
 
-  it('shows a long description, says when no owned game fits the role, and 404s', async () => {
+  it('shows a long description, and 404s', async () => {
     const long = Array.from({ length: 8 }, (_, i) => `Line ${i + 1}.`).join('\n')
     mockApi(
       routes({
@@ -323,16 +319,6 @@ describe('term pages', () => {
     // One year only: no range.
     expect(q('[data-stat="years"] dd').textContent.trim()).toBe('1986')
     expect(q('[data-testid="term-description"] .line-clamp-4').textContent).toContain('Line 8.')
-
-    // Only the published game is in the library: the developed one isn't.
-    await vi.waitFor(() => expect(q('[data-testid="term-only-owned"]')).not.toBeNull())
-    q('[data-testid="term-only-owned"]').click()
-    q('[data-testid="term-role-developed"]').click()
-    await settle()
-    expect(titles()).toEqual([])
-    expect(q('[data-testid="term-unused"]').textContent).toContain(
-      'None of these games is in your library.',
-    )
 
     await router.push('/companies/c-gone')
     await vi.waitFor(() => expect(pageText()).toContain('Not found.'))

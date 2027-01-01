@@ -15,7 +15,6 @@ import { useI18n } from 'vue-i18n'
 import PlatformBadge from '@/components/app/PlatformBadge.vue'
 import { DropdownMenuItem } from '@/components/ui/dropdown-menu'
 import { useCurrentLibrary } from '@/features/library/composables/useCurrentLibrary'
-import { useLibrary } from '@/features/library/composables/useLibraries'
 import { TERM_ICONS, termList, termPage } from '@/lib/terms'
 import { countryName } from '@/lib/displayNames'
 import { cn } from '@/lib/utils'
@@ -24,21 +23,17 @@ import TermPage from '../components/TermPage.vue'
 import TermSection from '../components/TermSection.vue'
 import TermStage from '../components/TermStage.vue'
 import TermText from '../components/TermText.vue'
-import { useOwned } from '@/features/library/composables/useOwned'
 import { termGames, useDescribers, useTerm, type TermWork } from '../composables/useTermPages'
 import { useTermRoute } from '../composables/useTermRoute'
 
 /** A company's, genre's or series' page: the stage with its logo and figures, description,
- * what its games have in common, and the games themselves – from the whole catalog, the current
- * library's marked. A company's games can be narrowed to developed or published. */
+ * what its games have in common, and the current library's copies of them – in the catalog the
+ * games themselves. A company's can be narrowed to developed or published. */
 const { t, locale } = useI18n()
 const { kind, termId } = useTermRoute()
 const auth = useAuthStore()
-const term = useTerm(kind, termId)
-const { id: libraryId } = useCurrentLibrary()
-const library = useLibrary(libraryId)
-const owned = useOwned(libraryId)
-const copies = (work: TermWork) => owned.data.value?.works.get(work.id) ?? 0
+const { library, scope } = useCurrentLibrary()
+const term = useTerm(kind, termId, scope)
 
 type Role = 'all' | 'developed' | 'published'
 const role = ref<Role>('all')
@@ -109,21 +104,14 @@ const parts = computed(() =>
 const subsidiaries = computed(() =>
   (details.value?.subsidiaries ?? []).map((s) => ({ kind: 'companies' as const, ...s })),
 )
-const ownedCount = computed(() => allWorks.value.filter((w) => copies(w) > 0).length)
 const stats = computed(() => [
   ...facts.value,
-  { key: 'games', label: t('terms.games'), value: allWorks.value.length },
+  {
+    key: 'games',
+    label: t(library.value ? 'terms.copies' : 'terms.games'),
+    value: allWorks.value.length,
+  },
   ...(years.value ? [{ key: 'years', label: t('terms.years'), value: years.value }] : []),
-  ...(libraryId.value && allWorks.value.length
-    ? [
-        {
-          key: 'owned',
-          label: t('terms.inLibrary', { library: library.data.value?.name ?? '' }),
-          value: ownedCount.value,
-          accent: true,
-        },
-      ]
-    : []),
 ])
 
 /** Where a company's or series' text can come from (Wikipedia, IGDB), if switched on. */
@@ -261,9 +249,7 @@ const sources = computed(() => describers.value.map((d) => ({ ...d, to: describe
       <TermGames
         :key="termId"
         :works="works"
-        :copies="copies"
-        :library="library.data.value?.name"
-        :any-owned="ownedCount > 0"
+        :library="library?.name"
         :unused="t('terms.unused')"
         testid="term"
       >

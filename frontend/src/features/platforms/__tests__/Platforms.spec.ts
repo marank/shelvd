@@ -121,7 +121,7 @@ describe('platforms', () => {
     const names = () => qa('[data-item-id] p.font-medium').map((p) => p.textContent.trim())
     const section = (maker: string) => q(`[data-section="${maker}"]`).textContent
     await vi.waitFor(() => expect(names()).toEqual(['Analogue Pocket', 'Nintendo Switch']))
-    expect(section('Nintendo')).toContain('2017 · 12 games')
+    expect(section('Nintendo')).toContain('2017 · 12 items')
     expect(section('Analogue')).toContain('2021–2024')
     // A photo of the device, else the logo; each is a link to its page.
     expect(qa('[data-testid="platform-picture"]').map((i) => i.getAttribute('src'))).toEqual([

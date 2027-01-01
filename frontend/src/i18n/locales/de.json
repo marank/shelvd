@@ -31,7 +31,9 @@
     "assistantChanges": "KI-Vorschläge",
     "assistant": "Assistent",
     "wishlist": "Wunschliste",
-    "personal": "Persönlich"
+    "personal": "Persönlich",
+    "browse": "Stöbern",
+    "allGames": "Alle Spiele"
   },
   "actions": {
     "add": "Hinzufügen",
@@ -250,7 +252,8 @@
     "en": "English"
   },
   "topbar": {
-    "searchPlaceholder": "Titel, Plattform, Publisher, Ort, Barcode …"
+    "searchPlaceholder": "Titel, Plattform, Publisher, Ort, Barcode …",
+    "searchCatalog": "Spiel, Plattform, Entwickler, Genre …"
   },
   "dates": {
     "tba": "TBA",

@@ -2,13 +2,16 @@
 // A series or company under the cover: always its name, and once the term is loaded its logo
 // beside it, as high as label and name together. Linked to its page.
 import ToneBox from '@/components/app/ToneBox.vue'
+import { useCurrentLibrary } from '@/features/library/composables/useCurrentLibrary'
 import { useTerm } from '@/features/terms/composables/useTermPages'
 import { termPage, type TermKind } from '@/lib/terms'
 
 const props = defineProps<{ kind: TermKind; id: string; name: string; label: string }>()
+const { scope } = useCurrentLibrary()
 const { data } = useTerm(
   () => props.kind,
   () => props.id,
+  scope,
 )
 </script>
 

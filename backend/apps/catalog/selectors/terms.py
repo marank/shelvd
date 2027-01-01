@@ -4,6 +4,7 @@ first, then those containing it; ties by how often they're used."""
 from __future__ import annotations
 
 from collections import Counter
+from collections.abc import Iterable
 from typing import Literal, TypedDict, cast
 
 from django.db.models import Case, Count, IntegerField, Q, QuerySet, Value, When
@@ -76,6 +77,7 @@ def editions(query: str = "", limit: int = 20) -> list[Edition]:
 
 class TermWork(TypedDict):
     id: object
+    item_id: object | None
     title: str
     year: int | None
     cover_url: str | None
@@ -83,6 +85,12 @@ class TermWork(TypedDict):
     cover_from_game: bool
     manufacturer: str
     platforms: list[Platform]
+
+
+class GameEntry(TermWork):
+    genres: list[str]
+    series: list[str]
+    developers: list[str]
 
 
 class RelatedTerm(TypedDict):
@@ -157,6 +165,7 @@ def _work(work: Work, platform: Platform | None = None) -> TermWork:
     platforms = {r.platform.pk: r.platform for r in releases}
     return {
         "id": work.pk,
+        "item_id": None,
         "title": work.title,
         "year": work.first_release_date.year
         if work.first_release_date
@@ -171,8 +180,24 @@ def _work(work: Work, platform: Platform | None = None) -> TermWork:
     }
 
 
-def _related(term: Term | Platform, works: list[Work], limit: int = 12) -> list[RelatedTerm]:
-    """The genres, series and developers these games have most often (besides `term`)."""
+def catalog_games() -> list[GameEntry]:
+    """Every game of the catalog, as the overview lists it."""
+    return [
+        {
+            **_work(work),
+            "genres": sorted(g.name for g in work.genres.all()),
+            "series": sorted(s.name for s in work.series.all()),
+            "developers": sorted(c.name for c in work.developers.all()),
+        }
+        for work in _games(Work.objects.all())
+    ]
+
+
+def related_terms(
+    term: Term | Platform, works: Iterable[Work], limit: int = 12
+) -> list[RelatedTerm]:
+    """The genres, series and developers these games have most often (besides `term`). A
+    game given several times – once per copy – counts as often."""
     counts: Counter[tuple[TermKind, object]] = Counter()
     names: dict[tuple[TermKind, object], str] = {}
     for work in works:
@@ -211,6 +236,19 @@ def term_detail(term: Term) -> TermDetail:
     else:
         works = _games(Work.objects.filter(series=term))
     every = list({w.pk: w for w in [*works, *published]}.values())
+    return term_page(
+        term,
+        works=[_work(w) for w in works],
+        published=[_work(w) for w in published],
+        related=related_terms(term, every),
+    )
+
+
+def term_page(
+    term: Term, *, works: list[TermWork], published: list[TermWork], related: list[RelatedTerm]
+) -> TermDetail:
+    """What is known of a term, with these entries: the catalog's games or a library's
+    copies (collection.selectors.terms)."""
     description, language = description_for(term.descriptions)
     return {
         "id": term.pk,
@@ -220,9 +258,9 @@ def term_detail(term: Term) -> TermDetail:
         "descriptions": term.descriptions,
         "image_url": term.image.url if term.image else None,
         "image_tone": term.image_tone,
-        "works": [_work(w) for w in works],
-        "published": [_work(w) for w in published],
-        "related": _related(term, every),
+        "works": works,
+        "published": published,
+        "related": related,
         "company": company_details(term) if isinstance(term, Company) else None,
         "franchise": (
             {"id": term.franchise.pk, "name": term.franchise.name}
@@ -246,4 +284,4 @@ def platform_games(platform: Platform) -> PlatformGames:
     """The catalog's games with a release on the platform, oldest first, and what they
     have in common (genres, series, developers)."""
     works = _games(Work.objects.filter(releases__platform=platform))
-    return {"works": [_work(w, platform) for w in works], "related": _related(platform, works)}
+    return {"works": [_work(w, platform) for w in works], "related": related_terms(platform, works)}

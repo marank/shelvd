@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import {
   BookMarked,
+  Boxes,
   ChevronsUpDown,
   Heart,
   ClipboardCheck,
@@ -65,7 +66,7 @@ const route = useRoute()
 const router = useRouter()
 const auth = useAuthStore()
 const ui = useUiStore()
-const { id: libraryId, library, libraries } = useCurrentLibrary()
+const { id: libraryId, library, libraries, inCatalog } = useCurrentLibrary()
 // On a phone the sidebar covers the page: whatever is picked in it gives the page back, also
 // the entry of the page you are on (a navigation to the same address ends here too).
 const { setOpenMobile } = useSidebar()
@@ -121,17 +122,18 @@ const isActive = (link: AddonLink) =>
             <div
               class="flex size-8 shrink-0 items-center justify-center rounded-md border bg-background"
             >
-              <LibraryIcon class="size-4" />
+              <component :is="inCatalog ? Boxes : LibraryIcon" class="size-4" />
             </div>
             <div class="grid min-w-0 flex-1 text-left leading-tight">
               <span class="truncate text-sm font-semibold">{{
-                library?.name ?? t('nav.library')
+                inCatalog ? t('nav.catalog') : (library?.name ?? t('nav.library'))
               }}</span>
               <span class="truncate font-mono text-[11px] text-muted-foreground">
                 <template v-if="library">
                   {{ t('common.items', { n: library.item_count }, library.item_count) }} ·
                   {{ t(`choices.role.${library.role}`) }}
                 </template>
+                <template v-else-if="inCatalog">{{ t('nav.allGames') }}</template>
               </span>
             </div>
             <ChevronsUpDown class="size-4 text-muted-foreground" />
@@ -149,6 +151,12 @@ const isActive = (link: AddonLink) =>
             <span class="font-mono text-[11px] text-muted-foreground">{{ lib.item_count }}</span>
           </DropdownMenuItem>
           <DropdownMenuSeparator />
+          <DropdownMenuItem data-testid="open-catalog" @select="router.push({ name: 'games' })">
+            <Boxes class="size-4" />
+            <span class="flex-1">{{ t('nav.catalog') }}</span>
+            <span class="text-xs text-muted-foreground">{{ t('nav.allGames') }}</span>
+          </DropdownMenuItem>
+          <DropdownMenuSeparator />
           <DropdownMenuItem @select="router.push({ name: 'home', query: { new: '1' } })">
             <Plus class="size-4" /> {{ t('nav.newLibrary') }}
           </DropdownMenuItem>
@@ -162,10 +170,10 @@ const isActive = (link: AddonLink) =>
       </DropdownMenu>
     </SidebarHeader>
 
-    <SidebarContent v-if="libraryId">
-      <SidebarViews :library-id="libraryId" />
+    <SidebarContent v-if="libraryId || inCatalog">
+      <SidebarViews v-if="libraryId" :library-id="libraryId" />
 
-      <SidebarGroup>
+      <SidebarGroup v-if="libraryId">
         <SidebarGroupLabel>{{ t('nav.manage') }}</SidebarGroupLabel>
         <SidebarMenu>
           <SidebarMenuItem v-for="link in manageLinks" :key="link.name">
@@ -211,8 +219,16 @@ const isActive = (link: AddonLink) =>
         </SidebarMenu>
       </SidebarGroup>
       <SidebarGroup>
-        <SidebarGroupLabel>{{ t('nav.catalog') }}</SidebarGroupLabel>
+        <SidebarGroupLabel>{{ t(inCatalog ? 'nav.catalog' : 'nav.browse') }}</SidebarGroupLabel>
         <SidebarMenu>
+          <SidebarMenuItem v-if="inCatalog">
+            <SidebarMenuButton as-child :is-active="route.name === 'games'">
+              <RouterLink :to="{ name: 'games' }" data-testid="nav-games">
+                <Boxes class="size-4" />
+                <span>{{ t('terms.games') }}</span>
+              </RouterLink>
+            </SidebarMenuButton>
+          </SidebarMenuItem>
           <SidebarMenuItem v-if="auth.isAdmin">
             <SidebarMenuButton as-child :is-active="route.name === 'catalog-review'">
               <RouterLink :to="{ name: 'catalog-review' }" data-testid="nav-review">

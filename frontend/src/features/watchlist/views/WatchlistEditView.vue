@@ -17,7 +17,7 @@ import { cn } from '@/lib/utils'
 import { ExternalLink, PackageCheck, Trash2 } from '@lucide/vue'
 import DatePrecisionInput from '@/components/app/DatePrecisionInput.vue'
 import { Button } from '@/components/ui/button'
-import { openLibrary, useCurrentLibrary } from '@/features/library/composables/useCurrentLibrary'
+import { openLibrary } from '@/features/library/composables/useCurrentLibrary'
 import ConfirmDialog from '@/components/app/ConfirmDialog.vue'
 import { keyboard } from '@/lib/keyboard'
 import ReleaseHeader from '../components/ReleaseHeader.vue'
@@ -65,7 +65,6 @@ async function confirmRemove() {
     error.value = (e as Error).message
   }
 }
-const current = useCurrentLibrary()
 
 const release = computed(() =>
   isNew.value ? releaseQuery.data.value : tracking.data.value?.release,
@@ -142,9 +141,7 @@ const dateChanged = computed(
   () => !!release.value && JSON.stringify(dateOf(release.value)) !== JSON.stringify(date.value),
 )
 const workLink = computed(() =>
-  release.value && current.id.value
-    ? { name: 'work', params: { workId: release.value.work_id } }
-    : null,
+  release.value ? { name: 'work', params: { workId: release.value.work_id } } : null,
 )
 /** Libraries you can see that already own a copy: then there's nothing to take over. */
 const ownedIn = computed(() => tracking.data.value?.owned_in ?? [])

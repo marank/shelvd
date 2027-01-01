@@ -5,9 +5,12 @@ import { SidebarInset, SidebarProvider } from '@/components/ui/sidebar'
 import AppSidebar from '@/components/app/AppSidebar.vue'
 import AppTopbar from '@/components/app/AppTopbar.vue'
 import ResizeHandle from '@/components/app/ResizeHandle.vue'
+import { useCurrentLibrary } from '@/features/library/composables/useCurrentLibrary'
 import { SIDEBAR_DEFAULT, useUiStore } from '@/stores/ui'
 
 const ui = useUiStore()
+// The assistant speaks about a library; in the catalog there is none.
+const { id: libraryId } = useCurrentLibrary()
 const { t } = useI18n()
 const dragging = ref(false)
 const style = computed(() => ({ '--sidebar-width': `${ui.sidebarWidth}px` }))
@@ -71,7 +74,7 @@ watch(
           <slot />
         </div>
         <Transition name="pane">
-          <AssistantPanel v-if="assistantLoaded" v-show="ui.assistantOpen" />
+          <AssistantPanel v-if="assistantLoaded" v-show="ui.assistantOpen && libraryId" />
         </Transition>
       </div>
     </SidebarInset>
