@@ -19,7 +19,8 @@ const props = defineProps<{
   shown: Platform[]
   /** Every platform the game is on. */
   all: Platform[]
-  /** In a narrow card: no box of its own, the platform by its badge alone. */
+  /** In a narrow card: no box of its own, the platform by its badge alone, and only if
+   * there are several. */
   compact?: boolean
 }>()
 const { t } = useI18n()
@@ -77,7 +78,7 @@ const dateOf = (event: Event) => (event.target as HTMLInputElement).value || nul
         data-testid="play-state"
         :data-platform="row.platform.id"
       >
-        <PlatformBadge :platform="row.platform" />
+        <PlatformBadge v-if="!compact || rows.length > 1" :platform="row.platform" />
         <span v-if="!compact" class="min-w-0 flex-1 truncate text-sm">{{ row.platform.name }}</span>
         <span
           v-if="row.state && !row.state.manual"

@@ -410,37 +410,34 @@ describe('explorer', () => {
     ;(document.querySelectorAll('[data-testid="item-card"]')[1] as HTMLElement).click()
     await vi.waitFor(() => expect(router.currentRoute.value.query.item).toBe('item-zelda'))
     expect(router.currentRoute.value.name).toBe('explorer')
-    // The column's "open" button leads to the selected copy's page; its game and
-    // release blocks lead to theirs.
+    // Its title leads to the selected copy's page, a link at the end to the game's with all
+    // its releases.
     const pane = () => document.querySelector('[data-testid="detail-pane"]')!
     await vi.waitFor(() =>
-      expect(pane().querySelector('[data-testid="open-item"]')?.getAttribute('href')).toBe(
+      expect(pane().querySelector('[data-testid="item-title"]')?.getAttribute('href')).toBe(
         '/items/item-zelda',
       ),
     )
     await vi.waitFor(() =>
-      expect(
-        pane().querySelector('[data-testid="level-card-work"] [data-testid="open-work"]'),
-      ).not.toBeNull(),
+      expect(pane().querySelector('[data-testid="column-releases"]')).not.toBeNull(),
     )
-    expect(
-      pane().querySelector('[data-testid="level-card-release"] [data-testid="open-release"]'),
-    ).not.toBeNull()
 
     document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
     await vi.waitFor(() => expect(router.currentRoute.value.query.item).toBeUndefined())
-    ;(document.querySelectorAll('[data-testid="item-card"]')[0] as HTMLElement).click()
+    // The column stays and says that nothing is selected.
     await vi.waitFor(() =>
-      expect(document.querySelector('[data-testid="close-details"]')).not.toBeNull(),
+      expect(pane().querySelector('[data-testid="detail-empty"]')).not.toBeNull(),
     )
-    ;(document.querySelector('[data-testid="close-details"]') as HTMLElement).click()
-    await vi.waitFor(() => expect(router.currentRoute.value.query.item).toBeUndefined())
+    ;(document.querySelectorAll('[data-testid="item-card"]')[0] as HTMLElement).click()
+    await vi.waitFor(() => expect(router.currentRoute.value.query.item).toBe('item-mk8'))
+    // The head's button puts it away again.
     ;(document.querySelector('[data-testid="toggle-detail-pane"]') as HTMLElement).click()
     await settle()
     expect(useUiStore().detailPane).toBe(false)
+    await vi.waitFor(() => expect(document.querySelector('[data-testid="detail-pane"]')).toBeNull())
   })
 
-  it('closes the detail column once its copy is deleted', async () => {
+  it('empties the detail column once its copy is deleted', async () => {
     vi.stubGlobal('matchMedia', (query: string) => ({
       matches: query.includes('min-width: 1024px'),
       media: query,
@@ -491,7 +488,9 @@ describe('explorer', () => {
     await vi.waitFor(() => expect(confirm.disabled).toBe(true))
     answer()
     await vi.waitFor(() => expect(router.currentRoute.value.query.item).toBeUndefined())
-    expect(document.querySelector('[data-testid="detail-pane"]')).toBeNull()
+    await vi.waitFor(() =>
+      expect(document.querySelector('[data-testid="detail-empty"]')).not.toBeNull(),
+    )
   })
 
   it('gives the list a cover size of its own', async () => {

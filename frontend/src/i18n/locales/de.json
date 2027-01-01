@@ -281,12 +281,7 @@
     "item": "Exemplar",
     "works": "Spiel",
     "releases": "Ausgaben",
-    "items": "Exemplare",
-    "open": {
-      "work": "Spiel öffnen",
-      "release": "Ausgabe öffnen",
-      "item": "Exemplar öffnen"
-    }
+    "items": "Exemplare"
   },
   "scopes": {
     "catalog": "Katalog",

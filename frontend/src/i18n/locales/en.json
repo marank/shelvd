@@ -281,12 +281,7 @@
     "item": "Copy",
     "works": "Game",
     "releases": "Releases",
-    "items": "Copies",
-    "open": {
-      "work": "Open game",
-      "release": "Open release",
-      "item": "Open copy"
-    }
+    "items": "Copies"
   },
   "scopes": {
     "catalog": "Catalog",

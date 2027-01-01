@@ -8,12 +8,13 @@
 // release's).
 import { Separator } from '@/components/ui/separator'
 import { Skeleton } from '@/components/ui/skeleton'
-import { computed, ref } from 'vue'
+import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { CoverFrame } from '@/lib/coverFrame'
 import CoverImage from '@/components/app/CoverImage.vue'
 import DetailHero from '@/components/app/DetailHero.vue'
 import HeroStats from '@/components/app/HeroStats.vue'
+import MoreText from '@/components/app/MoreText.vue'
 import type { Item, Release } from '@/api/types'
 import { useAddonFigures } from '@/addons'
 import { otherLanguage } from '@/lib/texts'
@@ -35,11 +36,9 @@ const props = defineProps<{
 }>()
 const { t, locale } = useI18n()
 
-const expanded = ref(false)
 const summary = computed(() => props.about.summary.trim())
 /** The text is in another language than the reader's (theirs has none). */
 const summaryLanguage = computed(() => otherLanguage(props.about.summary_language, locale.value))
-const longSummary = computed(() => summary.value.length > 320)
 
 /** The game's series (all of them: "The Legend of Zelda" and "… Ocarina of Time") and who
  * made it – developer and publisher always apart, even when it's one company. Under the
@@ -152,21 +151,7 @@ const figures = computed(() => [
       >
         {{ t('terms.onlyIn', { language: summaryLanguage }) }}
       </p>
-      <p
-        class="text-sm leading-relaxed whitespace-pre-line text-muted-foreground"
-        :class="!expanded && 'line-clamp-4'"
-      >
-        {{ summary }}
-      </p>
-      <button
-        v-if="longSummary"
-        type="button"
-        class="mt-1 text-xs text-primary hover:underline"
-        data-testid="summary-more"
-        @click="expanded = !expanded"
-      >
-        {{ expanded ? t('items.page.less') : t('items.page.more') }}
-      </button>
+      <MoreText :text="summary" />
     </div>
     <HeroStats
       :release="release"

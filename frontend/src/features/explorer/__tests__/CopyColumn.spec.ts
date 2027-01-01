@@ -118,7 +118,7 @@ describe('a copy opened from the explorer', () => {
     await vi.waitFor(() => expect(put()[1]).toMatchObject({ status: 'started' }))
   })
 
-  it("shows the copy's own card, not the game's sums", async () => {
+  it('shows game, release and copy in one piece', async () => {
     const sibling = makeItem({ id: 'item-0', release: upcoming, current_value: '10.00' })
     const { default: CopyColumn } = await import('@/features/explorer/components/CopyColumn.vue')
     const calls = mockApi(
@@ -137,11 +137,11 @@ describe('a copy opened from the explorer', () => {
     )
     const stats = () => document.querySelector('[data-testid="hero-stats"]')?.textContent ?? ''
     expect(stats()).not.toContain('Total value')
-    // No kicker, "edit" sits in the menu; place, value … in the copy's own card.
-    expect(document.querySelector('[data-testid="item-kicker"]')).toBeNull()
-    const own = document.querySelector('[data-testid="level-card-item"]')!.textContent
+    // Where it is and what it's worth, as icons and values; the note below.
+    const own = document.querySelector('[data-testid="column-own"]')!.textContent
     expect(own).toContain('Office › Box')
     expect(own).toContain('89.90')
+    expect(own).toContain('With DLC')
     // Lent: the loan shows (only then).
     expect(document.querySelector('[data-testid="active-loan"]')!.textContent).toContain('Max')
     // The editor is told to lead back here, not to the copy's page.
@@ -162,10 +162,17 @@ describe('a copy opened from the explorer', () => {
     expect(rows.find((r) => !r.getAttribute('aria-current'))!.getAttribute('href')).toContain(
       'item=item-0',
     )
-    // Release and game as rows, terms linked; releases one link away, no grid.
-    const card = (level: string) =>
-      document.querySelector(`[data-testid="level-card-${level}"]`)!.textContent
-    expect(card('release')).toContain('USK 0')
+    // One list for the rest, terms linked, nothing twice; releases one link away, no grid.
+    const details = document.querySelector('[data-testid="column-details"]')!
+    const fields = [...details.querySelectorAll('[data-field]')].map((e) =>
+      e.getAttribute('data-field'),
+    )
+    expect(details.textContent).toContain('USK 0')
+    expect(fields).toEqual(expect.arrayContaining(['publisher.name', 'release.product_code']))
+    expect(new Set(fields).size).toBe(fields.length)
+    expect(fields).not.toContain('location.path')
+    expect(fields).not.toContain('release.number')
+    expect(document.querySelector('[data-testid="item-suffix"]')!.textContent).toBe('#7')
     await vi.waitFor(() =>
       expect(document.querySelector('[data-testid="column-releases"]')!.textContent).toContain(
         'releases',

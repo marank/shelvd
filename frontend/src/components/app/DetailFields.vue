@@ -21,16 +21,21 @@ const label = useFieldLabel()
 <template>
   <dl
     v-if="variant === 'rows'"
-    class="grid grid-cols-[minmax(6rem,auto)_1fr] gap-x-3 gap-y-0.5 text-sm"
+    class="divide-y divide-border/60 text-sm"
     data-testid="detail-fields"
   >
-    <template v-for="entry in entries" :key="entry.key">
-      <dt class="font-mono text-[11px] leading-5 tracking-wider text-muted-foreground uppercase">
+    <div v-for="entry in entries" :key="entry.key" class="flex gap-4 py-2">
+      <dt
+        class="w-32 shrink-0 break-words @sm:w-40 font-mono text-[11px] leading-5 tracking-wider text-muted-foreground uppercase"
+      >
         {{ label(entry.key) }}
       </dt>
       <dd
         :class="
-          cn('min-w-0 break-words', isMono(entry.key) && 'tabular font-mono text-xs leading-5')
+          cn(
+            'min-w-0 flex-1 break-words',
+            isMono(entry.key) && 'tabular font-mono text-xs leading-5',
+          )
         "
         :data-field="entry.key"
       >
@@ -44,7 +49,7 @@ const label = useFieldLabel()
         </template>
         <template v-else>{{ entry.parts.join(', ') }}</template>
       </dd>
-    </template>
+    </div>
   </dl>
   <dl
     v-else

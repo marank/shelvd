@@ -3,7 +3,7 @@ import { computed, defineComponent, h } from 'vue'
 import type { Addon, FigureTarget } from '@/addons'
 import type { Integration } from '@/api/types'
 import GameFacts from '@/features/game/components/GameFacts.vue'
-import CopyHero from '@/features/items/components/CopyHero.vue'
+import ColumnHead from '@/features/explorer/components/ColumnHead.vue'
 import ImportCard from '@/features/manage/components/settings/ImportCard.vue'
 import { layoutRoutes, makeItem, makeLibrary, makeRelease } from '@/test/fixtures'
 import {
@@ -82,11 +82,11 @@ describe('an installed add-on', () => {
     expect(document.querySelector('[data-testid="menu-fake"]')?.getAttribute('href')).toBe('/fake')
   })
 
-  it("adds figures to a copy's head, for its platform", async () => {
+  it("adds figures to the head of the explorer's column, for its platform", async () => {
     const item = makeItem()
     mockApi({ 'GET /api/lookup/providers': [] })
-    await renderComponent(CopyHero, {
-      props: { item, libraryId: 'lib-1', editable: false, compact: true },
+    await renderComponent(ColumnHead, {
+      props: { item, libraryId: 'lib-1', editable: false },
     })
     await vi.waitFor(() => expect(pageText()).toContain('Fake figure'))
     expect(fake.targets).toContainEqual({

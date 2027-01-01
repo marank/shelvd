@@ -231,7 +231,8 @@ const pictureSize = computed({
     else ui.gridSize = value
   },
 })
-const paneOpen = computed(() => ui.detailPane && desktop.value && !!state.itemId.value)
+/** Switched on, the column stays, with or without something to show. */
+const paneOpen = computed(() => ui.detailPane && desktop.value)
 
 /** Shows a copy in the detail column, at once with what the list knows of it. */
 function select(item: Item) {
@@ -241,7 +242,7 @@ function select(item: Item) {
 
 /** With the detail column on, a click selects; otherwise it opens the copy's page. */
 function openItem(item: Item, event: Event) {
-  if (ui.detailPane && desktop.value) return select(item)
+  if (paneOpen.value) return select(item)
   // The page starts with what the list knows, so the cover has somewhere to fly to at once.
   rememberItem(client, item)
   void flyCover(event.currentTarget as Element | null, () =>
@@ -269,10 +270,11 @@ function step(delta: number) {
   )
 }
 
-// Keyboard: arrows move the selection while the detail column is open, Esc closes it.
+// Keyboard: arrows move the selection while the detail column is open, Esc takes it back.
 onKeyStroke(['ArrowDown', 'ArrowRight', 'ArrowUp', 'ArrowLeft', 'Escape'], (event) => {
   if (
     !paneOpen.value ||
+    (event.key === 'Escape' && !state.itemId.value) ||
     isTyping(event) ||
     document.querySelector('[role="dialog"], [role="menu"], [role="listbox"]')
   )
@@ -501,7 +503,7 @@ const statusLine = computed(() => {
     <template #aside>
       <Transition name="pane">
         <DetailPane
-          v-if="paneOpen && state.itemId.value"
+          v-if="paneOpen"
           :library-id="state.libraryId.value"
           :item-id="state.itemId.value"
           :fields="fieldsFor(state.fields.value, 'detail')"
