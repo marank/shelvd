@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { HandCoins, Image as ImageIcon, Pencil, RotateCcw, Trash2 } from '@lucide/vue'
-import { computed } from 'vue'
+import { computed, defineAsyncComponent, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { toast } from 'vue-sonner'
 import DetailHero from '@/components/app/DetailHero.vue'
@@ -16,6 +16,10 @@ import { coverFrame } from '@/lib/coverFrame'
 import { editorPage } from '@/lib/editor'
 import ActiveLoan from './ActiveLoan.vue'
 import { useItemMutations } from '../composables/useItem'
+
+const TakeCoverDialog = defineAsyncComponent(
+  () => import('@/features/integrations/components/TakeCoverDialog.vue'),
+)
 
 /** The top of a copy: cover, what it is, its figures (value, paid, change, since, play
  * time on its platform – from add-ons), its actions, and the loan while it's lent. The copy's
@@ -68,6 +72,7 @@ const stats = computed(() => {
   ]
 })
 
+const findingCover = ref(false)
 async function returnLoan(loanId: string) {
   await giveBack.mutateAsync(loanId)
   toast.success(t('items.returned'))
@@ -129,17 +134,8 @@ async function returnLoan(loanId: string) {
         >
           <RotateCcw class="size-4" /> {{ t('items.giveBack') }}
         </DropdownMenuItem>
-        <DropdownMenuItem as-child>
-          <RouterLink
-            data-testid="find-cover"
-            :to="{
-              name: 'cover-search',
-              params: { releaseId: item.release.id },
-              query: { back: $route.fullPath, item: item.id },
-            }"
-          >
-            <ImageIcon class="size-4" /> {{ t('integrations.covers.search') }}
-          </RouterLink>
+        <DropdownMenuItem data-testid="find-cover" @select="findingCover = true">
+          <ImageIcon class="size-4" /> {{ t('integrations.covers.search') }}
         </DropdownMenuItem>
       </template>
       <AddToListMenu sub :release-id="item.release.id" :item-id="item.id" />
@@ -165,4 +161,11 @@ async function returnLoan(loanId: string) {
       @give-back="returnLoan"
     />
   </DetailHero>
+  <TakeCoverDialog
+    v-if="findingCover"
+    v-model:open="findingCover"
+    :target="{ release: item.release.id }"
+    :item-id="item.id"
+    :library-id="libraryId"
+  />
 </template>

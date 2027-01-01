@@ -3,17 +3,22 @@ import { useI18n } from 'vue-i18n'
 
 const FORMATS: Record<string, string> = { jpg: 'JPEG', jpeg: 'JPEG', png: 'PNG', webp: 'WebP' }
 
-/** What a stored picture is, asked of the picture itself: its size, format and file size.
- * "" = not known (yet). */
-export function useImageFacts(src: MaybeRefOrGetter<string | null | undefined>) {
+/** What a picture is, asked of the picture itself: its size, format and file size. One that
+ * isn't stored yet is a `file` or comes through the server. "" = not known (yet). */
+export function useImageFacts(
+  src: MaybeRefOrGetter<string | null | undefined>,
+  file: () => File | undefined = () => undefined,
+) {
   const { n } = useI18n()
   const pixels = ref('')
   const bytes = ref(0)
+  const type = ref('')
   watch(
     () => toValue(src),
     (url) => {
       pixels.value = ''
-      bytes.value = 0
+      bytes.value = file()?.size ?? 0
+      type.value = file()?.type ?? ''
       if (!url) return
       const current = () => toValue(src) === url
       const image = new Image()
@@ -21,9 +26,13 @@ export function useImageFacts(src: MaybeRefOrGetter<string | null | undefined>) 
         if (current()) pixels.value = `${image.naturalWidth} × ${image.naturalHeight} px`
       }
       image.src = url
-      fetch(url, { method: 'HEAD' })
+      if (file()) return
+      // Stored ones are nginx's to answer; a preview has only a GET (the browser keeps it).
+      fetch(url, { method: url.startsWith('/api/') ? 'GET' : 'HEAD' })
         .then((answer) => {
-          if (answer.ok && current()) bytes.value = Number(answer.headers.get('content-length'))
+          if (!answer.ok || !current()) return
+          bytes.value = Number(answer.headers.get('content-length'))
+          type.value = answer.headers.get('content-type') ?? ''
         })
         .catch(() => undefined) // only a detail: the row stays empty
     },
@@ -31,7 +40,7 @@ export function useImageFacts(src: MaybeRefOrGetter<string | null | undefined>) 
   )
   const format = computed(() => {
     const ending = toValue(src)?.split(/[?#]/)[0]?.split('.').at(-1)?.toLowerCase() ?? ''
-    return FORMATS[ending] ?? ''
+    return FORMATS[ending] ?? FORMATS[type.value.replace('image/', '')] ?? ''
   })
   const size = computed(() => {
     if (!bytes.value) return ''

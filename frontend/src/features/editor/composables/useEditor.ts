@@ -11,16 +11,26 @@ import { useCurrentLibrary } from '@/features/library/composables/useCurrentLibr
 import { canEdit, useLibrary } from '@/features/library/composables/useLibraries'
 import { usePlatforms } from '@/features/library/composables/useReference'
 import { useWork, useWorkItems } from '@/features/works/composables/useWork'
+import { coverFrame, type CoverFrame } from '@/lib/coverFrame'
 import type { FieldLevel } from '@/lib/itemFields'
 import { useAuthStore } from '@/stores/auth'
-import { groupFields, groupOf, labelKey, type EditorFieldRef } from '../fields'
+import { groupFields, groupOf, labelKey, type EditorFieldRef, type EditorIn } from '../fields'
 import { blankItem, NEW_ITEM } from './blankItem'
 import { blankRelease, NEW } from './blankRelease'
+import { useCoverDraft } from './useCoverDraft'
 import { useDrafts, type Change } from './useDrafts'
 import { OWN, usePlayDraft } from './usePlayDraft'
 
 /** What is changed of a level's entry, or of what the person says for themselves. */
 export type EditorChange = Omit<Change, 'level'> & { level: FieldLevel | 'own' }
+
+/** The cover an entry shows: its own, or what is there instead. */
+interface ShownCover {
+  src: string | null
+  aspect: number | null
+  own: boolean
+  frame: CoverFrame | null
+}
 
 const one = (value: unknown) => (typeof value === 'string' ? value : '')
 
@@ -128,10 +138,12 @@ function createEditor() {
   })
   const allowed = computed(() => !simple.value || can.value.item)
 
+  const covers = useCoverDraft()
   const drafts = useDrafts(
     work.data,
     computed(() => [...known.value, ...blank.value]),
     items,
+    covers,
   )
   const play = usePlayDraft(workId)
   const changes = computed<EditorChange[]>(() => [
@@ -272,12 +284,53 @@ function createEditor() {
     (of === 'item' && ownTitle('item')) ||
     (of !== 'work' && ownTitle('release')) ||
     ownTitle('work')
-  const ownCover = (of: FieldLevel) =>
-    ({
-      work: !!work.data.value?.has_cover,
-      release: !!release.value?.cover_url && !release.value.cover_from_game,
-      item: !!item.value?.has_cover_override,
-    })[of]
+  // Covers as they will be once saved: a changed one counts for the levels below it too.
+  const picture = (
+    src: string | null = null,
+    aspect: number | null = null,
+    own = false,
+  ): ShownCover => ({ src, aspect, own, frame: null })
+  /** An entry's own cover: the new one, else the stored one unless that is to go. */
+  function ownPicture(id: string, stored: boolean, of: Pick<Item, 'cover_url' | 'cover_aspect'>) {
+    const draft = covers.of(id)
+    if (draft) return picture(draft.url, null, true)
+    return stored && draft === undefined ? picture(of.cover_url, of.cover_aspect, true) : undefined
+  }
+  const ofRelease = (r: Release) => ownPicture(r.id, !!r.cover_url && !r.cover_from_game, r)
+  function gameCover(): ShownCover {
+    const game = work.data.value!
+    const own = ownPicture(game.id, game.has_cover, game)
+    if (own) return own
+    // Without one it shows its earliest release's (Work.shown_cover).
+    const [first] = [...known.value]
+      .sort((a, b) => a.sort_date.localeCompare(b.sort_date))
+      .flatMap((r) => ofRelease(r) ?? [])
+    return { ...(first ?? picture()), own: false }
+  }
+  function releaseCover(r: Release): ShownCover {
+    const own = ofRelease(r)
+    if (own) return own
+    const game = gameCover()
+    if (!game.own) return picture()
+    return { ...game, own: false, frame: coverFrame({ ...r, cover_from_game: true }) }
+  }
+  function coverOf(of: FieldLevel): ShownCover {
+    const copy = item.value
+    if (of === 'work') return gameCover()
+    if (of === 'item' && copy) {
+      const own = ownPicture(copy.id, copy.has_cover_override, copy)
+      const box = releases.value.find((r) => r.id === copy.release.id) ?? copy.release
+      return own ?? { ...releaseCover(box), own: false }
+    }
+    return release.value ? releaseCover(release.value) : picture()
+  }
+  const ownCover = (of: FieldLevel) => !!work.data.value && coverOf(of).own
+  /** Back to what the level above has; one that was only chosen here is just dropped. */
+  function removeCover(of: FieldLevel) {
+    const id = ids.value[of]
+    covers.drop(id)
+    if (coverOf(of).own) covers.remove(id)
+  }
 
   /** The first required field that was left empty. */
   const missing = computed<EditorFieldRef | undefined>(() => {
@@ -351,20 +404,31 @@ function createEditor() {
   }
 
   const save = useMutation({
-    mutationFn: () =>
-      unwrap(
-        api.PATCH('/api/editor/{work_id}', {
-          params: { path: { work_id: workId.value } },
-          body: {
-            ...drafts.body.value,
-            new_releases: drafts.body.value.new_releases!.map((release) => ({
-              ...release,
-              item_ids: moving.value ? [moving.value] : [],
-            })),
-            own: play.body.value,
+    mutationFn: () => {
+      const params = { path: { work_id: workId.value } }
+      const body: EditorIn = {
+        ...drafts.body.value,
+        new_releases: drafts.body.value.new_releases!.map((release) => ({
+          ...release,
+          item_ids: moving.value ? [moving.value] : [],
+        })),
+        own: play.body.value,
+      }
+      const files = drafts.files()
+      if (!files.length) return unwrap(api.PATCH('/api/editor/{work_id}', { params, body }))
+      return unwrap(
+        api.POST('/api/editor/{work_id}', {
+          params,
+          body: { payload: body, files: [] },
+          bodySerializer: () => {
+            const form = new FormData()
+            form.append('payload', JSON.stringify(body))
+            for (const { name, file } of files) form.append('files', file, name)
+            return form
           },
         }),
-      ),
+      )
+    },
     // Lists, trees, pages of companies …: anything may show what was changed.
     onSuccess: () => client.invalidateQueries(),
   })
@@ -395,6 +459,9 @@ function createEditor() {
     groupChanged,
     ownTitle,
     ownCover,
+    coverOf,
+    covers,
+    removeCover,
     titleOf,
     branch,
     branchFor,

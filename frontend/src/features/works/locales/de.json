@@ -55,7 +55,6 @@
     "copiesValue": "Wert deiner Exemplare",
     "number": "Nummer",
     "removeCover": "Cover entfernen",
-    "coverRemoved": "Cover entfernt",
     "moveCopy": {
       "title": "Exemplar verschieben",
       "hint": "Zu einer anderen Ausgabe dieses Spiels. Alles Eigene bleibt: Ort, Zustand, Kauf, Titel und Cover.",

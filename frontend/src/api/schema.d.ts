@@ -1210,6 +1210,27 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/api/catalog/cover-load': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Cover Load
+     * @description The picture at a pasted address, without keeping it: the editor shows it and sends it
+     *     along when it saves.
+     */
+    post: operations['apps_providers_api_facts_cover_load']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/api/catalog/releases/{release_id}/cover-from': {
     parameters: {
       query?: never
@@ -2208,7 +2229,11 @@ export interface paths {
     }
     get?: never
     put?: never
-    post?: never
+    /**
+     * Save With Files
+     * @description The same with new covers as files; `cover.upload` names the one it means.
+     */
+    post: operations['apps_collection_api_editor_save_with_files']
     delete?: never
     options?: never
     head?: never
@@ -4154,11 +4179,6 @@ export interface components {
       /** Error */
       error: string
     }
-    /** CoverIn */
-    CoverIn: {
-      /** Token */
-      token: string
-    }
     /**
      * CoverUrlIn
      * @description A picture's address (https) to take as a cover; `trim` cuts the plain border around
@@ -4172,6 +4192,11 @@ export interface components {
        * @default true
        */
       trim?: boolean
+    }
+    /** CoverIn */
+    CoverIn: {
+      /** Token */
+      token: string
     }
     /** MetadataCandidateOut */
     MetadataCandidateOut: {
@@ -5071,11 +5096,27 @@ export interface components {
       added_items: string[]
     }
     /**
+     * CoverEdit
+     * @description A new cover: a file sent along, by its name, or a cover search's token.
+     */
+    CoverEdit: {
+      /**
+       * Upload
+       * @default
+       */
+      upload?: string
+      /**
+       * Token
+       * @default
+       */
+      token?: string
+    }
+    /**
      * EditorIn
      * @description What the editor of a game changed, on every level at once. Only what is sent changes.
      */
     EditorIn: {
-      work?: components['schemas']['WorkPatch'] | null
+      work?: components['schemas']['WorkEdit'] | null
       /**
        * Releases
        * @default []
@@ -5130,6 +5171,7 @@ export interface components {
       remarks?: {
         [key: string]: string
       } | null
+      cover?: components['schemas']['CoverEdit'] | null
       /**
        * Id
        * Format: uuid
@@ -5174,6 +5216,7 @@ export interface components {
       remarks?: {
         [key: string]: string
       } | null
+      cover?: components['schemas']['CoverEdit'] | null
       /**
        * Library Id
        * Format: uuid
@@ -5246,6 +5289,7 @@ export interface components {
       players_offline?: number | null
       /** Players Online */
       players_online?: number | null
+      cover?: components['schemas']['CoverEdit'] | null
       /**
        * Id
        * Format: uuid
@@ -5293,6 +5337,7 @@ export interface components {
       players_offline?: number | null
       /** Players Online */
       players_online?: number | null
+      cover?: components['schemas']['CoverEdit'] | null
       /**
        * Barcodes
        * @default []
@@ -5303,6 +5348,43 @@ export interface components {
        * @default []
        */
       item_ids?: string[]
+    }
+    /** WorkEdit */
+    WorkEdit: {
+      /** Title */
+      title?: string | null
+      media_type?: components['schemas']['MediaType'] | null
+      /** Summaries */
+      summaries?: {
+        [key: string]: string
+      } | null
+      /** Remarks */
+      remarks?: {
+        [key: string]: string
+      } | null
+      /** Series */
+      series?: components['schemas']['TermRef'][] | null
+      /** Franchises */
+      franchises?: components['schemas']['TermRef'][] | null
+      /** First Release Date */
+      first_release_date?: string | null
+      first_release_precision?: components['schemas']['DatePrecision'] | null
+      /** Genres */
+      genres?: components['schemas']['TermRef'][] | null
+      /** Developers */
+      developers?: components['schemas']['TermRef'][] | null
+      /** Game Modes */
+      game_modes?: string[] | null
+      /** Perspectives */
+      perspectives?: string[] | null
+      /** Languages */
+      languages?: {
+        [key: string]: ('audio' | 'subtitles' | 'interface')[]
+      } | null
+      play_times?: components['schemas']['PlayTimesIn'] | null
+      /** Videos */
+      videos?: components['schemas']['VideoIn'][] | null
+      cover?: components['schemas']['CoverEdit'] | null
     }
     /** ProviderOut */
     ProviderOut: {
@@ -9821,6 +9903,55 @@ export interface operations {
       }
     }
   }
+  apps_providers_api_facts_cover_load: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['CoverUrlIn']
+      }
+    }
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorOut']
+        }
+      }
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorOut']
+        }
+      }
+      /** @description Bad Gateway */
+      502: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorOut']
+        }
+      }
+    }
+  }
   apps_providers_api_facts_cover_from: {
     parameters: {
       query?: never
@@ -13572,6 +13703,72 @@ export interface operations {
           [name: string]: unknown
         }
         content?: never
+      }
+    }
+  }
+  apps_collection_api_editor_save_with_files: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        work_id: string
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'multipart/form-data': {
+          /** Files */
+          files: string[]
+          payload: components['schemas']['EditorIn']
+        }
+      }
+    }
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['EditorOut']
+        }
+      }
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorOut']
+        }
+      }
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorOut']
+        }
+      }
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorOut']
+        }
+      }
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorOut']
+        }
       }
     }
   }

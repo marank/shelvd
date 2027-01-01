@@ -14,7 +14,8 @@ map "$from_trusted_proxy:$http_x_forwarded_proto" $client_proto {
 
 server {
     listen 8080;
-    client_max_body_size 25m;
+    # Several covers of up to COVER_MAX_MB may be saved at once.
+    client_max_body_size 50m;
 ${REAL_IP_CONFIG}
 
     root /srv/spa;

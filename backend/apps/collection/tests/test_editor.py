@@ -1,6 +1,7 @@
 """The editor saves a game, its releases and copies in one request – or nothing."""
 
 import io
+import json
 from typing import Any
 
 import pytest
@@ -12,6 +13,8 @@ from apps.accounts.models import User
 from apps.catalog.models import Barcode, Release, ReviewStatus
 from apps.collection.models import Item, Library, LibraryMember, Role
 from apps.collection.schemas import PublicItemOut
+from apps.providers.services import covers
+from apps.providers.services.integrations import encrypt
 
 
 @pytest.fixture
@@ -257,3 +260,94 @@ def test_a_copy_moves_to_the_release_that_is_added(
     foreign = {**new, "item_ids": [str(stocked["sonic"].pk)]}
     assert other_api.patch(path, {"new_releases": [foreign]}).status_code == 400
     assert Release.objects.count() == count
+
+
+def _picture(colour: str = "red") -> bytes:
+    content = io.BytesIO()
+    Image.new("RGB", (5, 7), colour).save(content, "PNG")
+    return content.getvalue()
+
+
+def _send(api: Any, url: str, data: dict[str, Any], **files: bytes) -> Any:
+    sent = [SimpleUploadedFile(name, content) for name, content in files.items()]
+    return api.client.post(f"/api{url}", {"payload": json.dumps(data), "files": sent})
+
+
+def test_covers_are_saved_with_the_rest(
+    api: Any, zelda: Item, settings: Any, tmp_path: Any, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    settings.MEDIA_ROOT = tmp_path
+    release, work = zelda.release, zelda.release.work
+    url = f"/editor/{work.pk}"
+    token = encrypt(json.dumps({"source": "thegamesdb", "url": "https://x.example/c.png"}))
+    monkeypatch.setattr(covers, "fetch", lambda token: (_picture("blue"), "image/png"))
+    saved = _send(
+        api,
+        url,
+        {
+            "work": {"title": "Renamed", "cover": {"upload": "game"}},
+            "releases": [{"id": str(release.pk), "cover": {"token": token}}],
+            "new_releases": [
+                {"platform_id": str(release.platform_id), "cover": {"upload": "added"}}
+            ],
+            "items": [{"id": str(zelda.pk), "cover": {"upload": "copy"}}],
+        },
+        game=_picture(),
+        added=_picture(),
+        copy=_picture(),
+    )
+    assert saved.status_code == 200, saved.content
+    for entry in (work, release, zelda):
+        entry.refresh_from_db()
+    added = Release.objects.get(pk=saved.json()["added"][0])
+    assert work.title == "Renamed"
+    assert all((work.cover, added.cover, zelda.cover_override))
+    assert (release.cover_source, added.cover_source) == ("thegamesdb", "upload")
+
+    # One picture is no good: nothing changes, and the covers there are stay.
+    before = (work.cover.name, release.cover.name)
+    refused = {
+        "work": {"title": "Again", "cover": {"upload": "game"}},
+        "releases": [{"id": str(release.pk), "cover": {"upload": "box"}}],
+    }
+    assert _send(api, url, refused, game=_picture(), box=b"no picture").status_code == 400
+    assert _send(api, url, refused, game=_picture()).status_code == 400  # one is missing
+    both = {"work": {"cover": {"upload": "game", "token": token}}}
+    assert _send(api, url, both, game=_picture()).status_code == 422
+    for entry in (work, release):
+        entry.refresh_from_db()
+    assert (work.title, work.cover.name, release.cover.name) == ("Renamed", *before)
+    assert work.cover.storage.exists(str(work.cover.name))
+
+    # Without files as before; null takes a cover away, left out it stays.
+    removed = {
+        "work": {"cover": None},
+        "releases": [{"id": str(release.pk), "cover": None}],
+        "items": [{"id": str(zelda.pk), "notes": "x"}],
+    }
+    assert api.patch(url, removed).status_code == 200
+    for entry in (work, release, zelda):
+        entry.refresh_from_db()
+    assert [bool(f) for f in (work.cover, release.cover, zelda.cover_override)] == [0, 0, 1]
+    assert api.patch(url, {"items": [{"id": str(zelda.pk), "cover": None}]}).status_code == 200
+    zelda.refresh_from_db()
+    assert not zelda.cover_override
+
+
+def test_covers_need_the_right_to_change_the_entry(
+    other_api: Any, other: User, zelda: Item, settings: Any, tmp_path: Any,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:  # fmt: skip
+    settings.MEDIA_ROOT = tmp_path
+    LibraryMember.objects.create(library=zelda.library, user=other, role=Role.EDITOR)
+    monkeypatch.setattr(covers, "fetch", lambda token: (_picture(), "image/png"))
+    token = encrypt(json.dumps({"source": "igdb", "url": "https://x.example/c.png"}))
+    url = f"/editor/{zelda.release.work_id}"
+    box = {"releases": [{"id": str(zelda.release_id), "cover": {"upload": "box"}}]}
+    assert _send(other_api, url, box, box=_picture()).status_code == 403
+    found = {"releases": [{"id": str(zelda.release_id), "cover": {"token": token}}]}
+    assert other_api.patch(url, found).status_code == 403
+    zelda.release.refresh_from_db()
+    assert not zelda.release.cover
+    copy = {"items": [{"id": str(zelda.pk), "cover": {"token": token}}]}
+    assert other_api.patch(url, copy).status_code == 200

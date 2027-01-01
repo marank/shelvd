@@ -277,6 +277,10 @@ describe('the game page focused on a copy', () => {
     expect(text('[data-testid="menu-edit"]').trim()).toBe('Edit copy')
     expect(shown('edit-release', 'edit-work', 'merge-work')).toEqual([])
     expect(shown('section-edit-release', 'section-edit-work')).toEqual([])
+    // The cover search opens over the page.
+    document.querySelector<HTMLElement>('[data-testid="find-cover"]')!.click()
+    await vi.waitFor(() => expect(q('[data-testid="cover-dialog"]')).not.toBeNull())
+    expect(text('[data-testid="cover-dialog"]')).toContain('only for this copy')
   })
 
   it('is read-only for viewers', async () => {

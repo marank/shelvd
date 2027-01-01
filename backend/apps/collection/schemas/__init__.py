@@ -1,5 +1,14 @@
 from .draft import DraftIn, DraftOut
-from .editor import EditorIn, EditorOut, ItemEdit, ItemNew, OwnEdit, ReleaseEdit, ReleaseNew
+from .editor import (
+    EditorIn,
+    EditorOut,
+    ItemEdit,
+    ItemNew,
+    OwnEdit,
+    ReleaseEdit,
+    ReleaseNew,
+    WithCover,
+)
 from .item import ItemIn, ItemOut, ItemPatch, PublicItemOut
 from .item_page import ItemPageOut
 from .library import LibraryIn, LibraryOut, LibraryPatch, MemberIn, MemberOut, MemberPatch
@@ -48,4 +57,5 @@ __all__ = [
     "ReleaseNew",
     "SectionOut",
     "TreeOut",
+    "WithCover",
 ]

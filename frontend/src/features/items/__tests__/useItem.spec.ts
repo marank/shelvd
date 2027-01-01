@@ -1,12 +1,7 @@
-import { describe, expect, it, vi } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import { defineComponent } from 'vue'
 import { keys } from '@/features/library/composables/queryKeys'
-import {
-  useItem,
-  useItemMutations,
-  useRelease,
-  useReleaseMutations,
-} from '@/features/items/composables/useItem'
+import { useItem, useItemMutations } from '@/features/items/composables/useItem'
 import { makeItem, makeRelease } from '@/test/fixtures'
 import { mockApi, renderComponent, settle } from '@/test/utils'
 
@@ -22,25 +17,7 @@ const host = (run: () => void) =>
 const release = makeRelease({ id: 'rel-1' })
 const item = makeItem({ id: 'item-1', release })
 
-describe('item and release mutations', () => {
-  it('refetch the release after a release change (no stale cover)', async () => {
-    const calls = mockApi({
-      'GET /api/catalog/releases/rel-1': release,
-      'DELETE /api/catalog/releases/rel-1/cover': release,
-    })
-    let mutations!: ReturnType<typeof useReleaseMutations>
-    await renderComponent(
-      host(() => {
-        useRelease('rel-1')
-        mutations = useReleaseMutations('lib-1')
-      }),
-    )
-    const reads = () => calls.filter((c) => c.method === 'GET' && c.path.endsWith('/rel-1'))
-    expect(reads()).toHaveLength(1)
-    await mutations.removeCover.mutateAsync('rel-1')
-    await vi.waitFor(() => expect(reads()).toHaveLength(2))
-  })
-
+describe('item mutations', () => {
   it("drops a deleted copy's own query instead of refetching it", async () => {
     const calls = mockApi({
       'GET /api/libraries/lib-1/items/item-1': item,

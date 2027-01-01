@@ -55,7 +55,6 @@
     "copiesValue": "Your copies' value",
     "number": "Number",
     "removeCover": "Remove cover",
-    "coverRemoved": "Cover removed",
     "moveCopy": {
       "title": "Move copy",
       "hint": "To another release of this game. Everything of its own stays: place, condition, purchase, title and cover.",

@@ -126,30 +126,10 @@ export function useItemMutations(libraryId: Id) {
       ),
     onSuccess: invalidate,
   })
-  const uploadCover = useMutation({
-    mutationFn: ({ id, file }: { id: string; file: File }) =>
-      unwrap(
-        api.POST('/api/libraries/{library_id}/items/{item_id}/cover', {
-          ...path(id),
-          body: { file } as never,
-          bodySerializer: () => {
-            const form = new FormData()
-            form.append('file', file)
-            return form
-          },
-        }),
-      ),
-    onSuccess: invalidate,
-  })
   /** Everything as the release again: title, cover, edition, region, date. */
   const reset = useMutation({
     mutationFn: (id: string) =>
       unwrap(api.POST('/api/libraries/{library_id}/items/{item_id}/reset', path(id))),
-    onSuccess: invalidate,
-  })
-  const removeCover = useMutation({
-    mutationFn: (id: string) =>
-      unwrap(api.DELETE('/api/libraries/{library_id}/items/{item_id}/cover', path(id))),
     onSuccess: invalidate,
   })
   /** Own cover for this copy from a covers source (a cover-candidates token). */
@@ -195,44 +175,9 @@ export function useItemMutations(libraryId: Id) {
     remove,
     lend,
     giveBack,
-    uploadCover,
-    removeCover,
     reset,
     coverFrom,
     coverFromUrl,
     create,
   }
-}
-
-export function useReleaseMutations(libraryId: Id) {
-  const client = useQueryClient()
-  const invalidateItems = useInvalidate(libraryId)
-  const invalidate = () =>
-    Promise.all([
-      invalidateItems(),
-      client.invalidateQueries({ queryKey: ['works'] }),
-      client.invalidateQueries({ queryKey: ['releases'] }),
-    ])
-  const path = (releaseId: string) => ({ params: { path: { release_id: releaseId } } })
-  const uploadCover = useMutation({
-    mutationFn: ({ id, file }: { id: string; file: File }) =>
-      unwrap(
-        api.POST('/api/catalog/releases/{release_id}/cover', {
-          ...path(id),
-          body: { file } as never,
-          bodySerializer: () => {
-            const form = new FormData()
-            form.append('file', file)
-            return form
-          },
-        }),
-      ),
-    onSuccess: invalidate,
-  })
-  const removeCover = useMutation({
-    mutationFn: (id: string) =>
-      unwrap(api.DELETE('/api/catalog/releases/{release_id}/cover', path(id))),
-    onSuccess: invalidate,
-  })
-  return { uploadCover, removeCover }
 }

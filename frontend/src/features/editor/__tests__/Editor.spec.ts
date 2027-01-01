@@ -1,5 +1,4 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { api } from '@/api/client'
 import type { Item } from '@/api/types'
 import { i18n } from '@/i18n'
 import { backTarget, splitList } from '@/features/works/composables/form'
@@ -415,43 +414,129 @@ describe('the editor', () => {
     expect($<HTMLInputElement>('#work-title')!.value).toBe('Mario Kart 8 Deluxe')
   })
 
-  it.each([
-    ['work', '/api/catalog/works/{work_id}/cover', '/api/catalog/works/work-1/cover'],
-    ['release', '/api/catalog/releases/{release_id}/cover', '/api/catalog/releases/rel-1/cover'],
-    [
-      'item',
-      '/api/libraries/{library_id}/items/{item_id}/cover',
-      '/api/libraries/lib-1/items/item-1/cover',
-    ],
-  ])('stores and removes the cover of the %s at once', async (level, path, url) => {
-    const own = { ...release, cover_url: '/media/r.png' }
+  /** The cover the editor shows, and a file chosen for it. */
+  const cover = () => $<HTMLImageElement>('[data-edit$=".cover"] img')?.getAttribute('src')
+  async function choose(level: string, name = 'c.png') {
+    const input = (await shown(`cover-input-${level}`)) as HTMLInputElement
+    const file = new File(['x'], name, { type: 'image/png' })
+    Object.defineProperty(input, 'files', { value: [file], configurable: true })
+    input.dispatchEvent(new Event('change'))
+    await settle()
+  }
+  const changing = (calls: ApiCall[]) =>
+    calls.filter((c) => c.method !== 'GET' && c.path !== '/api/catalog/cover-load')
+  const covered = () =>
+    makeWork({
+      has_cover: true,
+      cover_url: '/media/w.png',
+      releases: [{ ...release, cover_url: '/media/r.png' }, german],
+    })
+
+  it.each(['work', 'release', 'item'])(
+    'keeps a new or removed cover of the %s until it is saved',
+    async (level) => {
+      const calls = mockApi(
+        routes({
+          'GET /api/catalog/works/work-1': covered(),
+          'POST /api/editor/work-1': { added: [], added_items: [] },
+        }),
+      )
+      const query = { work: '', release: '?release=rel-1', item: '?item=item-1' }[level]
+      await renderApp(`/edit/work-1${query}`)
+      await shown(`cover-input-${level}`)
+      const before = cover()
+      await choose(level)
+      expect(cover()).toMatch(/^blob:/)
+      expect(q('editor-changes')!.textContent).toContain('Cover')
+      await click(`undo-${level}-cover`)
+      expect(cover()).toBe(before)
+      await click(`cover-remove-${level}`)
+      expect(q(`cover-remove-${level}`)).toBeNull()
+      // What the level above has comes back; the game has its release's.
+      expect(cover()).toBe(
+        { work: '/media/r.png', release: '/media/w.png', item: '/media/r.png' }[level],
+      )
+      await click('editor-discard')
+      expect(cover()).toBe(before)
+      await choose(level)
+      expect(changing(calls)).toEqual([])
+
+      await submit()
+      await left()
+      const sent = changing(calls)[0]!
+      expect([sent.method, sent.path]).toEqual(['POST', '/api/editor/work-1'])
+      const id = { work: 'work-1', release: 'rel-1', item: 'item-1' }[level]
+      expect(sent.body).toContain(`"cover":{"upload":"${id}"}`)
+      expect(sent.body).toContain(`filename="${id}"`)
+    },
+  )
+
+  it('removes covers with everything else, and shows a level’s new cover below it', async () => {
+    const calls = mockApi(routes({ 'GET /api/catalog/works/work-1': covered() }))
+    await renderApp('/edit/work-1')
+    await choose('work')
+    const chosen = cover()
+    await click('tree-rel-2')
+    expect(cover()).toBe(chosen)
+    await click('tree-rel-1')
+    await click('cover-remove-release')
+    expect(cover()).toBe(chosen)
+    await click('undo-release-cover')
+    await click('tree-work-1')
+    // The one just chosen and the stored one: both go.
+    await click('cover-remove-work')
+    await submit()
+    await left()
+    expect(saved(calls)).toMatchObject({ work: { cover: null }, releases: [] })
+  })
+
+  it('takes a found cover and a picture’s address along, for a new copy too', async () => {
     const calls = mockApi(
       routes({
-        'GET /api/catalog/works/work-1': makeWork({
-          has_cover: true,
-          cover_url: '/media/w.png',
-          releases: [own],
-        }),
-        [`DELETE ${url}`]: {},
+        'GET /api/lookup/providers': [
+          { name: 'igdb', label: 'IGDB', kind: 'metadata', enabled: true, covers: true },
+        ],
+        'GET /api/catalog/releases/rel-1/cover-candidates': {
+          source: 'igdb',
+          error: '',
+          candidates: [
+            { source: 'igdb', title: 'MK8', region: '', platform: '', width: 6, height: 8, token: 'tok' },
+          ],
+        }, // prettier-ignore
+        'POST /api/catalog/cover-load': {},
+        'POST /api/editor/work-1': { added: [], added_items: ['item-2'] },
       }),
     )
-    const query = { work: '', release: '?release=rel-1', item: '?item=item-1' }[level]
-    await renderApp(`/edit/work-1${query}`)
-    const input = (await shown(`cover-input-${level}`)) as HTMLInputElement
-    const post = vi.spyOn(api, 'POST')
-    const file = new File(['x'], 'c.png')
-    Object.defineProperty(input, 'files', { value: [file], configurable: true })
-    post.mockResolvedValueOnce({
-      data: undefined,
-      error: { detail: 'Not an image.' },
-      response: new Response('{}', { status: 400 }),
-    })
-    input.dispatchEvent(new Event('change'))
-    await vi.waitFor(() => expect(pageText()).toContain('Not an image.'))
-    expect(post.mock.calls[0]![0]).toBe(path)
-    post.mockRestore()
-    await click(`cover-remove-${level}`)
-    await vi.waitFor(() => expect(calls.some((c) => c.method === 'DELETE')).toBe(true))
+    await renderApp('/edit/work-1?release=rel-1&item=new-item')
+    await click('find-cover')
+    await click('cover-candidate')
+    await vi.waitFor(() => expect(q('cover-dialog')).toBeNull())
+    expect(cover()).toBe('/api/catalog/cover-preview?token=tok')
+    await click('tree-item-1')
+    await click('find-cover')
+    await shown('cover-address')
+    await type('[data-testid="cover-address"]', 'https://shop.example/box.png')
+    q('cover-link')!.dispatchEvent(new Event('submit'))
+    await vi.waitFor(() => expect(q('cover-dialog')).toBeNull())
+    expect(cover()).toMatch(/^blob:/)
+    expect(changing(calls)).toEqual([])
+    await submit()
+    await vi.waitFor(() => expect(changing(calls)).toHaveLength(1))
+    expect(changing(calls)[0]!.body).toContain('"cover":{"token":"tok"}')
+    expect(changing(calls)[0]!.body).toContain('"cover":{"upload":"item-1"}')
+  })
+
+  it('keeps a new cover when saving fails', async () => {
+    mockApi(
+      routes({
+        'POST /api/editor/work-1': { status: 400, body: { detail: 'This file is not an image.' } },
+      }),
+    )
+    await renderApp('/edit/work-1?item=item-1')
+    await choose('item')
+    await submit()
+    await vi.waitFor(() => expect(q('edit-error')?.textContent).toContain('not an image'))
+    expect(cover()).toMatch(/^blob:/)
   })
 })
 

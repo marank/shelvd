@@ -121,7 +121,7 @@ async function save() {
     return // shown in the bar
   }
   toast.success(t('items.saved'))
-  // What was added stays open: now it can take a cover.
+  // What was added stays open.
   if (added.item) await router.replace(editor.branch({ item: added.item }))
   else if (added.release) await router.replace(editor.branch({ release: added.release }))
   editor.discard()

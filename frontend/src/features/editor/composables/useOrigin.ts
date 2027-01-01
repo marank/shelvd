@@ -84,7 +84,7 @@ export function useOrigin() {
       return { own: t(`editor.origin.${level === 'work' ? 'general' : 'own'}`), shown: '' }
     const from = above(level, 'cover')
     // A game shows its earliest release's (Work.shown_cover).
-    const lent = level === 'work' && editor.work.value?.cover_url
+    const lent = level === 'work' && !!editor.coverOf('work').src
     return {
       own: t('editor.origin.none'),
       shown: from ? t(`editor.origin.shown.${from}`) : lent ? t('editor.origin.shown.lent') : '',

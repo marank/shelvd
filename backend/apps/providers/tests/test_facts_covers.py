@@ -641,6 +641,11 @@ def test_cover_from_a_pasted_address(
     item.refresh_from_db()
     assert (item.cover_override_width, item.cover_override_height) == (300, 200)
     assert asked == [address, address]
+    # Only loaded, for the editor: nothing is kept.
+    loaded = api.post("/catalog/cover-load", {"url": address})
+    assert (loaded.status_code, loaded["Content-Type"]) == (200, "image/png")
+    with Image.open(io.BytesIO(loaded.content)) as picture:
+        assert picture.size == (120, 180)
     # What the address serves isn't a picture.
     monkeypatch.setattr(remote, "fetch", lambda url, max_bytes: b"<html>")
     assert api.post(path, {"url": address}).status_code == 400

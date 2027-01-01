@@ -86,6 +86,8 @@ export function useUnpinFact() {
 
 /** What a cover is for: the game itself, or one of its releases. */
 export type CoverTarget = { work: string } | { release: string }
+/** A cover that was found, or a picture by its address (`trim`: without the plain border). */
+export type CoverPick = { token: string } | { url: string; trim: boolean }
 
 /** Covers for a game or release, every source asked on its own: a slow one holds up
  * nobody, and each says what it found or why not. An empty query searches the title (and
@@ -124,6 +126,14 @@ export function useCoverSearch(
 
 export const coverPreview = (token: string) =>
   `/api/catalog/cover-preview?token=${encodeURIComponent(token)}`
+
+/** The picture at a pasted address, loaded by the server but not kept. */
+export async function loadCover({ url, trim }: { url: string; trim: boolean }): Promise<File> {
+  const picture = await unwrap(
+    api.POST('/api/catalog/cover-load', { body: { url, trim }, parseAs: 'blob' }),
+  )
+  return new File([picture], 'cover', { type: picture.type })
+}
 
 export function useApplyCover() {
   const invalidate = useInvalidateCatalog()

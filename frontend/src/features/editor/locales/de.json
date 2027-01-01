@@ -44,7 +44,7 @@
     "discard": "Verwerfen",
     "locked": "Nur für Admins änderbar",
     "useOriginal": "Original übernehmen",
-    "coverAtOnce": "Wird sofort gespeichert.",
+    "coverOnSave": "Gilt erst nach dem Speichern.",
     "addLanguage": "Sprache hinzufügen",
     "gone": "Dieser Eintrag existiert nicht (mehr).",
     "reach": {
@@ -207,7 +207,6 @@
     },
     "releases": "{n} Ausgabe | {n} Ausgaben",
     "insteadCover": "Dein Exemplar hat ein eigenes Cover",
-    "coverLater": "Ein Cover kannst du nach dem Speichern hinzufügen.",
     "required": {
       "mark": "Pflichtfeld",
       "missing": "Bitte noch ausfüllen: {field}."

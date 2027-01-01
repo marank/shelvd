@@ -193,11 +193,15 @@ def fetch(token: str) -> tuple[bytes, str]:
     return response.content, content_type
 
 
+def source_of(token: str) -> str:
+    """Where the picture behind a token comes from."""
+    return str(json.loads(decrypt(token) or "{}").get("source", ""))
+
+
 def apply(release: Release, token: str) -> Release:
     content, content_type = fetch(token)
-    source = json.loads(decrypt(token) or "{}").get("source", "")
     replace_file(release.cover, f"cover.{IMAGE_TYPES[content_type]}", content)
-    release.cover_source = str(source)
+    release.cover_source = source_of(token)
     release.save()
     return release
 

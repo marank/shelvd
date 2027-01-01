@@ -5504,6 +5504,67 @@
         ]
       }
     },
+    "/api/catalog/cover-load": {
+      "post": {
+        "operationId": "apps_providers_api_facts_cover_load",
+        "summary": "Cover Load",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Bad Gateway",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        },
+        "description": "The picture at a pasted address, without keeping it: the editor shows it and sends it\nalong when it saves.",
+        "tags": [
+          "facts"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CoverUrlIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "security": [
+          {
+            "SessionAuth": []
+          }
+        ]
+      }
+    },
     "/api/catalog/releases/{release_id}/cover-from": {
       "post": {
         "operationId": "apps_providers_api_facts_cover_from",
@@ -11424,6 +11485,111 @@
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/EditorIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "security": [
+          {
+            "SessionAuth": []
+          }
+        ]
+      },
+      "post": {
+        "operationId": "apps_collection_api_editor_save_with_files",
+        "summary": "Save With Files",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "work_id",
+            "schema": {
+              "format": "uuid",
+              "title": "Work Id",
+              "type": "string"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EditorOut"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        },
+        "description": "The same with new covers as files; `cover.upload` names the one it means.",
+        "tags": [
+          "editor"
+        ],
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "properties": {
+                  "files": {
+                    "items": {
+                      "format": "binary",
+                      "type": "string"
+                    },
+                    "title": "Files",
+                    "type": "array"
+                  },
+                  "payload": {
+                    "$ref": "#/components/schemas/EditorIn"
+                  }
+                },
+                "required": [
+                  "files",
+                  "payload"
+                ],
+                "title": "MultiPartBodyParams",
+                "type": "object"
               }
             }
           },
@@ -17989,19 +18155,6 @@
         "title": "CoverSearchOut",
         "type": "object"
       },
-      "CoverIn": {
-        "properties": {
-          "token": {
-            "title": "Token",
-            "type": "string"
-          }
-        },
-        "required": [
-          "token"
-        ],
-        "title": "CoverIn",
-        "type": "object"
-      },
       "CoverUrlIn": {
         "description": "A picture's address (https) to take as a cover; `trim` cuts the plain border around\nwhat it shows.",
         "properties": {
@@ -18019,6 +18172,19 @@
           "url"
         ],
         "title": "CoverUrlIn",
+        "type": "object"
+      },
+      "CoverIn": {
+        "properties": {
+          "token": {
+            "title": "Token",
+            "type": "string"
+          }
+        },
+        "required": [
+          "token"
+        ],
+        "title": "CoverIn",
         "type": "object"
       },
       "MetadataCandidateOut": {
@@ -20585,13 +20751,30 @@
         "title": "EditorOut",
         "type": "object"
       },
+      "CoverEdit": {
+        "description": "A new cover: a file sent along, by its name, or a cover search's token.",
+        "properties": {
+          "upload": {
+            "default": "",
+            "title": "Upload",
+            "type": "string"
+          },
+          "token": {
+            "default": "",
+            "title": "Token",
+            "type": "string"
+          }
+        },
+        "title": "CoverEdit",
+        "type": "object"
+      },
       "EditorIn": {
         "description": "What the editor of a game changed, on every level at once. Only what is sent changes.",
         "properties": {
           "work": {
             "anyOf": [
               {
-                "$ref": "#/components/schemas/WorkPatch"
+                "$ref": "#/components/schemas/WorkEdit"
               },
               {
                 "type": "null"
@@ -20830,6 +21013,16 @@
             ],
             "title": "Remarks"
           },
+          "cover": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CoverEdit"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "id": {
             "format": "uuid",
             "title": "Id",
@@ -21021,6 +21214,16 @@
               }
             ],
             "title": "Remarks"
+          },
+          "cover": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CoverEdit"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "library_id": {
             "format": "uuid",
@@ -21289,6 +21492,16 @@
             ],
             "title": "Players Online"
           },
+          "cover": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CoverEdit"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "id": {
             "format": "uuid",
             "title": "Id",
@@ -21488,6 +21701,16 @@
             ],
             "title": "Players Online"
           },
+          "cover": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CoverEdit"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "barcodes": {
             "default": [],
             "items": {
@@ -21510,6 +21733,223 @@
           "platform_id"
         ],
         "title": "ReleaseNew",
+        "type": "object"
+      },
+      "WorkEdit": {
+        "properties": {
+          "title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
+          },
+          "media_type": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MediaType"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "summaries": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "type": "string"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Summaries"
+          },
+          "remarks": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "type": "string"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Remarks"
+          },
+          "series": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/TermRef"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Series"
+          },
+          "franchises": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/TermRef"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Franchises"
+          },
+          "first_release_date": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "First Release Date"
+          },
+          "first_release_precision": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DatePrecision"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "genres": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/TermRef"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Genres"
+          },
+          "developers": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/TermRef"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Developers"
+          },
+          "game_modes": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Game Modes"
+          },
+          "perspectives": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Perspectives"
+          },
+          "languages": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "items": {
+                    "enum": [
+                      "audio",
+                      "subtitles",
+                      "interface"
+                    ],
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Languages"
+          },
+          "play_times": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PlayTimesIn"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "videos": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/VideoIn"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Videos"
+          },
+          "cover": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CoverEdit"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "title": "WorkEdit",
         "type": "object"
       },
       "ProviderOut": {

@@ -21,6 +21,7 @@ from apps.catalog.schemas import FactOut, ReleaseOut, WorkOut
 from apps.catalog.services.releases import set_cover_from_url, set_work_cover_from_url
 from apps.collection.services.access import require_contributor
 from apps.core.api.errors import ErrorOut
+from apps.core.services import remote
 
 from ..schemas import (
     CoverCandidateOut,
@@ -139,6 +140,15 @@ def cover_preview(request: HttpRequest, token: str) -> HttpResponse:
     response = HttpResponse(content, content_type=content_type)
     response["Cache-Control"] = "private, max-age=3600"
     return response
+
+
+@router.post("cover-load", response={200: None, **ERRORS})
+def cover_load(request: HttpRequest, payload: CoverUrlIn) -> HttpResponse:
+    """The picture at a pasted address, without keeping it: the editor shows it and sends it
+    along when it saves."""
+    require_contributor(current_user(request))
+    picture = remote.cover_from(payload.url, settings.COVER_MAX_MB, payload.trim)
+    return HttpResponse(picture.read(), content_type=picture.content_type)
 
 
 @router.post("releases/{release_id}/cover-from", response={200: ReleaseOut, **ERRORS})

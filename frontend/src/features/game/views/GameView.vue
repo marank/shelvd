@@ -13,7 +13,7 @@ import {
   RotateCcw,
   Trash2,
 } from '@lucide/vue'
-import { computed, ref } from 'vue'
+import { computed, defineAsyncComponent, ref } from 'vue'
 import { coverFrame } from '@/lib/coverFrame'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
@@ -58,6 +58,10 @@ import SeriesSection from '../components/SeriesSection.vue'
 import { useGamePage } from '../composables/useGamePage'
 import { useSections, type Section } from '../composables/useSections'
 
+const TakeCoverDialog = defineAsyncComponent(
+  () => import('@/features/integrations/components/TakeCoverDialog.vue'),
+)
+
 /** The game page – one page for a game, its releases and your copies of it, focused by its
  * address on a copy (/items/<id>), a release (/releases/<id>) or the game (/works/<id>).
  * Every focus shows the same sections in the same order, each folding in and out
@@ -97,6 +101,7 @@ const metadataSource = computed(() => enabled('metadata')[0])
 /** Looking for a cover – in the covers sources or by a picture's address: for your copy
  * (editors), for the release (admins). */
 const findCover = computed(() => (!!item.value && editable.value) || auth.isAdmin)
+const findingCover = ref(false)
 // Play times and scores are shown from the cache; opening the game refreshes stale ones.
 const factSources = useFactsOnOpen(workId)
 
@@ -275,17 +280,12 @@ function deleted(copy: Item) {
                 <Pencil class="size-4" /> {{ t('items.page.editRelease') }}
               </RouterLink>
             </DropdownMenuItem>
-            <DropdownMenuItem v-if="findCover" as-child>
-              <RouterLink
-                data-testid="find-cover"
-                :to="{
-                  name: 'cover-search',
-                  params: { releaseId: release.id },
-                  query: { back: $route.fullPath, ...(item ? { item: item.id } : {}) },
-                }"
-              >
-                <ImageIcon class="size-4" /> {{ t('integrations.covers.search') }}
-              </RouterLink>
+            <DropdownMenuItem
+              v-if="findCover"
+              data-testid="find-cover"
+              @select="findingCover = true"
+            >
+              <ImageIcon class="size-4" /> {{ t('integrations.covers.search') }}
             </DropdownMenuItem>
             <DropdownMenuItem
               v-if="auth.isAdmin"
@@ -303,17 +303,12 @@ function deleted(copy: Item) {
                 {{ t(focus === 'work' ? 'actions.edit' : 'items.page.editGame') }}
               </RouterLink>
             </DropdownMenuItem>
-            <DropdownMenuItem v-if="focus === 'work' && auth.isAdmin" as-child>
-              <RouterLink
-                data-testid="find-cover"
-                :to="{
-                  name: 'game-cover-search',
-                  params: { workId },
-                  query: { back: $route.fullPath },
-                }"
-              >
-                <ImageIcon class="size-4" /> {{ t('integrations.covers.search') }}
-              </RouterLink>
+            <DropdownMenuItem
+              v-if="focus === 'work' && auth.isAdmin"
+              data-testid="find-cover"
+              @select="findingCover = true"
+            >
+              <ImageIcon class="size-4" /> {{ t('integrations.covers.search') }}
             </DropdownMenuItem>
             <DropdownMenuItem
               v-if="auth.isAdmin"
@@ -541,5 +536,12 @@ function deleted(copy: Item) {
     :follow="(merged) => router.replace({ name: 'work', params: { workId: merged.id } })"
   />
   <DeleteEntryDialog v-model:entry="doomed" :leave="leaveDeleted" />
+  <TakeCoverDialog
+    v-if="findingCover"
+    v-model:open="findingCover"
+    :target="focus === 'work' || !release ? { work: workId } : { release: release.id }"
+    :item-id="item?.id"
+    :library-id="libraryId"
+  />
   <DeleteCopyDialog v-model:item="removing" :library-id="libraryId" @deleted="deleted" />
 </template>

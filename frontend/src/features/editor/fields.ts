@@ -1,8 +1,8 @@
 /**
  * What the editor can change, and on which of the three levels it sits. Each entry says how
  * a value is read from the API object and what of a patch it becomes; what isn't a plain
- * value (covers are stored at once, play status and rating are the person's: usePlayDraft)
- * is only named, so the search finds it.
+ * value (covers: useCoverDraft; play status and rating, the person's: usePlayDraft) is only
+ * named, so the search finds it.
  */
 import type { Item, ItemPatch, Release, Schemas, Video, Work, WorkPatch } from '@/api/types'
 import { splitList } from '@/features/works/composables/form'

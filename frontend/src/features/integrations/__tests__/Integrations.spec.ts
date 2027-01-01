@@ -1,7 +1,17 @@
 import { describe, expect, it, vi } from 'vitest'
 import type { Integration, Provider } from '@/api/types'
 import { layoutRoutes, makeItem, makeLibrary, makeRelease, makeWork } from '@/test/fixtures'
-import { mockApi, pageText, plainUser, renderApp, settle, testUser } from '@/test/utils'
+import {
+  cleanup,
+  mockApi,
+  pageText,
+  plainUser,
+  renderApp,
+  renderComponent,
+  settle,
+  testUser,
+} from '@/test/utils'
+import TakeCoverDialog from '../components/TakeCoverDialog.vue'
 
 const staff = { ...testUser, is_staff: true }
 
@@ -313,6 +323,16 @@ describe('facts and covers', () => {
     error,
   })
 
+  /** The search as the game page opens it; `closed` is called once something was taken. */
+  async function coverSearch(
+    target: { work: string } | { release: string } = { release: 'rel-1' },
+    itemId?: string,
+  ) {
+    const closed = vi.fn<(open: boolean) => void>()
+    const props = { open: true, target, itemId, libraryId: 'lib-1', 'onUpdate:open': closed }
+    return { ...(await renderComponent(TakeCoverDialog, { props })), closed }
+  }
+
   it('finds and takes a cover', async () => {
     const calls = mockApi(
       routes({
@@ -323,7 +343,7 @@ describe('facts and covers', () => {
         'POST /api/catalog/releases/:id/cover-from': release,
       }),
     ) // prettier-ignore
-    const { router, queryClient } = await renderApp('/releases/rel-1/covers?back=/works/work-1')
+    const { closed, queryClient } = await coverSearch()
     const invalidate = vi.spyOn(queryClient, 'invalidateQueries')
     await vi.waitFor(() =>
       expect(document.querySelector('[data-testid="cover-candidate"]')).not.toBeNull(),
@@ -341,7 +361,7 @@ describe('facts and covers', () => {
     await settle()
     expect(q('[data-testid="cover-size"]').textContent.trim()).toBe('1200×1960')
     q('[data-testid="cover-candidate"]').click()
-    await vi.waitFor(() => expect(router.currentRoute.value.path).toBe('/works/work-1'))
+    await vi.waitFor(() => expect(closed).toHaveBeenCalledWith(false))
     expect(calls.find((c) => c.method === 'POST' && c.path.endsWith('cover-from'))!.body).toEqual({
       token: 'tok/1',
     })
@@ -360,7 +380,7 @@ describe('facts and covers', () => {
             : found('thegamesdb'),
       }),
     ) // prettier-ignore
-    await renderApp('/releases/rel-1/covers')
+    await coverSearch()
     await vi.waitFor(() => expect(pageText()).toContain('without the edition'))
     // Each source says what became of its search.
     expect(q('[data-testid="cover-source-thegamesdb"]').textContent).toContain('nothing found')
@@ -393,7 +413,7 @@ describe('facts and covers', () => {
         'POST /api/catalog/works/:id/cover-url': makeWork(),
       }),
     ) // prettier-ignore
-    const { router } = await renderApp('/works/work-1/covers?back=/works/work-1')
+    const { closed } = await coverSearch({ work: 'work-1' })
     await vi.waitFor(() =>
       expect(document.querySelector('[data-testid="cover-candidate"]')).not.toBeNull(),
     )
@@ -402,12 +422,13 @@ describe('facts and covers', () => {
       calls.filter((c) => c.path.endsWith('cover-candidates')).map((c) => c.query.get('source')),
     ).toEqual(['igdb', 'thegamesdb'])
     q('[data-testid="cover-candidate"]').click()
-    await vi.waitFor(() => expect(router.currentRoute.value.path).toBe('/works/work-1'))
+    await vi.waitFor(() => expect(closed).toHaveBeenCalledWith(false))
     const taken = calls.find((c) => c.method === 'POST' && c.path.endsWith('cover-from'))!
     expect(taken.path).toBe('/api/catalog/works/work-1/cover-from')
     expect(taken.body).toEqual({ token: 'tok/2' })
 
-    await router.push('/works/work-1/covers?back=/works/work-1')
+    cleanup()
+    await coverSearch({ work: 'work-1' })
     await vi.waitFor(() =>
       expect(document.querySelector('[data-testid="cover-address"]')).not.toBeNull(),
     )
@@ -432,10 +453,10 @@ describe('facts and covers', () => {
         'POST /api/libraries/:id/items/:id/cover-from': copy,
       }),
     ) // prettier-ignore
-    const { router } = await renderApp('/releases/rel-1/covers?back=/works/work-1&item=item-1')
+    const { closed } = await coverSearch({ release: 'rel-1' }, 'item-1')
     await vi.waitFor(() => expect(pageText()).toContain('only for this copy'))
     q('[data-testid="cover-candidate"]').click()
-    await vi.waitFor(() => expect(router.currentRoute.value.path).toBe('/works/work-1'))
+    await vi.waitFor(() => expect(closed).toHaveBeenCalledWith(false))
     const call = calls.find((c) => c.method === 'POST' && c.path.endsWith('cover-from'))!
     expect(call.path).toBe('/api/libraries/lib-1/items/item-1/cover-from')
     expect(call.body).toEqual({ token: 'tok/1' })
@@ -453,18 +474,19 @@ describe('facts and covers', () => {
       }),
     )
     // Works without any covers source.
-    const { router } = await renderApp('/releases/rel-1/covers?back=/works/work-1')
+    const { closed } = await coverSearch()
     await vi.waitFor(() =>
       expect(document.querySelector('[data-testid="cover-address"]')).not.toBeNull(),
     )
     await input('[data-testid="cover-address"]', ' https://shop.example/box.png ')
     q('[data-testid="cover-link"]').dispatchEvent(new Event('submit'))
-    await vi.waitFor(() => expect(router.currentRoute.value.path).toBe('/works/work-1'))
+    await vi.waitFor(() => expect(closed).toHaveBeenCalledWith(false))
     const forRelease = calls.find((c) => c.method === 'POST' && c.path.endsWith('cover-url'))!
     expect(forRelease.path).toBe('/api/catalog/releases/rel-1/cover-url')
     expect(forRelease.body).toEqual({ url: 'https://shop.example/box.png', trim: true })
 
-    await router.push('/releases/rel-1/covers?back=/works/work-1&item=item-1')
+    cleanup()
+    await coverSearch({ release: 'rel-1' }, 'item-1')
     await vi.waitFor(() => expect(pageText()).toContain('only for this copy'))
     await input('[data-testid="cover-address"]', 'https://shop.example/box.png')
     q('[data-testid="cover-trim"]').click()
@@ -483,10 +505,27 @@ describe('facts and covers', () => {
 
   it('explains when no cover source is set up', async () => {
     mockApi(routes({ 'GET /api/lookup/providers': providers() }))
-    await renderApp('/releases/rel-1/covers')
+    await coverSearch()
     await vi.waitFor(() =>
       expect(document.querySelector('[data-testid="no-cover-sources"]')).not.toBeNull(),
     )
+  })
+
+  it('stays open and says what went wrong', async () => {
+    mockApi(
+      routes({
+        'GET /api/lookup/providers': providers(),
+        'POST /api/catalog/releases/:id/cover-url': {
+          status: 502,
+          body: { detail: 'The picture couldn’t be loaded.' },
+        },
+      }),
+    )
+    const { closed } = await coverSearch()
+    await input('[data-testid="cover-address"]', 'https://shop.example/box.png')
+    q('[data-testid="cover-link"]').dispatchEvent(new Event('submit'))
+    await vi.waitFor(() => expect(q('[data-testid="cover-error"]').textContent).toContain('loaded'))
+    expect(closed).not.toHaveBeenCalled()
   })
 })
 

@@ -44,7 +44,7 @@
     "discard": "Discard",
     "locked": "Only admins can change this",
     "useOriginal": "Use original",
-    "coverAtOnce": "Saved right away.",
+    "coverOnSave": "Takes effect once you save.",
     "addLanguage": "Add language",
     "gone": "This entry doesn’t exist (any more).",
     "reach": {
@@ -207,7 +207,6 @@
     },
     "releases": "{n} release | {n} releases",
     "insteadCover": "Your copy has its own cover",
-    "coverLater": "You can add a cover once it is saved.",
     "required": {
       "mark": "Required",
       "missing": "Still to be filled in: {field}."

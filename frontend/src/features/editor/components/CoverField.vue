@@ -1,99 +1,68 @@
 <script setup lang="ts">
-// The cover of one level: its own, or what is shown without one. Stored at once, not with
-// the other changes.
+// The cover of one level: its own, or what is shown without one. A new one is kept with the
+// other changes and saved with them.
 import { Image as ImageIcon, ImageOff, ImageUp } from '@lucide/vue'
-import { computed, ref } from 'vue'
+import { computed, defineAsyncComponent, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { useRoute } from 'vue-router'
-import { toast } from 'vue-sonner'
 import CoverImage from '@/components/app/CoverImage.vue'
 import { Button } from '@/components/ui/button'
-import { useItemMutations, useReleaseMutations } from '@/features/items/composables/useItem'
-import { useWorkCover } from '@/features/works/composables/useWork'
-import { coverFrame } from '@/lib/coverFrame'
+import {
+  loadCover,
+  type CoverPick,
+  type CoverTarget,
+} from '@/features/integrations/composables/useFacts'
 import type { FieldLevel } from '@/lib/itemFields'
 import { useAuthStore } from '@/stores/auth'
-import { NEW_ITEM } from '../composables/blankItem'
 import { NEW } from '../composables/blankRelease'
 import { useEditor } from '../composables/useEditor'
 import { useImageFacts } from '../composables/useImageFacts'
 import EditorField from './EditorField.vue'
 import ShownInstead from './ShownInstead.vue'
 
+const CoverSearchDialog = defineAsyncComponent(
+  () => import('@/features/integrations/components/CoverSearchDialog.vue'),
+)
+
 const props = defineProps<{ level: FieldLevel }>()
 const { t } = useI18n()
-const route = useRoute()
 const auth = useAuthStore()
 const editor = useEditor()
-const workCover = useWorkCover(editor.workId)
-const releases = useReleaseMutations(editor.libraryId)
-const items = useItemMutations(editor.libraryId)
+const { covers } = editor
 
-const shown = computed(() => {
-  const { work, release, item } = editor
-  if (props.level === 'work') return { of: work.value!, own: work.value!.has_cover, frame: null }
-  if (props.level === 'release')
-    return {
-      of: release.value!,
-      own: editor.ownCover('release'),
-      frame: coverFrame(release.value),
-    }
-  return {
-    of: item.value!,
-    own: item.value!.has_cover_override,
-    frame: coverFrame(item.value!.release),
-  }
-})
-const { pixels, format, size } = useImageFacts(() => shown.value.of.cover_url)
+const id = computed(() => editor.ids.value[props.level])
+const shown = computed(() => editor.coverOf(props.level))
+const title = computed(() => editor.titleOf(props.level))
+const { pixels, format, size } = useImageFacts(
+  () => shown.value.src,
+  () =>
+    Object.values(editor.ids.value)
+      .map((entry) => covers.of(entry))
+      .find((draft) => draft?.url === shown.value.src)?.file,
+)
 const facts = computed(() => ({ pixels: pixels.value, format: format.value, size: size.value }))
-/** What is still to be saved has nowhere to put a cover. */
-const unsaved = computed(() => [NEW, NEW_ITEM].includes(editor.ids.value[props.level]))
+
 /** Admins search for a game's or release's cover, a library's editors for a copy's. */
-const search = computed(() => {
+const target = computed<CoverTarget | null>(() => {
   const { level } = props
-  if (unsaved.value || (level !== 'item' && !auth.isAdmin)) return null
-  const query = { back: route.fullPath }
-  if (level === 'work')
-    return { name: 'game-cover-search', params: { workId: editor.workId.value }, query }
-  if (!editor.release.value) return null
-  return {
-    name: 'cover-search',
-    params: { releaseId: editor.release.value.id },
-    query: level === 'item' ? { ...query, item: editor.ids.value.item } : query,
-  }
+  if (level !== 'item' && !auth.isAdmin) return null
+  const release = editor.ids.value.release
+  // One that isn't saved yet has nothing to search by but its game.
+  if (level === 'work' || release === NEW) return { work: editor.workId.value }
+  return release ? { release } : null
 })
+const searching = ref(false)
+async function take(pick: CoverPick) {
+  const to = id.value
+  if ('token' in pick) covers.putToken(to, pick.token)
+  else covers.putFile(to, await loadCover(pick))
+}
 
 const input = ref<HTMLInputElement | null>(null)
-const error = ref('')
-async function run(action: () => Promise<unknown>, done: string) {
-  error.value = ''
-  try {
-    await action()
-    toast.success(t(done))
-  } catch (e) {
-    error.value = e instanceof Error ? e.message : t('errors.generic')
-  }
-}
-function upload(event: Event) {
+function choose(event: Event) {
   const field = event.target as HTMLInputElement
   const file = field.files?.[0]
-  if (!file) return
-  const id = editor.ids.value[props.level]
-  const store = {
-    work: () => workCover.upload.mutateAsync(file),
-    release: () => releases.uploadCover.mutateAsync({ id, file }),
-    item: () => items.uploadCover.mutateAsync({ id, file }),
-  }
-  void run(store[props.level], 'items.coverUploaded')
-}
-function remove() {
-  const id = editor.ids.value[props.level]
-  const drop = {
-    work: () => workCover.remove.mutateAsync(),
-    release: () => releases.removeCover.mutateAsync(id),
-    item: () => items.removeCover.mutateAsync(id),
-  }
-  void run(drop[props.level], 'works.coverRemoved')
+  if (file) covers.putFile(id.value, file)
+  field.value = '' // the same file can be chosen again after an undo
 }
 </script>
 
@@ -106,10 +75,11 @@ function remove() {
     >
       <div class="flex h-48 w-32 items-start @lg:h-52 @lg:w-36">
         <CoverImage
-          :src="shown.of.cover_url"
-          :aspect="shown.of.cover_aspect"
+          :key="shown.src ?? ''"
+          :src="shown.src"
+          :aspect="shown.aspect"
           :frame="shown.frame"
-          :title="shown.of.title"
+          :title="title"
           :class="shown.own ? 'max-h-full w-full' : 'max-h-full w-full opacity-50'"
         />
       </div>
@@ -132,27 +102,20 @@ function remove() {
           class="hidden"
           :aria-label="t('items.uploadCover')"
           :data-testid="`cover-input-${level}`"
-          @change="upload"
+          @change="choose"
         />
-        <Button
-          v-if="!unsaved"
-          type="button"
-          variant="outline"
-          class="justify-start"
-          @click="input?.click()"
-        >
+        <Button type="button" variant="outline" class="justify-start" @click="input?.click()">
           <ImageUp class="size-4" /> {{ t('items.uploadCover') }}
         </Button>
         <Button
-          v-if="search"
-          as-child
+          v-if="target"
+          type="button"
           variant="outline"
           class="justify-start"
           data-testid="find-cover"
+          @click="searching = true"
         >
-          <RouterLink :to="search">
-            <ImageIcon class="size-4" /> {{ t('integrations.covers.search') }}
-          </RouterLink>
+          <ImageIcon class="size-4" /> {{ t('integrations.covers.search') }}
         </Button>
         <Button
           v-if="shown.own"
@@ -160,15 +123,19 @@ function remove() {
           variant="outline"
           class="justify-start"
           :data-testid="`cover-remove-${level}`"
-          @click="remove"
+          @click="editor.removeCover(level)"
         >
           <ImageOff class="size-4" /> {{ t('works.removeCover') }}
         </Button>
-        <p class="text-xs text-muted-foreground">
-          {{ t(unsaved ? 'editor.coverLater' : 'editor.coverAtOnce') }}
-        </p>
-        <p v-if="error" class="text-sm text-destructive" role="alert">{{ error }}</p>
+        <p class="text-xs text-muted-foreground">{{ t('editor.coverOnSave') }}</p>
       </div>
     </div>
+    <CoverSearchDialog
+      v-if="searching && target"
+      v-model:open="searching"
+      :target="target"
+      :for-copy="level === 'item'"
+      :take="take"
+    />
   </EditorField>
 </template>

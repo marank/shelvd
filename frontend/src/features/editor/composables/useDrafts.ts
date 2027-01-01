@@ -4,6 +4,7 @@ import type { FieldLevel } from '@/lib/itemFields'
 import { SPECS, type EditorIn, type ItemForm, type ReleaseForm, type WorkForm } from '../fields'
 import { NEW_ITEM } from './blankItem'
 import { NEW } from './blankRelease'
+import type { CoverDrafts } from './useCoverDraft'
 
 interface AnySpec {
   read: (source: unknown) => unknown
@@ -24,13 +25,14 @@ export interface Change {
 
 /**
  * What was changed in the editor, per game, release and copy – only that: a field without a
- * change reads what the server has, also after it was fetched again (a cover is stored at
- * once), and saving sends the changes alone. Changing a value back is no change.
+ * change reads what the server has, also after it was fetched again, and saving sends the
+ * changes alone. Changing a value back is no change. Covers are kept in `covers`.
  */
 export function useDrafts(
   work: Ref<Work | undefined>,
   releases: Ref<Release[]>,
   items: Ref<Item[]>,
+  covers: CoverDrafts,
 ) {
   const edits = shallowRef<Record<string, Record<string, unknown>>>({})
   const entries = computed<Entry[]>(() => [
@@ -80,13 +82,21 @@ export function useDrafts(
       .map((entry) => ({
         level: entry.level,
         id: entry.id,
-        fields: Object.keys(edits.value[entry.id] ?? {}).filter((name) => differs(entry, name)),
+        fields: [
+          ...Object.keys(edits.value[entry.id] ?? {}).filter((name) => differs(entry, name)),
+          ...(covers.has(entry.id) ? ['cover'] : []),
+        ],
       }))
       // A new copy needs nothing entered to be one.
       .filter((change) => change.fields.length || change.id === NEW_ITEM),
   )
   const patch = ({ level, id, fields }: Change) =>
-    Object.assign({}, ...fields.map((f) => specsOf(level)[f]!.write(edits.value[id]![f]))) as object
+    Object.assign(
+      {},
+      ...fields.map((f) =>
+        f === 'cover' ? { cover: covers.body(id) } : specsOf(level)[f]!.write(edits.value[id]![f]),
+      ),
+    ) as object
   const of = (level: FieldLevel) => changes.value.filter((c) => c.level === level)
   const body = computed<EditorIn>(() => ({
     work: of('work').map(patch)[0] ?? null,
@@ -118,8 +128,9 @@ export function useDrafts(
       return !!change && (name === undefined || change.fields.includes(name))
     },
     /** Whether anything was entered, whatever it is worth. */
-    touched: (id: string) => Object.keys(edits.value[id] ?? {}).length > 0,
+    touched: (id: string) => covers.has(id) || Object.keys(edits.value[id] ?? {}).length > 0,
     undo(id: string, name: string) {
+      if (name === 'cover') return covers.drop(id)
       const entry = entries.value.find((e) => e.id === id)
       if (entry) set(entry, name, specsOf(entry.level)[name]!.read(entry.source))
     },
@@ -129,7 +140,16 @@ export function useDrafts(
       for (const name of Object.keys(specsOf(level)))
         if (!except.includes(name)) target![name] = source![name]
     },
-    discard: () => (edits.value = {}),
+    discard() {
+      edits.value = {}
+      covers.clear()
+    },
+    /** The new covers that are files, by the name the changes give them. */
+    files: () =>
+      changes.value.flatMap(({ id }) => {
+        const file = covers.file(id)
+        return file ? [{ name: id, file }] : []
+      }),
     workForm: (id: string) => form('work', id) as WorkForm,
     releaseForm: (id: string) => form('release', id) as ReleaseForm,
     itemForm: (id: string) => form('item', id) as ItemForm,

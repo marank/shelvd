@@ -25,8 +25,8 @@ def replace_file(field: FieldFile, name: str, content: bytes) -> None:
     field.save(name, ContentFile(content), save=False)
 
 
-def store_image(field: ImageFieldFile, upload: UploadedFile[bytes], max_mb: int) -> None:
-    """Check size and type (JPEG/PNG/WebP), replace the field's file. Doesn't save the model."""
+def check_image(upload: UploadedFile[bytes], max_mb: int) -> str:
+    """Refuses what is too large or no JPEG, PNG or WebP; returns the file's ending."""
     if upload.size is None or upload.size > max_mb * 1024 * 1024:
         raise HttpError(400, _("The image is too large."))
     try:
@@ -40,9 +40,14 @@ def store_image(field: ImageFieldFile, upload: UploadedFile[bytes], max_mb: int)
     if image_format not in {"jpeg", "png", "webp"}:
         raise HttpError(400, _("Only JPEG, PNG and WebP images are supported."))
     upload.seek(0)
+    return "jpg" if image_format == "jpeg" else image_format
+
+
+def store_image(field: ImageFieldFile, upload: UploadedFile[bytes], max_mb: int) -> None:
+    """Check size and type (JPEG/PNG/WebP), replace the field's file. Doesn't save the model."""
+    extension = check_image(upload, max_mb)
     if field:
         field.delete(save=False)
-    extension = "jpg" if image_format == "jpeg" else image_format
     field.save(f"cover.{extension}", upload, save=False)
 
 

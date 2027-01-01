@@ -98,8 +98,8 @@
     },
     "covers": {
       "title": "Cover suchen",
-      "description": "Cover für diese Ausgabe: aus den eingerichteten Quellen oder von einer Bildadresse. Das gewählte wird lokal gespeichert und gilt für alle Exemplare dieser Ausgabe.",
-      "descriptionGame": "Cover für das Spiel: aus den eingerichteten Quellen oder von einer Bildadresse. Das gewählte wird lokal gespeichert und gilt für alle Ausgaben ohne eigenes Cover.",
+      "description": "Cover für diese Ausgabe: aus den eingerichteten Quellen oder von einer Bildadresse. Das gewählte gilt für alle Exemplare dieser Ausgabe.",
+      "descriptionGame": "Cover für das Spiel: aus den eingerichteten Quellen oder von einer Bildadresse. Das gewählte gilt für alle Ausgaben ohne eigenes Cover.",
       "descriptionCopy": "Cover aus den eingerichteten Quellen oder von einer Bildadresse. Das gewählte gilt nur für dieses Exemplar, der Katalog bleibt unverändert.",
       "take": "Dieses Cover nehmen",
       "taken": "Cover übernommen",
